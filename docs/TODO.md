@@ -4729,3 +4729,23 @@ Landed:
 - Not done: skipping re-reads after a compaction (the manager skill requires them); a change for
   plan-record blockers (0.9.93's failure signal fired, but reverting it removes a check: record
   their subtypes first).
+
+### 117. Orchestrator usage line bounded by the run marker by default (0.9.100)
+
+Evidence (retro of three run records, two projects): in one session, 3 of 6 `usage.py` calls
+naming `orchestrator` had no `--since`; one wrote its line into a run record, which then counted
+the whole multi-day session (62 compactions on that line, 6 compaction marks since the run
+marker). The final report's `--usage` sentence named no `--since`; 2 of the 3 calls made that
+file. The other project's one call had `--since`.
+
+Landed:
+- `usage.py`: a command line naming `orchestrator` without `--since` counts from
+  `~/.claude/manager-runs/active/<session id>` when it is there, with a note on standard error;
+  no marker: the whole session, with a note. An explicit `--since` wins.
+- final-report.md: the `--usage` file includes `orchestrator --since <Run marker file>`;
+  run-record.md **Usage lines** names the default.
+- Not done: a check for a CHANGES REQUIRED row whose blocker classes are `none` (one row, one
+  project; likely `record_row.py`'s `--blockers` default). Recheck at the next retro; if it
+  recurs, a `record_row.py` stderr note, not a refusal.
+- Tests: `test_usage.SinceTest` (marker default, explicit `--since` wins, no default without
+  `orchestrator`); `Release09100Test` with the moved version pin.

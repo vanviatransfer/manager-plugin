@@ -122,7 +122,8 @@ strategy's model.
 - Before each `summary:` line, in the same Bash call and before the marker is removed:
   `orchestrator --since <the **Run marker** file>`. Its line then counts the run, from the
   moment that file was written (never write it twice), not the session before it. No marker
-  file → no `orchestrator` line; say so in the final report.
+  file → no `orchestrator` line; say so in the final report. (`--since` left out: `usage.py`
+  reads the marker itself and says so on standard error.)
 - An id you no longer hold (a compaction): leave it out. Always name the agents: with none, the
   script prints every subagent of the session, another run's and other work's included.
 
