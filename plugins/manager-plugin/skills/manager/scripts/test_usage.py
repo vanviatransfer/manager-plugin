@@ -114,7 +114,9 @@ class Fixture(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(portability.rmtree, self.tmp)
         self.config = os.path.join(self.tmp, "config [1] folder")
-        patch = mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": self.config})
+        self.home = os.path.join(self.tmp, "home")  # no run marker unless a test writes one
+        patch = mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": self.config,
+                                             "HOME": self.home, "USERPROFILE": self.home})
         patch.start()
         self.addCleanup(patch.stop)
         # The session began in one working folder and went on in another (which sorts first).
@@ -349,6 +351,25 @@ class SinceTest(Fixture):
             totals = usage.read([path], since)
             self.assertEqual(tuple(totals[key] for key in ("requests", "warm", "cold", "seconds")),
                              expected, since)
+
+    def test_orchestrator_without_since_counts_from_the_run_marker(self):
+        marker = os.path.join(self.home, ".claude", "manager-runs", "active", SESSION)
+        os.makedirs(os.path.dirname(marker))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(lines(SESSION, "orchestrator"), [ORCHESTRATOR])
+        self.assertIn("no run marker: the whole session is counted", err.getvalue())
+        with open(marker, "w", encoding="utf-8") as fh:
+            fh.write("R2026-01-01-0906\n")
+        os.utime(marker, (epoch(400), epoch(400)))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(lines(SESSION, "orchestrator"), [RUN])
+            self.assertEqual(lines(SESSION, "orchestrator", "--since", stamp(0)),
+                             [ORCHESTRATOR])  # an explicit --since wins
+            self.assertEqual(lines(SESSION, "a1"), [IMPLEMENTER])  # no orchestrator: no default
+        self.assertEqual(err.getvalue().count("counting from the run marker"), 1)
+        self.assertIn(marker, err.getvalue())
 
     def test_a_bound_that_cannot_be_read_prints_no_line(self):
         env = dict(os.environ, CLAUDE_CONFIG_DIR=self.config)

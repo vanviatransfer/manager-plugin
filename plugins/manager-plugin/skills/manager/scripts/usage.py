@@ -20,7 +20,11 @@ after the version (`-v1:0`) is a mismatch: a false mark, never a false pass. Whe
 `!=unknown`: the check is never turned off by a name that names nothing. With `--since WHEN` a
 line counts only the records stamped at or after WHEN, a file's modification time (the manager's
 run marker: the run, not the whole session) or an ISO 8601 time; the first request counted is
-then no resume. Each line, with ` | ` between its fields:
+then no resume. Without `--since`, a command line that names `orchestrator` counts from this
+session's run marker (`~/.claude/manager-runs/active/SESSION_ID`, the manager's **Run marker**
+file) when that file is there, and says so on standard error (since plugin 0.9.100); with no
+marker it counts the whole session and says that on standard error. Each line, with ` | `
+between its fields:
 
   usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h |
   output | context at return | warm resumes | cold resumes | seconds | large results |
@@ -2527,6 +2531,24 @@ def moment(text):
     return at
 
 
+def run_marker(session):
+    """`orchestrator` without `--since`: the modification time of this session's run marker
+    (`~/.claude/manager-runs/active/<session>`), else None (the whole session); a note on
+    standard error either way."""
+    path = os.path.join(os.path.expanduser("~"), ".claude", "manager-runs", "active", session)
+    try:
+        at = os.path.getmtime(path) if os.path.isfile(path) else None
+    except (OSError, ValueError):
+        at = None
+    if at is None:
+        print("usage.py: orchestrator without --since and no run marker: the whole session is "
+              "counted", file=sys.stderr)
+    else:
+        print("usage.py: orchestrator without --since: counting from the run marker %s" % path,
+              file=sys.stderr)
+    return at
+
+
 def least_seconds(text):
     """`--gaps`: a number of seconds, 0 or more."""
     try:
@@ -2596,6 +2618,8 @@ def main(argv=None):
         return 0
     if args.session is None:
         ap.error("the following arguments are required: SESSION_ID")
+    if args.since is None and any(name == "orchestrator" for name, _ in args.agents):
+        args.since = run_marker(args.session)
     expected = dict(args.agents)  # the last =MODEL given for an agent
     for row in rows(args.session, [name for name, _ in args.agents], args.since):
         files = paths(args.session, row[0])

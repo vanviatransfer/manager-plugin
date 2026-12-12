@@ -2824,9 +2824,6 @@ class Release0999Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.99")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.99 the run-close check names a light-checked phase", readme)
         self.assertLess(readme.index("Since 0.9.98 "), readme.index("Since 0.9.99 "))
@@ -2841,6 +2838,33 @@ class Release0999Test(unittest.TestCase):
         hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
         self.assertIn("re-reads the manager skill requires.", hook)
         self.assertIn("without stopping or waiting", hook)
+
+
+class Release09100Test(unittest.TestCase):
+    """0.9.100: usage.py named `orchestrator` without `--since` counts from the run marker; the
+    final report's `--usage` sentence names `--since`."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.100")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.100 `usage.py` named `orchestrator` without `--since`", readme)
+        self.assertLess(readme.index("Since 0.9.99 "), readme.index("Since 0.9.100 "))
+        self.assertIn("### 117. Orchestrator usage line bounded by the run marker by default "
+                      "(0.9.100)", self.read("docs", "TODO.md"))
+
+    def test_the_final_report_names_since(self):
+        report = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                           "final-report.md")
+        self.assertIn("`orchestrator --since <the **Run marker** file>` among them", report)
 
 
 if __name__ == "__main__":

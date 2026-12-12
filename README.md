@@ -511,6 +511,10 @@ as a light-gate breach; the row stays as it happened. After a compaction that co
 minutes after the previous one, the compaction hook asks the orchestrator to tell you, in one
 line, to raise the auto-compact window to 200k or more; the session check recommends 200k too.
 
+Since 0.9.100 `usage.py` named `orchestrator` without `--since` counts from this session's run
+marker when it is there (and says so on standard error), so a record's orchestrator line counts
+the run, not the whole session; the final report's `--usage` sentence names `--since`.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

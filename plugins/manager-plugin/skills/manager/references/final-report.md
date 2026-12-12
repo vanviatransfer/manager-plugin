@@ -33,7 +33,8 @@ the last `summary:` line: for every phase PR this run landed or blocked (its led
 outcome already recorded, leaves out the run-end audit's ledger line, and appends a missing row.
 Then, after its last `summary:` line, run `<python>
 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <record> --usage <file> --ledger <file>` (`--usage`:
-`usage.py`'s output for this run's agents; `--ledger`: this run's PR comment bodies from the
+`usage.py`'s output for this run's agents, `orchestrator --since <the **Run marker** file>` among
+them; `--ledger`: this run's PR comment bodies from the
 GitHub backend; both files outside every repository; add `--no-marker` only when this run wrote
 no **Run marker** file, so no `orchestrator` line is due; `--owner-light <a>,<b>`: the phases an
 owner's `Light checks:` line covers). It prints one line per break of
