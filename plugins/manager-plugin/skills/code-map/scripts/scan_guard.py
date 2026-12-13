@@ -17,18 +17,21 @@ fire for tool calls inside subagents too (the input then carries `agent_id`).
 
 Read-only guard: in a call of the plugin's reviewer or researcher (input `agent_type`
 `manager-plugin:reviewer` or `manager-plugin:researcher`), a git command that changes the
-checkout, its refs or a remote (checkout, switch, reset, rebase, merge, pull, stash, restore,
-clean, commit, push, cherry-pick, revert, am, apply, tag, update-ref; `branch -d/-D/-f/-m`;
-`worktree remove --force`; for the researcher also `worktree add`) is refused when its target
-(the `-C` path, else the folder after `cd`, else the input `cwd`) is in the session checkout
-(the repository of CLAUDE_PROJECT_DIR); a separate worktree or a scratch repository passes. So
-is a gh call that changes a pull request (`gh pr merge|comment|review|create|edit|close|checkout`)
-or posts through `gh api` (a method other than GET or HEAD, or fields; for `gh api graphql` a
-`mutation` operation, or a query it can't read: `@-`, an unreadable `@file`, `--input`), unless it
-names another repository (`-R`). A word the shell expands (mark_bash, mark_ps, mark_cmd) counts
-as unseen where it could turn a read into a change (readonly_marked). Git's global options are
-skipped, `--help` passes, `git.exe`, full paths and
-upper case count as git; here-document bodies stay text. The refusal names the allowed route.
+checkout, its refs, its config or a remote (checkout, switch, reset, rebase, merge, pull, stash,
+restore, clean, commit, push, cherry-pick, revert, am, apply, tag, update-ref, add, rm, mv,
+checkout-index, read-tree; `symbolic-ref` with a value; a `config` write; a `fetch` into a local
+branch; `branch -d/-D/-f/-m`; `worktree remove --force`; for the researcher also `worktree add`)
+is refused when its target (the `-C` path, `--work-tree`/`--git-dir`, else the folder after
+`cd`, else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or
+can't be told (an expansion, a path it can't resolve); a read there, a separate worktree or a
+scratch repository passes. So is a gh call that changes a pull request, an issue or a release
+(GH_CHANGES) or posts through `gh api` (a method other than GET or HEAD, or fields; for `gh api
+graphql` a `mutation` operation, or a query it can't read: `@-`, an unreadable `@file`,
+`--input`), unless `-R`/`--repo` names a repository none of the checkout's remotes is
+(other_repo). A word the shell expands (mark_bash, mark_ps, mark_cmd) counts as unseen where it
+could turn a read into a change (readonly_marked). Git's global options are skipped (`-c alias.*`
+makes a non-builtin subcommand a change), `--help` passes, `git.exe`, full paths and upper case
+count as git; here-document bodies stay text. The refusal names the allowed route.
 
 For an allowed recursive scan in Bash (find, grep -r, rg, ls -R, du, tree) that isn't under
 `timeout`, it prints once per session (each subagent counts as its own) a non-blocking
@@ -102,11 +105,29 @@ DISPATCH = re.compile(rb'"subagent_type"\s*:\s*"manager-plugin:')
 READONLY = {"manager-plugin:reviewer": "reviewer", "manager-plugin:researcher": "researcher"}
 GIT_CHANGES = {"checkout", "switch", "reset", "rebase", "merge", "pull", "stash", "restore",
                "clean", "commit", "push", "cherry-pick", "revert", "am", "apply", "tag",
-               "update-ref"}
+               "update-ref", "add", "rm", "mv", "checkout-index", "read-tree"}
+# git's own commands (an alias can't replace one): with `-c alias.*` any other name may run any.
+GIT_BUILTINS = GIT_CHANGES | {
+    "branch", "worktree", "config", "symbolic-ref", "fetch", "log", "show", "diff", "status",
+    "rev-parse", "rev-list", "merge-base", "ls-files", "ls-tree", "ls-remote", "cat-file",
+    "blame", "grep", "describe", "shortlog", "reflog", "remote", "for-each-ref", "show-ref",
+    "name-rev", "version", "help", "init", "clone", "notes", "bisect", "submodule",
+    "format-patch", "range-diff", "whatchanged", "var", "count-objects", "fsck", "gc", "prune",
+    "archive", "bundle", "diff-tree", "diff-files", "diff-index", "check-ignore", "check-attr",
+    "hash-object", "verify-commit", "verify-tag", "cherry", "rerere", "sparse-checkout",
+    "maintenance", "annotate", "show-branch", "difftool", "mergetool", "replace", "repack",
+    "pack-refs", "commit-tree", "mktree", "mktag", "write-tree", "update-index", "merge-tree",
+    "merge-file", "request-pull", "fast-export", "fast-import", "filter-branch"}
 # git's global options that take a value (as the next word, or after `=` for the long ones).
 GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix",
              "--config-env"}
-GH_PR = {"merge", "comment", "review", "create", "edit", "close", "checkout"}
+GH_PR = {"merge", "comment", "review", "create", "edit", "close", "checkout", "ready", "reopen",
+         "lock", "unlock"}
+# gh's commands whose verbs change something on GitHub (`gh pr merge`, `gh issue comment`).
+GH_CHANGES = {"pr": GH_PR,
+              "issue": {"comment", "create", "edit", "close", "reopen", "delete", "lock",
+                        "unlock", "transfer", "pin", "unpin", "develop"},
+              "release": {"create", "edit", "delete", "upload", "delete-asset"}}
 GH_FIELDS = ("-f", "-F", "--field", "--raw-field", "--input")
 # Options of `gh api` that take the next word as their value.
 GH_API_VALUE = set(GH_FIELDS) | {"-X", "--method", "-H", "--header", "-q", "--jq", "-t",
@@ -642,8 +663,11 @@ def new_cwd(arg, cwd, posix=True):
         return None if arg else "~"
     if is_root_norm(norm(arg), posix):
         return arg
-    if "$" in arg or "%" in arg or arg.startswith("~") or unseen(arg):
+    if "$" in arg or "%" in arg or unseen(arg):
         return None
+    if arg.startswith("~"):
+        home = os.path.expanduser(arg)  # `~/x`; `~user` stays unknown
+        return home if absolute(home) and not home.startswith("~") else None
     return None if cwd is None and not absolute(arg) else sn.join(cwd or "/", arg)
 
 
@@ -735,10 +759,11 @@ def join_dir(base, path):
 
 
 def git_parts(args, cwd):
-    """(subcommand in lower case, its arguments, the folder git works on) of git's arguments:
-    global options skipped (`-C x` taken from the cwd, `--work-tree`, `--git-dir`); None
-    without a subcommand."""
-    target, other, i = cwd, None, 0
+    """(subcommand in lower case, its arguments, the folder git works on, aliased) of git's
+    arguments: global options skipped (`-C x` taken from the cwd, `--work-tree`, `--git-dir`);
+    aliased when a `-c` or `--config-env` may define an alias (`alias.*`, or a value the shell
+    expands); None without a subcommand."""
+    target, other, i, aliased = cwd, None, 0, False
     while i < len(args) and args[i].startswith("-"):
         a = args[i]
         opt, eq, value = a.partition("=")
@@ -750,6 +775,9 @@ def git_parts(args, cwd):
             i += 1
             if not (eq and opt in GIT_VALUE and opt.startswith("--")):
                 continue
+        if opt in ("-c", "--config-env") and (unseen(value) or
+                                               value.lower().startswith("alias.")):
+            aliased = True
         if opt == "-C" and value:
             target = join_dir(target, value) if target or absolute(value) else None
         elif opt in ("--work-tree", "--git-dir") and value and (other is None or
@@ -758,7 +786,7 @@ def git_parts(args, cwd):
     if i >= len(args):
         return None
     where = (join_dir(target, other) if target or absolute(other) else None) if other else target
-    return args[i].lower(), args[i + 1:], where
+    return args[i].lower(), args[i + 1:], where, aliased
 
 
 def git_change(agent, sub, rest, strict=True):
@@ -793,6 +821,64 @@ def git_change(agent, sub, rest, strict=True):
             return "git worktree remove --force"
         if first == "add" and agent == "researcher":
             return "git worktree add"
+    if sub == "fetch":
+        return fetch_change(rest, strict)
+    if sub == "symbolic-ref":
+        operands = [a for k, a in enumerate(rest) if not a.startswith("-") and
+                    not (k and rest[k - 1] == "-m")]
+        if any(a in ("-d", "--delete") for a in rest) or len(operands) >= 2 or \
+                (strict and any(may_flag(a) for a in rest)):
+            return "git symbolic-ref " + " ".join(rest)
+    if sub == "config":
+        return config_change(rest, strict)
+    return None
+
+
+def fetch_change(rest, strict):
+    """`git fetch` with a refspec whose destination is a local ref (`main:main`, `. HEAD:x`), or
+    one the shell expands, as refused; a remote-tracking destination (`refs/remotes/...`) or
+    none passes."""
+    operands = [a for a in rest if not a.startswith("-")]
+    for spec in operands[1:]:
+        if strict and (SPLIT in spec or BRACE in spec or spec[:1] in MARKS):
+            return "git fetch " + spec
+        src, colon, dst = spec.lstrip("+").partition(":")
+        if colon and dst and not dst.startswith("refs/remotes/"):
+            return "git fetch " + spec
+        if strict and colon and unseen(dst) and not dst.startswith("refs/remotes/"):
+            return "git fetch " + spec
+    return None
+
+
+CONFIG_READ = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--get-color",
+               "--get-colorbool", "--list", "-l"}
+CONFIG_WRITE = {"--add", "--unset", "--unset-all", "--replace-all", "--rename-section",
+                "--remove-section", "-e", "--edit"}
+CONFIG_VALUE = {"-f", "--file", "--blob", "--type", "--default", "--comment", "--value"}
+
+
+def config_change(rest, strict):
+    """`git config` that writes (two operands, `--unset`, `set`, ...) as refused; a read
+    (`--get`, `--list`, `-l`, `get`, `list`, one name) passes."""
+    operands, k = [], 0
+    while k < len(rest):
+        a, k = rest[k], k + 1
+        flag = a.split("=", 1)[0]
+        if flag in CONFIG_WRITE:
+            return "git config " + a
+        if flag in CONFIG_READ:
+            return None
+        if a in CONFIG_VALUE:
+            k += 1
+        elif not a.startswith("-"):
+            operands.append(a)
+    if operands and operands[0] in ("get", "list"):
+        return None
+    if strict and any(may_flag(a) for a in rest):
+        return "git config " + next(a for a in rest if may_flag(a))
+    if len(operands) >= 2 or (operands and operands[0] in ("set", "unset", "rename-section",
+                                                           "remove-section", "edit")):
+        return "git config " + " ".join(operands[:2])
     return None
 
 
@@ -890,23 +976,92 @@ def gh_api_unseen(args):
     return None
 
 
-def gh_change(args, cwd=None, strict=True):
-    """The gh command as refused (`gh pr merge`, `gh api -X POST`), or None. A command naming a
-    repository (`-R`, `--repo`) passes: it is not the session's. `gh api graphql` is refused only
-    for a mutation or a query it can't read (graphql_change). strict: a word the shell expands
-    where it could make the command a change (the subcommand, the pr verb, an option or the
-    method of `gh api`, the repository) counts as that change."""
+def repo_key(text):
+    """(host or None, owner, name) in lower case of a repository as gh or a git remote names it
+    (`owner/name`, `host/owner/name`, an https or ssh URL, `git@host:owner/name.git`), or None."""
+    t = text.strip().lower()
+    t = re.sub(r"^[a-z][a-z0-9+.-]*://", "", t)
+    t = re.sub(r"^[^@/]+@", "", t).replace(":", "/")
+    parts = [p for p in t.split("/") if p]
+    if len(parts) > 2 and parts[1].isdigit():
+        del parts[1]  # a port
+    if parts:
+        parts[-1] = re.sub(r"\.git$", "", parts[-1])
+    if len(parts) < 2 or not all(parts[-2:]):
+        return None
+    host = parts[0] if len(parts) > 2 else None
+    if host and host.startswith("www."):
+        host = host[4:]
+    return host, parts[-2], parts[-1]
+
+
+def git_dir(top):
+    """The folder holding a checkout's config (`.git`, or a worktree's common folder)."""
+    d = os.path.join(top, ".git")
+    if os.path.isfile(d):
+        with open(d, encoding="utf-8", errors="replace") as fh:
+            m = re.match(r"gitdir:\s*(.+)", fh.read(4096).strip())
+        if not m:
+            return None
+        d = os.path.join(top, m.group(1).strip())
+        common = os.path.join(d, "commondir")
+        if os.path.isfile(common):
+            with open(common, encoding="utf-8", errors="replace") as fh:
+                d = os.path.join(d, fh.read(4096).strip())
+    return d
+
+
+def remote_urls(top):
+    """The remote URLs in a checkout's git config (`[remote "x"] url = ...`), [] if none."""
+    try:
+        with open(os.path.join(git_dir(top), "config"), encoding="utf-8",
+                  errors="replace") as fh:
+            text = fh.read(1 << 20)
+    except (OSError, TypeError, ValueError):
+        return []
+    urls, remote = [], False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            remote = bool(re.match(r'\[\s*remote\s+"', line, re.I))
+        elif remote:
+            m = re.match(r"(?i)(?:push)?url\s*=\s*(.+)", line)
+            if m:
+                urls.append(m.group(1).strip().strip('"'))
+    return urls
+
+
+def other_repo(repo, top):
+    """True when gh's `-R` value names a repository that none of the session checkout's remotes
+    is; False when one is, or when it can't be told (an expansion, no checkout, no remote)."""
+    want = repo_key(repo) if repo and not unseen(repo) else None
+    if want is None or not top:
+        return False
+    keys = [k for k in (repo_key(u) for u in remote_urls(top)) if k]
+    if not keys:
+        return False
+    return not any(k[1:] == want[1:] and (not k[0] or not want[0] or k[0] == want[0])
+                   for k in keys)
+
+
+def gh_change(args, cwd=None, strict=True, top=None):
+    """The gh command as refused (`gh pr merge`, `gh issue comment`, `gh api -X POST`), or None.
+    A command whose `-R`/`--repo` names a repository none of the session checkout's (top)
+    remotes is passes (other_repo). `gh api graphql` is refused only for a mutation or a query
+    it can't read (graphql_change). strict: a word the shell expands where it could make the
+    command a change (the subcommand, the verb, an option or the method of `gh api`, the
+    repository) counts as that change."""
     repo = gh_repo(args)
-    if repo and not unseen(repo) and not (strict and any(may_flag(a) for a in args)):
+    if repo and other_repo(repo, top) and not (strict and any(may_flag(a) for a in args)):
         return None
     words = [a.lower() for k, a in enumerate(args) if not a.startswith("-") and
              not (k and args[k - 1] in ("-R", "--repo"))] + [None, None]
     if strict and unseen(words[0]):
         return "gh " + words[0]
-    if strict and words[0] == "pr" and unseen(words[1]):
-        return "gh pr " + words[1]
-    if words[0] == "pr" and words[1] in GH_PR:
-        return "gh pr " + words[1]
+    if strict and words[0] in GH_CHANGES and unseen(words[1]):
+        return "gh %s %s" % (words[0], words[1])
+    if words[0] in GH_CHANGES and words[1] in GH_CHANGES[words[0]]:
+        return "gh %s %s" % (words[0], words[1])
     if words[0] != "api":
         return None
     hidden = gh_api_unseen(args) if strict else None
@@ -934,17 +1089,29 @@ def readonly(scan, name, args, cwd, loose=False):
     """(command, checkout top or None) when a read-only agent's git or gh command would change
     the session's shared checkout, its refs or a pull request; else None. git counts only when
     the folder it works on (`-C`, `--work-tree`, `--git-dir`, else the cwd after any `cd`) is in
-    the session's checkout: a scratch repository or another worktree passes, and so does a
-    folder that can't be told. gh without a repository flag counts as the session's. loose: the
+    the session's checkout: a scratch repository or another worktree passes; a folder that
+    can't be told is refused (it may be the checkout). gh without a repository flag, or naming
+    the checkout's own (a remote's) or one it can't tell, counts as the session's. loose: the
     command name is an expansion (could be git or gh), so only what the words show counts."""
     if name == "gh":
-        what = gh_change(args, cwd, strict=not loose)
+        what = gh_change(args, cwd, strict=not loose, top=scan.top())
         return (what, None) if what else None
     parts = git_parts(args, cwd)
-    what = git_change(scan.agent, *parts[:2], strict=not loose) if parts else None
+    if not parts:
+        return None
+    sub, rest, where, aliased = parts
+    if aliased and not loose and sub not in GIT_BUILTINS:
+        what = "git -c alias.* " + sub  # an alias may run any command
+    else:
+        what = git_change(scan.agent, sub, rest, strict=not loose)
     if not what or not scan.top():
         return None
-    return (what, scan.top()) if same_dir(top_of(parts[2]), scan.top()) else None
+    folder = local_dir(where)
+    if folder is None:  # an expansion or a path that can't be resolved: may be the checkout
+        parts = re.split(r"[/\\]", where or "unknown")
+        k = next((k for k, p in enumerate(parts) if unseen(p)), 0)
+        return ("%s (folder: %s)" % (what, "/".join(parts[k:])), scan.top())
+    return (what, scan.top()) if same_dir(sn.find_top(folder), scan.top()) else None
 
 
 def scan_other(scan, name, args, cwd, after_pipe, timed, depth, hint, posix):
@@ -1208,6 +1375,11 @@ def denial(agent, found):
         route = ("Write that part out (single quotes keep text as it is), or read the value "
                  "first and put it in the command.")
         what = shown(what)
+    elif top is not None and "(folder: " in what:
+        why = ("the folder it works in can't be told here, so it may be the session's shared "
+               "checkout (%s)" % clean(top.replace("\\", "/"), 120))
+        route = ("Name the folder as a full path (`git -C <path>`); a separate worktree or a "
+                 "scratch repository passes.")
     elif top is None and what.startswith(("gh api graphql -F", "gh api graphql --input")):
         why = "its GraphQL query can't be read here, so it may be a mutation"
         route = ("Put a read query in the command (`-f query='...'`) or in a file it names "

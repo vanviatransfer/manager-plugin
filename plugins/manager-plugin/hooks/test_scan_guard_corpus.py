@@ -44,6 +44,8 @@ def setUpModule():
         os.makedirs(folder)
     with open(os.path.join(worktree, ".git"), "w", encoding="utf-8") as fh:
         fh.write("gitdir: %s\n" % os.path.join(checkout, ".git", "worktrees", "wt"))
+    with open(os.path.join(checkout, ".git", "config"), "w", encoding="utf-8") as fh:
+        fh.write('[remote "origin"]\n\turl = git@github.com:owner/name.git\n')
     PLACES.update({"@CHECKOUT@": checkout, "@SCRATCH@": scratch, "@WORKTREE@": worktree})
 
 

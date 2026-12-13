@@ -22,7 +22,8 @@
 # own; else mp_python returns 0 and the wrapper goes on.
 # A guard hook (one whose wrapper sets mp_guard=1: scan-guard, codemap-commit-check, poll-hint)
 # whose check found no Python that ran it leaves an empty marker, $CLAUDE_PLUGIN_DATA/python-owed
-# (when that folder exists; its only write); scan-guard.sh reports it to the main session once.
+# (when that folder exists; its only writes); scan-guard.sh reports it to the main session once
+# and leaves `python-owed-shown`, which stops new markers until a guard's Python runs again.
 
 mp_at() {  # $1 folder, $2 name: mp_hit = $1/$2 or $1/$2.exe when an executable file
   for mp_hit in "$1/$2" "$1/$2.exe"; do
@@ -45,16 +46,26 @@ mp_try() {  # $1 path, $2 argument, $3 name, $4 function: mp_failed=1 after a fa
   mp_name=$3
   "$4"
   case $? in
-    0) exit 0 ;;
+    0) mp_paid; exit 0 ;;
     2 | 126 | 127 | 49 | 9009) ;;
     *) mp_failed=1 ;;
   esac
 }
 
-mp_owe() {  # the guard's check did not run: leave the marker (never fails)
-  if [ -n "${mp_guard:-}" ] && [ -n "${CLAUDE_PLUGIN_DATA:-}" ] && [ -d "$CLAUDE_PLUGIN_DATA" ]
+mp_owe() {  # the guard's check did not run: leave the marker, unless already shown (never fails)
+  if [ -n "${mp_guard:-}" ] && [ -n "${CLAUDE_PLUGIN_DATA:-}" ] && [ -d "$CLAUDE_PLUGIN_DATA" ] &&
+    [ ! -f "$CLAUDE_PLUGIN_DATA/python-owed-shown" ]
   then
     { : > "$CLAUDE_PLUGIN_DATA/python-owed"; } 2>/dev/null
+  fi
+  return 0
+}
+
+mp_paid() {  # a guard's check ran: a later failure is reported again
+  if [ -n "${mp_guard:-}" ] && [ -n "${CLAUDE_PLUGIN_DATA:-}" ] &&
+    [ -f "$CLAUDE_PLUGIN_DATA/python-owed-shown" ]
+  then
+    rm -f "$CLAUDE_PLUGIN_DATA/python-owed-shown" 2>/dev/null
   fi
   return 0
 }

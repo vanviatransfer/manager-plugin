@@ -4825,18 +4825,25 @@ doesn't see here-document bodies. Only what the probe confirmed was built.
 
 Landed:
 - scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher. Git commands
-  that change the checkout, its refs or a remote are refused when their target (`-C`, else `cd`,
-  else the cwd) is in the session checkout; gh calls that change a pull request or post through
-  `gh api` are refused unless `-R` names another repository; `gh api graphql` passes a read and
-  refuses a `mutation` operation (top level, any case, also in an `-F query=@file`) or a query it
-  can't read (`@-`, an unreadable file, `--input`, a query the shell expands). A word the shell
-  expands (bash, PowerShell, cmd) counts as unseen where it could turn a read into a change:
-  command name, git subcommand, `branch`/`worktree remove` words, gh subcommand and pr verb,
-  `gh api` method, options and leading endpoint, `-R` value; the `-C`/`cd` target stays
-  fail-open (it decides scope only). The researcher is also refused `worktree add`. The refusal names the allowed route. Fails open; an unknown target passes.
+  that change the checkout, its refs, its config or a remote (also `add`, `rm`, `mv`,
+  `checkout-index`, `read-tree`, `symbolic-ref` with a value, a `config` write, a `fetch` into a
+  local branch) are refused when their target (`-C`, `--work-tree`/`--git-dir`, else `cd`, else
+  the cwd) is in the session checkout or can't be told (an expansion, `cd $(...)`, a path it
+  can't resolve); a read there passes, and so does a change in a named folder outside the
+  checkout. gh calls that change a pull request, an issue or a release, or post through `gh api`,
+  are refused unless `-R`/`--repo` names a repository none of the checkout's remotes is (forms:
+  owner/name, host/owner/name, URL, `.git`, any case; a match or an unseen value refuses);
+  `gh api graphql` passes a read and refuses a `mutation` operation (top level, any case, also in
+  an `-F query=@file`) or a query it can't read (`@-`, an unreadable file, `--input`, a query the
+  shell expands). A word the shell expands (bash, PowerShell, cmd) counts as unseen where it
+  could turn a read into a change: command name, git subcommand, a change's target folder,
+  `branch`/`worktree remove` words, gh subcommand and verb, `gh api` method, options and leading
+  endpoint, `-R` value; `-c alias.*` makes a non-builtin subcommand a change. The researcher is
+  also refused `worktree add`. The refusal names the allowed route.
 - find-python.sh: guard wrappers (scan guard, commit check, polling hint) leave `python-owed` in
   the plugin data folder when no Python works; the main session's next scan-guard call prints one
-  `systemMessage` (merged into its own JSON output) and clears it. Never blocks.
+  `systemMessage` (merged into its own JSON output), clears it and leaves `python-owed-shown`, so
+  no new marker is left until a guard's Python runs again: the notice shows once. Never blocks.
 - stop-jobs.sh and stop_jobs.py, a new SubagentStop hook: a plugin agent stopping with a running
   `shell` task is held back once (`decision: block`); `stop_hook_active` true allows;
   `subagent` entries never count. The sh prefilter starts no Python without a plugin agent, a
@@ -4849,8 +4856,8 @@ Landed:
   a running job. Windows, 20 runs, medians: stop-jobs.sh 75 ms without a job (no Python), 205 ms
   with one; scan-guard.sh on a reviewer's git command about 190 -> 370 ms (Python now runs); other
   rows within run-to-run noise (about 100 ms).
-- Tests: corpus entries with `agent_type` (78, real temp checkout, scratch and worktree folders),
-  `ReadOnlyTest`, two owed-notice tests, `test_stop_jobs.py`, stop-jobs.sh in the wrapper and
+- Tests: corpus entries with `agent_type` (110, real temp checkout with a remote, scratch, worktree),
+  `ReadOnlyTest`, three owed-notice tests, `test_stop_jobs.py`, stop-jobs.sh in the wrapper and
   silence tests, `Release09104Test` with the moved version pin.
 
 Not done:

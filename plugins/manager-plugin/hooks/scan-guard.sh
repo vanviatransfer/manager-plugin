@@ -18,9 +18,11 @@
 # For the read-only reviewer and researcher agents (input `agent_type` manager-plugin:reviewer or
 # manager-plugin:researcher) it also refuses git and gh commands that change the session's shared
 # checkout, its refs or a pull request (scan_guard.py's `readonly`); Python runs for those only
-# when such an input names git or gh, or holds an expansion and a git or gh change word. When Python can't run a guard hook's check (find-python.sh
-# leaves a marker under CLAUDE_PLUGIN_DATA), the main session's next call here (no `agent_type`)
-# prints one systemMessage saying so and removes the marker; it never blocks for it.
+# when such an input names git or gh, or holds an expansion and a git or gh change word. When
+# Python can't run a guard hook's check (find-python.sh leaves a marker under CLAUDE_PLUGIN_DATA),
+# the main session's next call here (no `agent_type`) prints one systemMessage saying so, removes
+# the marker and leaves `python-owed-shown` (no new marker until a guard's Python runs again); it
+# never blocks for it.
 
 input=$(cat) || exit 0
 mp_guard=1  # find-python.sh: a check that can't run leaves the marker
@@ -38,6 +40,7 @@ paid() {  # $1 exit status, $2 this call's JSON output: the owed notice merged i
       *) printf '%s\n' "$owed" ;;
     esac
     owed=
+    { : > "$CLAUDE_PLUGIN_DATA/python-owed-shown"; } 2>/dev/null
     rm -f "$CLAUDE_PLUGIN_DATA/python-owed" 2>/dev/null
   elif [ -n "${2:-}" ]; then
     printf '%s\n' "$2"
@@ -50,7 +53,9 @@ words='(find|ls|du|tree|e?grep|fgrep|rg|ag|ack|fd|fdfind|where|get-childitem|gci
 enc='[[:space:]]-e[a-z]*[[:space:]]+[\\"'"'"']*[A-Za-z0-9+/]{16}'
 # A read-only agent's command whose name is an expansion (`$G reset`): a word git or gh would
 # take as a change (scan_guard.py's readonly_marked).
-changes='(^|[^A-Za-z0-9_.-])(checkout|switch|reset|rebase|merge|pull|stash|restore|clean|commit|push|cherry-pick|revert|am|apply|tag|update-ref|branch|worktree|pr|api)([^A-Za-z0-9_-]|$)'
+changes='checkout|switch|reset|rebase|merge|pull|stash|restore|clean|commit|push|cherry-pick'
+changes="$changes|revert|am|apply|tag|update-ref|add|rm|mv|read-tree|symbolic-ref|config|fetch"
+changes="(^|[^A-Za-z0-9_.-])($changes|branch|worktree|pr|issue|release|api)([^A-Za-z0-9_-]|\$)"
 if ! printf '%s' "$input" |
   grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then
   case "$input" in

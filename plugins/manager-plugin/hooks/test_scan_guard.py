@@ -353,6 +353,82 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertIn("`gh pr $v`: part of it is a shell expansion", text)
         self.assertIn("single quotes keep text as it is", text)
 
+    def test_a_change_in_a_folder_that_cant_be_told_is_refused(self):
+        """B1: a change whose folder (-C, --work-tree, --git-dir, a cd before it) holds an
+        expansion or can't be resolved may be the checkout; a read there, and a change in a
+        named folder outside the checkout, pass."""
+        home = os.path.join(self.tmp, "home")
+        os.makedirs(os.path.join(home, "x"))
+        with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+            for cmd in ('git -C "$d" reset --hard', "git -C $d reset --hard",
+                        "d=.; git -C $d checkout main", 'cd "$d" && git reset --hard',
+                        "cd $(git rev-parse --show-toplevel) && git checkout main",
+                        'git --work-tree="$w" checkout main', "git --git-dir=$g reset --hard",
+                        'sh -c "git -C $d reset --hard"', "cd ~nobody/x && git reset --hard"):
+                self.assertIsNotNone(scan_guard.refused(self.data(cmd)), cmd)
+            for cmd in ('git -C "$wt" log', "cd $d && git status", 'git -C "$d" diff HEAD~1',
+                        "cd ~/x && git reset --hard",
+                        "git -C %s checkout x" % SL(self.scratch),
+                        "cd %s && git commit -m x" % SL(self.scratch)):
+                self.assertIsNone(scan_guard.refused(self.data(cmd)), cmd)
+        text = scan_guard.denial("reviewer", scan_guard.refused(self.data(
+            "cd $X && git reset --hard")))
+        self.assertIn("the folder it works in can't be told here", text)
+        text = scan_guard.denial("reviewer", scan_guard.refused(self.data(
+            'git -C "$d" reset --hard')))
+        self.assertIn("`git reset (folder: $d)`: part of it is a shell expansion", text)
+
+    def test_gh_repository_is_compared_with_the_remotes(self):
+        """B2: `-R`/`--repo` naming the checkout's own repository (any form a remote or gh
+        writes) or one that can't be told counts as the session's; another one passes."""
+        def gh(cmd):
+            return scan_guard.refused(self.data(cmd))
+        self.assertIsNotNone(gh("gh pr merge 1 -R other/repo"), "no remote: can't tell")
+        with open(os.path.join(self.checkout, ".git", "config"), "w", encoding="utf-8") as fh:
+            fh.write('[core]\n\tbare = false\n[remote "origin"]\n'
+                     '\turl = git@github.com:Owner/Name.git\n'
+                     '\tfetch = +refs/heads/*:refs/remotes/origin/*\n'
+                     '[branch "main"]\n\tremote = origin\n')
+        for repo in ("owner/name", "OWNER/Name", "github.com/owner/name",
+                     "https://github.com/owner/name", "https://github.com/Owner/Name.git",
+                     "ssh://git@github.com:22/owner/name", '"$R"', "x"):
+            for cmd in ("gh pr merge 1 -R %s", "gh pr comment 1 --repo %s -b hi",
+                        "gh pr merge 1 --repo=%s", "gh issue comment 1 -R%s -b hi"):
+                self.assertIsNotNone(gh(cmd % repo), cmd % repo)
+        for cmd in ("gh pr merge 1 -R other/name", "gh pr merge 1 -R owner/other",
+                    "gh pr merge 1 --repo https://gitlab.example/owner/name",
+                    "gh pr view 1 -R owner/name", "gh issue list --repo owner/name"):
+            self.assertIsNone(gh(cmd), cmd)
+        self.assertEqual(scan_guard.repo_key("git@github.com:o/r.git"), ("github.com", "o", "r"))
+        self.assertIsNone(scan_guard.repo_key("name"))
+
+    def test_more_changes_are_refused(self):
+        """N1: index and config writes, a fetch into a local branch, an alias from `-c`, and gh
+        verbs that change an issue, a release or a pull request's state."""
+        refused = ("git add -A", "git rm a.py", "git mv a b", "git checkout-index -a -f",
+                   "git read-tree HEAD", "git symbolic-ref HEAD refs/heads/x",
+                   "git symbolic-ref -d HEAD", "git config user.name x", "git config --unset a.b",
+                   "git config set a.b c", "git -c alias.x=reset x --hard",
+                   "git -c $C x", "git fetch origin main:main", "git fetch . HEAD:main",
+                   "git fetch origin +refs/heads/a:refs/heads/a", 'git fetch origin "$S"',
+                   "gh pr ready 1", "gh pr reopen 1", "gh pr lock 1", "gh issue comment 1 -b x",
+                   "gh issue create -t x", "gh issue edit 1", "gh issue close 1",
+                   "gh release create v1", "gh release edit v1", "gh release delete v1",
+                   "gh issue $v 1")
+        for cmd in refused:
+            self.assertIsNotNone(scan_guard.refused(self.data(cmd)), cmd)
+        passes = ("git symbolic-ref HEAD", "git symbolic-ref --short HEAD", "git config a.b",
+                  "git config --get a.b", "git config --list", "git config -l",
+                  "git config get a.b", "git config --get-regexp 'remote[.].*[.]url'",
+                  "git fetch origin", "git fetch origin main",
+                  "git fetch origin +refs/heads/main:refs/remotes/origin/main",
+                  "git -c core.pager=cat log", "git -c alias.x=reset log",
+                  "gh issue view 1", "gh issue list", "gh release view v1", "gh pr checks 1")
+        for cmd in passes:
+            self.assertIsNone(scan_guard.refused(self.data(cmd)), cmd)
+        for cmd in refused[:3]:
+            self.assertIsNone(scan_guard.refused(self.data(cmd, cwd=self.scratch)), cmd)
+
     def setUp_files(self):
         for name, text in (("read.graphql", "query Q {\n  viewer { login }\n}\n"),
                            ("write.graphql", "# add one\nmutation {\n  addStar { x }\n}\n")):
@@ -367,8 +443,12 @@ class ReadOnlyTest(unittest.TestCase):
         no_agent = self.data("git commit -m x")
         del no_agent["agent_type"], no_agent["agent_id"]
         self.assertIsNone(scan_guard.refused(no_agent))
-        self.assertIsNone(scan_guard.refused(self.data("cd $X && git reset --hard",
-                                                       cwd=self.scratch)), "unknown: passes")
+        self.assertEqual(scan_guard.refused(self.data("cd $X && git reset --hard",
+                                                      cwd=self.scratch)),
+                         ("git reset (folder: unknown)", self.checkout),
+                         "a change in a folder that can't be told: refused")
+        self.assertIsNone(scan_guard.refused(self.data("cd $X && git log", cwd=self.scratch)),
+                          "a read in a folder that can't be told: passes")
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}):
             self.assertIsNotNone(scan_guard.refused(self.data("git commit -m x")),
                                  "no project folder: the cwd's checkout")

@@ -894,27 +894,39 @@ fails open. A Bash or PowerShell command over 64 KB is not scanned (parsing it w
 hook).
 Since 0.9.104 the same hook is a read-only guard for the plugin's reviewer and researcher (the
 input's `agent_type`, which Claude Code sets for a subagent's tool calls). It refuses (exit 2, one
-line) a git command that changes the checkout, its refs or a remote (`checkout`, `switch`, `reset`,
-`rebase`, `merge`, `pull`, `stash`, `restore`, `clean`, `commit`, `push`, `cherry-pick`, `revert`,
-`am`, `apply`, `tag`, `update-ref`, `branch -d/-D/-f/-m`, `worktree remove --force`, and for the
-researcher `worktree add`) when its target (the `-C` path, else the folder after `cd`, else the
-cwd) is in the session's checkout (the repository of the project folder), and a gh call that changes
-a pull request (`gh pr merge|comment|review|create|edit|close|checkout`) or posts through `gh api`
-(a method other than GET or HEAD, or fields; for `gh api graphql`, a `mutation` operation or a
-query it can't read: `-F query=@-`, an unreadable `@file`, `--input`; a read query passes) unless
-it names another repository (`-R`). Git's
-global options are skipped, `--help`, `stash list` and a tag listing pass, `git.exe`, full paths and
-upper case count, and a here-document body stays text. A word the shell expands (a variable, `$(...)`, backticks, an
-unquoted glob or brace; PowerShell `$x`, `$(...)`, `@x`; cmd `%x%`) counts as unseen where it could
-turn a read into a change: the command name followed by a change word, the git subcommand, a
-`git branch` or `git worktree remove` word, the gh subcommand or pr verb, a `gh api` method, option
-or leading endpoint, the GraphQL query and the `-R` value. Single-quoted text is read as written. The line says no part ran, names the allowed
+line) a git command that changes the checkout, its refs, its config or a remote (`checkout`,
+`switch`, `reset`, `rebase`, `merge`, `pull`, `stash`, `restore`, `clean`, `commit`, `push`,
+`cherry-pick`, `revert`, `am`, `apply`, `tag`, `update-ref`, `add`, `rm`, `mv`,
+`checkout-index`, `read-tree`, `symbolic-ref` with a value, a `config` write, a `fetch` into a
+local branch such as `main:main`, `branch -d/-D/-f/-m`, `worktree remove --force`, and for the
+researcher `worktree add`) when its target (the `-C` path, `--work-tree` or `--git-dir`, else the
+folder after `cd`, else the cwd) is in the session's checkout (the repository of the project
+folder) or can't be told (an expansion such as `-C "$d"` or `cd $(...)`, a path it can't
+resolve); a read in such a folder passes, and so does a change in a named folder outside the
+checkout (a scratch repository, a separate worktree). It also refuses a gh call that changes a
+pull request (`gh pr merge|comment|review|create|edit|close|checkout|ready|reopen|lock|unlock`),
+an issue (`gh issue comment|create|edit|close|reopen|delete|...`), a release
+(`gh release create|edit|delete|upload|delete-asset`) or posts through `gh api` (a method other
+than GET or HEAD, or fields; for `gh api graphql`, a `mutation` operation or a query it can't
+read: `-F query=@-`, an unreadable `@file`, `--input`; a read query passes), unless `-R` or
+`--repo` names a repository that none of the checkout's remotes is (`owner/name`,
+`host/owner/name` or a URL, any case, with or without `.git`; a match or a value it can't tell
+counts as the session's). Git's global options are skipped (a `-c alias.*` makes a
+subcommand that is not git's own count as a change), `--help`, `stash list`, a tag listing and a
+`config` read (`--get`, `--list`, `-l`, one name) pass, `git.exe`, full paths and upper case
+count, and a here-document body stays text. A word the shell expands (a variable, `$(...)`,
+backticks, an unquoted glob or brace; PowerShell `$x`, `$(...)`, `@x`; cmd `%x%`) counts as
+unseen where it could turn a read into a change: the command name followed by a change word, the
+git subcommand, the target folder of a change, a `git branch` or `git worktree remove` word, the
+gh subcommand or verb, a `gh api` method, option or leading endpoint, the GraphQL query and the
+`-R` value. Single-quoted text is read as written. The line says no part ran, names the allowed
 route (the reviewer: a detached `git worktree add` outside the checkout; the researcher: `git
 show`, `git log`, `git diff` or a scratch clone) and how to reword a command that only mentions
-these words. Paths it can't resolve (a variable) pass. When no working Python is found, the
-guard hooks (this one, the commit check and the polling hint) pass and leave a marker,
-`python-owed`, in the plugin's data folder; the main session's next call through this hook shows
-one notice (`systemMessage`) that some checks ran unchecked and clears it. It never blocks.
+these words. When no working Python is found, the guard hooks (this one, the commit check and
+the polling hint) pass and leave a marker, `python-owed`, in the plugin's data folder; the main
+session's next call through this hook shows one notice (`systemMessage`) that some checks ran
+unchecked, clears it and leaves `python-owed-shown`, so the notice shows once until a guard's
+Python runs again. It never blocks.
 
 **Script paths at start** (`SessionStart` on startup, resume, clear and compact, and
 `SubagentStart` for every agent type; `hooks/agent-paths.sh`). In a repository with a

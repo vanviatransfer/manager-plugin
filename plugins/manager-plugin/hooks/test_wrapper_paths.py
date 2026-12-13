@@ -647,6 +647,28 @@ class FindPythonTest(unittest.TestCase):
         self.assertEqual(self.hook("agent-paths.sh", start, "SubagentStart"), (0, "", ""))
         self.assertFalse(os.path.exists(marker))
 
+    def test_the_owed_notice_shows_once_while_python_stays_missing(self):
+        """With no Python at all, the notice shows on one main-session call, not on every
+        other one: the shown stamp stops new markers until a guard's Python runs again."""
+        self.tools()
+        real = shutil.which("rm")
+        if not real:
+            self.skipTest("needs rm")
+        rm = os.path.join(self.tmp, "tools", "rm")
+        with open(rm, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write('#!/bin/sh\nexec "%s" "$@"\n' % real)
+        os.chmod(rm, 0o755)
+        self.path("tools")
+        data_dir = os.path.join(self.tmp, "data")
+        os.makedirs(data_dir)
+        self.env["CLAUDE_PLUGIN_DATA"] = data_dir
+        data = {"session_id": "s1", "cwd": self.tmp, "hook_event_name": "PreToolUse",
+                "tool_name": "Bash", "tool_input": {"command": "find . -name x"}}
+        outs = [self.hook("scan-guard.sh", data)[1] for _ in range(5)]
+        self.assertEqual(len([o for o in outs if "systemMessage" in o]), 1, outs)
+        self.assertFalse(os.path.exists(os.path.join(data_dir, "python-owed")))
+        self.assertTrue(os.path.exists(os.path.join(data_dir, "python-owed-shown")))
+
     def test_the_main_session_gets_the_owed_notice_once(self):
         """With the marker and a working Python: the main session's next scan-guard call prints
         one systemMessage (merged into the call's own JSON output) and clears the marker; a
