@@ -2,7 +2,7 @@
 """score: grade the reviewer-calibration cases from a run, blind and deterministic.
 
 Usage:
-  score.py RESULT [--json]
+  score.py RESULT [--json] [--against OTHER_RESULT]
 
 RESULT is the `aggregate-result.json` that `claude plugin eval` writes (`run.py` names it), or a
 folder of answer files `<case>.txt` / `<case>.<run>.txt` holding a reviewer's answer each (for
@@ -70,8 +70,24 @@ run with the match decision (the term or line that matched) and the invalid reas
 can check the numbers by hand; a key with several findings names the finding each blocker
 matched (`finding 2: ...`). A result that holds runs of both tiers also gets the totals of each
 tier (`tier base: ...`, `tier hard: ...`, and `tiers` in `--json`) after the overall ones; a
-result of one tier reports as before. Exit 0 when every run was scored; 1 when a run is invalid;
-2 on a usage or input error. Standard library only, Python 3.8+.
+result of one tier reports as before.
+
+Tuned cases: a key with `tuned_in` (the version whose wording was written with the case in
+view, one string) is a tuning case, not proof. When a scored run's key has it, a
+`tuned cases ...` line and the totals without those cases (`untuned: ...`, `untuned` in
+`--json`) follow; quote the `untuned:` lines for a wording change.
+
+Signal: when a case has 2 or more valid runs, the cases with 2 or more are listed as `always
+right` (no signal for a change), `always wrong` or `variable` (right k/n), from each run's
+right or wrong (no verdict is wrong); `signal` in `--json`.
+
+`--against OTHER_RESULT` (a result or answer folder of the same kind, the before; RESULT is the
+after): per case in both, `non-discriminating` (right in every run of both), `changed` (another
+right rate) and `unchanged`, the cases in one only, and recall and false alarms before -> after
+(`against` in `--json`). OTHER's invalid runs are counted, left out, and change no exit code.
+
+Exit 0 when every run was scored; 1 when a run is invalid; 2 on a usage or input error.
+Standard library only, Python 3.8+.
 """
 import json
 import os
@@ -568,7 +584,90 @@ def report(runs, keys):
             lines.append("")
             lines.append("tier %s: invalid runs: %d" % (tier, part["invalid"]))
             lines += summary_lines(part, tier in nits, "tier %s: " % tier, tier in pres)
+    tuned = sorted({key["case"] for key, _, _, _ in graded if key.get("tuned_in")})
+    if tuned:
+        kept = [row for row in graded if not row[0].get("tuned_in")]
+        part = summarize(kept)
+        part["invalid"] = sum(not keys[name].get("tuned_in") for name, _, _ in invalid)
+        part["left out"] = tuned
+        totals["untuned"] = part
+        left = [key for key in keys.values() if not key.get("tuned_in") and tier_of(key) in tiers]
+        lines.append("")
+        lines.append("tuned cases (left out of the untuned: lines): " + ", ".join(
+            "%s %s" % (case, keys[case]["tuned_in"]) for case in tuned))
+        lines.append("untuned: invalid runs: %d" % part["invalid"])
+        lines += summary_lines(part, any(key["kind"] == "nit" for key in left), "untuned: ",
+                               any(key["kind"] == "pre-existing" for key in left))
+    flags, totals["signal"] = signal(graded)
+    if flags:
+        lines.append("")
+        lines += flags
     return lines, totals
+
+
+def rates(graded):
+    """{case: [right runs, valid runs]} of graded runs [(key, result, cost, tokens)]."""
+    found = {}
+    for key, result, _, _ in graded:
+        rate = found.setdefault(key["case"], [0, 0])
+        rate[0] += bool(result["right"])
+        rate[1] += 1
+    return found
+
+
+def signal(graded):
+    """(the signal lines, {"always right": [case], "always wrong": [case], "variable":
+    {case: [right, runs]}}) over the cases with 2 or more valid runs; no lines without one."""
+    repeated = {case: rate for case, rate in rates(graded).items() if rate[1] > 1}
+    flags = {"always right": sorted(c for c, (k, n) in repeated.items() if k == n),
+             "always wrong": sorted(c for c, (k, n) in repeated.items() if not k),
+             "variable": {c: rate for c, rate in sorted(repeated.items()) if 0 < rate[0] < rate[1]}}
+    if not repeated:
+        return [], flags
+    lines = ["always right (no signal for a change): " + (", ".join(flags["always right"])
+                                                          or "none"),
+             "always wrong: " + (", ".join(flags["always wrong"]) or "none"),
+             "variable: " + (", ".join("%s right %d/%d" % (c, k, n) for c, (k, n)
+                                       in flags["variable"].items()) or "none")]
+    return lines, flags
+
+
+def graded_runs(runs, keys):
+    """[(key, result, cost, tokens)] of the valid runs, and the number of invalid ones."""
+    graded = [(keys[name], grade(keys[name], text), cost, tokens)
+              for name, _, text, cost, tokens, reasons in runs if not reasons]
+    return graded, sum(bool(run[5]) for run in runs)
+
+
+def against(before, after, invalid):
+    """(the comparison lines, its dict) of the graded runs of OTHER (before) and RESULT
+    (after); `invalid` is OTHER's number of invalid runs."""
+    was, now = rates(before), rates(after)
+    both = sorted(set(was) & set(now))
+    same = [c for c in both if was[c][0] * now[c][1] == now[c][0] * was[c][1]]
+    flat = [c for c in same if was[c][0] == was[c][1] and now[c][0] == now[c][1]]
+    moved = [c for c in both if c not in same]
+    only = sorted(set(was) ^ set(now))
+    old, new = summarize(before), summarize(after)
+
+    def arrow(cases):
+        return ", ".join("%s %d/%d -> %d/%d" % ((c,) + tuple(was[c]) + tuple(now[c]))
+                         for c in cases) or "none"
+
+    lines = ["against: before OTHER_RESULT (invalid runs: %d), after RESULT" % invalid,
+             "against: non-discriminating (right in every run of both): "
+             + (", ".join(flat) or "none"),
+             "against: changed: " + arrow(moved),
+             "against: unchanged: " + arrow([c for c in same if c not in flat]),
+             "against: in one result only: " + (", ".join(only) or "none"),
+             "against: recall all %s -> %s; false alarms together %s -> %s" % (
+                 ratio(*old["recall"]["all"]), ratio(*new["recall"]["all"]),
+                 ratio(*old["false alarms"]), ratio(*new["false alarms"]))]
+    return lines, {"invalid before": invalid, "non-discriminating": flat,
+                   "changed": {c: [was[c], now[c]] for c in moved},
+                   "unchanged": {c: [was[c], now[c]] for c in same if c not in flat},
+                   "one only": only, "recall all": [old["recall"]["all"], new["recall"]["all"]],
+                   "false alarms": [old["false alarms"], new["false alarms"]]}
 
 
 def cell(text, limit=200):
@@ -596,24 +695,42 @@ def audit(runs, keys):
     return lines
 
 
+def load(path, keys):
+    """The runs of a result or answer folder, or an error message."""
+    try:
+        runs = runs_from_folder(path, keys) if os.path.isdir(path) else \
+            runs_from_result(path, keys)
+    except (OSError, ValueError) as error:
+        return "score: can't read %s: %s\n" % (path, error)
+    return runs or "score: no run of a reviewer-calibration case in %s\n" % path
+
+
 def main(argv):
-    args = [a for a in argv if a != "--json"]
-    if len(args) != 1 or args[0].startswith("-"):
+    args, other = [], None
+    rest = [a for a in argv if a != "--json"]
+    while rest:
+        arg = rest.pop(0)
+        if arg == "--against" and rest and other is None:
+            other = rest.pop(0)
+        elif arg.startswith("--against=") and other is None:
+            other = arg[len("--against="):]
+        else:
+            args.append(arg)
+    if len(args) != 1 or args[0].startswith("-") or other == "":
         sys.stderr.write(__doc__.split("\n\n")[1] + "\n")
         return 2
     keys = answer_keys()
-    try:
-        if os.path.isdir(args[0]):
-            runs = runs_from_folder(args[0], keys)
-        else:
-            runs = runs_from_result(args[0], keys)
-    except (OSError, ValueError) as error:
-        sys.stderr.write("score: can't read %s: %s\n" % (args[0], error))
-        return 2
-    if not runs:
-        sys.stderr.write("score: no run of a reviewer-calibration case in %s\n" % args[0])
-        return 2
+    runs = load(args[0], keys)
+    before = load(other, keys) if other is not None else []
+    for loaded in (runs, before):
+        if isinstance(loaded, str):
+            sys.stderr.write(loaded)
+            return 2
     lines, totals = report(runs, keys)
+    if other is not None:
+        graded, invalid = graded_runs(before, keys)
+        more, totals["against"] = against(graded, graded_runs(runs, keys)[0], invalid)
+        lines += [""] + more
     folder = args[0] if os.path.isdir(args[0]) else os.path.dirname(os.path.abspath(args[0]))
     with open(os.path.join(folder, "audit.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(audit(runs, keys)) + "\n")
