@@ -395,6 +395,10 @@ Since 1.0.2 the plugin is MIT-licensed, has an icon and lists the hosts it reach
 the first turns; `dev/bench_hooks.py` also reports the max and the runs over 10 s or over a hook's
 timeout.
 
+Since 1.0.3 the test suites run in CI on Linux, Windows and macOS (`.github/workflows/tests.yml`,
+advisory), `SECURITY.md` says how to report a vulnerability privately, and the compaction hook's
+tests build their own environment and print no environment values when they fail.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

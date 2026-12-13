@@ -109,7 +109,9 @@ class ContextWatchHookTest(unittest.TestCase):
         return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
 
     def assert_silent(self, **kw):
-        self.assertEqual(self.hook(**kw), (0, "", ""), kw)
+        # The message names the environment's keys only: a CI log is public.
+        shown = dict(kw, env=sorted(kw["env"])) if kw.get("env") else kw
+        self.assertEqual(self.hook(**kw), (0, "", ""), shown)
 
     def line(self, **kw):
         """The one line the hook adds to the context."""
@@ -367,7 +369,7 @@ class ContextWatchHookTest(unittest.TestCase):
             found = shutil.which(name)
             if not found or not hasattr(os, "symlink"):
                 self.skipTest("needs sh, cat and symlinks")
-            portability.symlink(self, found, os.path.join(tools, name))
+            portability.tool_link(self, found, os.path.join(tools, name))
         started = os.path.join(self.tmp, "started")
         for name in ("python3", "python", "py"):  # `py -3`: the launcher's own option
             with open(os.path.join(tools, name), "w", encoding="utf-8") as fh:

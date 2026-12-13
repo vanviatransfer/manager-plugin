@@ -75,8 +75,11 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         self.repo = os.path.join(self.tmp, "repo")
         os.makedirs(self.home)
         os.makedirs(os.path.join(self.repo, ".git"))
-        self.env = dict(ENV, HOME=self.home)
-        self.env.pop("CLAUDE_PLUGIN_ROOT", None)
+        # Built for the test, not inherited: no CLAUDE_* variable of a calling Claude Code session
+        # (CLAUDE_CONFIG_DIR included), and every home-like variable at the temp home.
+        self.env = {k: v for k, v in ENV.items()
+                    if not k.startswith("CLAUDE") and k not in ("HOMEDRIVE", "HOMEPATH")}
+        self.env.update(HOME=self.home, USERPROFILE=self.home)
 
     def mark(self, session=SESSION):
         """Write the run marker where the manager skill says, for this session id."""
@@ -98,20 +101,27 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             fh.write(text)
         return path
 
-    def hook(self, event, raw=None, args=None, env=None, **fields):
+    def hook(self, event, raw=None, args=None, env=None, no_home=False, **fields):
+        """The hook's (exit code, stdout, stderr). no_home: run it with HOME unset. Dropping HOME
+        from the environment is not enough: Git Bash's sh, started by a Windows process without
+        HOME, sets it from the Windows account (USERPROFILE and HOMEDRIVE/HOMEPATH removed too),
+        so a parent sh unsets it and execs the hook's sh, which then keeps it unset."""
         payload = {"session_id": SESSION, "transcript_path": "/t/s.jsonl", "cwd": self.repo,
                    "hook_event_name": event}
         payload.update({"trigger": "auto", "custom_instructions": ""} if event == "PreCompact"
                        else {"source": "compact"})
         payload.update(fields)
         data = raw if raw is not None else json.dumps(payload)
-        p = subprocess.run(["sh", HOOK] + ([event] if args is None else args),
+        unset = ["sh", "-c", 'unset HOME; exec "$@"', "sh"] if no_home else []
+        p = subprocess.run(unset + ["sh", HOOK] + ([event] if args is None else args),
                            input=data if isinstance(data, bytes) else data.encode(),
                            capture_output=True, env=env or self.env, cwd=self.repo)
         return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
 
     def assert_silent(self, event, **kw):
-        self.assertEqual(self.hook(event, **kw), (0, "", ""), (event, kw))
+        # The message names the environment's keys only: a CI log is public.
+        shown = dict(kw, env=sorted(kw["env"])) if kw.get("env") else kw
+        self.assertEqual(self.hook(event, **kw), (0, "", ""), (event, shown))
 
     @needs_sh
     def test_without_a_run_marker_both_events_are_silent(self):
@@ -201,7 +211,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             self.assert_silent(event, args=[])
             self.assert_silent(event, args=["Stop"])
             self.assert_silent(event, args=[event.lower()])
-            self.assert_silent(event, env={k: v for k, v in self.env.items() if k != "HOME"})
+            self.assert_silent(event, no_home=True)
             self.assert_silent(event, env=dict(self.env, HOME=""))
             self.assert_silent(event, env=dict(self.env, HOME=os.path.join(self.tmp, "nowhere")))
         os.makedirs(os.path.join(self.home, ".claude", "manager-runs", "active", "a-folder"))
@@ -215,9 +225,10 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             found = shutil.which(name)
             if not found or not hasattr(os, "symlink"):
                 self.skipTest("needs sh, cat, grep, sed and symlinks")
-            portability.symlink(self, found, os.path.join(tools, name))
+            portability.tool_link(self, found, os.path.join(tools, name))
         self.env["PATH"] = tools
-        self.assertEqual(self.hook("SessionStart")[1].count("\n"), 1)
+        result = self.hook("SessionStart")
+        self.assertEqual(result[1].count("\n"), 1, result)
         self.assertNotEqual(self.hook("PreCompact")[1], "")
         path = self.notes("Run R1: model strategy fixed\n" * 400)
         self.assertIn("cut here", self.hook("SessionStart")[1])
@@ -494,8 +505,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                            agent_type="manager-plugin:worker")
         self.assert_silent("PreCompact", transcript_path=path, session_id="a b")
         self.assert_silent("PreCompact", transcript_path=path, args=["Stop"])
-        self.assert_silent("PreCompact", transcript_path=path,
-                           env={k: v for k, v in self.env.items() if k != "HOME"})
+        self.assert_silent("PreCompact", transcript_path=path, no_home=True)
         if os.name != "nt":  # a JSON-escaped backslash in the path is read back as one
             odd = self.transcript(dispatch("manager-plugin:worker"), name="a\\b.jsonl")
             self.assertEqual(self.hook("PreCompact", transcript_path=odd)[1], out)

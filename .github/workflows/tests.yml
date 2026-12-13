@@ -1,0 +1,49 @@
+# The plugin's six unittest suites on Linux, Windows (Git Bash) and macOS. Standard library only:
+# no dependency is installed, no secret is used. Each suite is its own job, so the six run in
+# parallel and a red job names its suite and OS.
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: ${{ matrix.suite }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        suite:
+          - skills/code-map/scripts
+          - hooks
+          - skills/self-training-skills/scripts
+          - skills/manager/scripts
+          - skills/living-plan/scripts
+          - evals
+    defaults:
+      run:
+        shell: bash  # Git Bash on Windows, so the tests that run `sh` run there too
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: python -m unittest discover -s plugins/manager-plugin/${{ matrix.suite }}
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s "plugins/manager-plugin/${{ matrix.suite }}"

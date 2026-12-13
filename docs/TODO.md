@@ -5030,3 +5030,71 @@ conditions.
 TODO:
 - Step 2 waits on a measurement that shows a hook over 10 s (e.g. a large repository, a cold
   start or a scanning antivirus).
+
+### 125. GitHub CI, test isolation, SECURITY.md (1.0.3)
+
+Source: a consult on the repository's free GitHub features; the owner adopted the ones it
+recommended now and put the rest later. No paid eval and no Claude review in CI, no CodeQL.
+
+Landed:
+- `.github/workflows/tests.yml`: on pull requests to main, pushes to main and by hand; top-level
+  `permissions: contents: read`, no secrets, no `pull_request_target`; only `actions/checkout`
+  and `actions/setup-python`, each pinned to a full commit SHA (current major, tag in a comment);
+  one concurrency group per ref, cancel in progress. Matrix: ubuntu, windows (Git Bash, so the
+  `sh` tests run) and macos-latest by the six suites, one job each (18 jobs, `fail-fast: false`,
+  30-minute timeout), Python 3.13. One job per suite instead of six steps in one job: the suites
+  run in parallel, so the wall time is that of the slowest suite (hooks), not the sum, at no
+  cost for a public repository, and a red job still names its suite. Advisory: not a required
+  check yet.
+- The compaction hook's test that failed on Windows: the cause was not session state but Git
+  Bash. Its `sh`, started by a Windows process without HOME, sets HOME from the Windows account
+  (USERPROFILE and HOMEDRIVE/HOMEPATH removed too), so "no HOME" ran the hook against the real
+  home, where no marker exists and the delegation notes are printed. The hook was right. The test
+  now runs that case through a parent `sh` that unsets HOME and execs the hook's (the case in
+  `test_errors_fail_open` too, which passed only because the real home had no marker), and its
+  class builds its environment: no inherited `CLAUDE*` variable, HOME and USERPROFILE at the
+  temp home, no HOMEDRIVE/HOMEPATH.
+- `assert_silent` in test_manager_compaction.py and test_context_watch.py printed the whole
+  environment as the failure message (a CI log is public); it now prints the variable names only.
+- Other tests that copy `os.environ` with a few keys changed (test_context_watch.py's no-HOME
+  case, the scan-guard, search-nudge, evals and calibration tests): none changes a result in CI
+  or in a session, so they are unchanged; the no-HOME case in test_context_watch.py runs the
+  hook against the real home on Windows and passes there because that hook is silent anyway.
+- What the first CI run found (the hooks suite, red on all three OSes):
+  - `scan_guard.py`: `cd ~nobody/x && git reset --hard` passed on Linux and macOS, where the
+    user exists and `expanduser` resolves `~nobody`; for the read-only guard a `~user` folder
+    now stays unknown, as its comment said (a real bug; on Windows it held only because the
+    test's home did not match the user name). The scan guard still resolves `~user` (fix round
+    1: an unknown folder counts as no root there, so `cd ~<own name> && grep -r x .` and
+    `cd ~<own name>/.. && find .` would have passed); tests hold both sides.
+  - test_wrapper_paths.py `BackslashZeroTest`: the copied wrappers source `find-python.sh` from
+    their own folder since 0.9.90; the test now copies it there too (skipped on Windows here
+    without the symlink privilege, so never run since).
+  - test_hook_silence.py: the runner's temp folder comes in 8.3 short form (`RUNNER~1`), the
+    hook prints it long, and the random folder name matched the off-switch pattern; the paths
+    replaced before the check include their realpath.
+  - The tests that put symlinked `sh`, `cat`, `grep`, `sed` on a bare PATH
+    (test_manager_compaction.py, test_context_watch.py) got no output on the Windows runner.
+    Run directly, the links start there; run by name from `sh` with only their folder on PATH,
+    as the hook runs them, they do not (cause not found). `portability.tool_link` makes that
+    probe on Windows and skips the test, with the reason, when it fails; on the runner both
+    tests skip, on Linux and macOS they run.
+- `SECURITY.md`: private vulnerability reporting through the Security tab, scope (the hooks and
+  skill scripts that run on users' machines), best effort; linked from the README's Licence and
+  Development sections. README: a tests badge. docs/development.md: the CI run, the Windows run
+  of 2026-12-13, the stale LICENSE and icon note fixed.
+- The pipeline skill's Stage 5 reads `gh pr checks <n>` before the pinned merge; a red check is
+  a blocker like a failed test.
+- Tests: `Release103Test` with the moved version pin.
+
+TODO (later, owner-decided):
+- A required status check on main once the matrix is reliably green; until then the
+  orchestrator reads `gh pr checks` before merging.
+- `claude plugin validate` in CI (try once: it needs the CLI on the runner).
+- Tags and GitHub Releases per version.
+- Dependabot for the github-actions ecosystem only.
+- Find why a symlinked Git Bash tool does not run by name from `sh` on the Windows runner
+  (perhaps the msys runtime DLL looked up beside the link; copying the tool with
+  msys-2.0.dll, or linking the whole usr/bin folder, may make the bare-PATH tests runnable).
+  Until then those two tests run on no Windows machine, so a Windows-only regression in the
+  hooks' bare-PATH path goes unseen.

@@ -133,6 +133,19 @@ class PredicateTest(unittest.TestCase):
         for cmd in PASS_BASH:
             self.assertIsNone(refused("Bash", command=cmd), cmd)
 
+    def test_a_cd_to_a_named_users_home_is_resolved_for_scans(self):
+        """1.0.3 fix round: `~user` stays unknown only for the read-only guard; a scan from it,
+        or from above it, is still refused (the user's own name resolves to the home)."""
+        real = os.path.expanduser
+
+        def expand(path):
+            return FAKE_HOME + path[len("~tester"):] if path.startswith("~tester") else real(path)
+
+        with mock.patch.object(scan_guard.os.path, "expanduser", side_effect=expand):
+            for cmd in ("cd ~tester && grep -r x .", "cd ~tester/.. && find ."):
+                self.assertIsNotNone(refused("Bash", command=cmd), cmd)
+            self.assertIsNone(refused("Bash", command="cd ~tester/proj && grep -r x ."))
+
     def test_powershell_table(self):
         for cmd in BLOCK_PS:
             self.assertIsNotNone(refused("PowerShell", cwd=WIN_CWD, command=cmd), cmd)
@@ -375,6 +388,21 @@ class ReadOnlyTest(unittest.TestCase):
         text = scan_guard.denial("reviewer", scan_guard.refused(self.data("gh pr $v 1")))
         self.assertIn("`gh pr $v`: part of it is a shell expansion", text)
         self.assertIn("single quotes keep text as it is", text)
+
+    def test_a_change_in_a_named_users_home_is_refused(self):
+        """1.0.3 fix round: for the read-only guard `~user` stays unknown even where it resolves
+        (an existing user, the user's own name), so a change there is refused."""
+        real = os.path.expanduser
+
+        def expand(path):
+            return SL(self.scratch) + path[len("~tester"):] if path.startswith("~tester")                 else real(path)
+
+        with mock.patch.object(scan_guard.os.path, "expanduser", side_effect=expand):
+            for cmd in ("cd ~tester/x && git reset --hard", "cd ~tester && git checkout main",
+                        "cd ~nobody/x && git reset --hard"):
+                self.assertIsNotNone(scan_guard.refused(self.data(cmd, cwd=self.scratch)), cmd)
+            self.assertIsNone(scan_guard.refused(self.data("cd ~tester && git status",
+                                                           cwd=self.scratch)))
 
     def test_a_change_in_a_folder_that_cant_be_told_is_refused(self):
         """B1: a change whose folder (-C, --work-tree, --git-dir, a cd before it) holds an

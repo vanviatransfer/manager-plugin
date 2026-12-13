@@ -3086,7 +3086,7 @@ class Release102Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.2")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release103Test
         readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 1.0.2 the plugin is MIT-licensed", readme)
         self.assertLess(readme.index("Since 1.0.1 the"), readme.index("Since 1.0.2 the"))
@@ -3123,6 +3123,49 @@ class Release102Test(unittest.TestCase):
                 with open(os.path.join(agents, name), encoding="utf-8") as fh:
                     front = fh.read().split("---")[1]
                 self.assertNotRegex(front, r"(?m)^model:", name)
+
+
+
+class Release103Test(unittest.TestCase):
+    """1.0.3: GitHub CI, SECURITY.md, the pipeline's check before a merge."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.3")
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.2 the"), notes.index("Since 1.0.3 the"))
+        self.assertIn("version-1.0.3-blue", self.read("README.md"))
+        self.assertIn("[SECURITY.md](SECURITY.md)", self.read("README.md"))
+        self.assertIn("### 125. GitHub CI, test isolation, SECURITY.md (1.0.3)",
+                      self.read("docs", "TODO.md"))
+        self.assertIn("gh pr checks <n>",
+                      self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+
+    def test_workflow_is_read_only_and_pinned(self):
+        flow = self.read(".github", "workflows", "tests.yml")
+        self.assertIn("\npermissions:\n  contents: read\n", flow)
+        self.assertNotIn("pull_request_target", flow)
+        self.assertNotIn("secrets.", flow)
+        uses = re.findall(r"uses: (\S+)", flow)
+        self.assertEqual(sorted(u.split("@")[0] for u in uses),
+                         ["actions/checkout", "actions/setup-python"])
+        for use in uses:
+            self.assertRegex(use, r"@[0-9a-f]{40}$")
+        for suite in ("skills/code-map/scripts", "hooks", "skills/self-training-skills/scripts",
+                      "skills/manager/scripts", "skills/living-plan/scripts", "evals"):
+            self.assertIn("- %s\n" % suite, flow)
+            self.assertTrue(os.path.isdir(os.path.join(SKILLS, "..", *suite.split("/"))))
+        security = self.read("SECURITY.md")
+        self.assertIn("Report a vulnerability", security)
+        self.assertNotRegex(security, r"[\w.]+@[\w.]+\.\w+")  # no e-mail address
 
 
 if __name__ == "__main__":
