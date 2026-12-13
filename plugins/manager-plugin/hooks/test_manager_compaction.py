@@ -1279,7 +1279,9 @@ class StepZeroCommandTest(unittest.TestCase):
                          [".claude/CLAUDE.md", ".claude/rules/api style.md", "CLAUDE.md"])
         self.assertEqual(self.rules_files(second), ["AGENTS.md", "CLAUDE.md"])
         # 0.9.101: nested rules files count too (a subproject's CLAUDE.md or AGENTS.md).
-        fourth = self.commit({"sub/CLAUDE.md": "r\n", "pkg/a/AGENTS.md": "r\n"})
+        fourth = self.commit({"sub/CLAUDE.md": "r\n", "pkg/a/AGENTS.md": "r\n",
+                              "node_modules/x/CLAUDE.md": "r\n", "vendor/AGENTS.md": "r\n",
+                              "a/third_party/b/CLAUDE.md": "r\n"})  # vendored: left out
         self.assertEqual(sorted(self.rules_files(fourth)),
                          [".claude/CLAUDE.md", ".claude/rules/api style.md", "CLAUDE.md",
                           "pkg/a/AGENTS.md", "sub/CLAUDE.md"])

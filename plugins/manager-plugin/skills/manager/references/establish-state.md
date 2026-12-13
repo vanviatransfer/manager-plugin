@@ -110,10 +110,11 @@ The field lists the rules files as on that dispatch's Base SHA, so the line is t
 whenever the base moves: a landing may add, remove or rename a rules file. Loop step 1 lists them
 as on the phase's base SHA when the default head has moved since the line was taken, and step 2
 as on the new base after an integration; replace the working-notes line with the result. The
-files a commit has (then the files those import with `@path`):
+files a commit has, vendored copies left out (then the files those import with `@path`):
 
 ```
-git ls-tree -r --name-only <base-sha> | grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'
+git ls-tree -r --name-only <base-sha> | grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/' |
+  grep -vE '(^|/)(node_modules|vendor|third_party)/'
 ```
 
 Ask once if the plan's location isn't obvious. Of the plan, read the headings and every phase's

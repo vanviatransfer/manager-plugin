@@ -20,7 +20,7 @@ owner's standing policy and wins over that rule (owner quotes stay verbatim).
 ## 1. Understand before writing
 
 Ground yourself first, cheaply:
-- Read the project rules (`CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md`, the
+- Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth, `.claude/rules/*.md`, the
   files they import with `@path`, `CONTRIBUTING`), the README, the vault's index (or the code map's
   vault-pages table) if the project has one (`.codemap.json`'s `vault`, else `docs/vault/` or the
   path the project's rules name), and any existing plan, roadmap, spec or issue the owner points at.

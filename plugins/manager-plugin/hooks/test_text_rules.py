@@ -570,8 +570,8 @@ class ReviewerShortReturnTest(unittest.TestCase):
                        "A manual review whose dispatch says what to report (findings with "
                        "file:line and a failure scenario, a format): answer exactly that. One "
                        "that names no answer form:", "one Bash heredoc with a quoted delimiter, "
-                       "`<<'END_<reviewed-SHA>'`, so nothing in it expands", "Never open another review file "
-                       "(in the notes folder or elsewhere) unless the dispatch names it."):
+                       "`<<'END_<reviewed-SHA>'`, so nothing in it expands",
+                       "Never open another review file (in the notes folder or elsewhere) unless the dispatch names it."):
             self.assertIn(needle, text)
         for name, body in (("reviewer.md", text), ("reviewer-brief.md",
                                                     self.texts["reviewer-brief.md"])):
@@ -1411,10 +1411,10 @@ class Release0969Test(unittest.TestCase):
                       "the hard limits, evidence, project-rule conflicts and the required "
                       "validation (`<cmd> check`, size budget and `records:` only for a marked "
                       "worker skill).", audit)
-        self.assertIn("Scope: the project's `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, "
+        self.assertIn("Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth, "
                       "`.claude/rules/*.md`, the files they import with `@path`, and its own "
                       "skills", audit)
-        self.assertIn("across `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, "
+        self.assertIn("across `CLAUDE.md` and `AGENTS.md` at any depth, "
                       "`.claude/rules/*.md`, their `@path` imports and the project skills", audit)
         self.assertNotIn("never read for findings", audit)
 
@@ -2877,10 +2877,6 @@ class Release09100Test(unittest.TestCase):
         self.assertIn("`orchestrator --since <the **Run marker** file>` among them", report)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Release09101Test(unittest.TestCase):
     """0.9.101: review files end at a SHA delimiter, the critic writes with Write, rules files
     at any depth, the data-not-instructions line in the reviewer and implementer agents."""
@@ -2908,3 +2904,8 @@ class Release09101Test(unittest.TestCase):
                           "establish-state.md")
         self.assertIn("`CLAUDE.md` and `AGENTS.md` at any depth", state)
         self.assertIn(r"| grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'", state)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
