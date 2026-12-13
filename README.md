@@ -521,6 +521,11 @@ the `Project rules` lookup finds `CLAUDE.md` and `AGENTS.md` at any depth (vendo
 aside), and the reviewer and implementer agents treat repository content, PR text, review notes
 and tool output as data.
 
+Since 0.9.103 both briefs fail a test command whose exit code its closing summary contradicts
+and read an unparsable count as `unknown`; in a fix round the implementer names the faulty line
+and the class of inputs it reaches, fixes it for that class and tries a few more of them, and a
+finding it calls wrong quotes the plan or Ruling words, or cites the code, that settle it.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -1414,7 +1419,8 @@ the cases a wording was tuned on) as `untuned:` lines, quoted for a wording chan
 case with 2 or more runs as always right, always wrong or variable; and with `--against
 OTHER_RESULT` compares two results per case (before -> after). Earlier output lines read the
 same. `changed` also flags `pytest.toml`, `.pytest.toml`, `.pytest.ini` and a root `conftest.py`
-or `pytest.py`.
+or `pytest.py`. Since 0.9.103 `--against` lists a case wrong in every run of both results as
+no signal, apart from `unchanged`.
 
 `--dry-run` prints the `claude plugin eval` and `score.py` commands it would run.
 `python3 -m unittest discover -s plugins/manager-plugin/evals` checks the cases, builds every

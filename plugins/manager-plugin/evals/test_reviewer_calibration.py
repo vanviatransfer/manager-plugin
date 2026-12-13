@@ -1270,8 +1270,9 @@ class HardScoreTest(unittest.TestCase):
         self.assertEqual(totals["signal"]["always right"], [])
 
     def test_against_compares_two_results_per_case(self):
-        """--against OTHER: OTHER is before, RESULT after; per case non-discriminating, changed,
-        unchanged, the cases in one only, and recall and false alarms before -> after."""
+        """--against OTHER: OTHER is before, RESULT after; per case non-discriminating, wrong in
+        every run of both (no signal), changed, unchanged, the cases in one only, and recall and
+        false alarms before -> after."""
         before = self.folder({"decoy-memo-default.1.txt": answer("PASS"),
                               "decoy-memo-default.2.txt": answer("PASS"),
                               "l2-mutable-default.txt": answer("PASS"),
@@ -1291,14 +1292,18 @@ class HardScoreTest(unittest.TestCase):
         self.assertIn("against: non-discriminating (right in every run of both): %s"
                       % case_of("decoy-memo-default"), out)
         self.assertIn("against: changed: %s 1/1 -> 0/1" % case_of("clean-refactor"), out)
-        self.assertIn("against: unchanged: %s 0/1 -> 0/1" % case_of("l2-mutable-default"), out)
+        self.assertIn("against: no signal, wrong in every run of both: %s"
+                      % case_of("l2-mutable-default"), out)
+        self.assertIn("against: unchanged: none", out)
         self.assertIn("against: in one result only: %s" % case_of("l1-off-by-one"), out)
         self.assertIn("against: recall all 0/1 (0%) -> 0/2 (0%); false alarms together "
                       "0/3 (0%) -> 1/3 (33%)", out)
         done = subprocess.run(args + ["--json"], capture_output=True, env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(json.loads(done.stdout.decode())["against"]["changed"],
-                         {case_of("clean-refactor"): [[1, 1], [0, 1]]})
+        result = json.loads(done.stdout.decode())["against"]
+        self.assertEqual(result["changed"], {case_of("clean-refactor"): [[1, 1], [0, 1]]})
+        self.assertEqual((result["wrong in both"], result["unchanged"]),
+                         ([case_of("l2-mutable-default")], {}))
         for bad in ([after, "--against"], [after, "--against", os.path.join(before, "none")],
                     [after, "--against="]):
             done = subprocess.run([sys.executable, os.path.join(SUITE, "score.py")] + bad,
