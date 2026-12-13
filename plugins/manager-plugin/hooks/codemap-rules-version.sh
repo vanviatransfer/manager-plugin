@@ -1,10 +1,13 @@
 #!/bin/sh
 # manager-plugin SessionStart hook: when the code-map rules block in AGENTS.md or CLAUDE.md at the
 # top of the session's repository is older than this plugin's template (its begin marker carries a
-# lower version, or none and the block's text differs from the template), print one line on stdout,
-# which Claude Code adds to the session's context. The line is an offer: unless a manager run is
-# starting (its setup PR updates the block), the session asks the user once whether to run the
-# named `codemap.py rules-hint` command and commit the change, and runs it only on a yes. Silent
+# lower version, or none and the block's text differs from the template), print one line of JSON on
+# stdout whose hookSpecificOutput.additionalContext Claude Code adds to the session's context. The
+# hook is async (hooks.json), so the note can arrive after the first turns; an async hook's plain
+# stdout is dropped, the JSON form is delivered. The note is an offer: unless a manager run is
+# starting or under way (its setup PR updates the block), the session asks the user once whether
+# to run the named `codemap.py rules-hint` command and commit the change, and runs it only on a
+# yes. Silent
 # everywhere else (no repository, no block, a current block, an unversioned block with the
 # template's text). Plain POSIX sh; it finds Python with find-python.sh, no forks (MANAGER_PYTHON,
 # python3, python, py -3; a python3 or python under WindowsApps last), reads those two files only,
@@ -22,7 +25,8 @@ run_py() {
   out=$(printf '%s' "$input" | PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$script" \
     session-hook --python "$mp_name" 2>/dev/null) || return
   case "$out" in
-    manager-plugin:*) printf '%s\n' "$out" ;;
+    '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"manager-plugin:'*)
+      printf '%s\n' "$out" ;;
   esac
 }
 mp_python run_py

@@ -3045,9 +3045,6 @@ class Release101Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.2")
         readme = self.read("README.md")
         self.assertIn("Since 1.0.1 the compaction notice asks for a window above", readme)
         self.assertLess(readme.index("Since 1.0.0 a"), readme.index("Since 1.0.1 the"))
@@ -3077,10 +3074,6 @@ class Release101Test(unittest.TestCase):
         self.assertNotIn("v1 <Report file>", brief)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Release102Test(unittest.TestCase):
     """1.0.2: licence, icon, network hosts, the async rules-version hint."""
 
@@ -3092,6 +3085,9 @@ class Release102Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.2")
         readme = self.read("README.md")
         self.assertIn("Since 1.0.2 the plugin is MIT-licensed", readme)
         self.assertLess(readme.index("Since 1.0.1 the"), readme.index("Since 1.0.2 the"))
@@ -3128,3 +3124,7 @@ class Release102Test(unittest.TestCase):
                 with open(os.path.join(agents, name), encoding="utf-8") as fh:
                     front = fh.read().split("---")[1]
                 self.assertNotRegex(front, r"(?m)^model:", name)
+
+
+if __name__ == "__main__":
+    unittest.main()

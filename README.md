@@ -74,8 +74,8 @@ A Claude Code plugin with eight skills:
     changes, and to use `manager-plugin:worker`, `researcher` or `reviewer` instead of
     `general-purpose`. It names the skill, never a script path; nothing else in the files changes.
     The block's marker carries a template version. When a plugin update changes the template, a
-    session-start hook adds one line: unless a manager run is starting (its setup PR does this),
-    the session asks the user once whether to run the command that updates the block
+    session-start hook adds one line: unless a manager run is starting or under way (its setup PR
+    does this), the session asks the user once whether to run the command that updates the block
     (`rules-hint` again) and commit the change, and runs it only on a yes. A block without a
     version (plugin 0.8.2 and earlier) whose text equals the template counts as current and needs
     no setup PR.

@@ -4984,8 +4984,9 @@ Landed:
   light bars and a green check mark; no text. Made by a standard-library script kept outside
   the repository.
 - plugin.json `network.hosts`: `github.com` and `api.github.com` (git, gh and the GitHub
-  backends), `www.python.org` and `cdn.winget.microsoft.com` (the code-map skill's Python install
-  offer). `claude plugin validate` on the plugin folder no longer reports LICENSE_MISSING,
+  backends), `www.python.org` and `cdn.winget.microsoft.com` (the code-map skill's Windows Python
+  install offer; the Homebrew and Linux package hosts it may also reach are not listed: they
+  vary by mirror). `claude plugin validate` on the plugin folder no longer reports LICENSE_MISSING,
   ICON_MISSING or undeclared hosts.
 - Hook timing, step 1: `dev/bench_hooks.py` adds max, runs over 10 s and runs over the hook's
   own timeout per hook and per input, and `--only <regex>` to pick inputs. 150 runs per hook on
@@ -4994,13 +4995,17 @@ Landed:
   1006 ms (head) for Bash, 820 and 798 ms for startup. The `/doctor` timeouts were not
   reproduced.
 - Hook timing, step 3: the SessionStart `codemap-rules-version.sh` entry is `async` (the CLI's
-  hook schema has `async` for command hooks; its plain output reaches the session as a later
-  attachment). Its line says it can arrive after the first turns, that a manager run already
-  under way does the update itself, and asks at the next reply. No other hook is async; no
-  timeout changed; no `if` field.
+  hook schema has `async` for command hooks). Claude Code drops an async hook's plain stdout, so
+  the hook prints one line of JSON, `hookSpecificOutput` with `hookEventName` SessionStart and
+  `additionalContext`. A live probe (`claude -p`, `--plugin-dir`, `--debug-file`, Claude Code
+  2.1.334, a scratch repository with an old block) logged "Creating attachment for async_hook_...
+  (SessionStart:startup)" with that JSON, and the model quoted the note. The note says it can
+  arrive after the first turns, that a manager run already under way does the update itself, and
+  asks at the next reply. No other hook is async; no timeout changed; no `if` field.
 - 1.0.1 notes: the wrap note above counts characters; a test_text_rules.py line re-wrapped.
 - Tests: `test_only_the_rules_version_hook_is_async` (only that entry is async, the four
-  PreToolUse Bash entries are not, no `if`), the rules-version line and hook entry tests,
+  PreToolUse Bash entries are not, no `if`), `test_the_note_is_json_an_async_hook_delivers`, the
+  rules-version tests reading the note from the JSON, the hook entry test,
   `Release102Test` with the moved version pin.
 
 Owner decisions:

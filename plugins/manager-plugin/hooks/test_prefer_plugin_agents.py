@@ -472,8 +472,8 @@ VIA_IMPORT = "<!-- manager-plugin:code-map: the code-map block comes via @AGENTS
 
 
 class RulesVersionHookTest(unittest.TestCase):
-    """codemap-rules-version.sh (SessionStart): one stdout line when the rules block is older than
-    the plugin's template; silent, exit 0 and nothing written everywhere else."""
+    """codemap-rules-version.sh (SessionStart): one stdout line of JSON when the rules block is
+    older than the plugin's template; silent, exit 0 and nothing written everywhere else."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -506,7 +506,7 @@ class RulesVersionHookTest(unittest.TestCase):
              "hook_event_name": "SessionStart", "source": source})
         p = subprocess.run(["sh", RULES_HOOK], input=data.encode(), capture_output=True,
                            env=self.env, cwd=run_in or self.tmp)  # used when the input has no cwd
-        return p.returncode, p.stdout.decode(), p.stderr.decode()
+        return p.returncode, note(p.stdout.decode()), p.stderr.decode()
 
     def assert_silent(self, **kw):
         self.assertEqual(self.hook(**kw), (0, "", ""), kw)
@@ -645,7 +645,7 @@ class RulesVersionHookTest(unittest.TestCase):
         with mock.patch.object(codemap, "open", unreadable, create=True), \
                 contextlib.redirect_stdout(out):
             self.assertEqual(codemap.session_hook("python3", json.dumps({"cwd": self.tmp})), 0)
-        line = out.getvalue()
+        line = note(out.getvalue())
         self.assertIn("the code-map rules block in AGENTS.md is older", line)
         self.assertIn('--root "%s"' % portability.slashed(self.root), line)
         self.assertNotIn("b repo", line)
@@ -699,6 +699,27 @@ class RulesVersionHookTest(unittest.TestCase):
         after = snapshot(self.tmp), sorted(os.listdir(scripts)), sorted(os.listdir(HERE))
         self.assertEqual(before, after)
 
+    @needs_sh
+    def test_the_note_is_json_an_async_hook_delivers(self):
+        """1.0.2: Claude Code drops an async hook's plain stdout; one line of JSON with
+        hookSpecificOutput.additionalContext (hookEventName SessionStart) is delivered."""
+        self.write("AGENTS.md", self.old_block())
+        data = json.dumps({"session_id": "s1", "cwd": self.root, "hook_event_name": "SessionStart",
+                           "source": "startup"})
+        p = subprocess.run(["sh", RULES_HOOK], input=data.encode(), capture_output=True,
+                           env=self.env, cwd=self.tmp)
+        out = p.stdout.decode()
+        self.assertEqual((p.returncode, p.stderr.decode()), (0, ""))
+        self.assertEqual(out.count("\n"), 1, out)
+        self.assertTrue(out.startswith('{"hookSpecificOutput":'), out)
+        answer = json.loads(out)
+        self.assertEqual(list(answer), ["hookSpecificOutput"])
+        self.assertEqual(answer["hookSpecificOutput"]["hookEventName"], "SessionStart")
+        self.assertEqual(sorted(answer["hookSpecificOutput"]),
+                         ["additionalContext", "hookEventName"])
+        self.assertTrue(answer["hookSpecificOutput"]["additionalContext"].startswith(
+            "manager-plugin: the code-map rules block in AGENTS.md is older"))
+
     def test_hook_entry(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             entries = [e for e in json.load(fh)["hooks"]["SessionStart"]
@@ -731,6 +752,17 @@ class RulesVersionHookTest(unittest.TestCase):
             self.assertNotIn("asyncRewake", h, h["command"])
         for _, _, h in hooks:
             self.assertNotIn("if", h, h["command"])
+
+
+def note(out):
+    """The rules-version hook's note from its stdout (one line of JSON), plus a newline; "" for
+    none."""
+    if not out:
+        return out
+    assert out.count("\n") == 1 and out.endswith("\n"), out
+    answer = json.loads(out)["hookSpecificOutput"]
+    assert answer["hookEventName"] == "SessionStart", answer
+    return answer["additionalContext"] + "\n"
 
 
 def fenced_blocks(path):
