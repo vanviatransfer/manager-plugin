@@ -113,7 +113,8 @@ as on the new base after an integration; replace the working-notes line with the
 files a commit has, vendored copies left out (then the files those import with `@path`):
 
 ```
-git ls-tree -r --name-only <base-sha> | grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/' |
+git -c core.quotepath=off ls-tree -r --name-only <base-sha> |
+  grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/' |
   grep -vE '(^|/)(node_modules|vendor|third_party)/'
 ```
 

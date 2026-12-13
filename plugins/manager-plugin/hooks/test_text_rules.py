@@ -571,7 +571,8 @@ class ReviewerShortReturnTest(unittest.TestCase):
                        "file:line and a failure scenario, a format): answer exactly that. One "
                        "that names no answer form:", "one Bash heredoc with a quoted delimiter, "
                        "`<<'END_<reviewed-SHA>'`, so nothing in it expands",
-                       "Never open another review file (in the notes folder or elsewhere) unless the dispatch names it."):
+                       "Never open another review file (in the notes folder or elsewhere) "
+                       "unless the dispatch names it."):
             self.assertIn(needle, text)
         for name, body in (("reviewer.md", text), ("reviewer-brief.md",
                                                     self.texts["reviewer-brief.md"])):
@@ -2908,4 +2909,3 @@ class Release09101Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

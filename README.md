@@ -780,8 +780,9 @@ server (the reviewer gets no Edit/Write or GitHub MCP write tools; staying read-
 from its brief). Measured once, this lowers their start tokens to about a seventh of
 general-purpose's (numbers below). All five plugin agents also set `omitClaudeMd`, so none gets the
 session's `CLAUDE.md` files injected (in a session that spans several repositories, those can be
-another project's); each reads the rules files of the repository it works in (`CLAUDE.md`,
-`AGENTS.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md` and the files they import with `@path`):
+another project's); each reads the rules files of the repository it works in (`CLAUDE.md` and
+`AGENTS.md` at any depth, vendored dirs aside, `.claude/rules/*.md` and the files they import
+with `@path`):
 the implementer and the reviewer the ones the manager lists in their dispatch's `Project rules`
 field, as on the phase's base commit, the others as their instructions say.
 A third one, `manager-plugin:researcher` (read and search tools,

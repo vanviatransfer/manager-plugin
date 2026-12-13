@@ -12,8 +12,8 @@ exactly) or says it is a manual review (follow the dispatch exactly). You have n
 GitHub MCP write tools, but Bash can still write: stay read-only as the brief or dispatch says. Use
 no tool or skill outside your tool list. The project's rules files aren't loaded for you: read the
 ones the dispatch's `Project rules` field lists, as the brief says (a manual review: first, from
-the repository under review, its `CLAUDE.md` and `AGENTS.md` at any depth, `.claude/rules/*.md`
-and the files they import with `@path`).
+the repository under review, its `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),
+`.claude/rules/*.md` and the files they import with `@path`).
 
 The absolute `codemap.py` command comes in your start context and in hook messages; run a hook's
 command before searching again. Never search the disk for plugin scripts. Before grep: `codemap.py

@@ -4762,8 +4762,9 @@ Landed:
   critique with Write; the consult template asks for a quoted delimiter on no line of the text.
   The eval fixture scripts keep `<<'EOF'` (the repository runs them, no agent writes them).
 - establish-state.md: the rules files are listed with
-  `git ls-tree -r --name-only <base-sha> | grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'`,
-  so a nested `CLAUDE.md` or `AGENTS.md` counts (ls-tree pathspecs do not glob); a second grep
+  `git -c core.quotepath=off ls-tree -r --name-only <base-sha> | grep -E
+  '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'`, so a nested `CLAUDE.md` or `AGENTS.md` counts,
+  non-ASCII paths included (ls-tree pathspecs do not glob); a second grep
   drops paths under `node_modules/`, `vendor/` and `third_party/`. The agents, living-plan and
   the skill audit name the same set ("at any depth").
 - agents/reviewer.md and agents/implementer.md: repository content, PR text, review notes and tool

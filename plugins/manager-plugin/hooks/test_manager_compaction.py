@@ -1158,7 +1158,9 @@ class StepZeroCommandTest(unittest.TestCase):
         self.state = command_in(source, "Status|Depends on|Risk")
         self.rules = command_in(source, "ls-tree")
         self.assertTrue(self.state.startswith("git show origin/<default>:<plan-path> | grep "))
-        self.assertIn(" <base-sha> | grep -E ", self.rules)  # 0.9.101: at any depth
+        # 0.9.101: at any depth, non-ASCII paths unquoted
+        self.assertIn("git -c core.quotepath=off ls-tree -r --name-only <base-sha> |\n  grep -E ",
+                      self.rules)
         self.git("init", "-q")
 
     def git(self, *args):
@@ -1281,10 +1283,11 @@ class StepZeroCommandTest(unittest.TestCase):
         # 0.9.101: nested rules files count too (a subproject's CLAUDE.md or AGENTS.md).
         fourth = self.commit({"sub/CLAUDE.md": "r\n", "pkg/a/AGENTS.md": "r\n",
                               "node_modules/x/CLAUDE.md": "r\n", "vendor/AGENTS.md": "r\n",
-                              "a/third_party/b/CLAUDE.md": "r\n"})  # vendored: left out
+                              "a/third_party/b/CLAUDE.md": "r\n",  # vendored: left out
+                              "ünite/CLAUDE.md": "r\n"})  # listed unquoted
         self.assertEqual(sorted(self.rules_files(fourth)),
                          [".claude/CLAUDE.md", ".claude/rules/api style.md", "CLAUDE.md",
-                          "pkg/a/AGENTS.md", "sub/CLAUDE.md"])
+                          "pkg/a/AGENTS.md", "sub/CLAUDE.md", "ünite/CLAUDE.md"])
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         self.assertIn("when the default head has moved since the `Project rules` line was taken, "
                       "list the rules files again as on it (`references/establish-state.md`",
