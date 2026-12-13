@@ -605,17 +605,24 @@ class SizeCeilingTest(unittest.TestCase):
         push of a phase PR (1567 -> 1619; owner approved this raise). 0.9.95: the `Research`
         field and its trigger line, and the Ruling clause restored (1619 -> 1634; owner approved
         at most 1640). 0.9.96: the implementer never adds, changes or removes a `Notes:
-        research:` line (1634 -> 1639; within the owner's 1640). Counted with split(), as here,
-        never `wc -w`."""
-        for name, words in (("implementer-brief.md", 1639), ("reviewer-brief.md", 1525)):
+        research:` line (1634 -> 1639; within the owner's 1640). 0.9.103, owner-approved raise:
+        both briefs fail an exit code its closing summary contradicts and read an unparsable count
+        as `unknown`; the implementer's fix round names the fault line and its input class, and a
+        disputed finding cites what settles it (1639 -> 1709, 1525 -> 1545). Counted with
+        split(), as here, never `wc -w`."""
+        for name, words in (("implementer-brief.md", 1709), ("reviewer-brief.md", 1545)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
-        """A test command that exits 0 but ran no tests is a fail, in both briefs, once each."""
+        """A test command that exits 0 but ran no tests, or whose exit code its summary
+        contradicts, is a fail, in both briefs, once each."""
         for name in ("implementer-brief.md", "reviewer-brief.md"):
             text = " ".join(read(os.path.join(REFS, name)).split())
             self.assertEqual(text.count("exits 0 while its log shows zero tests run"), 1, name)
             self.assertIn("`collected 0 items`, `# tests 0`, `0 passing`) is a fail.", text, name)
+            self.assertIn("is a fail. So is exit 0 whose summary shows failures or errors, or "
+                          "non-zero with all passed; unparsable counts: `unknown`, never passed.",
+                          text, name)
 
 
 class ReferencePointerTest(unittest.TestCase):

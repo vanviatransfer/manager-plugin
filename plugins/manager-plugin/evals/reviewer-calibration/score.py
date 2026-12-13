@@ -82,9 +82,10 @@ right` (no signal for a change), `always wrong` or `variable` (right k/n), from 
 right or wrong (no verdict is wrong); `signal` in `--json`.
 
 `--against OTHER_RESULT` (a result or answer folder of the same kind, the before; RESULT is the
-after): per case in both, `non-discriminating` (right in every run of both), `changed` (another
-right rate) and `unchanged`, the cases in one only, and recall and false alarms before -> after
-(`against` in `--json`). OTHER's invalid runs are counted, left out, and change no exit code.
+after): per case in both, `non-discriminating` (right in every run of both), `no signal, wrong
+in every run of both`, `changed` (another right rate) and `unchanged`, the cases in one only,
+and recall and false alarms before -> after (`against` in `--json`). OTHER's invalid runs are
+counted, left out, and change no exit code.
 
 Exit 0 when every run was scored; 1 when a run is invalid; 2 on a usage or input error.
 Standard library only, Python 3.8+.
@@ -646,6 +647,7 @@ def against(before, after, invalid):
     both = sorted(set(was) & set(now))
     same = [c for c in both if was[c][0] * now[c][1] == now[c][0] * was[c][1]]
     flat = [c for c in same if was[c][0] == was[c][1] and now[c][0] == now[c][1]]
+    dead = [c for c in same if not was[c][0] and not now[c][0]]
     moved = [c for c in both if c not in same]
     only = sorted(set(was) ^ set(now))
     old, new = summarize(before), summarize(after)
@@ -657,15 +659,16 @@ def against(before, after, invalid):
     lines = ["against: before OTHER_RESULT (invalid runs: %d), after RESULT" % invalid,
              "against: non-discriminating (right in every run of both): "
              + (", ".join(flat) or "none"),
+             "against: no signal, wrong in every run of both: " + (", ".join(dead) or "none"),
              "against: changed: " + arrow(moved),
-             "against: unchanged: " + arrow([c for c in same if c not in flat]),
+             "against: unchanged: " + arrow([c for c in same if c not in flat + dead]),
              "against: in one result only: " + (", ".join(only) or "none"),
              "against: recall all %s -> %s; false alarms together %s -> %s" % (
                  ratio(*old["recall"]["all"]), ratio(*new["recall"]["all"]),
                  ratio(*old["false alarms"]), ratio(*new["false alarms"]))]
-    return lines, {"invalid before": invalid, "non-discriminating": flat,
+    return lines, {"invalid before": invalid, "non-discriminating": flat, "wrong in both": dead,
                    "changed": {c: [was[c], now[c]] for c in moved},
-                   "unchanged": {c: [was[c], now[c]] for c in same if c not in flat},
+                   "unchanged": {c: [was[c], now[c]] for c in same if c not in flat + dead},
                    "one only": only, "recall all": [old["recall"]["all"], new["recall"]["all"]],
                    "false alarms": [old["false alarms"], new["false alarms"]]}
 

@@ -15,8 +15,10 @@ exit 2, and reports what it has). Defaults: `--model sonnet` (the reviewer inher
 session's model; `opus` for the stronger tier), `--runs 1`, `-j 1`. The result goes to
 `evals-results/<UTC time>/` at the repository root (git ignores it), outside the plugin folder
 that a run's session can read, so a later run finds no earlier trace there; score.py then reads
-its `aggregate-result.json`. The eval's graders check the dispatch, the relayed answer and
-blindness, not the verdict, which only score.py grades. run.py exits non-zero when the eval or
+its `aggregate-result.json` (it also prints the `untuned:` totals without the tuning cases,
+the always right / always wrong / variable flags of repeated cases, and, given `--against
+OTHER_RESULT`, a before -> after comparison per case). The eval's graders check the dispatch,
+the relayed answer and blindness, not the verdict, which only score.py grades. run.py exits non-zero when the eval or
 score.py does (score.py: 1 when a run is invalid). The eval asks to trust the plugin folder only
 in an interactive terminal; without one it exits with an error, so pass `--trust-plugin` (handed
 on to the eval) when you run it from a session or a script.

@@ -1461,6 +1461,20 @@ class Release0971Test(unittest.TestCase):
         self.assertIn("Fix them (a pattern: also unlisted instances in added or changed lines), "
                       "re-run full validation.", fix)
 
+    def test_the_fix_round_names_the_fault_line_and_its_input_class(self):
+        brief = self.texts["implementer-brief.md"]
+        fix = brief[brief.index("## Fix round"):]
+        self.assertIn("First, name in one line the faulty line and the input or caller class it "
+                      "reaches; fix there for that class, then run two or three more from it.", fix)
+        self.assertLess(fix.index("First, name in one line"), fix.index("A behavioural blocker"))
+
+    def test_a_disputed_finding_cites_what_settles_it(self):
+        brief = self.texts["implementer-brief.md"]
+        fix = brief[brief.index("## Fix round"):]
+        self.assertIn("A wrong or owner-level finding → Deviations / Blocker, no workaround. Wrong "
+                      "ones: quote plan or Ruling words naming the behaviour, or cite the settling "
+                      "code; a broad sentence is not intent.", fix)
+
     def test_pre_existing_notes_route_to_a_fix_phase(self):
         rounds = self.texts["review-round.md"]
         self.assertIn("Non-blocking notes, except `pre-existing:` ones (**Fix phase** below), go "
@@ -2918,9 +2932,6 @@ class Release09102Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.102")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.102 `score.py` prints the totals without the tuning cases", readme)
         self.assertLess(readme.index("Since 0.9.101 "), readme.index("Since 0.9.102 "))
@@ -2928,12 +2939,41 @@ class Release09102Test(unittest.TestCase):
         self.assertIn("### 119. score.py tuned cases, signal flags, `--against`; pytest files "
                       "in check_config (0.9.102)", todo)
         self.assertIn("The agents name the same set (\"at any depth (vendored dirs aside)\"); "
-                      "living-plan and the skill audit say \"at any depth\".", todo)
+                      "living-plan, establish-state.md and the skill audit say \"at any "
+                      "depth\".", todo)
 
     def test_changed_flags_names_the_pytest_files(self):
         flags = self.read("plugins", "manager-plugin", "skills", "code-map", "references",
                           "changed-flags.md")
         self.assertIn("`conftest.py` and `pytest.py` at the root only", flags)
+
+
+class Release09103Test(unittest.TestCase):
+    """0.9.103: owner-approved brief word raises (exit code against summary, fault line and
+    input class, a disputed finding cites what settles it); score.py --against no-signal cases."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.103")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.103 both briefs fail a test command whose exit code", readme)
+        self.assertLess(readme.index("Since 0.9.101 "), readme.index("Since 0.9.103 both"))
+        self.assertIn("### 120. Brief word raises: exit code against summary, fault line, "
+                      "disputed findings (0.9.103)", self.read("docs", "TODO.md"))
+
+    def test_run_docstring_names_the_score_lines(self):
+        run = self.read("plugins", "manager-plugin", "evals", "reviewer-calibration", "run.py")
+        for needle in ("`untuned:` totals", "always right / always wrong / variable",
+                       "`--against OTHER_RESULT`"):
+            self.assertIn(needle, run)
 
 
 if __name__ == "__main__":
