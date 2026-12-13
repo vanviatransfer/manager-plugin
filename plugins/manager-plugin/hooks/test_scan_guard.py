@@ -245,6 +245,40 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertIn("`gh pr comment`", text)
         self.assertIn("put what you would post or change in your report instead", text)
 
+    def test_graphql_reads_pass_and_mutations_are_refused(self):
+        self.setUp_files()
+
+        def gh(cmd):
+            return scan_guard.refused(self.data(cmd))
+        for cmd in ("gh api graphql -f query='{ viewer { login } }'",
+                    "gh api graphql -f query='query Foo($n: Int) { viewer { login } }' -F n=3",
+                    "gh api graphql --raw-field 'query=query { a(mutation: 1) { b } }'",
+                    "gh api graphql -F query=@read.graphql",
+                    "gh api graphql -f query='# mutation\n{ viewer { login } }'"):
+            self.assertIsNone(gh(cmd), cmd)
+        for cmd, what in (
+                ("gh api graphql -f query='mutation { addComment(input: {}) { x } }'",
+                 "gh api graphql mutation"),
+                ("gh api graphql -f 'query=MUTATION Add { a { b } }'", "gh api graphql mutation"),
+                ("gh api graphql --field=query='query A { a } mutation B { b }'",
+                 "gh api graphql mutation"),
+                ("gh api graphql -F query=@write.graphql", "gh api graphql mutation"),
+                ("gh api graphql -F query=@-", "gh api graphql -F query=@-"),
+                ("gh api graphql -F query=@missing.graphql",
+                 "gh api graphql -F query=@missing.graphql"),
+                ("gh api graphql --input q.json", "gh api graphql --input"),
+                ("gh api repos/o/r/issues -f title=x", "gh api -f")):
+            self.assertEqual(gh(cmd), (what, None), cmd)
+        text = scan_guard.denial("reviewer", ("gh api graphql -F query=@-", None))
+        self.assertIn("its GraphQL query can't be read here", text)
+        self.assertIn("`-F query=@<file>`", text)
+
+    def setUp_files(self):
+        for name, text in (("read.graphql", "query Q {\n  viewer { login }\n}\n"),
+                           ("write.graphql", "# add one\nmutation {\n  addStar { x }\n}\n")):
+            with open(os.path.join(self.checkout, name), "w", encoding="utf-8") as fh:
+                fh.write(text)
+
     def test_scope(self):
         self.assertIsNotNone(scan_guard.refused(self.data("git commit -m x")))
         self.assertIsNone(scan_guard.refused(self.data("git commit -m x", cwd=self.scratch)))

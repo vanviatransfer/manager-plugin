@@ -4827,7 +4827,9 @@ Landed:
 - scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher. Git commands
   that change the checkout, its refs or a remote are refused when their target (`-C`, else `cd`,
   else the cwd) is in the session checkout; gh calls that change a pull request or post through
-  `gh api` are refused unless `-R` names another repository. The researcher is also refused
+  `gh api` are refused unless `-R` names another repository; `gh api graphql` passes a read and
+  refuses a `mutation` operation (top level, any case, also in an `-F query=@file`) or a query it
+  can't read (`@-`, an unreadable file, `--input`). The researcher is also refused
   `worktree add`. The refusal names the allowed route. Fails open; an unknown target passes.
 - find-python.sh: guard wrappers (scan guard, commit check, polling hint) leave `python-owed` in
   the plugin data folder when no Python works; the main session's next scan-guard call prints one
@@ -4844,7 +4846,7 @@ Landed:
   a running job. Windows, 20 runs, medians: stop-jobs.sh 75 ms without a job (no Python), 205 ms
   with one; scan-guard.sh on a reviewer's git command about 190 -> 370 ms (Python now runs); other
   rows within run-to-run noise (about 100 ms).
-- Tests: corpus entries with `agent_type` (73, real temp checkout, scratch and worktree folders),
+- Tests: corpus entries with `agent_type` (78, real temp checkout, scratch and worktree folders),
   `ReadOnlyTest`, two owed-notice tests, `test_stop_jobs.py`, stop-jobs.sh in the wrapper and
   silence tests, `Release09104Test` with the moved version pin.
 
@@ -4855,6 +4857,3 @@ Not done:
   flags. The most it could save per Bash call that doesn't match: about 70-120 ms (commit check),
   110-190 ms (polling hint), run in parallel with the other hooks. A case-safe `Bash(*leep*)` is
   an option for later.
-- `gh api graphql -f query=...` reads are refused for the reviewer and researcher (fields and
-  `--input` count as a write unless the method is GET or HEAD). Revisit if a review needs GraphQL
-  reads.

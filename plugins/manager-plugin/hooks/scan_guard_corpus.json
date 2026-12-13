@@ -411,6 +411,11 @@
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:researcher", "input": {"command": "git worktree add ../wt abc"}, "cwd": "@SCRATCH@", "expect": "pass", "note": "researcher: worktree add in a scratch repository"},
     {"cat": "readonly", "tool": "Bash", "input": {"command": "git checkout main"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "no agent: the main session is not guarded"},
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:worker", "input": {"command": "git reset --hard"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "a worker is not read-only"},
-    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:implementer", "input": {"command": "gh pr comment 1 -b x"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "an implementer is not read-only"}
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:implementer", "input": {"command": "gh pr comment 1 -b x"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "an implementer is not read-only"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query='{ viewer { login } }'"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: a GraphQL read"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query='query Foo { repository(owner: \"o\", name: \"r\") { name } }'"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: a named GraphQL query"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:researcher", "input": {"command": "gh api graphql -f query='query { viewer { login } }'"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "researcher: a GraphQL read"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query='mutation { addStar(input: {starrableId: \"x\"}) { clientMutationId } }'"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a GraphQL mutation"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -F query=@-"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a GraphQL query from stdin can't be read"}
   ]
 }

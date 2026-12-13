@@ -900,7 +900,9 @@ line) a git command that changes the checkout, its refs or a remote (`checkout`,
 researcher `worktree add`) when its target (the `-C` path, else the folder after `cd`, else the
 cwd) is in the session's checkout (the repository of the project folder), and a gh call that changes
 a pull request (`gh pr merge|comment|review|create|edit|close|checkout`) or posts through `gh api`
-(a method other than GET or HEAD, or fields) unless it names another repository (`-R`). Git's
+(a method other than GET or HEAD, or fields; for `gh api graphql`, a `mutation` operation or a
+query it can't read: `-F query=@-`, an unreadable `@file`, `--input`; a read query passes) unless
+it names another repository (`-R`). Git's
 global options are skipped, `--help`, `stash list` and a tag listing pass, `git.exe`, full paths and
 upper case count, and a here-document body stays text. The line says no part ran, names the allowed
 route (the reviewer: a detached `git worktree add` outside the checkout; the researcher: `git

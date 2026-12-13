@@ -23,8 +23,9 @@ clean, commit, push, cherry-pick, revert, am, apply, tag, update-ref; `branch -d
 (the `-C` path, else the folder after `cd`, else the input `cwd`) is in the session checkout
 (the repository of CLAUDE_PROJECT_DIR); a separate worktree or a scratch repository passes. So
 is a gh call that changes a pull request (`gh pr merge|comment|review|create|edit|close|checkout`)
-or posts through `gh api` (a method other than GET or HEAD, or fields), unless it names another
-repository (`-R`). Git's global options are skipped, `--help` passes, `git.exe`, full paths and
+or posts through `gh api` (a method other than GET or HEAD, or fields; for `gh api graphql` a
+`mutation` operation, or a query it can't read: `@-`, an unreadable `@file`, `--input`), unless it
+names another repository (`-R`). Git's global options are skipped, `--help` passes, `git.exe`, full paths and
 upper case count as git; here-document bodies stay text. The refusal names the allowed route.
 
 For an allowed recursive scan in Bash (find, grep -r, rg, ls -R, du, tree) that isn't under
@@ -646,9 +647,64 @@ def git_change(agent, sub, rest):
     return None
 
 
-def gh_change(args):
+def gh_fields(args):
+    """(flag, value) of each `gh api` field (`-f k=v`, `-Fk=v`, `--field=k=v`, `--raw-field`) and
+    ("--input", value) of an input file."""
+    out = []
+    for k, a in enumerate(args):
+        if a in GH_FIELDS:
+            out.append((a, args[k + 1] if k + 1 < len(args) else ""))
+        elif a.startswith(("--field=", "--raw-field=", "--input=")):
+            out.append(tuple(a.split("=", 1)))
+        elif a[:2] in ("-f", "-F") and len(a) > 2:
+            out.append((a[:2], a[2:]))
+    return out
+
+
+def graphql_mutation(text):
+    """True if a GraphQL document has a `mutation` operation: the word at the top level (outside
+    braces, parentheses, strings and comments), in any case."""
+    text = re.sub(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|#[^\n]*', " ", text)
+    depth = 0
+    for m in re.finditer(r"[{}()]|[A-Za-z_]\w*", text):
+        t = m.group()
+        if t in "{(":
+            depth += 1
+        elif t in "})":
+            depth = max(0, depth - 1)
+        elif depth == 0 and t.lower() == "mutation":
+            return True
+    return False
+
+
+def graphql_change(args, cwd):
+    """`gh api graphql` as refused, or None: a query whose text holds a mutation, or one whose
+    text can't be seen (`-F query=@-`, an unreadable `@file`, `--input`). A read passes."""
+    for flag, value in gh_fields(args):
+        if flag == "--input":
+            return "gh api graphql --input"
+        key, _, text = value.partition("=")
+        if key != "query":
+            continue
+        if flag in ("-F", "--field") and text.startswith("@"):
+            path = text[1:]
+            where = None
+            if path and path != "-":
+                where = local_dir(path) or join_dir(local_dir(cwd), path)
+            try:
+                with open(where, encoding="utf-8", errors="replace") as fh:
+                    text = fh.read(1 << 20)
+            except (OSError, TypeError, ValueError):
+                return "gh api graphql -F query=@" + (path or "-")
+        if graphql_mutation(text):
+            return "gh api graphql mutation"
+    return None
+
+
+def gh_change(args, cwd=None):
     """The gh command as refused (`gh pr merge`, `gh api -X POST`), or None. A command naming a
-    repository (`-R`, `--repo`) passes: it is not the session's."""
+    repository (`-R`, `--repo`) passes: it is not the session's. `gh api graphql` is refused only
+    for a mutation or a query it can't read (graphql_change)."""
     if any(a == "--repo" or a.startswith(("-R", "--repo=")) for a in args):
         return None
     words = [a.lower() for a in args if not a.startswith("-")] + [None, None]
@@ -656,6 +712,8 @@ def gh_change(args):
         return "gh pr " + words[1]
     if words[0] != "api":
         return None
+    if words[1] and words[1].strip("/") == "graphql":
+        return graphql_change(args, cwd)
     method, fields = None, False
     for k, a in enumerate(args):
         if a in ("-X", "--method") and k + 1 < len(args):
@@ -679,7 +737,7 @@ def readonly(scan, name, args, cwd):
     the session's checkout: a scratch repository or another worktree passes, and so does a
     folder that can't be told. gh without a repository flag counts as the session's."""
     if name == "gh":
-        what = gh_change(args)
+        what = gh_change(args, cwd)
         return (what, None) if what else None
     parts = git_parts(args, cwd)
     what = git_change(scan.agent, *parts[:2]) if parts else None
@@ -908,7 +966,11 @@ def message(found, cwd):
 
 def denial(agent, found):
     what, top = found
-    if top is None:
+    if top is None and what.startswith(("gh api graphql -F", "gh api graphql --input")):
+        why = "its GraphQL query can't be read here, so it may be a mutation"
+        route = ("Put a read query in the command (`-f query='...'`) or in a file it names "
+                 "(`-F query=@<file>`).")
+    elif top is None:
         why = "it would change a pull request or the repository on GitHub"
         route = ("The orchestrator does that: put what you would post or change in your report "
                  "instead.")
