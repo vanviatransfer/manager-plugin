@@ -85,23 +85,12 @@
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell|Glob|Grep",
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/codemap-commit-check.sh\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/tool-checks.sh\"",
             "timeout": 30,
-            "onFailure": "continue"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|Grep|Glob",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/codemap-search-nudge.sh\"",
-            "timeout": 10,
             "onFailure": "continue"
           }
         ]
@@ -112,28 +101,6 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/manager-resume-nudge.sh\"",
-            "timeout": 10,
-            "onFailure": "continue"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell|Glob|Grep",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scan-guard.sh\"",
-            "timeout": 10,
-            "onFailure": "continue"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/poll-hint.sh\"",
             "timeout": 10,
             "onFailure": "continue"
           }

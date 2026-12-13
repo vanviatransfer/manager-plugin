@@ -940,7 +940,7 @@ class HookTest(unittest.TestCase):
     def test_hook_entries(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             hooks = json.load(fh)["hooks"]
-        guard = [e for e in hooks["PreToolUse"] if "scan-guard.sh" in e["hooks"][0]["command"]]
+        guard = [e for e in hooks["PreToolUse"] if "tool-checks.sh" in e["hooks"][0]["command"]]
         self.assertEqual(len(guard), 1)
         self.assertEqual(set(guard[0]["matcher"].split("|")), {"Bash", "PowerShell", "Glob", "Grep"})
         sub = hooks["SubagentStart"]

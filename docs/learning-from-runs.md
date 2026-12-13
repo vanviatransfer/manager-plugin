@@ -404,6 +404,12 @@ Since 1.0.4 the compaction notice gives a real raise as its example (from 200k t
 naming one above 300k once; the README says which PRs a fresh reviewer checks and which the light
 check lands, and names both round limits and the approach check before a stop.
 
+Since 1.0.5 the commit check, the map-first nudge, the scan guard and the polling hint run as one
+`PreToolUse` hook (`hooks/tool-checks.sh`): one shell, one Python lookup and at most one Python
+per call instead of four of each, with the same blocks and notes; a check that takes over 2 s
+leaves one line in `hook-timing.log` in the plugin's data folder, so a hook timeout can be
+attributed to a check.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

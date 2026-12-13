@@ -293,7 +293,7 @@ fails open (`onFailure: continue`), so spawns are allowed and nothing is blocked
 a Python script find it from their own path with `/` or `\` separators, so a `C:\...` path works
 too. They try `python3`, `python`, then `py -3`, except that a `python3` or `python` under a
 `WindowsApps` folder (on Windows often a Microsoft Store stub that only fails, slowly) is tried only
-after `py -3`. A second `PreToolUse` hook, on Bash, is the code-map commit check above: it does
+after `py -3`. A second `PreToolUse` check, on Bash, is the code-map commit check above: it does
 nothing unless a repository's `.codemap.json` opts in, and fails open the same way. It writes
 nothing either, with one exception that comes from git: to see what `git add` would store for a
 rebuilt map page, the check has git run that page's clean filter, and a filter that stores what it
@@ -310,10 +310,28 @@ Since 1.0.2 it runs async, so a slow start no longer holds the session and the l
 after the first turns. It writes nothing and fails open
 too.
 
-**Scan guard** (`PreToolUse` on Bash, PowerShell, Glob and Grep; `hooks/scan-guard.sh` with
-`skills/code-map/scripts/scan_guard.py`). It refuses (exit 2, one line) a command that recursively
-scans a filesystem root, a drive root or the home folder: `find`, `ls -R`, `du`, `tree`, `grep -r`,
-`rg`, `ag`, `ack`, `fd`, PowerShell's `Get-ChildItem`/`gci`/`dir`/`ls -Recurse`, `cmd /c dir /s`,
+**One hook for the shell and search tools** (since 1.0.5). The commit check, the map-first
+nudge, the scan guard and the polling hint were four `PreToolUse` hooks until 1.0.4, so one Bash
+call started four `sh` processes, four Python lookups and up to four Pythons (each costly on
+Windows). Since 1.0.5 one entry (`hooks/tool-checks.sh`, matcher Bash, PowerShell, Glob and Grep,
+30 s, the commit check's timeout) runs them in that order: one `sh`, one lookup and at most one
+Python (`hooks/tool_checks.py`), started only when one check's quick sh test says the input could
+concern it. Each check runs only for the tools its own hook matched, with the same messages and
+once-per-session records. The first check that blocks gives the one line and the later ones don't
+run, so their once-only blocks are not used up; otherwise the scan guard's note is the output. A
+check that crashes takes no other down: it fails open, and a guard check (commit, scan, polling)
+leaves the `python-owed` marker below, as one whose Python is missing does; when the scan check
+can't run, the sh fallback below still refuses a `find` of a root. A check, or the Python part as
+a whole, that takes over 2 s appends one line to `hook-timing.log` in the plugin's data folder
+(`CLAUDE_PLUGIN_DATA`): UTC time, check name, milliseconds and tool name, no command text and no
+path; the file keeps its last 200 lines. That line is how a future hook timeout is attributed to
+one check. The old script names (`codemap-commit-check.sh`, `codemap-search-nudge.sh`,
+`scan-guard.sh`, `poll-hint.sh`) remain as thin wrappers that run one check, for the tests.
+
+**Scan guard** (`PreToolUse` on Bash, PowerShell, Glob and Grep; the scan check of
+`hooks/tool-checks.sh`, with `skills/code-map/scripts/scan_guard.py`). It refuses (exit 2, one
+line) a command that recursively scans a filesystem root, a drive root or the home folder:
+`find`, `ls -R`, `du`, `tree`, `grep -r`, `rg`, `ag`, `ack`, `fd`, PowerShell's `Get-ChildItem`/`gci`/`dir`/`ls -Recurse`, `cmd /c dir /s`,
 `forfiles /s` and `where /r` on `/`, `/c`, `/cygdrive/c`, `/mnt/c`, `C:\`, `~`, `$HOME`,
 `$env:USERPROFILE`, `/home`, `/Users`, `C:\Users` or `/root` (any drive letter, any case; a
 Windows home also as `/c/Users/x`, `/cygdrive/c/...` or `/mnt/c/...`; a root spelling followed
@@ -376,7 +394,7 @@ line says no part ran, names the allowed route (the reviewer: a detached `git wo
 outside the checkout; the researcher: `git show`, `git log`, `git diff` or a scratch clone) and
 how to reword a command that only mentions these words (a here-document body, and for the
 researcher also a file it writes; the reviewer has no Write tool). When no working Python is
-found, the guard hooks (this one, the commit check and the polling hint) pass and leave a marker,
+found, the guard checks (this one, the commit check and the polling hint) pass and leave a marker,
 `python-owed`, in the plugin's data folder; the main session's next call through this hook shows
 one notice (`systemMessage`) that some checks were skipped, clears it and leaves
 `python-owed-shown`, so the notice shows once until a guard's Python runs again. It never blocks.
@@ -431,9 +449,9 @@ docs), keeps its once-per-return marker in the search nudge's folder under the O
 silent with no Python, no transcript, a running target, a non-agent target (a pipe, a session, a
 name) or any error. `MANAGER_RESUME_NUDGE=off` among the environment's variables turns it off.
 
-**Polling hint** (`PreToolUse` on Bash and PowerShell; `hooks/poll-hint.sh` with
-`skills/manager/scripts/poll_hint.py`; every session, 0.9.39). It blocks once per agent (session,
-agent id and transcript; exit 2, one line) a command that waits by polling: a foreground
+**Polling hint** (`PreToolUse` on Bash and PowerShell; the poll check of
+`hooks/tool-checks.sh`, with `skills/manager/scripts/poll_hint.py`; every session, 0.9.39). It
+blocks once per agent (session, agent id and transcript; exit 2, one line) a command that waits by polling: a foreground
 `until`/`while` loop that sleeps, a `for` loop that sleeps and tests a file or log (a retry of a
 download or push is none), two such loops in one command, a PowerShell loop with `Start-Sleep`, and
 a `run_in_background` command that is only a wait loop (at any timeout; a background job that does

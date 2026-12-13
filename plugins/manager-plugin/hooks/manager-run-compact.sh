@@ -109,8 +109,8 @@ thrash() {
             " the auto-compact window leaves too little room for the re-reads after a" \
             " compaction. Tell the owner in one line, without stopping or waiting, to raise the" \
             " orchestrator window above its current value (`/autocompact <value>`, e.g. from" \
-            " 200k to 300k, or from 300k to 400k; at most 500k; their choice; never lower it)." \
-            " Keep the re-reads the manager skill requires."
+            " 200k to 300k, or from 300k to 400k; at most 500k; their choice; never lower it)" \
+            " if it is below 500k. Keep the re-reads the manager skill requires."
       }' 2>/dev/null
   return 0
 }

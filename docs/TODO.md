@@ -5022,14 +5022,15 @@ Owner decisions:
   reviewer, and a manager dispatch passes `model`, which overrides an agent's frontmatter.
 
 Standing plan for slow hooks (in this order): (1) measure (done here); (2) merge the four
-PreToolUse Bash hooks into one dispatcher only if a measurement reproduces timeouts: pending,
-since step 1 found none; (3) async only for the SessionStart rules-version hook, never the Bash
+PreToolUse Bash hooks into one dispatcher: done in 1.0.5 (entry 127), on the owner's decision
+that slow hooks get fixed rather than wait for a reproduced timeout; (3) async only for the SessionStart rules-version hook, never the Bash
 guards, since an async hook can't block (done here); (4) no raised timeouts and no `if`
 conditions.
 
-TODO:
-- Step 2 waits on a measurement that shows a hook over 10 s (e.g. a large repository, a cold
-  start or a scanning antivirus).
+Step 2 status: done in 1.0.5 (entry 127). A future timeout is attributed through
+`hook-timing.log` in the plugin's data folder: one line per check, or per whole dispatch, that
+took over 2 s (UTC time, check name, milliseconds, tool name; no command text, no paths; last
+200 lines).
 
 ### 125. GitHub CI, test isolation, SECURITY.md (1.0.3)
 
@@ -5141,3 +5142,37 @@ dispatcher) stays pending: it still waits on an attributed measurement, from rea
 TODO:
 - A `--cwd <repo>` option for `dev/bench_hooks.py`, so the bench runs its hooks in a real large
   repository (not built here).
+
+### 127. One PreToolUse dispatcher for the shell and search hooks (1.0.5)
+
+Source: the owner's decision that slow hooks get fixed and must not time out (step 2 of the
+standing plan in entry 124), and two notes from the 1.0.4 review.
+
+Landed:
+- `hooks/tool-checks.sh` with `hooks/tool_checks.py`: one `PreToolUse` entry (matcher Bash,
+  PowerShell, Glob and Grep; 30 s; no `async`, no `if`; no other timeout raised) replaces the
+  four entries of the commit check, the map-first nudge, the scan guard and the polling hint.
+  One `sh`, one Python lookup, and one Python only when a check's quick sh test says the input
+  could concern it; the checks run in-process in the old order (commit, nudge, scan, poll), each
+  only for the tools its old entry matched. The first block wins and the later checks don't run
+  (their once-only blocks stay unused); otherwise the notes are joined in that order. Markers,
+  once-per-agent files, the `python-owed` notice, fail-open behaviour and the scan guard's sh
+  fallback are kept; a crash is caught per check, a guard check's crash leaves the owed marker
+  and a scan check that can't run falls back to the sh refusal.
+- Timing record: a check, or the whole dispatch, over 2 s appends one line to `hook-timing.log`
+  under `CLAUDE_PLUGIN_DATA` (UTC time, check, milliseconds, tool name; no command text, no
+  paths; last 200 lines kept; skipped when the folder is unset or unwritable).
+- The old scripts stay as thin wrappers that source `tool-checks.sh` and run one check for any
+  tool (the tests and direct runs use them).
+- `dev/bench_hooks.py --base <rev>`: per input, this checkout's matching hooks against a base
+  commit's, started together and one after another. On a Windows machine, n = 100, a Bash
+  `ls -la`: the dispatcher 505 ms median, 1074 ms p95, 1604 ms max; the four 1.0.4 hooks
+  started together 564 / 1206 / 1825 ms, one after another 1198 / 1877 / 2808 ms.
+- Tests: `test_tool_checks.py` (the entry, the order, tool filtering, first block wins, the
+  timing record, crashes and the fallback); the hooks tests updated for the single entry;
+  `Release105Test` with the moved version pin.
+- Review notes: the pipeline's CI wait and docs/development.md name `gtimeout` (coreutils) for
+  macOS; the compaction notice asks for a raise only if the window is below 500k.
+
+TODO:
+- Read `hook-timing.log` after the next reported hook timeout to see which check was slow.

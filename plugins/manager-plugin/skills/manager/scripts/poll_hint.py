@@ -4,7 +4,7 @@
 Usage:
   poll_hint.py < the hook input
 
-The logic of `hooks/poll-hint.sh`, the plugin's PreToolUse hook on the Bash and PowerShell tools.
+The logic of the poll check of `hooks/tool-checks.sh`, on the Bash and PowerShell tools.
 Polling persisted after the agents' rules forbade it: foreground poll loops in most workers, and
 background jobs that only wait (each wakes its agent again later). This script reads the command
 (`tool_input.command`) and blocks it once (exit 2, one line on stderr) when it is:

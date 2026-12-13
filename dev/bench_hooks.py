@@ -14,8 +14,14 @@ parallel); there a run counts as over the timeout when one of its hooks took lon
 timeout. --only keeps the inputs whose label the regex finds (e.g. `^Bash|startup`). The hooks
 run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a throwaway folder, so they
 read and write nothing of the user's; the folder is removed at the end. Point --root at another
-checkout's plugins/manager-plugin to measure it (e.g. a `git worktree add` of the base commit)."""
+checkout's plugins/manager-plugin to measure it (e.g. a `git worktree add` of the base commit).
+
+--base <git rev> also extracts that commit's plugins/manager-plugin (`git archive`, into the
+throwaway folder) and, per input, compares this root's matching hooks started together with the
+base's started together and with the base's run one after another (their sum): e.g. the 1.0.5
+PreToolUse dispatcher (tool-checks.sh) for a Bash call against the four hooks it replaced."""
 import argparse
+import io
 import json
 import os
 import re
@@ -23,6 +29,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -125,6 +132,26 @@ def run_once(bash, commands, data, env, cwd):
     return time.perf_counter() - start, ends
 
 
+def extract(rev, scratch):
+    """The plugin folder of commit `rev` (this repository's plugins/manager-plugin), extracted
+    under `scratch`."""
+    top = os.path.normpath(os.path.join(HERE, ".."))
+    tar = subprocess.run(["git", "-C", top, "archive", "--format=tar", rev,
+                          "plugins/manager-plugin"], check=True, capture_output=True).stdout
+    dest = os.path.join(scratch, "base")
+    with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
+        if sys.version_info >= (3, 12):
+            archive.extractall(dest, filter="data")
+        else:
+            archive.extractall(dest)
+    return os.path.join(dest, "plugins", "manager-plugin").replace("\\", "/")
+
+
+def serial(bash, commands, data, env, cwd):
+    """Wall seconds to run `commands` one after another (the sum of their times)."""
+    return sum(run_once(bash, [c], data, env, cwd)[0] for c in commands)
+
+
 def writable(func, path, _exc):
     """rmtree's onexc (onerror before 3.12): git's read-only object files on Windows."""
     os.chmod(path, 0o700)
@@ -145,6 +172,8 @@ def main(argv=None):
     ap.add_argument("-n", type=int, default=30, help="runs per hook and per input (30)")
     ap.add_argument("--bash", default=None, help="bash to start the commands with")
     ap.add_argument("--only", default=None, help="regex: keep the inputs whose label it finds")
+    ap.add_argument("--base", default=None,
+                    help="git rev: compare with that commit's hooks (together and one by one)")
     args = ap.parse_args(argv)
     if args.n < 1:
         ap.error("-n must be 1 or more")
@@ -194,12 +223,46 @@ def main(argv=None):
         print("|---|---:|---:|---:|---:|---:|---:|")
         for row in events:
             print("| %s | %d | %.0f | %.0f | %.0f | %d | %d |" % row)
+        if args.base:
+            compare(args, bash, config, extract(args.base, scratch), env, repo, home)
     finally:
         if sys.version_info >= (3, 12):
             shutil.rmtree(scratch, onexc=writable)
         else:
             shutil.rmtree(scratch, onerror=writable)
     return 0
+
+
+def compare(args, bash, config, base_root, env, repo, home):
+    """Per input: this root's matching hooks together, the base's together, the base's one by
+    one; median, p95 and max ms of each, runs in turn so both see the same machine load."""
+    with open(os.path.join(base_root, "hooks", "hooks.json"), encoding="utf-8") as fh:
+        base_config = json.load(fh)
+    base_env = dict(env, CLAUDE_PLUGIN_ROOT=base_root)
+    print()
+    print("base: %s (%s) | runs: %d" % (args.base, base_root, args.n))
+    print()
+    print("| input | hooks head/base | head together median/p95/max ms | "
+          "base together median/p95/max ms | base one by one (sum) median/p95/max ms |")
+    print("|---|---:|---:|---:|---:|")
+    for label, event, target, data in cases():
+        if args.only and not re.search(args.only, label):
+            continue
+        head = [c for c, _ in matching(config, event, target)]
+        base = [c for c, _ in matching(base_config, event, target)]
+        if not head or not base:
+            continue
+        base_data = dict(data, cwd=repo, transcript_path=os.path.join(home, "t", "s.jsonl"))
+        times = {"head": [], "together": [], "sum": []}
+        for i in range(args.n):
+            times["head"].append(run_once(bash, head, dict(base_data, session_id="h%d" % i), env,
+                                          repo)[0])
+            times["together"].append(run_once(bash, base, dict(base_data, session_id="b%d" % i),
+                                              base_env, repo)[0])
+            times["sum"].append(serial(bash, base, dict(base_data, session_id="c%d" % i),
+                                       base_env, repo))
+        cells = ["%.0f / %.0f / %.0f" % stats(times[k], 0)[:3] for k in ("head", "together", "sum")]
+        print("| %s | %d/%d | %s |" % (label, len(head), len(base), " | ".join(cells)))
 
 
 if __name__ == "__main__":

@@ -86,8 +86,9 @@ verdict lines, the details stay in their files.
 Only if authorised.
 
 0. Confirm the PR head equals the reviewed `<head>`, then run `gh pr checks <n> --watch` (CI,
-   `.github/workflows/tests.yml`; under `timeout 1800`): a failing check, a check that never
-   finishes, or no checks run for `<head>` blocks the merge like a failed test.
+   `.github/workflows/tests.yml`; under `timeout 1800`, macOS: `gtimeout` from coreutils): a
+   failing check, a check that never finishes, or no checks run for `<head>` blocks the merge
+   like a failed test.
 1. Squash merge pinned to the reviewed SHA:
    `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f sha=<head>`.
 2. Verify `git diff --quiet <head> <merge-commit>`, where `<merge-commit>` is the `sha` the
