@@ -22,10 +22,16 @@ Tests for the living-plan skill's `plan.py`:
 Tests that hold the eval cases (below) to the CLI's case format:
 `python3 -m unittest discover -s plugins/manager-plugin/evals`.
 Then check the manifests with the CLI: `claude plugin validate plugins/manager-plugin` and
-`claude plugin validate .` (the marketplace); both must end `Validation passed` (the plugin's
-missing LICENSE and icon are known plugin-directory notes, not errors).
+`claude plugin validate .` (the marketplace); both must end `Validation passed` (since 1.0.2
+the plugin has its LICENSE and icon, so neither is reported).
+Since 1.0.3 the six suites also run in CI, `.github/workflows/tests.yml`, on every pull request
+to main and push to main, on Linux, Windows (Git Bash) and macOS, one job per suite and OS. The
+check is advisory: read `gh pr checks <n>` before a merge.
 On Windows, run the same commands with `py -3` in Git Bash (0.9.47 fixed what a Windows 11 run found
-there; not yet re-run on Windows); without `sh` on PATH (PowerShell) the tests that run `sh` skip.
+there). A full Windows 11 run on 2026-12-13 at 83ac383 passed every suite except one test that
+1.0.3 fixes (it assumed that dropping HOME leaves Git Bash's `sh` without one); its skips were
+symlinks without the privilege, file names Windows refuses, POSIX-only cases and Git Bash's
+HOME and PATH behaviour. Without `sh` on PATH (PowerShell) the tests that run `sh` skip.
 The tests share `plugins/manager-plugin/portability.py` (stdlib only), which skips what Windows
 can't do there: symlinks without the privilege, file names with `"` or `*`, mode bits, paths over
 260 characters. `.gitattributes` keeps the scripts and texts LF where `core.autocrlf` is on.

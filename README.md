@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.2" src="https://img.shields.io/badge/version-1.0.2-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.3" src="https://img.shields.io/badge/version-1.0.3-blue"></a>
+  <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/vanviatransfer/manager-plugin?style=flat"></a>
@@ -186,10 +187,12 @@ round on 2026-12-13 (ideas only; no code or text was copied):
 ## Licence
 
 MIT, copyright (c) 2026 Murat AYCI. See [LICENSE](LICENSE).
+To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 
 ## Development
 
 Plugin code is standard-library Python and POSIX `sh`.
 Before a pull request, run the test suites and `claude plugin validate` as described in
 [docs/development.md](docs/development.md), which also covers the eval, trigger and reviewer
-calibration cases.
+calibration cases. The suites also run in CI on Linux, Windows and macOS
+([.github/workflows/tests.yml](.github/workflows/tests.yml)).
