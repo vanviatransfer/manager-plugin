@@ -3306,7 +3306,7 @@ class Release106Test(unittest.TestCase):
         self.assertIn("### 128. Session handoff: dead ends, next-step check, key files (1.0.6)",
                       todo)
         self.assertIn("5,387 to 5,929 characters", todo)
-        self.assertIn("Dead ends", self.read("docs", "skills.md"))
+        self.assertIn("it lists the dead ends", self.read("docs", "skills.md"))
 
     def test_handoff_items(self):
         text = self.read("plugins", "manager-plugin", "skills", "session-handoff", "SKILL.md")
