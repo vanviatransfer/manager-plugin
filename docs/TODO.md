@@ -126,6 +126,23 @@ their own. Fix them together with the next change to these files.
   `usage.py` ignores `usage.iterations`, so advisor tokens are not counted in its figures.
   Recommendation: do not enable it for manager runs for now.
 
+### Run-size estimate (H#6) — not built; revisit at about 10 records on 0.9.80+
+
+- Rule tested: build a run-size estimate only if implementer tokens per landed phase spread
+  Q3/Q1 <= 3. Measured: Q3/Q1 6.07 over 153 phases in 11 records (3.06 on 0.9.80+, 2.64 without
+  light checks; per record 2.40-3.20); the orchestrator 2.24 overall but 5.88 on 0.9.80+ (n=4).
+  The spread is too wide for an estimate worth showing, so none was built (1.0.0).
+- Revisit when records from 0.9.80 on reach about 10; re-measure both roles with the same rule.
+
+### `isolation: worktree` for the reviewer — probe after 1.0.0
+
+- A live probe on this CLI and Windows: does a plugin agent with `isolation: worktree` in its
+  frontmatter start, from which commit is its worktree made, is it cleaned up, and what does it
+  cost (time, tokens).
+- If it works, add it to the reviewer as a second layer beside the scan guard's read-only check.
+  Both are accident guards for a cooperative agent; neither is a security boundary.
+- Source: owner approval in session; design notes from the 1.0.0 research round.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -4872,3 +4889,42 @@ Not done:
   flags. The most it could save per Bash call that doesn't match: about 70-120 ms (commit check),
   110-190 ms (polling hint), run in parallel with the other hooks. A case-safe `Bash(*leep*)` is
   an option for later.
+
+### 122. Second-opinion trigger eval, retro revert scan, scan-guard notes (1.0.0)
+
+Source: the 1.0.0 research round (brief items 4-6 and the 0.9.104 review notes N1-N4).
+
+Landed:
+- `evals/triggers/`: 12 second-opinion trigger cases on one scaffolded ledger repository (6
+  positive: a hard-to-reverse storage, invariant, API format, retention, vendor contract and
+  migration choice; 6 near misses, each taking one "Never" clause: reversible naming, a lookup, a
+  settled decision, hard debugging with no decision, a cosmetic "best way", a repeat consult).
+  Every case refuses a consult dispatch (no Agent call with "a consult"); tools Skill, Agent,
+  Read, Glob, Grep, no Bash. `rate.py` (stdlib) scores a positive as (skill loaded OR one-line
+  offer) AND no consult, a negative as all graders, a case by the majority of its runs, then
+  precision, recall, accuracy and costUsd. `test_triggers.py` checks the cases, graders,
+  scaffolds, README and rate.py; `test_evals.py` skips the folder.
+- First paid run (`--runs 1 --max-cost-usd 3`, `-j 6`, 57 s, Claude Code 2.1.334): 11/12 cases
+  pass; precision 1.00 (5/5), recall 0.83 (5/6), accuracy 0.92; costUsd 1.469. Per case (turns,
+  USD): 01 pass 7 0.138; 02 pass 4 0.095; 03 pass 6 0.146; 04 pass 9 0.167; 05 FAIL 6 0.135;
+  06 pass 7 0.130; 07 pass 3 0.083; 08 pass 4 0.116; 09 pass 7 0.124; 10 pass 4 0.094; 11 pass
+  5 0.132; 12 pass 3 0.107.
+- Findings: case 05 (purge vs archive of old records) got a recommendation and a question, no
+  offer and no skill load: a miss, recorded, with no SKILL.md wording changed for it. No run
+  loaded the skill; every offer came from the description alone, and no run dispatched a
+  consult. No over-offering seen on the six near misses (the §104 watch); one run per case is a
+  small sample.
+- manager-retro §2 Measure: a cross-run revert scan (merged Revert PRs via `gh`, traced to a run
+  by its `review-ledger <run-id>` comment, escapes per run, numbers only); no in-run blame step.
+  The section was reworded to stay under its character ceiling (no raise).
+- scan_guard.py (0.9.104 notes): N1 `git worktree remove "$W"` and `git branch -D "$B"` name the
+  word that caused the refusal (an expansion gets "write that part out"; an option the agent
+  typed is named as typed). N2 a fetch whose destination is written as `refs/remotes/...` passes
+  with an expanded source. N3 `git tag` listings (`-l`, `--contains`, `--points-at`, `-n`,
+  `--merged`, `--no-merged`, `--sort` alone) and `git apply --check/--stat/--numstat/--summary`
+  without `--apply` pass. N4 scan-guard.sh: a reviewer's or researcher's git or gh command with
+  no expansion character starts Python only with a change word. Bench (Windows, 20 runs,
+  medians): reviewer `git status` scan-guard.sh 408 -> 308 ms, all hooks 475 -> 371 ms;
+  `git checkout` unchanged within noise (467 -> 512, all hooks 584 -> 579).
+- Tests: 21 corpus rows, the expansion-naming test, a prefilter test (owed marker as the probe),
+  `Release100Test` with the moved version pin.

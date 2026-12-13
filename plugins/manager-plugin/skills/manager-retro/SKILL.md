@@ -79,11 +79,11 @@ how many projects; skipped `when:` commands; fallback dispatches; compactions. L
 reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
 is one row covering N plan phases; the run-end audit's usage-only line has no phase.
 Watch item (add it to the skill only on evidence): a replacement implementer
-repeating an approach an earlier round already tried and failed with. Proxy: a phase with two or
+repeating an approach an earlier round tried and failed with. Proxy: a phase with two or
 more CHANGES REQUIRED verdicts that share a blocker class (rounds that only waited on the owner or
 a device, or only integrated or re-checked a delta, don't count; judge this only as far as the
 verdicts column or pasted audits show it, else say it can't be told); the records don't show
-which round or implementer: call it a proxy in the proposal. If two or more phases show it,
+which round or implementer: call it a proxy. If two or more phases show it,
 propose a `Tried approaches` dispatch field for replacement implementers. Give every
 retro-log change one verdict from the records since, against its expected effect: helped, hurt, no
 observed effect, confounded (shipped in one version with other changes, or one run is all the
@@ -95,17 +95,17 @@ From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names 
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
 counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
 cache reads, cache writes and `output` kept apart. The `orchestrator` line
-counts only its run (from the run marker's time), not the whole session. A `model` ending
+counts only its run (from the run marker). A `model` ending
 in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
 per role and run. For the
 manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
 `context at return`, and reviewers' `seconds` (a review over the implementer's cache life, 5 min
 or 1 h if its last request wrote one, makes the next fix round's resume cold).
-A subagent's resume counts hold only the requests a message to it started, never a wait on a long
-tool call; the orchestrator's also hold its waits for subagents and long commands: don't compare
-the two. Re-tune those
-thresholds from these figures, not from context sizes alone. Sum `large results` and `bash
-12k-30k` (0.9.57 on) per role and run, evidence for the spill-hook entry in `docs/TODO.md`.
+Don't compare a subagent's resume counts (requests a message began) with the orchestrator's
+(also its waits). Re-tune those thresholds from these figures, not context sizes alone. Sum
+`large results` and `bash 12k-30k` (0.9.57 on) per role and run (TODO's spill-hook evidence).
+Revert escapes: where `gh` reaches a run's repository, list merged Revert PRs, trace each
+to its run by the `review-ledger <run-id>` comment; count escapes per run, numbers only.
 
 ## 3. Propose (zero to three)
 

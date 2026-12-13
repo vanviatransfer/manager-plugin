@@ -627,6 +627,29 @@ class FindPythonTest(unittest.TestCase):
                                                                    "done"})),
                 ("codemap-commit-check.sh", dict(tool, tool_input={"command": "git commit -m x"})))
 
+    def test_a_reviewer_s_plain_git_read_starts_no_python(self):
+        """1.0.0: a read-only agent's git or gh command with no expansion character starts
+        Python only when it holds a change word; the owed marker (left when the lookup finds no
+        Python) shows whether the wrapper looked for one."""
+        self.tools()
+        self.path("tools")
+        data_dir = os.path.join(self.tmp, "data")
+        os.makedirs(data_dir)
+        self.env["CLAUDE_PLUGIN_DATA"] = data_dir
+        marker = os.path.join(data_dir, "python-owed")
+        tool = {"session_id": "s1", "cwd": self.tmp, "hook_event_name": "PreToolUse",
+                "tool_name": "Bash", "agent_id": "a1", "agent_type": "manager-plugin:reviewer"}
+        for command, looked in (("git status", False), ("git log --oneline -3", False),
+                                ("gh run view 1", False), ("gh pr view 1", True),
+                                ("git checkout main", True), ("gh pr merge 1", True),
+                                ("git -c alias.zz=!true zz", True), ('git log "$B"', True),
+                                ("$G reset --hard", True)):
+            self.assertEqual(self.hook("scan-guard.sh", dict(tool, tool_input={
+                "command": command})), (0, "", ""), command)
+            self.assertEqual(os.path.isfile(marker), looked, command)
+            if looked:
+                os.remove(marker)
+
     def test_a_guard_without_python_leaves_the_owed_marker(self):
         """Without a working Python, the guard wrappers pass and leave `python-owed` in the
         plugin's data folder; a wrapper that is no guard (agent-paths.sh) leaves none."""

@@ -18,7 +18,8 @@
 # For the read-only reviewer and researcher agents (input `agent_type` manager-plugin:reviewer or
 # manager-plugin:researcher) it also refuses git and gh commands that change the session's shared
 # checkout, its refs or a pull request (scan_guard.py's `readonly`); Python runs for those only
-# when such an input names git or gh, or holds an expansion and a git or gh change word. When
+# when such an input names git or gh and holds a change word or an expansion character, or holds
+# an expansion and a change word (a plain read such as `git status` starts no Python). When
 # Python can't run a guard hook's check (find-python.sh leaves a marker under CLAUDE_PLUGIN_DATA),
 # the main session's next call here (no `agent_type`) prints one systemMessage saying so, removes
 # the marker and leaves `python-owed-shown` (no new marker until a guard's Python runs again); it
@@ -51,20 +52,26 @@ command -v grep >/dev/null 2>&1 || exit 0
 words='(find|ls|du|tree|e?grep|fgrep|rg|ag|ack|fd|fdfind|where|get-childitem|gci|dir|forfiles)'
 # Also a PowerShell -EncodedCommand (-e, -ec, -enc...): its base64 script names no scan word.
 enc='[[:space:]]-e[a-z]*[[:space:]]+[\\"'"'"']*[A-Za-z0-9+/]{16}'
-# A read-only agent's command whose name is an expansion (`$G reset`): a word git or gh would
-# take as a change (scan_guard.py's readonly_marked).
+# A word git or gh would take as a change (scan_guard.py's readonly): a read-only agent's git or
+# gh command with no expansion character and none of these starts no Python; a command whose
+# name is an expansion (`$G reset`) needs one (readonly_marked). `alias`: `-c alias.*` runs any.
 changes='checkout|switch|reset|rebase|merge|pull|stash|restore|clean|commit|push|cherry-pick'
 changes="$changes|revert|am|apply|tag|update-ref|add|rm|mv|read-tree|symbolic-ref|config|fetch"
-changes="$changes|update-index|checkout-index|bisect|sparse-checkout|submodule|remote|notes"
-changes="(^|[^A-Za-z0-9_.-])($changes|branch|worktree|pr|issue|release|api)([^A-Za-z0-9_-]|\$)"
+changes="$changes|update-index|checkout-index|bisect|sparse-checkout|submodule|remote|notes|alias"
+changes="(^|[^A-Za-z0-9_.-]|\\\\[nt])($changes|branch|worktree|pr|issue|release|api)([^A-Za-z0-9_-]|\$)"
 if ! printf '%s' "$input" |
   grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then
   case "$input" in
     *'"manager-plugin:reviewer"'* | *'"manager-plugin:researcher"'*)
-      printf '%s' "$input" |
-        grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' ||
-        { printf '%s' "$input" | grep -q '[$`%@]' &&
-          printf '%s' "$input" | grep -Eiq "$changes"; } || exit 0 ;;
+      if printf '%s' "$input" | grep -q '[$`%@]'; then
+        printf '%s' "$input" |
+          grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' ||
+          printf '%s' "$input" | grep -Eiq "$changes" || exit 0
+      else
+        printf '%s' "$input" |
+          grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' &&
+          printf '%s' "$input" | grep -Eiq "$changes" || exit 0
+      fi ;;
     *) exit 0 ;;
   esac
 fi

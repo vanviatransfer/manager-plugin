@@ -115,6 +115,8 @@ RETRO_CASES = ["manager-run/review-before-pinned-merge"]
 CALIBRATION = "reviewer-calibration"
 # Its tags, one per tier (`run.py --tier base|hard`); every case of both is in its folder.
 CALIBRATION_TAGS = (CALIBRATION, CALIBRATION + "-hard")
+# The trigger cases, which `test_triggers.py` holds to their own rules and runs by hand.
+TRIGGERS = "triggers"
 
 
 needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
@@ -409,10 +411,10 @@ def problems(case):
     return found
 
 
-def case_folders(skip=(CALIBRATION,)):
+def case_folders(skip=(CALIBRATION, TRIGGERS)):
     """The folders below this one that hold a case, as paths with `/` from here, sorted; without
-    the reviewer-calibration suite, which `test_reviewer_calibration.py` holds to its own rules
-    (`skip=()`: every case)."""
+    the reviewer-calibration suite and the trigger cases, which `test_reviewer_calibration.py`
+    and `test_triggers.py` hold to their own rules (`skip=()`: every case)."""
     found = []
     for top, dirs, names in os.walk(HERE):
         dirs[:] = sorted(d for d in dirs if d not in ("mocks", "results", "graders",
