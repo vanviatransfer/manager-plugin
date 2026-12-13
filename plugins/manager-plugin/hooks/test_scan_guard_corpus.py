@@ -27,8 +27,38 @@ sys.path.insert(0, os.path.join(PLUGIN, "skills", "code-map", "scripts"))
 import scan_guard  # noqa: E402
 
 TOOLS = {"Bash", "PowerShell", "Glob", "Grep"}
-FIELDS = {"cat", "tool", "input", "cwd", "env", "dirs", "expect", "note", "known_gap", "hook_gap"}
+FIELDS = {"cat", "tool", "input", "cwd", "env", "dirs", "expect", "note", "known_gap", "hook_gap",
+          "agent_type"}
 REAL_ISDIR = os.path.isdir
+# The real folders the read-only guard's entries name (setUpModule): the session checkout (the
+# project folder, with a folder `sub`), another repository and a linked worktree of the checkout.
+PLACES = {}
+
+
+def setUpModule():
+    tmp = tempfile.mkdtemp()
+    unittest.addModuleCleanup(portability.rmtree, tmp)
+    checkout, scratch, worktree = (os.path.join(tmp, n) for n in ("checkout", "scratch", "wt"))
+    for folder in (os.path.join(checkout, ".git", "worktrees", "wt"), os.path.join(checkout, "sub"),
+                   os.path.join(scratch, ".git"), worktree):
+        os.makedirs(folder)
+    with open(os.path.join(worktree, ".git"), "w", encoding="utf-8") as fh:
+        fh.write("gitdir: %s\n" % os.path.join(checkout, ".git", "worktrees", "wt"))
+    with open(os.path.join(checkout, ".git", "config"), "w", encoding="utf-8") as fh:
+        fh.write('[remote "origin"]\n\turl = git@github.com:owner/name.git\n')
+    PLACES.update({"@CHECKOUT@": checkout, "@SCRATCH@": scratch, "@WORKTREE@": worktree})
+
+
+def project_dir():
+    """CLAUDE_PROJECT_DIR as Claude Code sets it: the checkout, with `/` (also on Windows)."""
+    return PLACES["@CHECKOUT@"].replace("\\", "/")
+
+
+def placed(text):
+    """`text` with the folder placeholders replaced by the real folders, with `/`."""
+    for key, path in PLACES.items():
+        text = text.replace(key, path.replace("\\", "/"))
+    return text
 
 
 needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
@@ -55,12 +85,18 @@ def for_hook(data):
 
 def hook_input(entry):
     cwd = entry.get("cwd") or CORPUS_DATA["cwd"][entry["tool"]]
-    return {"session_id": "corpus", "cwd": cwd, "hook_event_name": "PreToolUse",
-            "tool_name": entry["tool"], "tool_input": entry["input"]}
+    if placed(cwd) != cwd:  # a real folder, spelled as the input's cwd is (`\` on Windows)
+        cwd = os.path.normpath(placed(cwd))
+    data = {"session_id": "corpus", "cwd": cwd, "hook_event_name": "PreToolUse",
+            "tool_name": entry["tool"], "tool_input": json.loads(placed(json.dumps(entry["input"])))}
+    if entry.get("agent_type"):
+        data.update(agent_id="a1b2c3", agent_type=entry["agent_type"])
+    return data
 
 
 def label(entry):
-    return "%s %s %s" % (entry["cat"], entry["tool"], json.dumps(entry["input"]))
+    return "%s %s %s%s" % (entry["cat"], entry["tool"], json.dumps(entry["input"]),
+                           " (%s)" % entry["agent_type"] if entry.get("agent_type") else "")
 
 
 def predicate(entry):
@@ -68,7 +104,8 @@ def predicate(entry):
     `env` is set."""
     dirs = set(entry.get("dirs", ()))
     with mock.patch("os.path.isdir", lambda p: p in dirs or REAL_ISDIR(p)), \
-            mock.patch.dict(os.environ, entry.get("env", {})):
+            mock.patch.dict(os.environ, dict(entry.get("env", {}),
+                                             CLAUDE_PROJECT_DIR=project_dir())):
         return scan_guard.refused(hook_input(entry)) is not None
 
 
@@ -126,8 +163,9 @@ class CorpusTest(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         self.addCleanup(portability.rmtree, tmp)
         env = dict(os.environ, TMPDIR=tmp, TEMP=tmp, TMP=tmp, PYTHONDONTWRITEBYTECODE="1",
-                   HOME=home, CLAUDE_PLUGIN_ROOT=PLUGIN)
+                   HOME=home, CLAUDE_PLUGIN_ROOT=PLUGIN, CLAUDE_PROJECT_DIR=project_dir())
         env.pop("USERPROFILE", None)
+        env.pop("CLAUDE_PLUGIN_DATA", None)
         return env
 
     def test_entries_are_well_formed(self):
@@ -141,7 +179,8 @@ class CorpusTest(unittest.TestCase):
             self.assertTrue(e["note"] and e["cat"], e)
             self.assertFalse(e.get("known_gap") and e.get("hook_gap"), e)
             key = (e["tool"], json.dumps(e["input"], sort_keys=True), e.get("cwd"),
-                   json.dumps(e.get("env"), sort_keys=True), json.dumps(e.get("dirs")))
+                   json.dumps(e.get("env"), sort_keys=True), json.dumps(e.get("dirs")),
+                   e.get("agent_type"))
             self.assertNotIn(key, seen, "duplicate entry: %s" % label(e))
             seen.add(key)
         expects = Counter(e["expect"] for e in self.entries)

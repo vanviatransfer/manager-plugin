@@ -526,6 +526,15 @@ and read an unparsable count as `unknown`; in a fix round the implementer names 
 and the class of inputs it reaches, fixes it for that class and tries a few more of them, and a
 finding it calls wrong quotes the plan or Ruling words, or cites the code, that settle it.
 
+Since 0.9.104 the plugin's reviewer and researcher can't change the session's checkout: the scan
+guard refuses their git commands that move it, its refs or a remote, and their gh calls that change
+a pull request (a separate worktree or a scratch repository passes). A hook check that ran without
+Python leaves a marker, and the main session's next Bash, PowerShell, Glob or Grep call shows one
+notice. A plugin agent that stops while its own background shell job still runs is held back once
+to wait for it (a new `SubagentStop` hook). The reviewer brief accepts a failed test command only
+when its summary names failing tests, and the implementer names a fix round's faulty line under
+Changes.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -883,6 +892,48 @@ as `/i` or `/f` and the Git Bash spellings `/c`, `/mnt/c` are no roots. Without 
 only a Bash command that starts with a `find` whose first path is exactly a root, and otherwise
 fails open. A Bash or PowerShell command over 64 KB is not scanned (parsing it would outlast the
 hook).
+Since 0.9.104 the same hook is a read-only guard for the plugin's reviewer and researcher (the
+input's `agent_type`, which Claude Code sets for a subagent's tool calls). It is an accident
+guard: it catches a cooperative agent that by mistake changes the session's shared checkout or
+its pull request, and it is not a security boundary. It refuses (exit 2, one line) these git
+commands: `checkout`, `switch`, `reset`, `rebase`, `merge`, `pull`, `stash` (not `list`,
+`show`), `restore`, `clean`, `commit`, `push`, `cherry-pick`, `revert`, `am`, `apply`, `tag`
+(not a listing), `update-ref`, `add`, `rm`, `mv`, `checkout-index`, `read-tree`,
+`update-index`, `bisect` (not `log`, `view`, `visualize`), `sparse-checkout` (not `list`),
+`submodule` (not `status`, `summary`), `notes` (not `list`, `show`, `get-ref`),
+`remote add|remove|rm|rename|set-url|set-head|set-branches|prune`, `symbolic-ref` with a value,
+a `config` write (`--get`, `--list`, `-l` and one name pass), a `fetch` into a local branch
+(`main:main`), `branch -d/-D/-f/-m`, `worktree remove --force`, a subcommand that is not git's
+own after `-c alias.*`, and for the researcher `worktree add`. It refuses them when the target
+(the `-C` path, `--work-tree` or `--git-dir`, else the folder after `cd`, else the cwd) is in the
+session's checkout (the repository of the project folder) or can't be told (an expansion such as
+`-C "$d"` or `cd $(...)`, a path it can't resolve); a read in such a folder passes, and so does a
+change in a named folder outside the checkout (a scratch repository, a separate worktree). It
+also refuses these gh calls: `gh pr merge|comment|review|create|edit|close|checkout|ready|reopen|
+lock|unlock`, `gh issue comment|create|edit|close|reopen|delete|lock|unlock|transfer|pin|unpin|
+develop`, `gh release create|edit|delete|upload|delete-asset`, and `gh api` with a method other
+than GET or HEAD or with fields (for `gh api graphql`, a `mutation` operation or a query it can't
+read: `-F query=@-`, an unreadable `@file`, `--input`; a read query passes), unless `-R` or
+`--repo` (the last one) names a repository that none of the checkout's remotes is (`owner/name`,
+`host/owner/name` or a URL, any case, with or without `.git`; a match or a value it can't tell
+counts as the session's). Git's global options are skipped, `--help` passes, `git.exe`, full
+paths and upper case count. A word the shell expands (a variable, `$(...)`, backticks, an
+unquoted glob or brace; PowerShell `$x`, `$(...)`, `@x`; cmd `%x%`) counts as unseen where it
+could turn a read into a change: the command name followed by a change word, the git subcommand
+or its verb, the target folder of a change, a `git branch` or `git worktree remove` word, the gh
+subcommand or verb, a `gh api` method, option or leading endpoint, the GraphQL query and the
+`-R` value. Single-quoted text is read as written. Known gaps it does not catch: a command
+substitution in an unquoted here-document body (bodies are read as text), a `<<X` inside quotes
+that hides the lines after it, `GIT_DIR`/`GIT_WORK_TREE` in the environment, `cd -`, ref, config
+and remote changes made from a linked worktree of the session's repository, and verbs not listed
+here (such as `gc`, `reflog expire`, `branch <new>`, `gh repo edit`, `gh workflow run`). The
+line says no part ran, names the allowed route (the reviewer: a detached `git worktree add`
+outside the checkout; the researcher: `git show`, `git log`, `git diff` or a scratch clone) and
+how to reword a command that only mentions these words. When no working Python is found, the
+guard hooks (this one, the commit check and the polling hint) pass and leave a marker,
+`python-owed`, in the plugin's data folder; the main session's next call through this hook shows
+one notice (`systemMessage`) that some checks ran unchecked, clears it and leaves
+`python-owed-shown`, so the notice shows once until a guard's Python runs again. It never blocks.
 
 **Script paths at start** (`SessionStart` on startup, resume, clear and compact, and
 `SubagentStart` for every agent type; `hooks/agent-paths.sh`). In a repository with a
@@ -950,6 +1001,16 @@ tokenizer, not a shell: quoted text and here-document bodies are data, except th
 it. The hook runs Python only when the input names a sleep and a loop keyword, and fails open (no
 Python, bad input, any error). PowerShell is untested at runtime. `MANAGER_POLL_HINT=off` among the
 environment's variables turns it off.
+
+**Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh` with
+`skills/manager/scripts/stop_jobs.py`; 0.9.104). Claude Code kills a foreground agent's
+still-running background shell job when the agent stops (measured: within a second), so its result
+reaches no one. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while its
+input's `background_tasks` lists a `shell` task that is `running`, and `stop_hook_active` is false,
+the hook blocks the stop once (`decision: block`): wait for the job, or stop it with the task tool,
+and report its result first. A second stop (`stop_hook_active` true) goes through; a `subagent`
+entry (a background agent lists itself) never counts. The sh script starts Python only when the
+input names a plugin agent, a shell task and a running one; it writes nothing and fails open.
 
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
@@ -1220,9 +1281,10 @@ rules and secret-file patterns follow ideas from
 
 Tests for the code-map script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/code-map/scripts`.
-Tests for the plugin hooks (subagent spawns, code-map commit check, map-first nudge, scan guard and
-start paths, rules-block version hint, the manager-run compaction and context hooks, the
-SendMessage resume nudge, the agents' default rules), for the size
+Tests for the plugin hooks (subagent spawns, code-map commit check, map-first nudge, scan guard,
+read-only guard and start paths, rules-block version hint, the manager-run compaction and context
+hooks, the SendMessage resume nudge, the polling hint, the background-job check, the agents' default
+rules), for the size
 ceilings of the manager skill, both briefs and the code-map skill, and for the shell commands the
 manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.

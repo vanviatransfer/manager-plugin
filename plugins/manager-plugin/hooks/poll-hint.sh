@@ -27,6 +27,7 @@ script="$here/../skills/manager/scripts/poll_hint.py"
 [ -f "$script" ] || exit 0
 [ -f "$here/find-python.sh" ] || exit 0
 # The Python lookup (MANAGER_PYTHON, python3, python, py -3, WindowsApps last), no forks.
+mp_guard=1  # find-python.sh: a check that can't run leaves the marker
 . "$here/find-python.sh"
 run_py() {
   err=$(printf '%s' "$input" | PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$script" \

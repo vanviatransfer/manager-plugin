@@ -124,6 +124,11 @@ class SilenceContractTest(unittest.TestCase):
             data["source"] = alt
         elif event == "SubagentStart":
             data.update(agent_id="a1", agent_type="manager-plugin:worker")
+        elif event == "SubagentStop":  # the agent's own background jobs: none running
+            data.update(agent_id="a1", agent_type="manager-plugin:worker",
+                        stop_hook_active=False, last_assistant_message="done",
+                        background_tasks=[{"id": "b1", "type": "shell", "status": "completed",
+                                           "description": "d", "command": "sleep 1"}])
         elif event == "PreCompact":
             data.update(trigger="auto", custom_instructions="")
         elif event in ("PreToolUse", "PostToolUse"):
@@ -289,10 +294,11 @@ class DenialTextTest(unittest.TestCase):
                                   ("scan_guard.py", None), ("search_nudge.py", None)):
             messages += [(script, m) for m in py_messages(os.path.join(SCRIPTS, script),
                                                           functions)]
-        for script in ("resume_nudge.py", "poll_hint.py"):
+        for script in ("resume_nudge.py", "poll_hint.py", "stop_jobs.py"):
             messages += [(script, m) for m in py_messages(os.path.join(
                 PLUGIN, "skills", "manager", "scripts", script))]
         self.assertTrue(any("a wait or poll loop" in m for _, m in messages))
+        self.assertTrue(any("is killed when you stop" in m for _, m in messages))
         self.assertTrue(any("re-writes its whole prompt cache" in m for _, m in messages))
         self.assertTrue(any("general-purpose is blocked" in m for _, m in messages))
         self.assertTrue(any("scan refused" in m for _, m in messages))

@@ -1464,9 +1464,10 @@ class Release0971Test(unittest.TestCase):
     def test_the_fix_round_names_the_fault_line_and_its_input_class(self):
         brief = self.texts["implementer-brief.md"]
         fix = brief[brief.index("## Fix round"):]
-        self.assertIn("First, name in one line the faulty line and the input or caller class it "
-                      "reaches; fix there for that class, then run two or three more from it.", fix)
-        self.assertLess(fix.index("First, name in one line"), fix.index("A behavioural blocker"))
+        self.assertIn("First, name under Changes the faulty line and the input or caller class "
+                      "it reaches; fix there for that class, then run two or three more from it.",
+                      fix)
+        self.assertLess(fix.index("First, name under Changes"), fix.index("A behavioural blocker"))
 
     def test_a_disputed_finding_cites_what_settles_it(self):
         brief = self.texts["implementer-brief.md"]
@@ -2959,10 +2960,7 @@ class Release09103Test(unittest.TestCase):
         with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
             return " ".join(fh.read().split())
 
-    def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.103")
+    def test_notes(self):
         readme = self.read("README.md")
         self.assertIn("Since 0.9.103 both briefs fail a test command whose exit code", readme)
         self.assertLess(readme.index("Since 0.9.101 "), readme.index("Since 0.9.103 both"))
@@ -2974,6 +2972,36 @@ class Release09103Test(unittest.TestCase):
         for needle in ("`untuned:` totals", "always right / always wrong / variable",
                        "`--against OTHER_RESULT`"):
             self.assertIn(needle, run)
+
+
+class Release09104Test(unittest.TestCase):
+    """0.9.104: the read-only git and gh guard, the owed notice, the background-job check
+    (SubagentStop); the flaky-acceptance and fault-line wording."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.104")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.104 the plugin's reviewer and researcher can't change", readme)
+        self.assertLess(readme.index("Since 0.9.103 both"), readme.index("Since 0.9.104 the"))
+        self.assertIn("**Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh`", readme)
+        self.assertIn("### 121. Read-only git guard, owed notice, background-job check (0.9.104)",
+                      self.read("docs", "TODO.md"))
+
+    def test_a_failed_command_needs_named_failing_tests(self):
+        brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "reviewer-brief.md")
+        self.assertIn("A failed command is acceptable only if its summary names failing tests, "
+                      "each listed (record those as known flaky", brief)
+        self.assertNotIn("every failing test in its summary", brief)
 
 
 if __name__ == "__main__":

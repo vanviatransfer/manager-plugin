@@ -4814,3 +4814,61 @@ Landed:
   `untuned:`, signal and `--against` lines. §118 also names establish-state.md.
 - Tests: the ceiling test, `test_briefs_keep_the_zero_tests_rule`, two fix-round pins in
   `test_text_rules`, the `--against` test, `Release09103Test` with the moved version pin.
+
+### 121. Read-only git guard, owed notice, background-job check (0.9.104)
+
+Source: a live probe of hook inputs on Claude Code 2.1.334 (Windows, Git Bash): a subagent's
+PreToolUse input carries `agent_type` and `agent_id`; `cwd` uses backslashes, the project and
+plugin-data folders forward slashes; a SubagentStop input lists the agent's `background_tasks`; a
+foreground agent's running shell job is killed when it stops; `if` on Bash is case-sensitive and
+doesn't see here-document bodies. Only what the probe confirmed was built.
+
+Landed:
+- scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher, an accident
+  guard (it catches a cooperative agent changing the shared checkout or its pull request by
+  mistake), not a security boundary. The git commands README lists (from `checkout` to
+  `update-index`, `bisect`, `sparse-checkout`, `submodule`, `notes` and `remote` writes,
+  `symbolic-ref` with a value, a `config` write, a `fetch` into a local branch) are refused when
+  their target (`-C`, `--work-tree`/`--git-dir`, else `cd`, else the cwd) is in the session
+  checkout or can't be told (an expansion, `cd $(...)`, a path it can't resolve); a read there
+  passes, and so does a change in a named folder outside the checkout. The listed gh verbs (pr,
+  issue, release) and `gh api` posts are refused unless the last `-R`/`--repo` names a repository
+  none of the checkout's remotes is (owner/name, host/owner/name, URL, `.git`, any case; a match
+  or an unseen value refuses); `gh api graphql` passes a read and refuses a `mutation` operation
+  (top level, any case, also in an `-F query=@file`) or a query it can't read (`@-`, an
+  unreadable file, `--input`, a query the shell expands). A word the shell expands (bash,
+  PowerShell, cmd) counts as unseen where it could turn a read into a change: command name, git
+  subcommand and verb, a change's target folder, `branch`/`worktree remove` words, gh subcommand
+  and verb, `gh api` method, options and leading endpoint, `-R` value; `-c alias.*` makes a
+  non-builtin subcommand a change. The researcher is also refused `worktree add`. The refusal
+  names the allowed route. A `<<X` inside quotes that unbalances them no longer skips the check.
+  Known gaps (documented, not caught): a command substitution in an unquoted here-document body,
+  a same-line quoted `<<X` that hides the lines after it, `GIT_DIR`/`GIT_WORK_TREE`, `cd -`, ref,
+  config and remote changes from a linked worktree of the session repository, unlisted verbs.
+- find-python.sh: guard wrappers (scan guard, commit check, polling hint) leave `python-owed` in
+  the plugin data folder when no Python works; the main session's next scan-guard call prints one
+  `systemMessage` (merged into its own JSON output), clears it and leaves `python-owed-shown`, so
+  no new marker is left until a guard's Python runs again: the notice shows once. Never blocks.
+- stop-jobs.sh and stop_jobs.py, a new SubagentStop hook: a plugin agent stopping with a running
+  `shell` task is held back once (`decision: block`); `stop_hook_active` true allows;
+  `subagent` entries never count. The sh prefilter starts no Python without a plugin agent, a
+  shell task and a running one.
+- reviewer-brief.md: a failed command is acceptable only if its summary names failing tests, each
+  listed or env-blocked (a non-zero run with all passed is no longer accepted). implementer-brief.md
+  Fix round: the faulty line is named under Changes. Word counts 1545 -> 1544 and 1709 -> 1708;
+  no ceiling raised. run.py's docstring reflowed to 100 columns.
+- dev/bench_hooks.py: a reviewer's `git status` and `git checkout`, SubagentStop with and without
+  a running job. Windows, 20 runs, medians: stop-jobs.sh 75 ms without a job (no Python), 205 ms
+  with one; scan-guard.sh on a reviewer's git command about 190 -> 370 ms (Python now runs); other
+  rows within run-to-run noise (about 100 ms).
+- Tests: corpus rows with `agent_type` (116; real temp checkout with a remote, scratch, worktree),
+  `ReadOnlyTest`, three owed-notice tests, `test_stop_jobs.py`, stop-jobs.sh in the wrapper and
+  silence tests, `Release09104Test` with the moved version pin.
+
+Not done:
+- `if` on hooks.json entries (3c): left unchanged on both. `Bash(*commit*)` would skip a
+  `git commit` in a here-document body, which the commit check acts on; `Bash(*sleep*)` is
+  case-sensitive and would skip `Start-Sleep` inside `pwsh -c` from Bash, a case the polling hint
+  flags. The most it could save per Bash call that doesn't match: about 70-120 ms (commit check),
+  110-190 ms (polling hint), run in parallel with the other hooks. A case-safe `Bash(*leep*)` is
+  an option for later.
