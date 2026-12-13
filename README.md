@@ -1409,6 +1409,13 @@ python3 plugins/manager-plugin/evals/reviewer-calibration/run.py --tier hard --r
   --max-cost-usd 17
 ```
 
+Since 0.9.102 `score.py` prints the totals without the tuning cases (keys with `tuned_in`,
+the cases a wording was tuned on) as `untuned:` lines, quoted for a wording change; flags each
+case with 2 or more runs as always right, always wrong or variable; and with `--against
+OTHER_RESULT` compares two results per case (before -> after). Earlier output lines read the
+same. `changed` also flags `pytest.toml`, `.pytest.toml`, `.pytest.ini` and a root `conftest.py`
+or `pytest.py`.
+
 `--dry-run` prints the `claude plugin eval` and `score.py` commands it would run.
 `python3 -m unittest discover -s plugins/manager-plugin/evals` checks the cases, builds every
 fixture, runs its validation and probe, and scores hand-written answers, all without a paid run.

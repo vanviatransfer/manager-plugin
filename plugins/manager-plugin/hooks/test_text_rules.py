@@ -2890,9 +2890,6 @@ class Release09101Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.101")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.101 a reviewer writes its review file with a heredoc delimiter",
                       readme)
@@ -2907,6 +2904,36 @@ class Release09101Test(unittest.TestCase):
                           "establish-state.md")
         self.assertIn("`CLAUDE.md` and `AGENTS.md` at any depth", state)
         self.assertIn(r"| grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'", state)
+
+
+class Release09102Test(unittest.TestCase):
+    """0.9.102: score.py's untuned lines, signal flags and --against; pytest config files in
+    check_config."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.102")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.102 `score.py` prints the totals without the tuning cases", readme)
+        self.assertLess(readme.index("Since 0.9.101 "), readme.index("Since 0.9.102 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 119. score.py tuned cases, signal flags, `--against`; pytest files "
+                      "in check_config (0.9.102)", todo)
+        self.assertIn("The agents name the same set (\"at any depth (vendored dirs aside)\"); "
+                      "living-plan and the skill audit say \"at any depth\".", todo)
+
+    def test_changed_flags_names_the_pytest_files(self):
+        flags = self.read("plugins", "manager-plugin", "skills", "code-map", "references",
+                          "changed-flags.md")
+        self.assertIn("`conftest.py` and `pytest.py` at the root only", flags)
 
 
 if __name__ == "__main__":

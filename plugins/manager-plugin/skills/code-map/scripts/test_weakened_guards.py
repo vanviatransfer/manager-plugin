@@ -218,7 +218,11 @@ class MarkerUnitTest(unittest.TestCase):
                            ("tsconfig.build.json", "type-check"), ("ruff.toml", "lint"),
                            (".golangci.yml", "lint"), (".prettierrc", "format"),
                            ("pyproject.toml", None), ("src/workflows/ci.yml", None),
-                           ("README.md", None)):
+                           ("README.md", None), ("pytest.toml", "lint/test"),
+                           (".pytest.toml", "lint/test"), ("pkg/.pytest.ini", "lint/test"),
+                           ("conftest.py", "test"), ("pytest.py", "test"),
+                           ("tests/conftest.py", None), ("src/pytest.py", None),
+                           ("my_conftest.py", None), ("pytest.yaml", None)):
             self.assertEqual(codemap.check_config(path), kind, path)
 
 

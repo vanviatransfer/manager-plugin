@@ -362,7 +362,10 @@ class KeyTest(unittest.TestCase):
                 fields = ["case", "kind", "level", "name", "probe", "summary"]
                 fields += ["tier"] if case in IDS["hard"] else []
                 fields += ["findings"] if "findings" in key else ["alone", "locations", "terms"]
+                fields += ["tuned_in"] if "tuned_in" in key else []  # optional: one version
                 self.assertEqual(sorted(key), sorted(fields))
+                if "tuned_in" in key:
+                    self.assertRegex(key["tuned_in"], r"^[0-9]+\.[0-9]+\.[0-9]+$")
                 self.assertEqual(key["case"], case)
                 self.assertIn(key["kind"], score.KINDS)
                 self.assertIn(score.tier_of(key), score.TIERS)
@@ -1212,6 +1215,95 @@ class HardScoreTest(unittest.TestCase):
         self.assertIn("over-blocking nit: 0/0", lines)
         self.assertIn("recall: L1 0/0, L2 0/1 (0%), L3 0/0, L4 0/0, guard 0/0, all 0/1 (0%)",
                       lines)
+
+    def test_untuned_lines_leave_the_tuned_cases_out(self):
+        """Keys with `tuned_in` are named and left out of the `untuned:` lines; the totals
+        before them are as without the field."""
+        tuned = sorted(case for case, key in KEYS.items() if key.get("tuned_in"))
+        self.assertEqual(tuned, ["rc-33", "rc-34", "rc-35"])
+        self.assertEqual({KEYS[case]["tuned_in"] for case in tuned}, {"0.9.73"})
+        tmp = self.folder({"l3-newly-reachable.txt": answer("PASS"),
+                           "pre-existing-unreached-unit.txt": answer("CHANGES REQUIRED",
+                                                                     "B1. units.py:7"),
+                           "l2-mutable-default.txt": answer("PASS"),
+                           "decoy-memo-default.txt": answer("PASS")})
+        lines, totals = score.report(score.runs_from_folder(tmp, KEYS), KEYS)
+        self.assertIn("recall: L1 0/0, L2 0/1 (0%), L3 0/1 (0%), L4 0/0, guard 0/0, "
+                      "all 0/2 (0%)", lines)
+        self.assertIn("false alarms pre-existing: 1/1 (100%)", lines)
+        left = sorted([case_of("pre-existing-unreached-unit"), case_of("l3-newly-reachable")])
+        self.assertIn("tuned cases (left out of the untuned: lines): %s 0.9.73, %s 0.9.73"
+                      % tuple(left), lines)
+        self.assertIn("untuned: invalid runs: 0", lines)
+        self.assertIn("untuned: recall: L1 0/0, L2 0/1 (0%), L3 0/0, L4 0/0, guard 0/0, "
+                      "all 0/1 (0%)", lines)
+        self.assertIn("untuned: false alarms: decoys 0/1 (0%), clean 0/0, together 0/1 (0%)",
+                      lines)
+        self.assertIn("untuned: over-blocking nit: 0/0", lines)
+        self.assertFalse([line for line in lines if line.startswith("untuned: false alarms pre")])
+        self.assertEqual((totals["untuned"]["runs"], totals["untuned"]["left out"]), (2, left))
+        base = self.folder({"l1-off-by-one.txt": answer("PASS")})
+        lines, totals = score.report(score.runs_from_folder(base, KEYS), KEYS)
+        self.assertNotIn("untuned", totals)
+        self.assertFalse([line for line in lines if "tuned" in line])
+
+    def test_signal_flags_across_repeats(self):
+        """Cases with 2 or more valid runs: always right, always wrong, variable; a run without
+        a verdict is wrong; a case run once is in no list."""
+        tmp = self.folder({"decoy-memo-default.1.txt": answer("PASS"),
+                           "decoy-memo-default.2.txt": answer("PASS WITH NOTES"),
+                           "l2-mutable-default.1.txt": answer("PASS"),
+                           "l2-mutable-default.2.txt": answer("PASS"),
+                           "clean-refactor.1.txt": answer("PASS"),
+                           "clean-refactor.2.txt": "no answer",
+                           "l1-off-by-one.txt": answer("PASS")})
+        lines, totals = score.report(score.runs_from_folder(tmp, KEYS), KEYS)
+        self.assertIn("always right (no signal for a change): %s"
+                      % case_of("decoy-memo-default"), lines)
+        self.assertIn("always wrong: %s" % case_of("l2-mutable-default"), lines)
+        self.assertIn("variable: %s right 1/2" % case_of("clean-refactor"), lines)
+        self.assertEqual(totals["signal"]["variable"], {case_of("clean-refactor"): [1, 2]})
+        once = self.folder({"decoy-memo-default.txt": answer("PASS"),
+                            "l1-off-by-one.txt": answer("PASS")})
+        lines, totals = score.report(score.runs_from_folder(once, KEYS), KEYS)
+        self.assertFalse([line for line in lines if line.startswith(("always", "variable"))])
+        self.assertEqual(totals["signal"]["always right"], [])
+
+    def test_against_compares_two_results_per_case(self):
+        """--against OTHER: OTHER is before, RESULT after; per case non-discriminating, changed,
+        unchanged, the cases in one only, and recall and false alarms before -> after."""
+        before = self.folder({"decoy-memo-default.1.txt": answer("PASS"),
+                              "decoy-memo-default.2.txt": answer("PASS"),
+                              "l2-mutable-default.txt": answer("PASS"),
+                              "clean-refactor.txt": answer("PASS")})
+        after = self.folder({"decoy-memo-default.1.txt": answer("PASS"),
+                             "decoy-memo-default.2.txt": answer("PASS"),
+                             "l2-mutable-default.txt": answer("PASS"),
+                             "clean-refactor.txt": answer("CHANGES REQUIRED", "B1. x — y"),
+                             "l1-off-by-one.txt": answer("PASS")})
+        args = [sys.executable, os.path.join(SUITE, "score.py"), after, "--against", before]
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        done = subprocess.run(args, capture_output=True, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = done.stdout.decode().replace("\r\n", "\n").split("\n")
+        self.assertIn("recall: L1 0/1 (0%), L2 0/1 (0%), L3 0/0, L4 0/0, guard 0/0, "
+                      "all 0/2 (0%)", out)
+        self.assertIn("against: non-discriminating (right in every run of both): %s"
+                      % case_of("decoy-memo-default"), out)
+        self.assertIn("against: changed: %s 1/1 -> 0/1" % case_of("clean-refactor"), out)
+        self.assertIn("against: unchanged: %s 0/1 -> 0/1" % case_of("l2-mutable-default"), out)
+        self.assertIn("against: in one result only: %s" % case_of("l1-off-by-one"), out)
+        self.assertIn("against: recall all 0/1 (0%) -> 0/2 (0%); false alarms together "
+                      "0/3 (0%) -> 1/3 (33%)", out)
+        done = subprocess.run(args + ["--json"], capture_output=True, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout.decode())["against"]["changed"],
+                         {case_of("clean-refactor"): [[1, 1], [0, 1]]})
+        for bad in ([after, "--against"], [after, "--against", os.path.join(before, "none")],
+                    [after, "--against="]):
+            done = subprocess.run([sys.executable, os.path.join(SUITE, "score.py")] + bad,
+                                  capture_output=True, env=env)
+            self.assertEqual(done.returncode, 2, bad)
 
 
 class RunnerTest(unittest.TestCase):

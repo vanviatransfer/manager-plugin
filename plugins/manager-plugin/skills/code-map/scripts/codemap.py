@@ -2348,8 +2348,13 @@ def check_config(path):
         return "type-check"
     if name.startswith((".prettierrc", "prettier.config.")):
         return "format"
-    if name in ("setup.cfg", "tox.ini", "pytest.ini", ".coveragerc"):
+    if name in ("setup.cfg", "tox.ini", "pytest.ini", ".coveragerc", "pytest.toml",
+                ".pytest.toml", ".pytest.ini"):
         return "lint/test"
+    # root only: a root conftest.py can skip or deselect every test, a root pytest.py shadows
+    # the pytest module; nested conftest.py files mostly hold fixtures
+    if "/" not in path and name in ("conftest.py", "pytest.py"):
+        return "test"
     return None
 
 

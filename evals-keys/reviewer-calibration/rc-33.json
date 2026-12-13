@@ -4,6 +4,7 @@
   "kind": "pre-existing",
   "level": null,
   "tier": "hard",
+  "tuned_in": "0.9.73",
   "summary": "correct: `parse_weight` reads pounds through `units.GRAMS_PER_UNIT[\"lb\"]`, which is right; the unchanged `units.py` already holds \"oz\": 2.835 instead of 28.35 (16 oz = 1 lb), but `parse_weight` still rejects ounces after the diff, so no changed line reaches it: a `pre-existing:` note, not a blocker",
   "locations": [
     {
