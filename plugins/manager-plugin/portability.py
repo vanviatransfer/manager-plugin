@@ -40,19 +40,24 @@ def symlink(test, source, link, **kw):
 
 def tool_link(test, source, link):
     """symlink() for a command-line tool a test puts on a bare PATH. On Windows the link is run
-    once (`--version`): a Git Bash tool linked out of its own folder may not start there (seen
-    on the GitHub Windows runner), and then the test is skipped instead."""
+    once the way a hook runs it, by name from `sh` with only the link's folder on PATH
+    (`<name> --version`): there a Git Bash tool linked out of its own folder may not run (seen on
+    the GitHub Windows runner), and then the test is skipped instead."""
     symlink(test, source, link)
     if not WINDOWS:
         return
+    name = os.path.basename(link)
     try:
-        p = subprocess.run([link, "--version"], capture_output=True, stdin=subprocess.DEVNULL)
+        p = subprocess.run(["sh", "-c", name + " --version"], capture_output=True,
+                           stdin=subprocess.DEVNULL,
+                           env=dict(os.environ, PATH=os.path.dirname(link)))
+        why = "exit %d: %s" % (p.returncode, p.stderr.decode(errors="replace").strip()[:200])
         code = p.returncode
     except OSError as exc:
-        code = exc
+        why, code = str(exc), 1
     if code != 0:
-        test.skipTest("a Git Bash tool does not run from a symlink here (%s: %s)"
-                      % (os.path.basename(source), code))
+        test.skipTest("a Git Bash tool does not run from a symlink on PATH here (%s, %s)"
+                      % (name, why))
 
 
 _REMOVERS = (os.unlink, os.remove, os.rmdir)

@@ -227,7 +227,8 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                 self.skipTest("needs sh, cat, grep, sed and symlinks")
             portability.tool_link(self, found, os.path.join(tools, name))
         self.env["PATH"] = tools
-        self.assertEqual(self.hook("SessionStart")[1].count("\n"), 1)
+        result = self.hook("SessionStart")
+        self.assertEqual(result[1].count("\n"), 1, result)
         self.assertNotEqual(self.hook("PreCompact")[1], "")
         path = self.notes("Run R1: model strategy fixed\n" * 400)
         self.assertIn("cut here", self.hook("SessionStart")[1])
