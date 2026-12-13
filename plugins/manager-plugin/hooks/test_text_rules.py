@@ -2865,7 +2865,7 @@ class Release0999Test(unittest.TestCase):
                       "lower).", check)
         hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
         self.assertIn("re-reads the manager skill requires.", hook)
-        self.assertIn("above its current value (at least 200k", hook)
+        self.assertIn("above its current value (`/autocompact <value>`", hook)
         self.assertIn("without stopping or waiting", hook)
 
 
@@ -3139,15 +3139,15 @@ class Release103Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.3")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release104Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.2 the"), notes.index("Since 1.0.3 the"))
-        self.assertIn("version-1.0.3-blue", self.read("README.md"))
         self.assertIn("[SECURITY.md](SECURITY.md)", self.read("README.md"))
         self.assertIn("### 125. GitHub CI, test isolation, SECURITY.md (1.0.3)",
                       self.read("docs", "TODO.md"))
         self.assertIn("gh pr checks <n>",
                       self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+        self.assertIn("linked from the README's Licence\n  section.", self.read("docs", "TODO.md"))
 
     def test_workflow_is_read_only_and_pinned(self):
         flow = self.read(".github", "workflows", "tests.yml")
@@ -3166,6 +3166,76 @@ class Release103Test(unittest.TestCase):
         security = self.read("SECURITY.md")
         self.assertIn("Report a vulnerability", security)
         self.assertNotRegex(security, r"[\w.]+@[\w.]+\.\w+")  # no e-mail address
+
+
+class Release104Test(unittest.TestCase):
+    """1.0.4: the compaction notice's example raises the window from any value up to 500k and
+    the session check leaves 300k-500k alone; README review and brake wording; the pipeline's
+    CI wait; links for the README split's relative references; SECURITY.md scope."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.4")
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.3 the"), notes.index("Since 1.0.4 the"))
+        self.assertIn("version-1.0.4-blue", self.read("README.md"))
+        self.assertIn("### 126. Stage 7 audit fixes after 1.0.3 (1.0.4)",
+                      self.read("docs", "TODO.md"))
+
+    def test_the_notice_raises_and_the_check_does_not_lower(self):
+        """At the recommended 300k the notice's example is a raise (300k to 400k), and a value
+        the owner raised up to 500k is not met with advice to lower it."""
+        hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
+        hook = hook.replace('" \\ "', "")  # join the awk string pieces
+        self.assertIn("e.g. from 200k to 300k, or from 300k to 400k; at most 500k; their "
+                      "choice; never lower it)", hook)
+        check = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "session-check.md")
+        self.assertIn("If none is set, or one is set above 500k", check)
+        self.assertIn("A value above 300k and at most 500k is the owner's choice (perhaps raised "
+                      "after a compaction notice): name it once (`şu an <değer>`) and do not "
+                      "recommend lowering it.", check)
+        self.assertNotIn("one is set above 300k", check)
+        usage = self.read("docs", "usage.md")
+        self.assertIn("one above 500k, the manager recommends it; a value of 200k to 500k that "
+                      "you set is left alone", usage)
+
+    def test_readme_review_and_brakes(self):
+        readme = self.read("README.md")
+        self.assertNotIn("A fresh, independent reviewer checks every PR", readme)
+        self.assertIn("Every PR is checked at its exact head commit: by a fresh, independent "
+                      "reviewer that runs the validation itself, or,", readme)
+        self.assertIn("at most 20 changed lines", readme)
+        self.assertIn("a fix-round limit and an integration-round limit; the same blockers twice "
+                      "trigger an approach check, then a stop.", readme)
+        self.assertIn("same blockers twice: approach check, then stop", readme)
+
+    def test_pipeline_waits_for_ci_on_the_reviewed_head(self):
+        stage = self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+        self.assertIn("Confirm the PR head equals the reviewed `<head>`, then run `gh pr checks "
+                      "<n> --watch`", stage)
+        self.assertIn("a check that never finishes, or no checks run for `<head>` blocks the "
+                      "merge", stage)
+        self.assertIn("`gh pr checks <n> --watch` on the reviewed head",
+                      self.read("docs", "development.md"))
+
+    def test_links_and_scope(self):
+        usage = self.read("docs", "usage.md")
+        runs = self.read("docs", "learning-from-runs.md")
+        self.assertIn("own caps ([agent caps](how-manager-works.md))", usage)
+        self.assertIn("decision ([second-opinion](skills.md))", runs)
+        self.assertIn("run marker ([How manager works](how-manager-works.md))", runs)
+        self.assertNotIn("(under **How `manager` works**)", runs)
+        self.assertIn("(`test_*.py` anywhere, `plugins/manager-plugin/evals/`, `dev/`)",
+                      self.read("SECURITY.md"))
 
 
 if __name__ == "__main__":

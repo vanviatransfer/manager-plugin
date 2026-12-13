@@ -39,7 +39,7 @@ requests, the uncached input, the cache reads, the cache writes by lifetime (5 m
 output, the context at the last return, the warm and cold resumes (a request sent 60 seconds or more
 after the previous one: cold when the cache had expired and the context was written again) and the
 seconds from its first record to its last. The orchestrator's line counts the run only, from the
-time its run marker (under **How `manager` works**) was written. Given the model the strategy
+time its run marker ([How manager works](how-manager-works.md)) was written. Given the model the strategy
 assigned an agent, the script marks its `model` field (`<model>!=<expected>`) when any of its
 requests ran on another model, so a resumed or replaced agent that ran on the wrong model shows in
 the record; with the record off, this isn't checked. `manager-retro` measures these lines too, among
@@ -262,7 +262,7 @@ session also keeps its failed approaches and open objectives. After a compaction
 use the plugin get one `recall.py` command that finds one exact lost detail in the transcript.
 
 Since 0.9.87 the `second-opinion` skill offers a blind consult before a costly or hard-to-reverse
-decision (above); living-plan may offer it before a question round holding a hard-to-reverse
+decision ([second-opinion](skills.md)); living-plan may offer it before a question round holding a hard-to-reverse
 choice, and a manager run's owner batch may offer it on a named hard-to-reverse item, run only on
 the owner's yes. `recall.py` also skips any raw line that names an earlier recall call's tool_use
 id (a nested copy of the call or its output), recognises `-X utf8` / `-W ignore` launcher
@@ -398,6 +398,11 @@ timeout.
 Since 1.0.3 the test suites run in CI on Linux, Windows and macOS (`.github/workflows/tests.yml`,
 advisory), `SECURITY.md` says how to report a vulnerability privately, and the compaction hook's
 tests build their own environment and print no environment values when they fail.
+
+Since 1.0.4 the compaction notice gives a real raise as its example (from 200k to 300k, or from
+300k to 400k, at most 500k), and the session check leaves a window of up to 500k the owner chose,
+naming one above 300k once; the README says which PRs a fresh reviewer checks and which the light
+check lands, and names both round limits and the approach check before a stop.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

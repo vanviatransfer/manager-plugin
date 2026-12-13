@@ -6,11 +6,11 @@
 
 <p align="center">
   Write a living plan, then let Claude Code run it to completion:
-  one phase per PR, every change reviewed at its exact commit before it merges.
+  one phase per PR, every change checked at its exact commit before it merges.
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.3" src="https://img.shields.io/badge/version-1.0.3-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.4" src="https://img.shields.io/badge/version-1.0.4-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -32,10 +32,13 @@
 - **Long work outgrows one session.** A single conversation that builds a whole feature fills its
   context and drifts. The manager splits the work into phases sized for one PR and gives each
   one to a fresh subagent, so the main session stays a thin orchestrator.
-- **Nothing lands unreviewed.** A fresh, independent reviewer checks every PR at its exact head
-  commit and runs the validation itself; the merge is pinned to the commit it reviewed.
-- **Stuck work stops instead of burning tokens.** The fix loop has brakes: a round limit, and a
-  stop when two reviews in a row report the same blockers.
+- **Nothing lands unchecked.** Every PR is checked at its exact head commit: by a fresh,
+  independent reviewer that runs the validation itself, or, for a small change to light text
+  files that passes the light gate (at most 20 changed lines, docs or translations only, no test
+  deleted, validation green), by the orchestrator's own check. The merge is pinned to the commit
+  checked.
+- **Stuck work stops instead of burning tokens.** The fix loop has brakes: a fix-round limit and
+  an integration-round limit; the same blockers twice trigger an approach check, then a stop.
 - **You decide, in batches.** Questions that only you can answer are collected and asked
   together, each with a recommendation, instead of interrupting every step.
 - **Agents read a map, not the whole disk.** A generated code map and a small project vault let
@@ -126,7 +129,7 @@ flowchart TD
     plan["Living plan"] --> impl["Fresh implementer: one phase, one PR"]
     impl --> review["Fresh reviewer at the exact head SHA"]
     review -->|"PASS"| merge["Merge pinned to the reviewed SHA"]
-    review -->|"CHANGES REQUIRED"| brake{"Brakes: round limit, same blockers twice"}
+    review -->|"CHANGES REQUIRED"| brake{"Brakes: fix-round and integration-round limits; same blockers twice: approach check, then stop"}
     brake -->|"rounds left"| impl
     brake -->|"brake trips"| owner["Owner-decision batch"]
     merge --> next{"More phases?"}
@@ -139,9 +142,11 @@ flowchart TD
 The main session becomes a thin orchestrator that keeps its state in git, the plan and a review
 ledger on each PR. For every phase, a fresh implementer subagent writes the change and opens a
 PR, and a fresh reviewer that never saw the implementation checks it at its exact head SHA,
-running the plan's validation itself. On CHANGES REQUIRED the implementer fixes and a new
-reviewer re-reviews, until a brake trips: the fix-round limit, or the same blockers twice in a
-row. On PASS the manager merges with the reviewed SHA as the expected head, so only a reviewed
+running the plan's validation itself (a small change to light text files that passes the light
+gate may land on the orchestrator's own check instead). On CHANGES REQUIRED the implementer
+fixes and a new reviewer re-reviews, until a brake trips: the fix-round limit, or the
+integration-round limit; the same blockers twice in a row first trigger an approach check, then
+a stop. On PASS the manager merges with the reviewed SHA as the expected head, so only a reviewed
 tree lands. Questions only the owner can answer are batched with recommendations; the full
 design is in [docs/how-manager-works.md](docs/how-manager-works.md).
 

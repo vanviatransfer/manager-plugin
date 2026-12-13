@@ -26,7 +26,8 @@ Then check the manifests with the CLI: `claude plugin validate plugins/manager-p
 the plugin has its LICENSE and icon, so neither is reported).
 Since 1.0.3 the six suites also run in CI, `.github/workflows/tests.yml`, on every pull request
 to main and push to main, on Linux, Windows (Git Bash) and macOS, one job per suite and OS. The
-check is advisory: read `gh pr checks <n>` before a merge.
+check is advisory: before a merge, run `gh pr checks <n> --watch` on the reviewed head; a
+failing, unfinished or missing check blocks it.
 On Windows, run the same commands with `py -3` in Git Bash (0.9.47 fixed what a Windows 11 run found
 there). A full Windows 11 run on 2026-12-13 at 83ac383 passed every suite except one test that
 1.0.3 fixes (it assumed that dropping HOME leaves Git Bash's `sh` without one); its skips were
