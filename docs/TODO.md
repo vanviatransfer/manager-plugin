@@ -5062,9 +5062,11 @@ Landed:
   hook against the real home on Windows and passes there because that hook is silent anyway.
 - What the first CI run found (the hooks suite, red on all three OSes):
   - `scan_guard.py`: `cd ~nobody/x && git reset --hard` passed on Linux and macOS, where the
-    user exists and `expanduser` resolves `~nobody`; a `~user` folder now stays unknown, as its
-    comment said (a real bug; on Windows it held only because the test's home did not match
-    the user name).
+    user exists and `expanduser` resolves `~nobody`; for the read-only guard a `~user` folder
+    now stays unknown, as its comment said (a real bug; on Windows it held only because the
+    test's home did not match the user name). The scan guard still resolves `~user` (fix round
+    1: an unknown folder counts as no root there, so `cd ~<own name> && grep -r x .` and
+    `cd ~<own name>/.. && find .` would have passed); tests hold both sides.
   - test_wrapper_paths.py `BackslashZeroTest`: the copied wrappers source `find-python.sh` from
     their own folder since 0.9.90; the test now copies it there too (skipped on Windows here
     without the symlink privilege, so never run since).
@@ -5091,3 +5093,8 @@ TODO (later, owner-decided):
 - `claude plugin validate` in CI (try once: it needs the CLI on the runner).
 - Tags and GitHub Releases per version.
 - Dependabot for the github-actions ecosystem only.
+- Find why a symlinked Git Bash tool does not run by name from `sh` on the Windows runner
+  (perhaps the msys runtime DLL looked up beside the link; copying the tool with
+  msys-2.0.dll, or linking the whole usr/bin folder, may make the bare-PATH tests runnable).
+  Until then those two tests run on no Windows machine, so a Windows-only regression in the
+  hooks' bare-PATH path goes unseen.

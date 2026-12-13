@@ -675,7 +675,10 @@ def scan_unix(scan, name, args, cwd, after_pipe, timed, hint=True, posix=True):
         scan.check(name, paths, cwd, timed, hint, posix)
 
 
-def new_cwd(arg, cwd, posix=True):
+def new_cwd(arg, cwd, posix=True, other_home=True):
+    """The folder a `cd <arg>` from cwd lands in (None: unknown). other_home=False (the read-only
+    guard): `~user` stays unknown, so a change there is refused; the scan guard resolves it (an
+    unknown folder counts as no root there), so `cd ~<name> && grep -r x .` stays refused."""
     if not arg or arg == "-":
         return None if arg else "~"
     if is_root_norm(norm(arg), posix):
@@ -683,9 +686,9 @@ def new_cwd(arg, cwd, posix=True):
     if "$" in arg or "%" in arg or unseen(arg):
         return None
     if arg.startswith("~"):
-        if arg != "~" and arg[1] not in "/\\":
-            return None  # `~user` stays unknown (expanduser would resolve an existing user)
-        home = os.path.expanduser(arg)  # `~/x`
+        if not other_home and arg != "~" and arg[1] not in "/\\":
+            return None  # `~user`: expanduser resolves an existing user's, or guesses
+        home = os.path.expanduser(arg)  # `~/x`, `~user`
         return home if absolute(home) and not home.startswith("~") else None
     return None if cwd is None and not absolute(arg) else sn.join(cwd or "/", arg)
 
@@ -1424,7 +1427,7 @@ def readonly_marked(scan, commands, cwd, shell):
         if (shell == "bash" and name in ("cd", "pushd")) or (shell != "bash" and name in PS_CD):
             arg = next((a for a in args if not a.startswith("/" if shell == "cmd" else "-")),
                        "" if shell == "cmd" else None)
-            cwd = new_cwd(arg, cwd, posix=shell == "bash")
+            cwd = new_cwd(arg, cwd, posix=shell == "bash", other_home=False)
         elif name in ("git", "gh"):
             scan.denied = readonly(scan, name, args, cwd)
         elif unseen(name):
