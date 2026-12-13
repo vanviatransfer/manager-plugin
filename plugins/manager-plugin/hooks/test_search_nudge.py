@@ -487,8 +487,11 @@ class SearchNudgeTest(unittest.TestCase):
     def test_hook_entry(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             entries = json.load(fh)["hooks"]["PreToolUse"]
-        entry = [e for e in entries if "search-nudge" in e["hooks"][0]["command"]][0]
-        self.assertEqual(set(entry["matcher"].split("|")), {"Bash", "Grep", "Glob"})
+        # Since 1.0.5 the nudge is a check of the one dispatcher entry (tool-checks.sh), whose
+        # matcher also covers PowerShell for the other checks; it runs the nudge on these three
+        # (test_tool_checks pins that).
+        entry = [e for e in entries if "tool-checks" in e["hooks"][0]["command"]][0]
+        self.assertTrue({"Bash", "Grep", "Glob"} <= set(entry["matcher"].split("|")))
         self.assertEqual(entry["hooks"][0].get("onFailure"), "continue")
 
 
