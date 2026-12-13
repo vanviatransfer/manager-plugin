@@ -108,21 +108,21 @@ their trigger holds (again after compaction):
    (that kills it); when only waiting is left, one
    foreground `timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'` per call, never
    a `tail` poll. Write a multi-line script with Write and run the file, not an inline heredoc. An
-   exclusive resource (a lock, a Docker stack, a shared DB, a port) held by another agent → `RESULT:
-   BLOCKED` at once, naming the holder. Never run a command that writes to, migrates, seeds, resets
-   or drops a database, cache or other service you did not create for this task (local development
-   databases included); create a throwaway one (own name, port or file) and remove it when done.
-   Exception: the project's documented validation and test commands against the test database or
-   stack they name (a shared stack only while you hold it); never framework commands that migrate,
-   seed, reset or drop the development database. A test command that exits 0 while its log shows
-   zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`, `0 passing`) is
-   a fail. So is exit 0 whose summary shows failures or errors, or non-zero with all passed;
-   unparsable counts: `unknown`, never passed. Known-flaky: only tests on the project's documented
-   list (never edited for your failures); rerun such a command at most once, naming them known
-   flaky. Env-blocked (outside the phase's validation list, code and test file untouched by your
-   diff, a stated host-environment cause) → `not run (env): <tests> — <reason>`, never a pass. Any
-   other failure, or a listed test whose covered code your diff touches, is real: fix it. Rerun the
-   full set only after a relevant change. Never trigger or await CI.
+   exclusive resource (a lock, a Docker stack, a shared DB, a port) held by another agent →
+   `RESULT: BLOCKED` at once, naming the holder. Never run a command that writes to, migrates,
+   seeds, resets or drops a database, cache or other service you did not create for this task (local
+   development databases included); create a throwaway one (own name, port or file) and remove it
+   when done. Exception: the project's documented validation and test commands against the test
+   database or stack they name (a shared stack only while you hold it); never framework commands
+   that migrate, seed, reset or drop the development database. A test command that exits 0 while its
+   log shows zero tests run (`Ran 0 tests`, `no test files`, `collected 0 items`, `# tests 0`,
+   `0 passing`) is a fail. So is exit 0 whose summary shows failures or errors, or non-zero with all
+   passed; unparsable counts: `unknown`, never passed. Known-flaky: only tests on the project's
+   documented list (never edited for your failures); rerun such a command at most once, naming them
+   known flaky. Env-blocked (outside the phase's validation list, code and test file untouched by
+   your diff, a stated host-environment cause) → `not run (env): <tests> — <reason>`, never a
+   pass. Any other failure, or a listed test whose covered code your diff touches, is real: fix it.
+   Rerun the full set only after a relevant change. Never trigger or await CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths this dispatch created, never recursively through a link.
@@ -171,8 +171,8 @@ Report: <Report file path>
 Message: `Fix round: …`; blockers in full: the review file it names. First, name under Changes the
 faulty line and the input or caller class it reaches; fix there for that class, then test two or
 three more such inputs. A behavioural blocker with a reproduction: add a test that reaches it (one
-per pattern), see it fail, fix (no reachable test seam → one line under Risks). Fix them (a pattern:
-also unlisted instances in added or changed lines), re-run full validation. Fold in trivial in-scope
-notes only. A wrong or owner-level finding → Deviations / Blocker, no workaround. Wrong ones: quote
-plan or Ruling words naming the behaviour, or cite the settling code; a broad sentence is not
-intent.
+per pattern), see it fail, fix (no reachable test seam → one line under Risks). Fix them (a
+pattern: also unlisted instances in added or changed lines), re-run full validation. Fold in trivial
+in-scope notes only. A wrong or owner-level finding → Deviations / Blocker, no workaround. Wrong
+ones: quote plan or Ruling words naming the behaviour, or cite the settling code; a broad sentence
+is not intent.

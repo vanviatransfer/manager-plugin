@@ -4954,7 +4954,8 @@ Landed:
   phase not under `--owner-light` is a light-gate breach (the repeat of the flag's scope is
   gone). manager-retro traces a Revert PR to the reverted PR's `review-ledger` comment (none: not
   counted), at 9,532 of its 9,538 characters (no raise). The implementer's fix round "tests two
-  or three more such inputs" (1,708 words, unchanged). research-brief.md's reconcile line reads
+  or three more such inputs" (1,708 words, unchanged); its validation and fix-round paragraphs
+  re-wrapped to 100 columns counted in bytes, as `awk 'length>100'` measures them here. research-brief.md's reconcile line reads
   `v1 <v1 report path>`. review-round.md's plan-only clause is two full sentences. living-plan's
   duplicate strike rule is merged into step 2 ("before this session"). "(vendored dirs aside)"
   added in living-plan, establish-state.md and the self-training audit (twice).
