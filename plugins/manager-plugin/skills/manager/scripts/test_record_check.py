@@ -280,7 +280,7 @@ class RecordCheckTest(unittest.TestCase):
                          "the row stays recordable")
         with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
             gate = " ".join(fh.read().split())
-        self.assertIn("- the phase is `Risk: standard`;", gate)
+        self.assertIn("- the phase is `Risk: standard`.", gate)
         self.assertIn("`Light checks:", gate)
         with open(os.path.join(REFS, "final-report.md"), encoding="utf-8") as fh:
             report = " ".join(fh.read().split())

@@ -39,7 +39,7 @@ Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi 
 [Haritayı commit'te güncel tutayım mı? (Claude Code commit kontrolü; git kancası için komut veririm) Evet / Hayır]
 [Python yok; kurayım mı? (`<komut>`) Hayır: harita kullanılmaz.]
 [İniş yöntemi önerisi: <landing.md'deki öneri, tek gerekçeyle> Evet / Hayır]
-[Araştırma adımı (uygulamadan önce araştırma, eleştiri, tek uzlaştırma; faz başına ek ajanlar): [planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ]fazlar <id'ler> / seçtiğiniz fazlar / Hayır]
+[Araştırma adımı (uygulamadan önce araştırma, eleştiri, tek uzlaştırma; faz başına ek ajanlar): [planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ]fazlar <id'ler> / seçtiğiniz fazlar / Hayır[ (planda işaretliler açık kalır)]]
 Sonda Opus iyileştirme turu (tek ajan, salt okunur, öneriler rapora; ~100–200k token): Evet / Hayır
 Model tercihiniz hangisi?
 ```
@@ -66,7 +66,8 @@ and open decisions as the recommendation, or whenever a remaining phase has a `N
 line: those ids shown as on (`planda işaretli <id'ler>`). The owner's answer naming proposed
 phases turns it on for those only; no answer, a strategy given without that line being answered,
 or `Hayır` is off for the proposed phases. Never inferred. A plan-marked phase stays on until the
-owner turns it off by naming it. Later ways on: `references/research-step.md`, **When it is on**.
+owner turns it off by naming it; with one shown, `Hayır` carries `(planda işaretliler açık
+kalır)`. Later ways on: `references/research-step.md`, **When it is on**.
 
 Guide for the recommendation: Sonnet for bounded code, docs, tests and ordinary reviews; Opus for
 architecture, numerical or financial correctness, concurrency, security-critical code or hard

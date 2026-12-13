@@ -228,7 +228,8 @@ class ReadOnlyTest(unittest.TestCase):
             "change the session's shared checkout (%s)" % SL(self.checkout)), text)
         self.assertIn("No part of this call ran.", text)
         self.assertIn("`git worktree add --detach <folder outside the checkout> <sha>`", text)
-        self.assertIn("put the text in a here-document body", text)
+        self.assertIn("put the text in a here-document body, then run it again.", text)
+        self.assertNotIn("Write tool", text)  # the reviewer has none
         self.assertEqual(len(text.splitlines()), 1)
         out = io.StringIO()
         with mock.patch("sys.stdout", out):
@@ -237,6 +238,8 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertIn("read-only researcher agent: `git checkout`", out.getvalue())
         self.assertIn("`git show <rev>:<path>`", out.getvalue())
         self.assertNotIn("worktree add --detach", out.getvalue())
+        self.assertIn("here-document body or in a file you write with the Write tool",
+                      out.getvalue())
 
     def test_gh_refusal_names_the_report(self):
         found = scan_guard.refused(self.data("gh pr comment 1 -b x"))
@@ -249,7 +252,9 @@ class ReadOnlyTest(unittest.TestCase):
         """A refusal caused by an expansion says to write that part out and names no option the
         agent never typed; one the words show names that option."""
         for cmd, shown_word in (('git worktree remove "$W"', "git worktree remove $W"),
-                                ("git branch $F old", "git branch $F")):
+                                ("git branch $F old", "git branch $F"),
+                                ("git apply --check $X", "git apply $X"),
+                                ("git tag $T", "git tag $T")):
             text = scan_guard.denial("reviewer", scan_guard.refused(self.data(cmd)))
             self.assertIn("`%s`" % shown_word, text, cmd)
             self.assertIn("Write that part out", text, cmd)

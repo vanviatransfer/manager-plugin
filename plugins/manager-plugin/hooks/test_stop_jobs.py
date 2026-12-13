@@ -66,7 +66,8 @@ class LogicTest(unittest.TestCase):
             self.assertTrue(text.startswith("manager-plugin: your background job `sleep 40`"),
                             text)
             self.assertIn("killed when you stop", text)
-            self.assertIn("stop it with the task tool", text)
+            self.assertIn("Wait for it to finish, then put its result", text)
+            self.assertNotIn("task tool", text)  # no plugin agent has a task-stop tool
             self.assertIn("final report", text)
 
     def test_the_rest_is_allowed(self):

@@ -6,9 +6,9 @@ are that skill's.
 **Audit** runs only when the owner asks for it: it is never scheduled and is not part of `due`.
 It works in the repository it runs in and proposes; it changes nothing on its own.
 
-Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth, `.claude/rules/*.md`, the
-files they import with `@path`, and its own skills (`.claude/skills/*/`). Out of scope, never
-changed: plugin-owned text (the rules-hint line ending in
+Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),
+`.claude/rules/*.md`, the files they import with `@path`, and its own skills (`.claude/skills/*/`).
+Out of scope, never changed: plugin-owned text (the rules-hint line ending in
 `<!-- manager-plugin:self-training-skills -->`; the code-map block, every line from
 `<!-- manager-plugin:code-map:begin` through `<!-- manager-plugin:code-map:end -->`, and its
 single-line form `<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`),
@@ -24,10 +24,10 @@ refresh; a duplicate between it and a project rule is never fixed by deleting th
    files: a file read during a session is summarized at compaction, not re-injected, so such a
    rule can be lost. A list, not a diff.
 3. **Duplicates and conflicts.** List duplicate or conflicting lines across `CLAUDE.md`
-   and `AGENTS.md` at any depth, `.claude/rules/*.md`, their `@path` imports and the project
-   skills, each with its evidence (file:line of every copy) and a proposed fix. Call nothing
-   "unused" without records: only marked worker skills have records (`<cmd> stats`); for
-   anything else, say there are no records to tell.
+   and `AGENTS.md` at any depth (vendored dirs aside), `.claude/rules/*.md`, their `@path` imports
+   and the project skills, each with its evidence (file:line of every copy) and a proposed fix.
+   Call nothing "unused" without records: only marked worker skills have records (`<cmd> stats`);
+   for anything else, say there are no records to tell.
 4. **Report.** One page of findings, numbered so the owner can choose per item, each with its
    evidence and the proposed change. End the turn.
 5. **Apply.** Change nothing without the owner's approval of that item; an approval covers only

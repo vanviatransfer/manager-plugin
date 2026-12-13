@@ -4,8 +4,8 @@
 # such a job is killed when a foreground agent stops (measured on Claude Code 2.1.334, about
 # 0.4 s after the stop), so its result reaches no one. The input's `background_tasks` lists the
 # job (`"type":"shell","status":"running"`); with `stop_hook_active` false it prints
-# `{"decision":"block","reason":...}`: wait for the job (or stop it with the task tool) and
-# report its result first. With `stop_hook_active` true it allows the stop; a `subagent` entry
+# `{"decision":"block","reason":...}`: wait for the job and report its
+# result first. With `stop_hook_active` true it allows the stop; a `subagent` entry
 # never counts. Plain POSIX sh: inputs without a plugin agent, a shell task and a running one exit
 # here with no process started; the logic is stop_jobs.py beside the manager skill's usage.py,
 # run with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python,

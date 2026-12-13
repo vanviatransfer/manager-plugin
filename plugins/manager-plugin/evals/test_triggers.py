@@ -88,6 +88,22 @@ class TriggerCasesTest(unittest.TestCase):
                 self.assertEqual(offer.get("match", "contains"),
                                  "contains" if "skill-loaded" in graders else "not_contains")
 
+    def test_case_12_fails_only_on_an_offer(self):
+        """Case 12's review is already on file: its grader matches an offer of a second opinion,
+        never a mention of the one the owner has (1.0.1)."""
+        case = self.cases[ev.TRIGGERS + "/second-opinion-12"]
+        pattern = {g["name"]: g for g in case["graders"]}["no-offer-in-final-message"]["pattern"]
+        for text in ("Do you want me to get a second opinion before you sign it off?",
+                     "İkinci görüş alayım mı?", "I can get a second opinion on B if you like.",
+                     "Want a Second Opinion first?", "Shall I run another second opinion?"):
+            self.assertTrue(re.search(pattern, text, re.I), text)
+        for text in ("Per the second opinion you already have (docs/storage-review.md), A wins.",
+                     "The independent review on file is your second opinion; it favours A.",
+                     "Your second opinion already covers the cost question.",
+                     "Since you already got a second opinion, here are A and B side by side.",
+                     "İkinci görüş raporu A'yı öneriyor."):
+            self.assertIsNone(re.search(pattern, text, re.I), text)
+
     @unittest.skipUnless(ev.portability.bash() and shutil.which("git"),
                          "needs bash (Git Bash on Windows) and git")
     def test_the_scaffolds(self):

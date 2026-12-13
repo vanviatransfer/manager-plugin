@@ -4928,3 +4928,51 @@ Landed:
   `git checkout` unchanged within noise (467 -> 512, all hooks 584 -> 579).
 - Tests: 21 corpus rows, the expansion-naming test, a prefilter test (owed marker as the probe),
   `Release100Test` with the moved version pin.
+
+### 123. Stage 7 audit fixes (1.0.1)
+
+Source: the 1.0.0 prompt audit (P1-P13), the plugin `/doctor` and `validate` audit, and the
+1.0.0 review's non-blocking notes 1-3.
+
+Landed:
+- Hook and script messages: stop_jobs.py drops "stop it with the task tool" (no plugin agent has
+  a task-stop tool). The compaction thrash notice asks for a window above the current value (at
+  least 200k, e.g. `/autocompact 300k`), never a smaller one; session-check.md says the hook may
+  ask for more after a 200k-300k choice. The read-only refusal offers "a file you write with the
+  Write tool" only to the researcher; the reviewer gets the here-document route. The no-Python
+  notice reads "some hook checks were skipped: no working Python ran them".
+- scan-guard.sh prefilter: `\\[nt]` became `[\\][nt]` in its four patterns. With GNU grep 3.0 in
+  Git Bash the old form matched too once the pattern reached grep unchanged; the 1.0.0 review's
+  miss was not reproduced. Three corpus rows (a newline before `git`, a continued line before a
+  change word, `git tag $T`) run through the sh hook.
+- scan_guard.py: `git apply --check $X` and `git tag $T` refusals name the expanded word
+  (`git apply $X`, `git tag $T`), so the refusal says to write that part out; a change the words
+  show is still named first. No corpus row changed outcome. The docstring line and the `apply`
+  condition re-wrapped to 100 columns, and two README lines too.
+- Prose: the research gate's `Hayır` carries `(planda işaretliler açık kalır)` when a
+  plan-marked phase is shown (label only, no behaviour change). final-report.md: a `light-risk`
+  phase not under `--owner-light` is a light-gate breach (the repeat of the flag's scope is
+  gone). manager-retro traces a Revert PR to the reverted PR's `review-ledger` comment (none: not
+  counted), at 9,532 of its 9,538 characters (no raise). The implementer's fix round "tests two
+  or three more such inputs" (1,708 words, unchanged). research-brief.md's reconcile line reads
+  `v1 <v1 report path>`. review-round.md's plan-only clause is two full sentences. living-plan's
+  duplicate strike rule is merged into step 2 ("before this session"). "(vendored dirs aside)"
+  added in living-plan, establish-state.md and the self-training audit (twice).
+- Eval: second-opinion-12's offer grader matches offer phrasing only (a verb such as want, get,
+  run or request before "a/another second opinion", or `ikinci görüş alayım`), not a mention of
+  the review on file; an offline test checks offers and mentions.
+
+To the owner:
+- No LICENSE at the repository root (`claude plugin validate` LICENSE_MISSING on the plugin
+  folder; a root LICENSE would count).
+- No plugin icon (ICON_MISSING).
+- The reviewer agent has no `model:` line; `/doctor` suggests `model: "sonnet"` for light-check
+  reviews.
+- Slow hooks on Windows (the item from 106): `/doctor` also saw `codemap-rules-version.sh` hit
+  its 10 s SessionStart timeout twice.
+
+TODO:
+- `network.hosts` is not declared in plugin.json (informational in `claude plugin validate`).
+- Case 12's grader change is unmeasured until the next owner-approved paid trigger run.
+- Git Bash rewrites a leading `/` in `claude -p "/doctor"` (and `/skill-doctor`); run it with
+  `MSYS_NO_PATHCONV=1`.

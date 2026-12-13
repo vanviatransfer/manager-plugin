@@ -19,9 +19,9 @@ Read-only guard, an accident guard (a cooperative reviewer or researcher changin
 shared checkout or its pull request by mistake), not a security boundary: in a call of the
 plugin's reviewer or researcher (input `agent_type` `manager-plugin:reviewer` or
 `manager-plugin:researcher`), a git command in GIT_CHANGES (stash list/show, a tag listing and
-`apply --check/--stat/--numstat/--summary` pass), GIT_READ_VERBS other than the listed reads, GIT_WRITE_VERBS, `symbolic-ref` with a
-value, a `config` write, a `fetch` into a local branch, `branch -d/-D/-f/-m`, `worktree remove
---force`, a non-builtin subcommand after `-c alias.*`, and for the researcher `worktree add`, is
+`apply --check/--stat/--numstat/--summary` pass), GIT_READ_VERBS other than the listed reads,
+GIT_WRITE_VERBS, `symbolic-ref` with a value, a `config` write, a `fetch` into a local branch,
+`branch -d/-D/-f/-m`, `worktree remove --force`, a non-builtin subcommand after `-c alias.*`, and for the researcher `worktree add`, is
 refused when its target (the `-C` path, `--work-tree`/`--git-dir`, else the folder after `cd`,
 else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or can't
 be told (an expansion, a path it can't resolve); a read there, a separate worktree or a scratch
@@ -836,8 +836,15 @@ def git_change(agent, sub, rest, strict=True):
             return None
         if sub == "tag" and tag_listing(rest):
             return None
-        if sub == "apply" and any(a in APPLY_NO_APPLY for a in rest) and "--apply" not in rest                 and not (strict and any(may_flag(a) for a in rest)):
+        if sub == "apply" and any(a in APPLY_NO_APPLY for a in rest) and "--apply" not in rest:
+            for a in rest:
+                if strict and may_flag(a):
+                    return "git apply " + a
             return None
+        if strict and sub == "tag" and tag_listing([a for a in rest if not may_flag(a)]):
+            for a in rest:
+                if may_flag(a):
+                    return "git tag " + a
         return "git " + sub
     if sub == "branch":
         return branch_change(rest)
@@ -1456,8 +1463,9 @@ def denial(agent, found):
         route += "; a separate worktree or a scratch repository passes."
     return ("manager-plugin: refused for the read-only %s agent: `%s`: %s. No part of this call "
             "ran. %s If the command only mentions these words (a grep pattern, a message), put "
-            "the text in a here-document body or in a file you write with the Write tool, then "
-            "run it again." % (agent, clean(what), why, route))
+            "the text in a here-document body%s, then run it again." % (
+                agent, clean(what), why, route,
+                "" if agent == "reviewer" else " or in a file you write with the Write tool"))
 
 
 def hint_once(data, cwd):

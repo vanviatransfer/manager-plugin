@@ -46,11 +46,10 @@ or clean-integration rows at the record's end, and no run-end audit line naming 
 with its validation run) → the run-end audit first (above); the range stays open
 (the owner ended the run, the audit's validation stayed `not run`, or it ended **no review**
 twice) → add `--open-range <base>..<end>` and name that range in the report as above.
-`light-risk` (a light-checked phase whose risk is not `standard`) → keep the row; name the
-phase in the report under unresolved risks as a light-gate breach, and add `--owner-light`
-only for phases an owner's `Light checks:` line covers. A ledger
-comment it names goes under unresolved risks (the brakes count those lines; post no second copy), as
-does what still stays (no run marker: no `orchestrator` line).
+`light-risk` (a light-checked phase whose risk is not `standard`, not under `--owner-light`)
+→ keep the row; name the phase in the report under unresolved risks as a light-gate breach. A
+ledger comment it names goes under unresolved risks (the brakes count those lines; post no
+second copy), as does what still stays (no run marker: no `orchestrator` line).
 
 Open the final report and the decision batch with four lines, in the owner's language: awaiting
 you (the `D<n>` numbers, or none); goal (plan complete / N of M phases landed / blocked, with

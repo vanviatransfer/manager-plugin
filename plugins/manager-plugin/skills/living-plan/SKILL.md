@@ -20,10 +20,11 @@ owner's standing policy and wins over that rule (owner quotes stay verbatim).
 ## 1. Understand before writing
 
 Ground yourself first, cheaply:
-- Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth, `.claude/rules/*.md`, the
-  files they import with `@path`, `CONTRIBUTING`), the README, the vault's index (or the code map's
-  vault-pages table) if the project has one (`.codemap.json`'s `vault`, else `docs/vault/` or the
-  path the project's rules name), and any existing plan, roadmap, spec or issue the owner points at.
+- Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),
+  `.claude/rules/*.md`, the files they import with `@path`, `CONTRIBUTING`), the README, the
+  vault's index (or the code map's vault-pages table) if the project has one (`.codemap.json`'s
+  `vault`, else `docs/vault/` or the path the project's rules name), and any existing plan,
+  roadmap, spec or issue the owner points at.
 - Look at the code's shape: stack, layout, how it's tested and validated, how PRs are merged.
 - `git log --oneline -20` and the open PRs for what's happening now (`gh pr list` when `gh` is
   authenticated, otherwise the GitHub MCP `list_pull_requests` tool, as in a cloud session).
@@ -103,11 +104,11 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   still open (an unverified library, API or platform behaviour, several credible approaches, or a
   hard-to-reverse format or migration), and leave it out where the plan, the code or a binding
   decision settles it. The question names what to find out, not what to build. A line already in
-  the plan stays in the file until the owner's yes; propose striking it in step 4. When an update
-  merges, splits, drops or rewords that line's phase, the line goes, unchanged, with the phase that
-  keeps its question (more than one: the first in dependency order, and the others depend on it);
-  if none does, keep the phase and its line until the owner's yes to dropping them. A line moved
-  while a manager run is under way counts as added for that run.
+  the plan before this session stays in the file until the owner's yes; propose striking it in
+  step 4. When an update merges, splits, drops or rewords that line's phase, the line goes,
+  unchanged, with the phase that keeps its question (more than one: the first in dependency
+  order, and the others depend on it); if none does, keep the phase and its line until the owner's
+  yes to dropping them. A line moved while a manager run is under way counts as added for that run.
 - **Owner decisions.** Anything only the owner can decide becomes a numbered open decision with
   options, your recommendation and one line `Strongest case for <the other option>`, and the
   phases it blocks are marked. A hard-to-reverse one (a migration, a public URL, API or stored
@@ -154,8 +155,7 @@ one: its question only, no bracketed recommendation; a bare `evet` does not answ
 List the phases with a `Notes: research:` line you added, kept, moved (from which phase, and any
 `Depends on` the move added) or propose to strike (with its phase, when the update drops it),
 each with its question and a one-line reason, or say there are none; the
-owner may strike any. A line already in the plan before this session is struck only on the
-owner's yes. Approving the plan is not a yes to
+owner may strike any. Approving the plan is not a yes to
 a line added while a manager run is under way: that run still asks.
 Ask the recurring-work question (step 2, **Recurring work**) here unless step 1 already asked it.
 Ask for approval or changes. After approval, commit the plan following the project's rules

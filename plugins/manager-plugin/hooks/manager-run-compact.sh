@@ -108,8 +108,8 @@ thrash() {
           print "manager-plugin: this compaction came under 3 minutes after the previous one:" \
             " the auto-compact window leaves too little room for the re-reads after a" \
             " compaction. Tell the owner in one line, without stopping or waiting, to raise the" \
-            " orchestrator window to 200k or more (`/autocompact 200k`; their choice). Keep the" \
-            " re-reads the manager skill requires."
+            " orchestrator window above its current value (at least 200k, e.g. `/autocompact" \
+            " 300k`; their choice; never lower it). Keep the re-reads the manager skill requires."
       }' 2>/dev/null
   return 0
 }

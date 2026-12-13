@@ -722,8 +722,8 @@ class FindPythonTest(unittest.TestCase):
         code, out, err = self.hook("scan-guard.sh", dict(tool, tool_input={"command": "ls -la"}))
         self.assertEqual((code, err), (0, ""))
         message = json.loads(out)["systemMessage"]
-        self.assertTrue(message.startswith("manager-plugin: some hook checks ran unchecked: no "
-                                           "working Python was found"), message)
+        self.assertTrue(message.startswith("manager-plugin: some hook checks were skipped: no "
+                                           "working Python ran them"), message)
         self.assertFalse(os.path.exists(marker))
         self.assertEqual(self.hook("scan-guard.sh", dict(tool, tool_input={"command": "ls -la"})),
                          (0, "", ""))

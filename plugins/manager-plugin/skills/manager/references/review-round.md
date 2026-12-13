@@ -28,9 +28,9 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
   → a normal review);
 - the phase had no earlier review round (no ledger line for it except `INTEGRATE`): a phase that
   had a review, a "no review" round or a `not run` round always gets a fresh reviewer;
-- the phase is `Risk: standard`; a plan-only diff (nothing shipped) changes neither this rule
-  nor the plan-only one above (`scripts/record_row.py` notes, and `scripts/record_check.py`'s
-  `light-risk` flags, a light row of another risk).
+- the phase is `Risk: standard`. A plan-only diff (nothing shipped) never relaxes this rule or
+  the plan-only one above; `scripts/record_row.py` notes a light row whose risk is not standard, and
+  `scripts/record_check.py` flags it (`light-risk`).
 
 Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.
 **Owner-ordered light checks.** When the owner orders light checks for a set of phases or by a
