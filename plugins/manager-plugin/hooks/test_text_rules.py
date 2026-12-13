@@ -1412,10 +1412,11 @@ class Release0969Test(unittest.TestCase):
                       "the hard limits, evidence, project-rule conflicts and the required "
                       "validation (`<cmd> check`, size budget and `records:` only for a marked "
                       "worker skill).", audit)
-        self.assertIn("Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth, "
+        self.assertIn("Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth (vendored "
+                      "dirs aside), "
                       "`.claude/rules/*.md`, the files they import with `@path`, and its own "
                       "skills", audit)
-        self.assertIn("across `CLAUDE.md` and `AGENTS.md` at any depth, "
+        self.assertIn("across `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside), "
                       "`.claude/rules/*.md`, their `@path` imports and the project skills", audit)
         self.assertNotIn("never read for findings", audit)
 
@@ -1465,7 +1466,8 @@ class Release0971Test(unittest.TestCase):
         brief = self.texts["implementer-brief.md"]
         fix = brief[brief.index("## Fix round"):]
         self.assertIn("First, name under Changes the faulty line and the input or caller class "
-                      "it reaches; fix there for that class, then run two or three more from it.",
+                      "it reaches; fix there for that class, then test two or three more such "
+                      "inputs.",
                       fix)
         self.assertLess(fix.index("First, name under Changes"), fix.index("A behavioural blocker"))
 
@@ -2697,12 +2699,12 @@ class Release0996Test(unittest.TestCase):
     def test_gate_shows_plan_marked_phases_as_on(self):
         gate = self.ref("model-strategy.md")
         self.assertIn("[planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ]fazlar "
-                      "<id'ler> / seçtiğiniz fazlar / Hayır]", gate)
+                      "<id'ler> / seçtiğiniz fazlar / Hayır[ (planda işaretliler açık kalır)]]", gate)
         self.assertIn("or whenever a remaining phase has a `Notes: research:` line: those ids "
                       "shown as on", gate)
         self.assertIn("`Hayır` is off for the proposed phases.", gate)
-        self.assertIn("A plan-marked phase stays on until the owner turns it off by naming it.",
-                      gate)
+        self.assertIn("A plan-marked phase stays on until the owner turns it off by naming it; "
+                      "with one shown, `Hayır` carries `(planda işaretliler açık kalır)`.", gate)
 
     def test_implementer_never_edits_the_research_line(self):
         step = self.ref("implementer-brief.md").split("4. **PR**")[1].split("5. **Validate.**")[0]
@@ -2795,15 +2797,15 @@ class Release0997Test(unittest.TestCase):
         self.assertIn("Weigh it for every phase not yet done, new plan or update: add the line "
                       "where the approach is still open", plan)
         self.assertIn("The question names what to find out, not what to build. A line already "
-                      "in the plan stays in the file until the owner's yes; propose striking it "
-                      "in step 4.", plan)
+                      "in the plan before this session stays in the file until the owner's yes; "
+                      "propose striking it in step 4.", plan)
         review = plan[plan.index("## 4. Review with the owner"):]
         self.assertIn("List the phases with a `Notes: research:` line you added, kept, "
                       "moved (from which phase, and any `Depends on` the move added) or "
                       "propose to strike (with its phase, when the update drops it), each with "
                       "its question and a one-line reason, or say there are none; the owner "
-                      "may strike any. A line already in the plan "
-                      "before this session is struck only on the owner's yes.", review)
+                      "may strike any. Approving the plan is not a yes", review)
+        self.assertNotIn("is struck only on the owner's yes", review)  # said once, in step 2
         self.assertIn("Approving the plan is not a yes to a line added while a manager run is "
                       "under way: that run still asks.", review)
         # the manager's trigger rule is unchanged: the line still needs to be in the plan at start
@@ -2863,9 +2865,12 @@ class Release0999Test(unittest.TestCase):
         check = self.read("plugins", "manager-plugin", "skills", "manager", "references",
                           "session-check.md")
         self.assertIn("Below 200k, recommend 200k (`/autocompact 200k`)", check)
-        self.assertIn("A value of 200k to 300k is the owner's choice: leave it.", check)
+        self.assertIn("A value of 200k to 300k is the owner's choice: leave it; if compactions "
+                      "then come minutes apart, the compaction hook asks them to raise it (never "
+                      "lower).", check)
         hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
         self.assertIn("re-reads the manager skill requires.", hook)
+        self.assertIn("above its current value (at least 200k", hook)
         self.assertIn("without stopping or waiting", hook)
 
 
@@ -3012,10 +3017,7 @@ class Release100Test(unittest.TestCase):
         with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
             return " ".join(fh.read().split())
 
-    def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.0")
+    def test_notes(self):
         readme = self.read("README.md")
         self.assertIn("Since 1.0.0 a second-opinion trigger eval", readme)
         self.assertLess(readme.index("Since 0.9.104 the"), readme.index("Since 1.0.0 a"))
@@ -3025,9 +3027,52 @@ class Release100Test(unittest.TestCase):
 
     def test_the_retro_counts_revert_escapes(self):
         retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
-        self.assertIn("list merged Revert PRs, trace each to its run by the "
-                      "`review-ledger <run-id>` comment; count escapes per run, numbers only.",
-                      retro)
+        self.assertIn("trace each merged Revert PR to the reverted PR's `review-ledger <run-id>` "
+                      "comment (none: not counted); count per run, numbers only.", retro)
+        self.assertNotIn("to its run by the `review-ledger", retro)  # a revert PR has no ledger
+
+
+class Release101Test(unittest.TestCase):
+    """1.0.1: the Stage 7 audit fixes (hook messages, scan-guard naming, prose, case 12)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.1")
+        readme = self.read("README.md")
+        self.assertIn("Since 1.0.1 the compaction notice asks for a window above", readme)
+        self.assertLess(readme.index("Since 1.0.0 a"), readme.index("Since 1.0.1 the"))
+        self.assertIn("### 123. Stage 7 audit fixes (1.0.1)", self.read("docs", "TODO.md"))
+
+    def test_vendored_dirs_aside_everywhere_the_scope_is_named(self):
+        for parts in (("living-plan", "SKILL.md"),
+                      ("manager", "references", "establish-state.md"),
+                      ("self-training-skills", "references", "audit.md")):
+            with open(os.path.join(SKILLS, *parts), encoding="utf-8") as fh:
+                text = " ".join(fh.read().split())
+            self.assertEqual(text.count("at any depth"),
+                             text.count("at any depth (vendored dirs aside)"), parts)
+
+    def test_light_risk_flags_only_phases_outside_owner_light(self):
+        report = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                           "final-report.md")
+        self.assertIn("`light-risk` (a light-checked phase whose risk is not `standard`, not "
+                      "under `--owner-light`) → keep the row; name the phase in the report "
+                      "under unresolved risks as a light-gate breach.", report)
+        self.assertNotIn("add `--owner-light` only for phases", report)
+
+    def test_reconcile_names_the_v1_path(self):
+        brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "research-brief.md")
+        self.assertIn("Reconcile: v1 <v1 report path>, critique", brief)
+        self.assertNotIn("v1 <Report file>", brief)
 
 
 if __name__ == "__main__":

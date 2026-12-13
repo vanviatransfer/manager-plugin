@@ -100,11 +100,11 @@ check).
 
 ## Item 3: the project rules and the plan
 
-The rules are every rules file the repository has: `CLAUDE.md` and `AGENTS.md` at any depth,
-`.claude/rules/*.md` and the files they import with `@path`. Keep their paths as one working-notes
-line: it is the `Project rules` field of every dispatch, both roles (`none` when there is no such
-file). The plugin's agents set `omitClaudeMd`, which drops the whole instruction block, so a
-subagent knows only the rules files that field lists.
+The rules are every rules file the repository has: `CLAUDE.md` and `AGENTS.md` at any depth
+(vendored dirs aside), `.claude/rules/*.md` and the files they import with `@path`. Keep their
+paths as one working-notes line: it is the `Project rules` field of every dispatch, both roles
+(`none` when there is no such file). The plugin's agents set `omitClaudeMd`, which drops the whole
+instruction block, so a subagent knows only the rules files that field lists.
 
 The field lists the rules files as on that dispatch's Base SHA, so the line is taken again
 whenever the base moves: a landing may add, remove or rename a rules file. Loop step 1 lists them

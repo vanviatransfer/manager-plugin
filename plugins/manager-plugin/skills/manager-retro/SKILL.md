@@ -63,7 +63,7 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 - Read the run records through Bash: only the dated files (`cat ~/.claude/manager-runs/[0-9]*.md`;
   the last `summary:` line of a file is current) and, if present, the earlier retros in
   `~/.claude/manager-runs/retro-log.md`. With fewer than two dated records, say so and stop; the
-  owner can paste run audits instead to continue from.
+  owner can paste run audits to continue from.
 - `git fetch origin` and work from the default branch's current head. Read skill files only as a
   proposal needs them.
 
@@ -81,7 +81,7 @@ is one row covering N plan phases; the run-end audit's usage-only line has no ph
 Watch item (add it to the skill only on evidence): a replacement implementer
 repeating an approach an earlier round tried and failed with. Proxy: a phase with two or
 more CHANGES REQUIRED verdicts that share a blocker class (rounds that only waited on the owner or
-a device, or only integrated or re-checked a delta, don't count; judge this only as far as the
+a device, or only integrated or re-checked a delta, don't count; judge only as far as the
 verdicts column or pasted audits show it, else say it can't be told); the records don't show
 which round or implementer: call it a proxy. If two or more phases show it,
 propose a `Tried approaches` dispatch field for replacement implementers. Give every
@@ -104,8 +104,8 @@ or 1 h if its last request wrote one, makes the next fix round's resume cold).
 Don't compare a subagent's resume counts (requests a message began) with the orchestrator's
 (also its waits). Re-tune those thresholds from these figures, not context sizes alone. Sum
 `large results` and `bash 12k-30k` (0.9.57 on) per role and run (TODO's spill-hook evidence).
-Revert escapes: where `gh` reaches a run's repository, list merged Revert PRs, trace each
-to its run by the `review-ledger <run-id>` comment; count escapes per run, numbers only.
+Revert escapes: where `gh` reaches a run's repository, trace each merged Revert PR to the
+reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run, numbers only.
 
 ## 3. Propose (zero to three)
 

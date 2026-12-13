@@ -26,7 +26,7 @@ Critique file: <~/.claude/manager-runs/notes/<run-id>-<phase>-research-critique.
 ## Reconcile message (same researcher; a fresh one gets it as a last field, v2 as `Report file`)
 
 ```
-Reconcile: v1 <Report file>, critique <Critique file>, v2 <new path, ...-research-v2.md>
+Reconcile: v1 <v1 report path>, critique <Critique file>, v2 <new path, ...-research-v2.md>
 ```
 
 ## Instructions

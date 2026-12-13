@@ -539,6 +539,12 @@ Since 1.0.0 a second-opinion trigger eval (12 cases under `evals/triggers`, scor
 measures when the manager offers a consult and when it stays quiet, the retro counts reverted
 pull requests per run, and the scan guard passes tag listings and `git apply --check`.
 
+Since 1.0.1 the compaction notice asks for a window above the current one (never a smaller
+one), a refusal tells the reviewer only what it can do (a here-document, no Write tool), and
+`git apply --check $X` or `git tag $T` refusals name the expanded word. The research gate's
+`Hayır` says plan-marked phases stay on, the retro traces a revert through the reverted pull
+request, and trigger case 12 fails only on an actual offer of a second opinion.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -903,14 +909,16 @@ its pull request, and it is not a security boundary. It refuses (exit 2, one lin
 commands: `checkout`, `switch`, `reset`, `rebase`, `merge`, `pull`, `stash` (not `list`,
 `show`), `restore`, `clean`, `commit`, `push`, `cherry-pick`, `revert`, `am`, `apply` (not
 `--check`, `--stat`, `--numstat`, `--summary` without `--apply`), `tag` (not a listing: no
-options, `-l`, `--contains`, `--points-at`, `-n`, `--merged`, `--no-merged`, `--sort`), `update-ref`, `add`, `rm`, `mv`, `checkout-index`, `read-tree`,
-`update-index`, `bisect` (not `log`, `view`, `visualize`), `sparse-checkout` (not `list`),
-`submodule` (not `status`, `summary`), `notes` (not `list`, `show`, `get-ref`),
+options, `-l`, `--contains`, `--points-at`, `-n`, `--merged`, `--no-merged`, `--sort`),
+`update-ref`, `add`, `rm`, `mv`, `checkout-index`, `read-tree`, `update-index`, `bisect` (not
+`log`, `view`, `visualize`), `sparse-checkout` (not `list`), `submodule` (not `status`,
+`summary`), `notes` (not `list`, `show`, `get-ref`),
 `remote add|remove|rm|rename|set-url|set-head|set-branches|prune`, `symbolic-ref` with a value,
 a `config` write (`--get`, `--list`, `-l` and one name pass), a `fetch` into a local branch
-(`main:main`; a destination written as `refs/remotes/...` passes even with an expanded source), `branch -d/-D/-f/-m`, `worktree remove --force`, a subcommand that is not git's
-own after `-c alias.*`, and for the researcher `worktree add`. It refuses them when the target
-(the `-C` path, `--work-tree` or `--git-dir`, else the folder after `cd`, else the cwd) is in the
+(`main:main`; a destination written as `refs/remotes/...` passes even with an expanded
+source), `branch -d/-D/-f/-m`, `worktree remove --force`, a subcommand that is not git's own
+after `-c alias.*`, and for the researcher `worktree add`. It refuses them when the target (the
+`-C` path, `--work-tree` or `--git-dir`, else the folder after `cd`, else the cwd) is in the
 session's checkout (the repository of the project folder) or can't be told (an expansion such as
 `-C "$d"` or `cd $(...)`, a path it can't resolve); a read in such a folder passes, and so does a
 change in a named folder outside the checkout (a scratch repository, a separate worktree). It
@@ -925,19 +933,21 @@ counts as the session's). Git's global options are skipped, `--help` passes, `gi
 paths and upper case count. A word the shell expands (a variable, `$(...)`, backticks, an
 unquoted glob or brace; PowerShell `$x`, `$(...)`, `@x`; cmd `%x%`) counts as unseen where it
 could turn a read into a change: the command name followed by a change word, the git subcommand
-or its verb, the target folder of a change, a `git branch` or `git worktree remove` word, the gh
-subcommand or verb, a `gh api` method, option or leading endpoint, the GraphQL query and the
-`-R` value; such a refusal names the expanded word and says to write it out. Single-quoted text is read as written. Known gaps it does not catch: a command
+or its verb, the target folder of a change, a `git branch`, `git worktree remove`, `git apply`
+or `git tag` word, the gh subcommand or verb, a `gh api` method, option or leading endpoint, the
+GraphQL query and the `-R` value; such a refusal names the expanded word and says to write it
+out. Single-quoted text is read as written. Known gaps it does not catch: a command
 substitution in an unquoted here-document body (bodies are read as text), a `<<X` inside quotes
 that hides the lines after it, `GIT_DIR`/`GIT_WORK_TREE` in the environment, `cd -`, ref, config
 and remote changes made from a linked worktree of the session's repository, and verbs not listed
 here (such as `gc`, `reflog expire`, `branch <new>`, `gh repo edit`, `gh workflow run`). The
 line says no part ran, names the allowed route (the reviewer: a detached `git worktree add`
 outside the checkout; the researcher: `git show`, `git log`, `git diff` or a scratch clone) and
-how to reword a command that only mentions these words. When no working Python is found, the
-guard hooks (this one, the commit check and the polling hint) pass and leave a marker,
+how to reword a command that only mentions these words (a here-document body, and for the
+researcher also a file it writes; the reviewer has no Write tool). When no working Python is
+found, the guard hooks (this one, the commit check and the polling hint) pass and leave a marker,
 `python-owed`, in the plugin's data folder; the main session's next call through this hook shows
-one notice (`systemMessage`) that some checks ran unchecked, clears it and leaves
+one notice (`systemMessage`) that some checks were skipped, clears it and leaves
 `python-owed-shown`, so the notice shows once until a guard's Python runs again. It never blocks.
 Since 1.0.0 the shell part starts Python for a reviewer's or researcher's git or gh command with
 no expansion character (`$`, backtick, `%`, `@`) only when it holds a change word, so a plain
@@ -1015,8 +1025,8 @@ environment's variables turns it off.
 still-running background shell job when the agent stops (measured: within a second), so its result
 reaches no one. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while its
 input's `background_tasks` lists a `shell` task that is `running`, and `stop_hook_active` is false,
-the hook blocks the stop once (`decision: block`): wait for the job, or stop it with the task tool,
-and report its result first. A second stop (`stop_hook_active` true) goes through; a `subagent`
+the hook blocks the stop once (`decision: block`): wait for the job and report its result
+first. A second stop (`stop_hook_active` true) goes through; a `subagent`
 entry (a background agent lists itself) never counts. The sh script starts Python only when the
 input names a plugin agent, a shell task and a running one; it writes nothing and fails open.
 

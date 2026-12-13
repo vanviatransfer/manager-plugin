@@ -10,8 +10,8 @@ The logic of `hooks/stop-jobs.sh`, the plugin's SubagentStop hook. Measured on C
 agent's still-running shell job was killed about 0.4 s after it stopped; its result never reached
 anyone. So when a manager-plugin agent (implementer, worker, reviewer, researcher, fallback)
 stops while a `shell` task of its list is `running` and `stop_hook_active` is false, this prints
-`{"decision": "block", "reason": ...}`: the job is killed when the agent stops; wait for it (or
-stop it with the task tool) and report its result first. With `stop_hook_active` true (the agent
+`{"decision": "block", "reason": ...}`: the job is killed when the agent stops; wait for it and
+report its result first. With `stop_hook_active` true (the agent
 was already held back once) it allows the stop. Entries of type `subagent` (a background-dispatched
 agent lists itself) never count.
 
@@ -56,8 +56,8 @@ def reason(data):
                                  if ident else ""))
     more = " and %d more" % (len(jobs) - 3) if len(jobs) > 3 else ""
     return ("manager-plugin: your background job %s%s is still running, and it is killed when you "
-            "stop, so its result reaches no one. Wait for it to finish (or stop it with the task "
-            "tool if it is no longer needed), then put its result in your final report."
+            "stop, so its result reaches no one. Wait for it to finish, then put its result in "
+            "your final report."
             % (", ".join(names), more))
 
 

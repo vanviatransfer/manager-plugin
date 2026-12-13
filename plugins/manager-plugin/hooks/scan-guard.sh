@@ -31,7 +31,7 @@ owed=
 case "$input" in
   *'"agent_type"'*) ;;
   *) if [ -n "${CLAUDE_PLUGIN_DATA:-}" ] && [ -f "$CLAUDE_PLUGIN_DATA/python-owed" ]; then
-       owed='{"systemMessage":"manager-plugin: some hook checks ran unchecked: no working Python was found for them (scan guard, read-only git guard, commit check, polling hint). Install Python 3 or put it on PATH."}'
+       owed='{"systemMessage":"manager-plugin: some hook checks were skipped: no working Python ran them (scan guard, read-only git guard, commit check, polling hint). Install Python 3 or put it on PATH."}'
      fi ;;
 esac
 paid() {  # $1 exit status, $2 this call's JSON output: the owed notice merged in, once
@@ -58,18 +58,18 @@ enc='[[:space:]]-e[a-z]*[[:space:]]+[\\"'"'"']*[A-Za-z0-9+/]{16}'
 changes='checkout|switch|reset|rebase|merge|pull|stash|restore|clean|commit|push|cherry-pick'
 changes="$changes|revert|am|apply|tag|update-ref|add|rm|mv|read-tree|symbolic-ref|config|fetch"
 changes="$changes|update-index|checkout-index|bisect|sparse-checkout|submodule|remote|notes|alias"
-changes="(^|[^A-Za-z0-9_.-]|\\\\[nt])($changes|branch|worktree|pr|issue|release|api)([^A-Za-z0-9_-]|\$)"
+changes="(^|[^A-Za-z0-9_.-]|[\\\\][nt])($changes|branch|worktree|pr|issue|release|api)([^A-Za-z0-9_-]|\$)"
 if ! printf '%s' "$input" |
-  grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then
+  grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|[\\][nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then
   case "$input" in
     *'"manager-plugin:reviewer"'* | *'"manager-plugin:researcher"'*)
       if printf '%s' "$input" | grep -q '[$`%@]'; then
         printf '%s' "$input" |
-          grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' ||
+          grep -Eiq '(^|[^A-Za-z0-9_.-]|[\\][nt])(git|gh)([^A-Za-z0-9_-]|$)' ||
           printf '%s' "$input" | grep -Eiq "$changes" || exit 0
       else
         printf '%s' "$input" |
-          grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' &&
+          grep -Eiq '(^|[^A-Za-z0-9_.-]|[\\][nt])(git|gh)([^A-Za-z0-9_-]|$)' &&
           printf '%s' "$input" | grep -Eiq "$changes" || exit 0
       fi ;;
     *) exit 0 ;;

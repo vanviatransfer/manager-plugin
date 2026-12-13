@@ -361,7 +361,9 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                 self.assertEqual((code, err), (0, ""))
                 self.assertEqual("under 3 minutes after the previous one" in out, said, out)
                 if said:
-                    self.assertIn("/autocompact 200k", out)
+                    self.assertIn("raise the orchestrator window above its current value (at "
+                                  "least 200k, e.g. `/autocompact 300k`", out)
+                    self.assertNotIn("/autocompact 200k", out)  # may lower a larger window
                     self.assertIn("Keep the re-reads", out)
         self.assertNotIn("under 3 minutes", self.hook("SessionStart",
                                                       transcript_path="/no/such.jsonl")[1])
@@ -860,10 +862,10 @@ class LightReviewTierTest(unittest.TestCase):
                      "`Validation`, plus green CI check-runs on that SHA when the project has CI",
                      "Without CI the implementer's `Validation` is the only evidence at landing; "
                      "the next full review or the run-end audit verifies independently;",
-                     "- the phase is `Risk: standard`; a plan-only diff (nothing shipped) "
-                     "changes neither this rule nor the plan-only one above",
-                     "`scripts/record_check.py`'s `light-risk` flags, a light row of another "
-                     "risk",
+                     "- the phase is `Risk: standard`. A plan-only diff (nothing shipped) never "
+                     "relaxes this rule or the plan-only one above;",
+                     "`scripts/record_row.py` notes a light row whose risk is not standard, and "
+                     "`scripts/record_check.py` flags it (`light-risk`).",
                      "Any miss, or any doubt → a normal review. You read the diff and the "
                      "validation result yourself.",
                      "`Light check: validation <implementer | implementer + CI>; light range "
