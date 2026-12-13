@@ -16,24 +16,25 @@ unbalanced quote) gets only a conservative token check (`find` on a root); any e
 fire for tool calls inside subagents too (the input then carries `agent_id`).
 
 Read-only guard, an accident guard (a cooperative reviewer or researcher changing the session's
-shared checkout or its pull request by mistake), not a security boundary: in a call of the
-plugin's reviewer or researcher (input `agent_type` `manager-plugin:reviewer` or
+shared checkout or its pull request by mistake), not a security boundary: in a call of the plugin's
+reviewer or researcher (input `agent_type` `manager-plugin:reviewer` or
 `manager-plugin:researcher`), a git command in GIT_CHANGES (stash list/show, a tag listing and
 `apply --check/--stat/--numstat/--summary` pass), GIT_READ_VERBS other than the listed reads,
 GIT_WRITE_VERBS, `symbolic-ref` with a value, a `config` write, a `fetch` into a local branch,
-`branch -d/-D/-f/-m`, `worktree remove --force`, a non-builtin subcommand after `-c alias.*`,
-and for the researcher `worktree add`, is refused when its target (the `-C` path,
-`--work-tree`/`--git-dir`, else the folder after `cd`, else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or can't
-be told (an expansion, a path it can't resolve); a read there, a separate worktree or a scratch
-repository passes. So is a gh call in GH_CHANGES or one that posts through `gh api` (a method
-other than GET or HEAD, or fields; for `gh api graphql` a `mutation` operation, or a query it
-can't read: `@-`, an unreadable `@file`, `--input`), unless the last `-R`/`--repo` names a
-repository none of the checkout's remotes is (other_repo). A word the shell expands (mark_bash,
-mark_ps, mark_cmd) counts as unseen where it could turn a read into a change (readonly_marked).
-Git's global options are skipped, `--help` passes, `git.exe`, full paths and upper case count as
-git. The refusal names the allowed route. Known gaps: a command substitution in an unquoted
-here-document body (bodies stay text), a same-line quoted `<<X`, GIT_DIR/GIT_WORK_TREE, `cd -`,
-ref, config and remote changes from a linked worktree of the session repository, unlisted verbs.
+`branch -d/-D/-f/-m`, `worktree remove --force`, a non-builtin subcommand after `-c alias.*`, and
+for the researcher `worktree add`, is refused when its target (the `-C` path,
+`--work-tree`/`--git-dir`, else the folder after `cd`, else the input `cwd`) is in the session
+checkout (the repository of CLAUDE_PROJECT_DIR) or can't be told (an expansion, a path it can't
+resolve); a read there, a separate worktree or a scratch repository passes. So is a gh call in
+GH_CHANGES or one that posts through `gh api` (a method other than GET or HEAD, or fields; for
+`gh api graphql` a `mutation` operation, or a query it can't read: `@-`, an unreadable `@file`,
+`--input`), unless the last `-R`/`--repo` names a repository none of the checkout's remotes is
+(other_repo). A word the shell expands (mark_bash, mark_ps, mark_cmd) counts as unseen where it
+could turn a read into a change (readonly_marked). Git's global options are skipped, `--help`
+passes, `git.exe`, full paths and upper case count as git. The refusal names the allowed route.
+Known gaps: a command substitution in an unquoted here-document body (bodies stay text), a same-line
+quoted `<<X`, GIT_DIR/GIT_WORK_TREE, `cd -`, ref, config and remote changes from a linked worktree
+of the session repository, unlisted verbs.
 
 For an allowed recursive scan in Bash (find, grep -r, rg, ls -R, du, tree) that isn't under
 `timeout`, it prints once per session (each subagent counts as its own) a non-blocking

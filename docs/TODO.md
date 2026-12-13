@@ -4947,8 +4947,8 @@ Landed:
   change word, `git tag $T`) run through the sh hook.
 - scan_guard.py: `git apply --check $X` and `git tag $T` refusals name the expanded word
   (`git apply $X`, `git tag $T`), so the refusal says to write that part out; a change the words
-  show is still named first. No corpus row changed outcome. The docstring line and the `apply`
-  condition re-wrapped to 100 columns, and two README lines too.
+  show is still named first. No corpus row changed outcome. The read-only guard paragraph of the
+  docstring and the `apply` condition re-wrapped to 100 columns, and two README lines too.
 - Prose: the research gate's `Hayır` carries `(planda işaretliler açık kalır)` when a
   plan-marked phase is shown (label only, no behaviour change). final-report.md: a `light-risk`
   phase not under `--owner-light` is a light-gate breach (the repeat of the flag's scope is
