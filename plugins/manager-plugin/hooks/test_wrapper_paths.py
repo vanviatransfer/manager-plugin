@@ -19,7 +19,7 @@ import portability  # noqa: E402
 WRAPPERS = sorted(glob.glob(os.path.join(HERE, "*.sh")))
 FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
                     "codemap-search-nudge.sh", "manager-context-watch.sh",
-                    "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh")
+                    "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "stop-jobs.sh")
 TAKES_ITS_ROOT = ("agent-paths.sh", "codemap-search-nudge.sh", "scan-guard.sh")
 
 
@@ -264,7 +264,7 @@ class WindowsAppsStubTest(unittest.TestCase):
 
     WRAPPERS = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
                 "codemap-search-nudge.sh", "manager-context-watch.sh",
-                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh")
+                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "stop-jobs.sh")
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -324,7 +324,13 @@ class WindowsAppsStubTest(unittest.TestCase):
                                              tool_input={"to": "a1", "message": "m"}), []),
             ("poll-hint.sh", dict(tool, tool_name="Bash", tool_input={"command": (
                 "timeout 540 sh -c 'until grep -qx END t.log; do sleep 15; done'")}), []),
-            ("scan-guard.sh", dict(tool, tool_name="Bash", tool_input={"command": "ls -la"}), []))
+            ("scan-guard.sh", dict(tool, tool_name="Bash", tool_input={"command": "ls -la"}), []),
+            ("stop-jobs.sh", {"session_id": "s1", "cwd": self.root,
+                              "hook_event_name": "SubagentStop", "stop_hook_active": False,
+                              "agent_id": "a1", "agent_type": "manager-plugin:worker",
+                              "background_tasks": [{"id": "b1", "type": "shell",
+                                                    "status": "running", "command": "make"}]},
+             []))
 
     def run_all(self):
         """{wrapper: (exit code, stdout, stderr, the stand-ins it ran)}, each from a clean log."""
@@ -612,6 +618,78 @@ class FindPythonTest(unittest.TestCase):
                 "tool_name": "Grep", "tool_input": {"pattern": "foo"}}
         for name in ("codemap-search-nudge.sh", "poll-hint.sh", "agent-paths.sh"):
             self.assertEqual(self.hook(name, data), (0, "", ""), name)
+
+    def owed_inputs(self):
+        tool = {"session_id": "s1", "cwd": self.tmp, "hook_event_name": "PreToolUse",
+                "tool_name": "Bash"}
+        return (("scan-guard.sh", dict(tool, tool_input={"command": "find . -name x"})),
+                ("poll-hint.sh", dict(tool, tool_input={"command": "until [ -f x ]; do sleep 5; "
+                                                                   "done"})),
+                ("codemap-commit-check.sh", dict(tool, tool_input={"command": "git commit -m x"})))
+
+    def test_a_guard_without_python_leaves_the_owed_marker(self):
+        """Without a working Python, the guard wrappers pass and leave `python-owed` in the
+        plugin's data folder; a wrapper that is no guard (agent-paths.sh) leaves none."""
+        self.tools()
+        self.path("tools")
+        data_dir = os.path.join(self.tmp, "data")
+        os.makedirs(data_dir)
+        marker = os.path.join(data_dir, "python-owed")
+        for name, data in self.owed_inputs():
+            self.assertEqual(self.hook(name, data), (0, "", ""), name)  # no data folder set
+        self.env["CLAUDE_PLUGIN_DATA"] = data_dir
+        for name, data in self.owed_inputs():
+            self.assertEqual(self.hook(name, data), (0, "", ""), name)
+            self.assertTrue(os.path.isfile(marker), name)
+            os.remove(marker)
+        start = {"session_id": "s", "cwd": self.tmp, "hook_event_name": "SubagentStart",
+                 "agent_id": "a1", "agent_type": "manager-plugin:worker"}
+        self.assertEqual(self.hook("agent-paths.sh", start, "SubagentStart"), (0, "", ""))
+        self.assertFalse(os.path.exists(marker))
+
+    def test_the_main_session_gets_the_owed_notice_once(self):
+        """With the marker and a working Python: the main session's next scan-guard call prints
+        one systemMessage (merged into the call's own JSON output) and clears the marker; a
+        subagent's call and a refused call leave it."""
+        state = os.path.join(self.tmp, "state")  # the hint's marker: not under the cwd
+        os.makedirs(state)
+        self.env = dict(os.environ, TMPDIR=state, TEMP=state, TMP=state,
+                        CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data"))
+        self.env.pop("CLAUDE_PROJECT_DIR", None)
+        os.makedirs(self.env["CLAUDE_PLUGIN_DATA"])
+        marker = os.path.join(self.env["CLAUDE_PLUGIN_DATA"], "python-owed")
+
+        def owe():
+            with open(marker, "w", encoding="utf-8"):
+                pass
+
+        os.makedirs(os.path.join(self.tmp, "repo", ".git"))
+        tool = {"session_id": "s1", "transcript_path": "/t/s1.jsonl",
+                "cwd": os.path.join(self.tmp, "repo"),
+                "hook_event_name": "PreToolUse", "tool_name": "Bash"}
+        owe()
+        sub = dict(tool, agent_id="a1", agent_type="manager-plugin:worker",
+                   tool_input={"command": "ls -la"})
+        self.assertEqual(self.hook("scan-guard.sh", sub), (0, "", ""))
+        code, out, err = self.hook("scan-guard.sh", dict(tool, tool_input={"command": "find /"}))
+        self.assertEqual((code, out), (2, ""), err)
+        self.assertTrue(os.path.isfile(marker))
+        code, out, err = self.hook("scan-guard.sh", dict(tool, tool_input={"command": "ls -la"}))
+        self.assertEqual((code, err), (0, ""))
+        message = json.loads(out)["systemMessage"]
+        self.assertTrue(message.startswith("manager-plugin: some hook checks ran unchecked: no "
+                                           "working Python was found"), message)
+        self.assertFalse(os.path.exists(marker))
+        self.assertEqual(self.hook("scan-guard.sh", dict(tool, tool_input={"command": "ls -la"})),
+                         (0, "", ""))
+        owe()  # a call with its own JSON output (the timeout hint): one object, both fields
+        code, out, err = self.hook("scan-guard.sh",
+                                   dict(tool, tool_input={"command": "find . -name x"}))
+        got = json.loads(out)
+        self.assertEqual((code, err, sorted(got)), (0, "", ["hookSpecificOutput",
+                                                             "systemMessage"]))
+        self.assertIn("timeout 120", got["hookSpecificOutput"]["additionalContext"])
+        self.assertFalse(os.path.exists(marker))
 
     def test_scan_guard_falls_back_when_its_python_fails(self):
         self.tools()

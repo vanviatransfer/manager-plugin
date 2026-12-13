@@ -6,7 +6,8 @@ plugin, not run by unittest.
 It reads <root>/hooks/hooks.json and runs each matching hook's command as `bash -c "<command>"`
 with CLAUDE_PLUGIN_ROOT=<root>, the hook input on stdin, on fixed inputs (Bash `ls -la`,
 `find .`, `git commit -m x`, a sleep-until loop, a SendMessage, SessionStart startup, resume,
-clear and compact, SubagentStart). Per hook: median and p95 wall time over N runs, one at a
+clear and compact, SubagentStart, a reviewer's `git status` and `git checkout main`, SubagentStop
+without and with a running shell job). Per hook: median and p95 wall time over N runs, one at a
 time. Per input: the wall time with all its matching hooks started together (Claude Code runs
 them in parallel). The hooks run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a
 throwaway folder, so they read and write nothing of the user's; the folder is removed at the
@@ -43,7 +44,12 @@ def cases():
     """(label, event, matcher target, input) for each fixed input."""
     def tool(name, **tool_input):
         return {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": tool_input}
+    def stop(tasks):
+        return {"hook_event_name": "SubagentStop", "stop_hook_active": False, "agent_id": "a1",
+                "agent_type": "manager-plugin:worker", "last_assistant_message": "done",
+                "background_tasks": tasks}
     loop = "until [ -f done.txt ]; do sleep 5; done"
+    reviewer = {"agent_id": "a1", "agent_type": "manager-plugin:reviewer"}
     return [
         ("Bash ls -la", "PreToolUse", "Bash", tool("Bash", command="ls -la")),
         ("Bash find .", "PreToolUse", "Bash", tool("Bash", command="find . -name '*.py'")),
@@ -62,6 +68,13 @@ def cases():
         ("SubagentStart", "SubagentStart", "worker",
          {"hook_event_name": "SubagentStart", "agent_id": "a1",
           "agent_type": "manager-plugin:worker"}),
+        ("Bash git status (reviewer)", "PreToolUse", "Bash",
+         dict(tool("Bash", command="git status"), **reviewer)),
+        ("Bash git checkout (reviewer)", "PreToolUse", "Bash",
+         dict(tool("Bash", command="git checkout main"), **reviewer)),
+        ("SubagentStop, no job", "SubagentStop", "worker", stop([])),
+        ("SubagentStop, a running job", "SubagentStop", "worker",
+         stop([{"id": "b1", "type": "shell", "status": "running", "command": "sleep 40"}])),
     ]
 
 
@@ -132,7 +145,8 @@ def main(argv=None):
         for d in (repo, home, tmp):
             os.makedirs(d)
         subprocess.run(["git", "init", "-q", repo], check=False)
-        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=root, HOME=home, USERPROFILE=home,
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=root, CLAUDE_PROJECT_DIR=repo, HOME=home,
+                   USERPROFILE=home,
                    TMPDIR=tmp, TEMP=tmp, TMP=tmp, PYTHONDONTWRITEBYTECODE="1")
         print("root: %s | bash: %s | runs: %d" % (root, bash, args.n))
         print()

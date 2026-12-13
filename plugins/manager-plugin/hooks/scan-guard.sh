@@ -15,15 +15,48 @@
 # fails with a status other than not found, a small fallback: refuse a `find` whose first path is
 # exactly a root spelling, with a message naming the repository-limited search only. Any other
 # error: exit 0 (fail open).
+# For the read-only reviewer and researcher agents (input `agent_type` manager-plugin:reviewer or
+# manager-plugin:researcher) it also refuses git and gh commands that change the session's shared
+# checkout, its refs or a pull request (scan_guard.py's `readonly`); Python runs for those only
+# when such an input names git or gh. When Python can't run a guard hook's check (find-python.sh
+# leaves a marker under CLAUDE_PLUGIN_DATA), the main session's next call here (no `agent_type`)
+# prints one systemMessage saying so and removes the marker; it never blocks for it.
 
 input=$(cat) || exit 0
+mp_guard=1  # find-python.sh: a check that can't run leaves the marker
+owed=
+case "$input" in
+  *'"agent_type"'*) ;;
+  *) if [ -n "${CLAUDE_PLUGIN_DATA:-}" ] && [ -f "$CLAUDE_PLUGIN_DATA/python-owed" ]; then
+       owed='{"systemMessage":"manager-plugin: some hook checks ran unchecked: no working Python was found for them (scan guard, read-only git guard, commit check, polling hint). Install Python 3 or put it on PATH."}'
+     fi ;;
+esac
+paid() {  # $1 exit status, $2 this call's JSON output: the owed notice merged in, once
+  if [ -n "$owed" ] && [ "$1" = 0 ]; then
+    case "${2:-}" in
+      '{'*) printf '%s,%s\n' "${owed%\}}" "${2#\{}" ;;
+      *) printf '%s\n' "$owed" ;;
+    esac
+    owed=
+    rm -f "$CLAUDE_PLUGIN_DATA/python-owed" 2>/dev/null
+  elif [ -n "${2:-}" ]; then
+    printf '%s\n' "$2"
+  fi
+}
+trap 'paid $?' EXIT
 command -v grep >/dev/null 2>&1 || exit 0
 words='(find|ls|du|tree|e?grep|fgrep|rg|ag|ack|fd|fdfind|where|get-childitem|gci|dir|forfiles)'
 # Also a PowerShell -EncodedCommand (-e, -ec, -enc...): its base64 script names no scan word.
 enc='[[:space:]]-e[a-z]*[[:space:]]+[\\"'"'"']*[A-Za-z0-9+/]{16}'
-printf '%s' "$input" |
-  grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc" ||
-  exit 0
+if ! printf '%s' "$input" |
+  grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then
+  case "$input" in
+    *'"manager-plugin:reviewer"'* | *'"manager-plugin:researcher"'*)
+      printf '%s' "$input" |
+        grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' || exit 0 ;;
+    *) exit 0 ;;
+  esac
+fi
 # This script's folder: $0 up to its last / or \ (Git Bash on Windows may pass C:\...\x.sh).
 here=${0%[/\\]*}
 script="$here/../skills/code-map/scripts/scan_guard.py"
@@ -36,7 +69,7 @@ run_py() {
     PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$script" 2>/dev/null)
   status=$?
   case "$status:$out" in
-    0:'{"hookSpecificOutput"'*) printf '%s\n' "$out" ;;
+    0:'{"hookSpecificOutput"'*) paid 0 "$out" ;;
     2:manager-plugin:*) printf '%s\n' "$out" >&2; exit 2 ;;
   esac
   return $status

@@ -4814,3 +4814,47 @@ Landed:
   `untuned:`, signal and `--against` lines. §118 also names establish-state.md.
 - Tests: the ceiling test, `test_briefs_keep_the_zero_tests_rule`, two fix-round pins in
   `test_text_rules`, the `--against` test, `Release09103Test` with the moved version pin.
+
+### 121. Read-only git guard, owed notice, background-job check (0.9.104)
+
+Source: a live probe of hook inputs on Claude Code 2.1.334 (Windows, Git Bash): a subagent's
+PreToolUse input carries `agent_type` and `agent_id`; `cwd` uses backslashes, the project and
+plugin-data folders forward slashes; a SubagentStop input lists the agent's `background_tasks`; a
+foreground agent's running shell job is killed when it stops; `if` on Bash is case-sensitive and
+doesn't see here-document bodies. Only what the probe confirmed was built.
+
+Landed:
+- scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher. Git commands
+  that change the checkout, its refs or a remote are refused when their target (`-C`, else `cd`,
+  else the cwd) is in the session checkout; gh calls that change a pull request or post through
+  `gh api` are refused unless `-R` names another repository. The researcher is also refused
+  `worktree add`. The refusal names the allowed route. Fails open; an unknown target passes.
+- find-python.sh: guard wrappers (scan guard, commit check, polling hint) leave `python-owed` in
+  the plugin data folder when no Python works; the main session's next scan-guard call prints one
+  `systemMessage` (merged into its own JSON output) and clears it. Never blocks.
+- stop-jobs.sh and stop_jobs.py, a new SubagentStop hook: a plugin agent stopping with a running
+  `shell` task is held back once (`decision: block`); `stop_hook_active` true allows;
+  `subagent` entries never count. The sh prefilter starts no Python without a plugin agent, a
+  shell task and a running one.
+- reviewer-brief.md: a failed command is acceptable only if its summary names failing tests, each
+  listed or env-blocked (a non-zero run with all passed is no longer accepted). implementer-brief.md
+  Fix round: the faulty line is named under Changes. Word counts 1545 -> 1544 and 1709 -> 1708;
+  no ceiling raised. run.py's docstring reflowed to 100 columns.
+- dev/bench_hooks.py: a reviewer's `git status` and `git checkout`, SubagentStop with and without
+  a running job. Windows, 20 runs, medians: stop-jobs.sh 75 ms without a job (no Python), 205 ms
+  with one; scan-guard.sh on a reviewer's git command about 190 -> 370 ms (Python now runs); other
+  rows within run-to-run noise (about 100 ms).
+- Tests: corpus entries with `agent_type` (73, real temp checkout, scratch and worktree folders),
+  `ReadOnlyTest`, two owed-notice tests, `test_stop_jobs.py`, stop-jobs.sh in the wrapper and
+  silence tests, `Release09104Test` with the moved version pin.
+
+Not done:
+- `if` on hooks.json entries (3c): left unchanged on both. `Bash(*commit*)` would skip a
+  `git commit` in a here-document body, which the commit check acts on; `Bash(*sleep*)` is
+  case-sensitive and would skip `Start-Sleep` inside `pwsh -c` from Bash, a case the polling hint
+  flags. The most it could save per Bash call that doesn't match: about 70-120 ms (commit check),
+  110-190 ms (polling hint), run in parallel with the other hooks. A case-safe `Bash(*leep*)` is
+  an option for later.
+- `gh api graphql -f query=...` reads are refused for the reviewer and researcher (fields and
+  `--input` count as a write unless the method is GET or HEAD). Revisit if a review needs GraphQL
+  reads.

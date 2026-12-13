@@ -1,6 +1,7 @@
 # manager-plugin: the hook wrappers' Python lookup. Not a hook: each wrapper sources it
 # with `.` from its own folder and calls `mp_python <function>`. Plain POSIX sh, builtins only
-# (no `command -v` subshells: each costs a process start, slow on Windows); it writes nothing.
+# (no `command -v` subshells: each costs a process start, slow on Windows); it writes nothing
+# but the guard marker named below.
 #
 # Candidates, in order: MANAGER_PYTHON (an absolute path to an executable file; else ignored;
 # on Windows a path without `.exe` whose `.exe` file exists is taken as that file, so the file
@@ -19,6 +20,9 @@
 # candidate left → after such a failure, exit 0 (fail open), or, with a second argument
 # (`mp_python <function> fallback`), mp_python returns 1 so the wrapper can run a fallback of its
 # own; else mp_python returns 0 and the wrapper goes on.
+# A guard hook (one whose wrapper sets mp_guard=1: scan-guard, codemap-commit-check, poll-hint)
+# whose check found no Python that ran it leaves an empty marker, $CLAUDE_PLUGIN_DATA/python-owed
+# (when that folder exists; its only write); scan-guard.sh reports it to the main session once.
 
 mp_at() {  # $1 folder, $2 name: mp_hit = $1/$2 or $1/$2.exe when an executable file
   for mp_hit in "$1/$2" "$1/$2.exe"; do
@@ -45,6 +49,14 @@ mp_try() {  # $1 path, $2 argument, $3 name, $4 function: mp_failed=1 after a fa
     2 | 126 | 127 | 49 | 9009) ;;
     *) mp_failed=1 ;;
   esac
+}
+
+mp_owe() {  # the guard's check did not run: leave the marker (never fails)
+  if [ -n "${mp_guard:-}" ] && [ -n "${CLAUDE_PLUGIN_DATA:-}" ] && [ -d "$CLAUDE_PLUGIN_DATA" ]
+  then
+    { : > "$CLAUDE_PLUGIN_DATA/python-owed"; } 2>/dev/null
+  fi
+  return 0
 }
 
 mp_python() {  # $1 the function that runs Python with mp_exe, mp_arg and mp_name; $2 fallback
@@ -85,6 +97,7 @@ mp_python() {  # $1 the function that runs Python with mp_exe, mp_arg and mp_nam
     mp_try "$mp_py" -3 "py -3" "$1"
   fi
   if [ -n "$mp_failed" ]; then  # a Python ran and failed: no stub after it
+    mp_owe
     [ -z "${2:-}" ] || return 1
     exit 0
   fi
@@ -94,6 +107,7 @@ mp_python() {  # $1 the function that runs Python with mp_exe, mp_arg and mp_nam
   if [ -n "$mp_p" ] && mp_store "$mp_p"; then
     mp_try "$mp_p" "" python "$1"
   fi
+  mp_owe
   if [ -n "$mp_failed" ]; then
     [ -z "${2:-}" ] || return 1
     exit 0

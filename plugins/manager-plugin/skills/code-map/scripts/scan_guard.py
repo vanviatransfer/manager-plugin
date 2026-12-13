@@ -15,6 +15,18 @@ Why: such a scan can run for hours and exhaust memory, and an agent that doesn't
 unbalanced quote) gets only a conservative token check (`find` on a root); any error allows. Hooks
 fire for tool calls inside subagents too (the input then carries `agent_id`).
 
+Read-only guard: in a call of the plugin's reviewer or researcher (input `agent_type`
+`manager-plugin:reviewer` or `manager-plugin:researcher`), a git command that changes the
+checkout, its refs or a remote (checkout, switch, reset, rebase, merge, pull, stash, restore,
+clean, commit, push, cherry-pick, revert, am, apply, tag, update-ref; `branch -d/-D/-f/-m`;
+`worktree remove --force`; for the researcher also `worktree add`) is refused when its target
+(the `-C` path, else the folder after `cd`, else the input `cwd`) is in the session checkout
+(the repository of CLAUDE_PROJECT_DIR); a separate worktree or a scratch repository passes. So
+is a gh call that changes a pull request (`gh pr merge|comment|review|create|edit|close|checkout`)
+or posts through `gh api` (a method other than GET or HEAD, or fields), unless it names another
+repository (`-R`). Git's global options are skipped, `--help` passes, `git.exe`, full paths and
+upper case count as git; here-document bodies stay text. The refusal names the allowed route.
+
 For an allowed recursive scan in Bash (find, grep -r, rg, ls -R, du, tree) that isn't under
 `timeout`, it prints once per session (each subagent counts as its own) a non-blocking
 additionalContext: prefix `timeout 120`. The state is the search nudge's marker file, own key.
@@ -82,6 +94,17 @@ MAX_COMMAND = 64 * 1024
 # agent (as manager-run-compact.sh greps it).
 RUN_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
 DISPATCH = re.compile(rb'"subagent_type"\s*:\s*"manager-plugin:')
+# The read-only agents (input `agent_type`, absent in the main session): git and gh commands that
+# change the session's shared checkout, its refs or a pull request are refused for them.
+READONLY = {"manager-plugin:reviewer": "reviewer", "manager-plugin:researcher": "researcher"}
+GIT_CHANGES = {"checkout", "switch", "reset", "rebase", "merge", "pull", "stash", "restore",
+               "clean", "commit", "push", "cherry-pick", "revert", "am", "apply", "tag",
+               "update-ref"}
+# git's global options that take a value (as the next word, or after `=` for the long ones).
+GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix",
+             "--config-env"}
+GH_PR = {"merge", "comment", "review", "create", "edit", "close", "checkout"}
+GH_FIELDS = ("-f", "-F", "--field", "--raw-field", "--input")
 
 
 def norm(path):
@@ -285,9 +308,19 @@ def cmd_commands(text):
 class Scan:
     """What a command holds: the first refused scan, and whether an untimed scan runs."""
 
-    def __init__(self):
+    def __init__(self, agent=None, project=None):
         self.refused = None  # (command, path)
         self.untimed = False
+        self.agent = agent  # "reviewer" or "researcher": the read-only git and gh check runs
+        self.project = project  # the session's folder (CLAUDE_PROJECT_DIR, else the input cwd)
+        self.denied = None  # (git or gh command, checkout top or None for a pull request)
+        self._top = False
+
+    def top(self):
+        """The top level of the session's shared checkout, None outside a repository."""
+        if self._top is False:
+            self._top = top_of(self.project)
+        return self._top
 
     def check(self, name, paths, cwd, timed=False, hint=True, posix=True):
         for p in paths:
@@ -528,10 +561,139 @@ def shell_c(scan, args, cwd, depth):
             return
 
 
+def local_dir(path):
+    """A shell path as this Python opens it, or None when it can't be told (a variable, a
+    relative path): `~` expanded; on Windows a Git Bash `/c/x` (also `/cygdrive/c`, `/mnt/c`) is
+    `C:/x`."""
+    if not isinstance(path, str) or not path.strip() or "$" in path or "%" in path:
+        return None
+    p = os.path.expanduser(path.strip())
+    if os.name == "nt":
+        m = re.match(r"^(?:/cygdrive|/mnt)?/([A-Za-z])(/.*)?$", p.replace("\\", "/"))
+        if m:
+            p = m.group(1) + ":" + (m.group(2) or "/")
+    return p if absolute(p) else None
+
+
+def top_of(path):
+    """The top level of the repository holding a folder, None if there is none."""
+    p = local_dir(path)
+    return sn.find_top(p) if p else None
+
+
+def same_dir(a, b):
+    if not (a and b):
+        return False
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def join_dir(base, path):
+    """A folder named on a command line, from the folder the command runs in (None: unknown)."""
+    if absolute(path):
+        return path
+    return sn.join(base, path) if base else None
+
+
+def git_parts(args, cwd):
+    """(subcommand in lower case, its arguments, the folder git works on) of git's arguments:
+    global options skipped (`-C x` taken from the cwd, `--work-tree`, `--git-dir`); None
+    without a subcommand."""
+    target, other, i = cwd, None, 0
+    while i < len(args) and args[i].startswith("-"):
+        a = args[i]
+        opt, eq, value = a.partition("=")
+        if a in GIT_VALUE:
+            if i + 1 >= len(args):
+                return None
+            opt, value, i = a, args[i + 1], i + 2
+        else:
+            i += 1
+            if not (eq and opt in GIT_VALUE and opt.startswith("--")):
+                continue
+        if opt == "-C" and value:
+            target = join_dir(target, value) if target or absolute(value) else None
+        elif opt in ("--work-tree", "--git-dir") and value and (other is None or
+                                                                opt == "--work-tree"):
+            other = value
+    if i >= len(args):
+        return None
+    where = (join_dir(target, other) if target or absolute(other) else None) if other else target
+    return args[i].lower(), args[i + 1:], where
+
+
+def git_change(agent, sub, rest):
+    """The git command as refused (`git reset`), or None for one that leaves the checkout, its
+    refs and branches as they are."""
+    if "--help" in rest:
+        return None
+    first = first_operand(rest)
+    if sub in GIT_CHANGES:
+        if sub == "stash" and first in ("list", "show"):
+            return None
+        if sub == "tag" and (not rest or any(a in ("-l", "--list") for a in rest)):
+            return None
+        return "git " + sub
+    if sub == "branch":
+        for a in rest:
+            if a in ("--delete", "--force", "--move") or \
+                    (re.fullmatch(r"-[A-Za-z]+", a) and set(a[1:]) & set("dDfmM")):
+                return "git branch " + a
+    if sub == "worktree":
+        if first == "remove" and any(a == "--force" or re.fullmatch(r"-f+", a) for a in rest):
+            return "git worktree remove --force"
+        if first == "add" and agent == "researcher":
+            return "git worktree add"
+    return None
+
+
+def gh_change(args):
+    """The gh command as refused (`gh pr merge`, `gh api -X POST`), or None. A command naming a
+    repository (`-R`, `--repo`) passes: it is not the session's."""
+    if any(a == "--repo" or a.startswith(("-R", "--repo=")) for a in args):
+        return None
+    words = [a.lower() for a in args if not a.startswith("-")] + [None, None]
+    if words[0] == "pr" and words[1] in GH_PR:
+        return "gh pr " + words[1]
+    if words[0] != "api":
+        return None
+    method, fields = None, False
+    for k, a in enumerate(args):
+        if a in ("-X", "--method") and k + 1 < len(args):
+            method = args[k + 1]
+        elif a.startswith("--method="):
+            method = a.split("=", 1)[1]
+        elif a.startswith("-X") and len(a) > 2:
+            method = a[2:]
+        elif a in GH_FIELDS or a.startswith(("--field=", "--raw-field=", "--input=")) or \
+                (a[:2] in ("-f", "-F") and len(a) > 2):
+            fields = True
+    if method is not None:  # with -X GET the fields are query parameters
+        return None if method.upper() in ("GET", "HEAD") else "gh api -X " + method.upper()
+    return "gh api -f" if fields else None
+
+
+def readonly(scan, name, args, cwd):
+    """(command, checkout top or None) when a read-only agent's git or gh command would change
+    the session's shared checkout, its refs or a pull request; else None. git counts only when
+    the folder it works on (`-C`, `--work-tree`, `--git-dir`, else the cwd after any `cd`) is in
+    the session's checkout: a scratch repository or another worktree passes, and so does a
+    folder that can't be told. gh without a repository flag counts as the session's."""
+    if name == "gh":
+        what = gh_change(args)
+        return (what, None) if what else None
+    parts = git_parts(args, cwd)
+    what = git_change(scan.agent, *parts[:2]) if parts else None
+    if not what or not scan.top():
+        return None
+    return (what, scan.top()) if same_dir(top_of(parts[2]), scan.top()) else None
+
+
 def scan_other(scan, name, args, cwd, after_pipe, timed, depth, hint, posix):
     """posix=False: run from PowerShell or cmd, where `find` is find.exe and `tree` tree.com
     (their `/x` arguments are switches) and /c is no drive root."""
     low = name.lower()
+    if scan.agent and scan.denied is None and low in ("git", "gh"):
+        scan.denied = readonly(scan, low, args, cwd)
     if not posix and low in ("find", "tree"):
         args = [a for a in args if not WIN_SWITCH.fullmatch(a)]
     if low in POWERSHELLS:
@@ -668,7 +830,8 @@ def inspect(data):
     if not isinstance(ti, dict):
         return None
     cwd = data.get("cwd") if isinstance(data.get("cwd"), str) and data.get("cwd") else None
-    scan = Scan()
+    agent = READONLY.get(data.get("agent_type")) if tool in ("Bash", "PowerShell") else None
+    scan = Scan(agent, os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
     path = ti.get("path") if isinstance(ti.get("path"), str) and ti.get("path").strip() else None
     if tool in ("Grep", "Glob"):
         scan.check(tool, [path or "."], cwd, hint=False)
@@ -692,13 +855,14 @@ def inspect(data):
 
 
 def refused(data):
-    """(command, path) of the first whole-disk scan in a hook input, or None. Writes nothing;
-    the search nudge calls it so a refused command doesn't use up its block."""
+    """(command, path) of the first whole-disk scan in a hook input, else (command, checkout
+    top or None) of a read-only agent's refused git or gh command, or None. Writes nothing; the
+    search nudge calls it so a refused command doesn't use up its block."""
     try:
         scan = inspect(data) if isinstance(data, dict) else None
     except Exception:
         return None
-    return scan.refused if scan else None
+    return (scan.refused or scan.denied) if scan else None
 
 
 def repo_top(cwd):
@@ -742,6 +906,27 @@ def message(found, cwd):
             % (clean(name), clean(path), code, skill, where, where, known))
 
 
+def denial(agent, found):
+    what, top = found
+    if top is None:
+        why = "it would change a pull request or the repository on GitHub"
+        route = ("The orchestrator does that: put what you would post or change in your report "
+                 "instead.")
+    else:
+        why = "it would change the session's shared checkout (%s), its refs or branches" % (
+            clean(top.replace("\\", "/"), 120))
+        route = ("To see or run another commit, use `git worktree add --detach <folder outside "
+                 "the checkout> <sha>` and work there"
+                 if agent == "reviewer" else
+                 "To read another commit, use `git show <rev>:<path>`, `git log` or `git diff`, "
+                 "or clone into a scratch folder")
+        route += "; a separate worktree or a scratch repository passes."
+    return ("manager-plugin: refused for the read-only %s agent: `%s`: %s. No part of this call "
+            "ran. %s If the command only mentions these words (a grep pattern, a message), put "
+            "the text in a here-document body or in a file you write with the Write tool, then "
+            "run it again." % (agent, clean(what), why, route))
+
+
 def hint_once(data, cwd):
     top = sn.find_top(cwd) if cwd else None
     key = sn.state_key(data, top or "")
@@ -760,6 +945,9 @@ def run(data):
     cwd = data.get("cwd") if isinstance(data.get("cwd"), str) and data.get("cwd") else None
     if scan.refused:
         print(message(scan.refused, cwd))
+        return 2
+    if scan.denied:
+        print(denial(scan.agent, scan.denied))
         return 2
     if scan.untimed and hint_once(data, cwd):
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",

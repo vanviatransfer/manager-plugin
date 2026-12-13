@@ -1,6 +1,7 @@
 """Tests for scan-guard.sh, agent-paths.sh and scan_guard.py: whole-disk scans refused, the
 timeout hint, and the start-context line with the plugin's script paths:
 python3 -m unittest discover -s <this folder>"""
+import io
 import json
 import os
 import shutil
@@ -195,6 +196,78 @@ class PredicateTest(unittest.TestCase):
         self.assertIsNone(scan_guard.refused({"tool_name": "Bash", "tool_input": "x"}))
         self.assertIsNone(refused("Bash", command=None))
         self.assertEqual(scan_guard.main.__name__, "main")
+
+
+class ReadOnlyTest(unittest.TestCase):
+    """The read-only git and gh guard for the plugin's reviewer and researcher, in a real
+    checkout (CLAUDE_PROJECT_DIR) and a scratch repository; the corpus holds the wider table."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(portability.rmtree, self.tmp)
+        self.checkout = os.path.join(self.tmp, "checkout")
+        self.scratch = os.path.join(self.tmp, "scratch")
+        for folder in (self.checkout, self.scratch):
+            os.makedirs(os.path.join(folder, ".git"))
+        patch = mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": SL(self.checkout)})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def data(self, command, agent="manager-plugin:reviewer", cwd=None, tool="Bash"):
+        return {"session_id": "s1", "cwd": cwd or self.checkout, "hook_event_name": "PreToolUse",
+                "tool_name": tool, "tool_input": {"command": command}, "agent_id": "a1",
+                "agent_type": agent}
+
+    def test_run_refuses_with_the_route(self):
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out):
+            self.assertEqual(scan_guard.run(self.data("git reset --hard")), 2)
+        text = out.getvalue().strip()
+        self.assertTrue(text.startswith(
+            "manager-plugin: refused for the read-only reviewer agent: `git reset`: it would "
+            "change the session's shared checkout (%s)" % SL(self.checkout)), text)
+        self.assertIn("No part of this call ran.", text)
+        self.assertIn("`git worktree add --detach <folder outside the checkout> <sha>`", text)
+        self.assertIn("put the text in a here-document body", text)
+        self.assertEqual(len(text.splitlines()), 1)
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out):
+            self.assertEqual(scan_guard.run(self.data("git checkout x",
+                                                      "manager-plugin:researcher")), 2)
+        self.assertIn("read-only researcher agent: `git checkout`", out.getvalue())
+        self.assertIn("`git show <rev>:<path>`", out.getvalue())
+        self.assertNotIn("worktree add --detach", out.getvalue())
+
+    def test_gh_refusal_names_the_report(self):
+        found = scan_guard.refused(self.data("gh pr comment 1 -b x"))
+        self.assertEqual(found, ("gh pr comment", None))
+        text = scan_guard.denial("reviewer", found)
+        self.assertIn("`gh pr comment`", text)
+        self.assertIn("put what you would post or change in your report instead", text)
+
+    def test_scope(self):
+        self.assertIsNotNone(scan_guard.refused(self.data("git commit -m x")))
+        self.assertIsNone(scan_guard.refused(self.data("git commit -m x", cwd=self.scratch)))
+        self.assertIsNone(scan_guard.refused(self.data("git commit -m x",
+                                                       "manager-plugin:worker")))
+        no_agent = self.data("git commit -m x")
+        del no_agent["agent_type"], no_agent["agent_id"]
+        self.assertIsNone(scan_guard.refused(no_agent))
+        self.assertIsNone(scan_guard.refused(self.data("cd $X && git reset --hard",
+                                                       cwd=self.scratch)), "unknown: passes")
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}):
+            self.assertIsNotNone(scan_guard.refused(self.data("git commit -m x")),
+                                 "no project folder: the cwd's checkout")
+
+    @unittest.skipUnless(os.name == "nt", "Git Bash drive paths: Windows only")
+    def test_git_bash_drive_paths(self):
+        drive, rest = os.path.splitdrive(self.checkout)
+        bash = "/%s%s" % (drive[0].lower(), rest.replace(os.sep, "/"))
+        self.assertTrue(os.path.samefile(scan_guard.local_dir(bash), self.checkout))
+        self.assertIsNotNone(scan_guard.refused(self.data("git -C %s checkout x" % bash,
+                                                          cwd=self.scratch)))
+        self.assertIsNotNone(scan_guard.refused(self.data("cd /cygdrive%s && git stash" % bash,
+                                                          cwd=self.scratch)))
 
 
 class HookTest(unittest.TestCase):

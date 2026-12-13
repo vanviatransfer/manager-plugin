@@ -18,10 +18,10 @@ that a run's session can read, so a later run finds no earlier trace there; scor
 its `aggregate-result.json` (it also prints the `untuned:` totals without the tuning cases,
 the always right / always wrong / variable flags of repeated cases, and, given `--against
 OTHER_RESULT`, a before -> after comparison per case). The eval's graders check the dispatch,
-the relayed answer and blindness, not the verdict, which only score.py grades. run.py exits non-zero when the eval or
-score.py does (score.py: 1 when a run is invalid). The eval asks to trust the plugin folder only
-in an interactive terminal; without one it exits with an error, so pass `--trust-plugin` (handed
-on to the eval) when you run it from a session or a script.
+the relayed answer and blindness, not the verdict, which only score.py grades. run.py exits
+non-zero when the eval or score.py does (score.py: 1 when a run is invalid). The eval asks to
+trust the plugin folder only in an interactive terminal; without one it exits with an error, so
+pass `--trust-plugin` (handed on to the eval) when you run it from a session or a script.
 
 Traces: the eval removes each run's sandbox (`claude-eval-XXXXXX`, its `out/trace.jsonl`
 included) when the run ends, unless `--keep-temp` is given, so run.py passes it. After the eval,

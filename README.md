@@ -526,6 +526,15 @@ and read an unparsable count as `unknown`; in a fix round the implementer names 
 and the class of inputs it reaches, fixes it for that class and tries a few more of them, and a
 finding it calls wrong quotes the plan or Ruling words, or cites the code, that settle it.
 
+Since 0.9.104 the plugin's reviewer and researcher can't change the session's checkout: the scan
+guard refuses their git commands that move it, its refs or a remote, and their gh calls that change
+a pull request (a separate worktree or a scratch repository passes). A hook check that ran without
+Python leaves a marker, and the main session's next Bash, PowerShell, Glob or Grep call shows one
+notice. A plugin agent that stops while its own background shell job still runs is held back once
+to wait for it (a new `SubagentStop` hook). The reviewer brief accepts a failed test command only
+when its summary names failing tests, and the implementer names a fix round's faulty line under
+Changes.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -883,6 +892,23 @@ as `/i` or `/f` and the Git Bash spellings `/c`, `/mnt/c` are no roots. Without 
 only a Bash command that starts with a `find` whose first path is exactly a root, and otherwise
 fails open. A Bash or PowerShell command over 64 KB is not scanned (parsing it would outlast the
 hook).
+Since 0.9.104 the same hook is a read-only guard for the plugin's reviewer and researcher (the
+input's `agent_type`, which Claude Code sets for a subagent's tool calls). It refuses (exit 2, one
+line) a git command that changes the checkout, its refs or a remote (`checkout`, `switch`, `reset`,
+`rebase`, `merge`, `pull`, `stash`, `restore`, `clean`, `commit`, `push`, `cherry-pick`, `revert`,
+`am`, `apply`, `tag`, `update-ref`, `branch -d/-D/-f/-m`, `worktree remove --force`, and for the
+researcher `worktree add`) when its target (the `-C` path, else the folder after `cd`, else the
+cwd) is in the session's checkout (the repository of the project folder), and a gh call that changes
+a pull request (`gh pr merge|comment|review|create|edit|close|checkout`) or posts through `gh api`
+(a method other than GET or HEAD, or fields) unless it names another repository (`-R`). Git's
+global options are skipped, `--help`, `stash list` and a tag listing pass, `git.exe`, full paths and
+upper case count, and a here-document body stays text. The line says no part ran, names the allowed
+route (the reviewer: a detached `git worktree add` outside the checkout; the researcher: `git
+show`, `git log`, `git diff` or a scratch clone) and how to reword a command that only mentions
+these words. Paths it can't resolve (a variable) pass. When no working Python is found, the
+guard hooks (this one, the commit check and the polling hint) pass and leave a marker,
+`python-owed`, in the plugin's data folder; the main session's next call through this hook shows
+one notice (`systemMessage`) that some checks ran unchecked and clears it. It never blocks.
 
 **Script paths at start** (`SessionStart` on startup, resume, clear and compact, and
 `SubagentStart` for every agent type; `hooks/agent-paths.sh`). In a repository with a
@@ -950,6 +976,16 @@ tokenizer, not a shell: quoted text and here-document bodies are data, except th
 it. The hook runs Python only when the input names a sleep and a loop keyword, and fails open (no
 Python, bad input, any error). PowerShell is untested at runtime. `MANAGER_POLL_HINT=off` among the
 environment's variables turns it off.
+
+**Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh` with
+`skills/manager/scripts/stop_jobs.py`; 0.9.104). Claude Code kills a foreground agent's
+still-running background shell job when the agent stops (measured: within a second), so its result
+reaches no one. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while its
+input's `background_tasks` lists a `shell` task that is `running`, and `stop_hook_active` is false,
+the hook blocks the stop once (`decision: block`): wait for the job, or stop it with the task tool,
+and report its result first. A second stop (`stop_hook_active` true) goes through; a `subagent`
+entry (a background agent lists itself) never counts. The sh script starts Python only when the
+input names a plugin agent, a shell task and a running one; it writes nothing and fails open.
 
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
@@ -1220,9 +1256,10 @@ rules and secret-file patterns follow ideas from
 
 Tests for the code-map script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/code-map/scripts`.
-Tests for the plugin hooks (subagent spawns, code-map commit check, map-first nudge, scan guard and
-start paths, rules-block version hint, the manager-run compaction and context hooks, the
-SendMessage resume nudge, the agents' default rules), for the size
+Tests for the plugin hooks (subagent spawns, code-map commit check, map-first nudge, scan guard,
+read-only guard and start paths, rules-block version hint, the manager-run compaction and context
+hooks, the SendMessage resume nudge, the polling hint, the background-job check, the agents' default
+rules), for the size
 ceilings of the manager skill, both briefs and the code-map skill, and for the shell commands the
 manager skill, its references and its briefs give:
 `python3 -m unittest discover -s plugins/manager-plugin/hooks`.

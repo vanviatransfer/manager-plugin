@@ -110,7 +110,7 @@ required only if the phase's diff matches the trigger, judged by you against the
 `--stat` before the script starts; run it when in doubt; a hunk found later that matches: run it
 then); report a skipped one as `not required: <reason from the diff>`.
 Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
-changes don't count). A failed command is acceptable only if every failing test in its summary is
+changes don't count). A failed command is acceptable only if its summary names failing tests, each
 listed (record those as known flaky, don't chase them) or env-blocked: outside the phase's
 validation list, code and test file untouched by the diff, failing for a stated host-environment
 reason: `not run (env)`, never a pass. Any other failure, or a listed test whose covered code the

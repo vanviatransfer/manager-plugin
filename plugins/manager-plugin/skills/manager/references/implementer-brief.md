@@ -168,7 +168,7 @@ Report: <Report file path>
 
 ## Fix round
 
-Message: `Fix round: …`; blockers in full: the review file it names. First, name in one line the
+Message: `Fix round: …`; blockers in full: the review file it names. First, name under Changes the
 faulty line and the input or caller class it reaches; fix there for that class, then run two or
 three more from it. A behavioural blocker with a reproduction: add a test that reaches it (one per
 pattern), see it fail, fix (no reachable test seam → one line under Risks). Fix them (a pattern:
