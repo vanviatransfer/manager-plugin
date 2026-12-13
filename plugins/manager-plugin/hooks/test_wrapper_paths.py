@@ -213,6 +213,9 @@ class BackslashZeroTest(unittest.TestCase):
     def wrapper(self, name):
         path = os.path.join(self.tmp, "plugin\\hooks\\" + name)
         shutil.copyfile(os.path.join(HERE, name), path)
+        # Its Python lookup (since 0.9.90), sourced from the folder the wrapper resolves.
+        shutil.copyfile(os.path.join(HERE, "find-python.sh"),
+                        os.path.join(self.tmp, "plugin\\hooks", "find-python.sh"))
         return path
 
     def run_hook(self, path, data, *args):

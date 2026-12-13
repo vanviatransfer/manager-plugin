@@ -683,7 +683,9 @@ def new_cwd(arg, cwd, posix=True):
     if "$" in arg or "%" in arg or unseen(arg):
         return None
     if arg.startswith("~"):
-        home = os.path.expanduser(arg)  # `~/x`; `~user` stays unknown
+        if arg != "~" and arg[1] not in "/\\":
+            return None  # `~user` stays unknown (expanduser would resolve an existing user)
+        home = os.path.expanduser(arg)  # `~/x`
         return home if absolute(home) and not home.startswith("~") else None
     return None if cwd is None and not absolute(arg) else sn.join(cwd or "/", arg)
 

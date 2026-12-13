@@ -264,8 +264,10 @@ class SilenceContractTest(unittest.TestCase):
 
     def assert_no_off_switch(self):
         """No probe's output names a way to turn a guard off (its own paths aside)."""
-        paths = sorted({p for p in (PLUGIN, self.tmp) for p in (p, portability.slashed(p),
-                                                                 p.replace("\\", "\\\\"))},
+        # realpath too: a temp folder given in 8.3 short form (`RUNNER~1`) is printed long.
+        bases = {b for p in (PLUGIN, self.tmp) for b in (p, os.path.realpath(p))}
+        paths = sorted({p for p in bases for p in (p, portability.slashed(p),
+                                                   p.replace("\\", "\\\\"))},
                        key=len, reverse=True)
         for name, text in self.outputs:
             for path in paths:

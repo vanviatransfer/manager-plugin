@@ -225,7 +225,7 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             found = shutil.which(name)
             if not found or not hasattr(os, "symlink"):
                 self.skipTest("needs sh, cat, grep, sed and symlinks")
-            portability.symlink(self, found, os.path.join(tools, name))
+            portability.tool_link(self, found, os.path.join(tools, name))
         self.env["PATH"] = tools
         self.assertEqual(self.hook("SessionStart")[1].count("\n"), 1)
         self.assertNotEqual(self.hook("PreCompact")[1], "")

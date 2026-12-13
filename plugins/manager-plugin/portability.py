@@ -38,6 +38,23 @@ def symlink(test, source, link, **kw):
         test.skipTest("symlinks not permitted here: %s" % exc)
 
 
+def tool_link(test, source, link):
+    """symlink() for a command-line tool a test puts on a bare PATH. On Windows the link is run
+    once (`--version`): a Git Bash tool linked out of its own folder may not start there (seen
+    on the GitHub Windows runner), and then the test is skipped instead."""
+    symlink(test, source, link)
+    if not WINDOWS:
+        return
+    try:
+        p = subprocess.run([link, "--version"], capture_output=True, stdin=subprocess.DEVNULL)
+        code = p.returncode
+    except OSError as exc:
+        code = exc
+    if code != 0:
+        test.skipTest("a Git Bash tool does not run from a symlink here (%s: %s)"
+                      % (os.path.basename(source), code))
+
+
 _REMOVERS = (os.unlink, os.remove, os.rmdir)
 
 

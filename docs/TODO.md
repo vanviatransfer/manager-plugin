@@ -5060,6 +5060,21 @@ Landed:
   case, the scan-guard, search-nudge, evals and calibration tests): none changes a result in CI
   or in a session, so they are unchanged; the no-HOME case in test_context_watch.py runs the
   hook against the real home on Windows and passes there because that hook is silent anyway.
+- What the first CI run found (the hooks suite, red on all three OSes):
+  - `scan_guard.py`: `cd ~nobody/x && git reset --hard` passed on Linux and macOS, where the
+    user exists and `expanduser` resolves `~nobody`; a `~user` folder now stays unknown, as its
+    comment said (a real bug; on Windows it held only because the test's home did not match
+    the user name).
+  - test_wrapper_paths.py `BackslashZeroTest`: the copied wrappers source `find-python.sh` from
+    their own folder since 0.9.90; the test now copies it there too (skipped on Windows here
+    without the symlink privilege, so never run since).
+  - test_hook_silence.py: the runner's temp folder comes in 8.3 short form (`RUNNER~1`), the
+    hook prints it long, and the random folder name matched the off-switch pattern; the paths
+    replaced before the check include their realpath.
+  - The tests that put symlinked `sh`, `cat`, `grep`, `sed` on a bare PATH
+    (test_manager_compaction.py, test_context_watch.py) got no output on the Windows runner;
+    `portability.tool_link` runs each link once there and skips the test, with the reason, when
+    the link does not start.
 - `SECURITY.md`: private vulnerability reporting through the Security tab, scope (the hooks and
   skill scripts that run on users' machines), best effort; linked from the README's Licence and
   Development sections. README: a tests badge. docs/development.md: the CI run, the Windows run

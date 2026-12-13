@@ -369,7 +369,7 @@ class ContextWatchHookTest(unittest.TestCase):
             found = shutil.which(name)
             if not found or not hasattr(os, "symlink"):
                 self.skipTest("needs sh, cat and symlinks")
-            portability.symlink(self, found, os.path.join(tools, name))
+            portability.tool_link(self, found, os.path.join(tools, name))
         started = os.path.join(self.tmp, "started")
         for name in ("python3", "python", "py"):  # `py -3`: the launcher's own option
             with open(os.path.join(tools, name), "w", encoding="utf-8") as fh:
