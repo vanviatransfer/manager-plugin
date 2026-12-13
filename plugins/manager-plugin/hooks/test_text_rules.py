@@ -2985,10 +2985,7 @@ class Release09104Test(unittest.TestCase):
         with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
             return " ".join(fh.read().split())
 
-    def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.104")
+    def test_notes(self):
         readme = self.read("README.md")
         self.assertIn("Since 0.9.104 the plugin's reviewer and researcher can't change", readme)
         self.assertLess(readme.index("Since 0.9.103 both"), readme.index("Since 0.9.104 the"))
@@ -3002,6 +2999,35 @@ class Release09104Test(unittest.TestCase):
         self.assertIn("A failed command is acceptable only if its summary names failing tests, "
                       "each listed (record those as known flaky", brief)
         self.assertNotIn("every failing test in its summary", brief)
+
+
+class Release100Test(unittest.TestCase):
+    """1.0.0: the second-opinion trigger eval, the retro revert scan, the scan guard's tag
+    listings, apply checks, fetch refspec, expansion naming and cheaper prefilter."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.0")
+        readme = self.read("README.md")
+        self.assertIn("Since 1.0.0 a second-opinion trigger eval", readme)
+        self.assertLess(readme.index("Since 0.9.104 the"), readme.index("Since 1.0.0 a"))
+        self.assertIn("### Trigger cases (second-opinion)", readme)
+        self.assertIn("### 122. Second-opinion trigger eval, retro revert scan, scan-guard notes "
+                      "(1.0.0)", self.read("docs", "TODO.md"))
+
+    def test_the_retro_counts_revert_escapes(self):
+        retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
+        self.assertIn("list merged Revert PRs, trace each to its run by the "
+                      "`review-ledger <run-id>` comment; count escapes per run, numbers only.",
+                      retro)
 
 
 if __name__ == "__main__":

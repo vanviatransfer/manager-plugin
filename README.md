@@ -535,6 +535,10 @@ to wait for it (a new `SubagentStop` hook). The reviewer brief accepts a failed 
 when its summary names failing tests, and the implementer names a fix round's faulty line under
 Changes.
 
+Since 1.0.0 a second-opinion trigger eval (12 cases under `evals/triggers`, scored by `rate.py`)
+measures when the manager offers a consult and when it stays quiet, the retro counts reverted
+pull requests per run, and the scan guard passes tag listings and `git apply --check`.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -897,13 +901,14 @@ input's `agent_type`, which Claude Code sets for a subagent's tool calls). It is
 guard: it catches a cooperative agent that by mistake changes the session's shared checkout or
 its pull request, and it is not a security boundary. It refuses (exit 2, one line) these git
 commands: `checkout`, `switch`, `reset`, `rebase`, `merge`, `pull`, `stash` (not `list`,
-`show`), `restore`, `clean`, `commit`, `push`, `cherry-pick`, `revert`, `am`, `apply`, `tag`
-(not a listing), `update-ref`, `add`, `rm`, `mv`, `checkout-index`, `read-tree`,
+`show`), `restore`, `clean`, `commit`, `push`, `cherry-pick`, `revert`, `am`, `apply` (not
+`--check`, `--stat`, `--numstat`, `--summary` without `--apply`), `tag` (not a listing: no
+options, `-l`, `--contains`, `--points-at`, `-n`, `--merged`, `--no-merged`, `--sort`), `update-ref`, `add`, `rm`, `mv`, `checkout-index`, `read-tree`,
 `update-index`, `bisect` (not `log`, `view`, `visualize`), `sparse-checkout` (not `list`),
 `submodule` (not `status`, `summary`), `notes` (not `list`, `show`, `get-ref`),
 `remote add|remove|rm|rename|set-url|set-head|set-branches|prune`, `symbolic-ref` with a value,
 a `config` write (`--get`, `--list`, `-l` and one name pass), a `fetch` into a local branch
-(`main:main`), `branch -d/-D/-f/-m`, `worktree remove --force`, a subcommand that is not git's
+(`main:main`; a destination written as `refs/remotes/...` passes even with an expanded source), `branch -d/-D/-f/-m`, `worktree remove --force`, a subcommand that is not git's
 own after `-c alias.*`, and for the researcher `worktree add`. It refuses them when the target
 (the `-C` path, `--work-tree` or `--git-dir`, else the folder after `cd`, else the cwd) is in the
 session's checkout (the repository of the project folder) or can't be told (an expansion such as
@@ -922,7 +927,7 @@ unquoted glob or brace; PowerShell `$x`, `$(...)`, `@x`; cmd `%x%`) counts as un
 could turn a read into a change: the command name followed by a change word, the git subcommand
 or its verb, the target folder of a change, a `git branch` or `git worktree remove` word, the gh
 subcommand or verb, a `gh api` method, option or leading endpoint, the GraphQL query and the
-`-R` value. Single-quoted text is read as written. Known gaps it does not catch: a command
+`-R` value; such a refusal names the expanded word and says to write it out. Single-quoted text is read as written. Known gaps it does not catch: a command
 substitution in an unquoted here-document body (bodies are read as text), a `<<X` inside quotes
 that hides the lines after it, `GIT_DIR`/`GIT_WORK_TREE` in the environment, `cd -`, ref, config
 and remote changes made from a linked worktree of the session's repository, and verbs not listed
@@ -934,6 +939,9 @@ guard hooks (this one, the commit check and the polling hint) pass and leave a m
 `python-owed`, in the plugin's data folder; the main session's next call through this hook shows
 one notice (`systemMessage`) that some checks ran unchecked, clears it and leaves
 `python-owed-shown`, so the notice shows once until a guard's Python runs again. It never blocks.
+Since 1.0.0 the shell part starts Python for a reviewer's or researcher's git or gh command with
+no expansion character (`$`, backtick, `%`, `@`) only when it holds a change word, so a plain
+`git status` or `git log` costs no Python start.
 
 **Script paths at start** (`SessionStart` on startup, resume, clear and compact, and
 `SubagentStart` for every agent type; `hooks/agent-paths.sh`). In a repository with a

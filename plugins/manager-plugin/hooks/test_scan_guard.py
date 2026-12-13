@@ -245,6 +245,20 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertIn("`gh pr comment`", text)
         self.assertIn("put what you would post or change in your report instead", text)
 
+    def test_an_expansion_refusal_names_the_expanded_word(self):
+        """A refusal caused by an expansion says to write that part out and names no option the
+        agent never typed; one the words show names that option."""
+        for cmd, shown_word in (('git worktree remove "$W"', "git worktree remove $W"),
+                                ("git branch $F old", "git branch $F")):
+            text = scan_guard.denial("reviewer", scan_guard.refused(self.data(cmd)))
+            self.assertIn("`%s`" % shown_word, text, cmd)
+            self.assertIn("Write that part out", text, cmd)
+            self.assertNotIn("--force", text, cmd)
+        text = scan_guard.denial("reviewer", scan_guard.refused(self.data(
+            'git worktree remove --force "$W"')))
+        self.assertIn("`git worktree remove --force`", text)
+        self.assertNotIn("Write that part out", text)
+
     def test_graphql_reads_pass_and_mutations_are_refused(self):
         self.setUp_files()
 
@@ -309,7 +323,9 @@ class ReadOnlyTest(unittest.TestCase):
             ("gh -R o/r pr merge 1 $X", "gh pr merge"),
             # git branch and worktree options
             ("git branch $F old", "git branch $F"),
-            ('git worktree remove "$F" ../wt', "git worktree remove --force"),
+            ('git worktree remove "$F" ../wt', "git worktree remove $F"),
+            ('git worktree remove --force "$F"', "git worktree remove --force"),
+            ('git branch -D "$B"', "git branch -D"),
             ('git worktree "$w" ../wt', "git worktree $w"),
             # PowerShell and cmd
             ('gh api graphql -f query="$q"', "gh api graphql -f query=$q", "PowerShell"),
@@ -339,6 +355,8 @@ class ReadOnlyTest(unittest.TestCase):
             'git diff "$BASE"...HEAD -- "*.py"',
             'git worktree add --detach "$DIR" "$SHA"',
             'git branch --contains "$SHA"',
+            "git fetch origin +refs/heads/$B:refs/remotes/origin/$B",
+            'git tag --contains "$SHA"',
             '"$PY" -m unittest discover',
             "echo $(git status)",
             "gh api graphql -f query='{ viewer { login } }'",

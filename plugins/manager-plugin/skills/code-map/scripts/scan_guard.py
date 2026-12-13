@@ -18,8 +18,8 @@ fire for tool calls inside subagents too (the input then carries `agent_id`).
 Read-only guard, an accident guard (a cooperative reviewer or researcher changing the session's
 shared checkout or its pull request by mistake), not a security boundary: in a call of the
 plugin's reviewer or researcher (input `agent_type` `manager-plugin:reviewer` or
-`manager-plugin:researcher`), a git command in GIT_CHANGES (stash list/show and a tag listing
-pass), GIT_READ_VERBS other than the listed reads, GIT_WRITE_VERBS, `symbolic-ref` with a
+`manager-plugin:researcher`), a git command in GIT_CHANGES (stash list/show, a tag listing and
+`apply --check/--stat/--numstat/--summary` pass), GIT_READ_VERBS other than the listed reads, GIT_WRITE_VERBS, `symbolic-ref` with a
 value, a `config` write, a `fetch` into a local branch, `branch -d/-D/-f/-m`, `worktree remove
 --force`, a non-builtin subcommand after `-c alias.*`, and for the researcher `worktree add`, is
 refused when its target (the `-C` path, `--work-tree`/`--git-dir`, else the folder after `cd`,
@@ -108,6 +108,13 @@ READONLY = {"manager-plugin:reviewer": "reviewer", "manager-plugin:researcher": 
 GIT_CHANGES = {"checkout", "switch", "reset", "rebase", "merge", "pull", "stash", "restore",
                "clean", "commit", "push", "cherry-pick", "revert", "am", "apply", "tag",
                "update-ref", "add", "rm", "mv", "checkout-index", "read-tree", "update-index"}
+# `git tag` options that make it a listing, and ones that create, delete or sign a tag.
+TAG_LISTS = {"-l", "--list", "--contains", "--no-contains", "--points-at", "--merged",
+             "--no-merged"}
+TAG_WRITE = {"--annotate", "--sign", "--no-sign", "--local-user", "--force", "--delete",
+             "--message", "--file", "--edit", "--create-reflog", "--cleanup", "--trailer"}
+# `git apply` options that turn applying off (`--apply` turns it back on).
+APPLY_NO_APPLY = {"--check", "--stat", "--numstat", "--summary"}
 # Subcommands refused unless their first operand is a read (None: no operand).
 GIT_READ_VERBS = {"bisect": {None, "log", "view", "visualize", "help"},
                   "sparse-checkout": {"list"}, "submodule": {None, "status", "summary"},
@@ -807,13 +814,18 @@ def git_change(agent, sub, rest, strict=True):
     first = first_operand(rest)
     if strict and unseen(sub):
         return "git " + sub
-    if strict and sub == "branch":
+    # A change the words show is named before an expansion (writing that part out would not
+    # help); a refusal for an expansion names the expanded word, so denial says to write it out.
+    if strict and sub == "branch" and not branch_change(rest):
         for k, a in enumerate(rest):
             if may_flag(a) and not (k and rest[k - 1] in BRANCH_VALUE):
                 return "git branch " + a
-    if strict and sub == "worktree" and (unseen(first) or (first == "remove" and any(
-            may_flag(a) for a in rest))):
-        return "git worktree " + (first if unseen(first) else "remove --force")
+    if strict and sub == "worktree" and unseen(first):
+        return "git worktree " + first
+    if strict and sub == "worktree" and first == "remove" and not forced(rest):
+        for a in rest:
+            if may_flag(a):
+                return "git worktree remove " + a
     if sub in GIT_READ_VERBS or sub in GIT_WRITE_VERBS:
         if (strict and unseen(first)) or first not in GIT_READ_VERBS.get(sub, {first}) or \
                 first in GIT_WRITE_VERBS.get(sub, ()):
@@ -822,16 +834,15 @@ def git_change(agent, sub, rest, strict=True):
     if sub in GIT_CHANGES:
         if sub == "stash" and first in ("list", "show"):
             return None
-        if sub == "tag" and (not rest or any(a in ("-l", "--list") for a in rest)):
+        if sub == "tag" and tag_listing(rest):
+            return None
+        if sub == "apply" and any(a in APPLY_NO_APPLY for a in rest) and "--apply" not in rest                 and not (strict and any(may_flag(a) for a in rest)):
             return None
         return "git " + sub
     if sub == "branch":
-        for a in rest:
-            if a in ("--delete", "--force", "--move") or \
-                    (re.fullmatch(r"-[A-Za-z]+", a) and set(a[1:]) & set("dDfmM")):
-                return "git branch " + a
+        return branch_change(rest)
     if sub == "worktree":
-        if first == "remove" and any(a == "--force" or re.fullmatch(r"-f+", a) for a in rest):
+        if first == "remove" and forced(rest):
             return "git worktree remove --force"
         if first == "add" and agent == "researcher":
             return "git worktree add"
@@ -848,15 +859,45 @@ def git_change(agent, sub, rest, strict=True):
     return None
 
 
+def tag_listing(rest):
+    """True for a `git tag` that only lists: no arguments, `-l`/`--list`, an option that implies
+    a listing (`--contains`, `--points-at`, `-n`, ...), or `--sort=<key>` with no tag name; never
+    with an option that creates, deletes or signs a tag."""
+    flags = [a.split("=", 1)[0] for a in rest if a.startswith("-")]
+    if any(f in TAG_WRITE or re.fullmatch(r"-[A-Za-z]*[asudfmFe][A-Za-z]*", f)
+           for f in flags):
+        return False
+    if not rest or any(f in TAG_LISTS or re.fullmatch(r"-n[0-9]*", f) for f in flags):
+        return True
+    return all(a.startswith("--sort=") for a in rest)
+
+
+def branch_change(rest):
+    """`git branch` that deletes, forces or moves a branch, as refused; else None."""
+    for a in rest:
+        if a in ("--delete", "--force", "--move") or \
+                (re.fullmatch(r"-[A-Za-z]+", a) and set(a[1:]) & set("dDfmM")):
+            return "git branch " + a
+    return None
+
+
+def forced(rest):
+    """True when a `git worktree remove` forces the removal."""
+    return any(a == "--force" or re.fullmatch(r"-f+", a) for a in rest)
+
+
 def fetch_change(rest, strict):
     """`git fetch` with a refspec whose destination is a local ref (`main:main`, `. HEAD:x`), or
     one the shell expands, as refused; a remote-tracking destination (`refs/remotes/...`) or
-    none passes."""
+    none passes, also when the source after its first character holds an expansion
+    (`+refs/heads/$B:refs/remotes/origin/$B`)."""
     operands = [a for a in rest if not a.startswith("-")]
     for spec in operands[1:]:
+        src, colon, dst = spec.lstrip("+").partition(":")
+        if colon and dst.startswith("refs/remotes/") and src[:1] not in MARKS:
+            continue
         if strict and (SPLIT in spec or BRACE in spec or spec[:1] in MARKS):
             return "git fetch " + spec
-        src, colon, dst = spec.lstrip("+").partition(":")
         if colon and dst and not dst.startswith("refs/remotes/"):
             return "git fetch " + spec
         if strict and colon and unseen(dst) and not dst.startswith("refs/remotes/"):
