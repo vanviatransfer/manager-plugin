@@ -4829,8 +4829,11 @@ Landed:
   else the cwd) is in the session checkout; gh calls that change a pull request or post through
   `gh api` are refused unless `-R` names another repository; `gh api graphql` passes a read and
   refuses a `mutation` operation (top level, any case, also in an `-F query=@file`) or a query it
-  can't read (`@-`, an unreadable file, `--input`). The researcher is also refused
-  `worktree add`. The refusal names the allowed route. Fails open; an unknown target passes.
+  can't read (`@-`, an unreadable file, `--input`, a query the shell expands). A word the shell
+  expands (bash, PowerShell, cmd) counts as unseen where it could turn a read into a change:
+  command name, git subcommand, `branch`/`worktree remove` words, gh subcommand and pr verb,
+  `gh api` method, options and leading endpoint, `-R` value; the `-C`/`cd` target stays
+  fail-open (it decides scope only). The researcher is also refused `worktree add`. The refusal names the allowed route. Fails open; an unknown target passes.
 - find-python.sh: guard wrappers (scan guard, commit check, polling hint) leave `python-owed` in
   the plugin data folder when no Python works; the main session's next scan-guard call prints one
   `systemMessage` (merged into its own JSON output) and clears it. Never blocks.

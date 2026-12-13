@@ -273,6 +273,86 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertIn("its GraphQL query can't be read here", text)
         self.assertIn("`-F query=@<file>`", text)
 
+    def test_expansions_count_as_unseen(self):
+        """A word the shell expands is not the word git or gh reads: where it could turn a read
+        into a change it counts as that change; single-quoted text is read as written."""
+        self.setUp_files()
+
+        def found(cmd, tool="Bash", cwd=None):
+            got = scan_guard.refused(self.data(cmd, tool=tool, cwd=cwd))
+            return scan_guard.shown(got[0]) if got else None
+        refused = (
+            # the graphql query value
+            ('gh api graphql -f query="$(cat write.graphql)"', "gh api graphql -f query=$"),
+            ('gh api graphql -f query="$Q"', "gh api graphql -f query=$Q"),
+            ("gh api graphql -f query=\"`cat write.graphql`\"", "gh api graphql -f query=$"),
+            ("gh api graphql -f query=$'mutation { a }'", "gh api graphql -f query=$mutation { a }"),
+            ('gh api graphql -f "$K=mutation { a }"', "gh api graphql -f $K=mutation { a }"),
+            ('gh api graphql -F query=@"$F"', "gh api graphql -F query=@$F"),
+            ("gh api graphql -f query=$Q", "gh api -f query=$Q"),
+            # the command name, the subcommand, the pr verb
+            ('"$(echo gh)" pr merge 1', "gh pr merge"),
+            ("$G reset --hard", "git reset"),
+            ("git $s --hard", "git $s"),
+            ('git "$s"', "git $s"),
+            ("gh $s merge 1", "gh $s"),
+            ("gh pr $v 1", "gh pr $v"),
+            ("gh pr {view,merge} 1", "gh pr {view,merge}"),
+            ("gh pr mer?e 1", "gh pr mer?e"),
+            # gh api: the method, an option, the endpoint, the repository
+            ('gh api -X "$M" repos/o/r/pulls/1', "gh api -X $M"),
+            ("gh api --method=$M repos/o/r/pulls/1", "gh api --method=$M"),
+            ("gh api repos/o/r/pulls $OPTS", "gh api $OPTS"),
+            ('gh api "$E"', "gh api $E"),
+            ("gh api repos/$R/pulls", "gh api repos/$R/pulls"),
+            ('gh -R "$R" pr merge 1', "gh pr merge"),
+            ("gh -R o/r pr merge 1 $X", "gh pr merge"),
+            # git branch and worktree options
+            ("git branch $F old", "git branch $F"),
+            ('git worktree remove "$F" ../wt', "git worktree remove --force"),
+            ('git worktree "$w" ../wt', "git worktree $w"),
+            # PowerShell and cmd
+            ('gh api graphql -f query="$q"', "gh api graphql -f query=$q", "PowerShell"),
+            ('gh api graphql -f query="$(Get-Content write.graphql)"',
+             "gh api graphql -f query=$", "PowerShell"),
+            ("gh pr $verb 1", "gh pr $verb", "PowerShell"),
+            ("& $git reset --hard", "git reset", "PowerShell"),
+            ("gh pr @a", "gh pr $a", "PowerShell"),
+            ("cmd /c gh pr %V% 1", "gh pr $"),
+        )
+        for case in refused:
+            cmd, what = case[:2]
+            self.assertEqual(found(cmd, *case[2:]), what, cmd)
+        passes = (
+            "gh api graphql -f query='{ viewer { login } }'",
+            "gh api graphql -f query='query($n: Int!) { a(first: $n) { b } }' -F n=3",
+            'gh api graphql -f query="{ viewer { login } }" -F owner="$O"',
+            'gh api graphql -f query="query(\\$n: Int!) { a(first: \\$n) { b } }"',
+            'gh pr view "$N" --json title',
+            'gh api "repos/$R/pulls/$N/comments" --jq ".[].body"',
+            'gh api repos/o/r/pulls -H "Authorization: $T"',
+            "gh api 'repos/o/r/pulls?state=open'",
+            "gh api repos/o/r/pulls?state=open --jq .[].number",
+            'git -C "$D" log --oneline',
+            'git log "$BASE..$HEAD"',
+            'git show "$SHA":README.md',
+            'git diff "$BASE"...HEAD -- "*.py"',
+            'git worktree add --detach "$DIR" "$SHA"',
+            'git branch --contains "$SHA"',
+            '"$PY" -m unittest discover',
+            "echo $(git status)",
+            "gh api graphql -f query='{ viewer { login } }'",
+        )
+        for cmd in passes:
+            self.assertIsNone(found(cmd), cmd)
+        for cmd in ("gh api graphql -f query='{ viewer { login } }'", 'gh pr view $n',
+                    "git log $base"):
+            self.assertIsNone(found(cmd, "PowerShell"), cmd)
+        self.assertIsNone(found("git $s --hard", cwd=self.scratch), "scope still decides")
+        text = scan_guard.denial("reviewer", scan_guard.refused(self.data("gh pr $v 1")))
+        self.assertIn("`gh pr $v`: part of it is a shell expansion", text)
+        self.assertIn("single quotes keep text as it is", text)
+
     def setUp_files(self):
         for name, text in (("read.graphql", "query Q {\n  viewer { login }\n}\n"),
                            ("write.graphql", "# add one\nmutation {\n  addStar { x }\n}\n")):

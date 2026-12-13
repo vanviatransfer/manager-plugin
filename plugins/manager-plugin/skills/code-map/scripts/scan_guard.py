@@ -25,7 +25,9 @@ clean, commit, push, cherry-pick, revert, am, apply, tag, update-ref; `branch -d
 is a gh call that changes a pull request (`gh pr merge|comment|review|create|edit|close|checkout`)
 or posts through `gh api` (a method other than GET or HEAD, or fields; for `gh api graphql` a
 `mutation` operation, or a query it can't read: `@-`, an unreadable `@file`, `--input`), unless it
-names another repository (`-R`). Git's global options are skipped, `--help` passes, `git.exe`, full paths and
+names another repository (`-R`). A word the shell expands (mark_bash, mark_ps, mark_cmd) counts
+as unseen where it could turn a read into a change (readonly_marked). Git's global options are
+skipped, `--help` passes, `git.exe`, full paths and
 upper case count as git; here-document bodies stay text. The refusal names the allowed route.
 
 For an allowed recursive scan in Bash (find, grep -r, rg, ls -R, du, tree) that isn't under
@@ -106,6 +108,12 @@ GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-pre
              "--config-env"}
 GH_PR = {"merge", "comment", "review", "create", "edit", "close", "checkout"}
 GH_FIELDS = ("-f", "-F", "--field", "--raw-field", "--input")
+# Options of `gh api` that take the next word as their value.
+GH_API_VALUE = set(GH_FIELDS) | {"-X", "--method", "-H", "--header", "-q", "--jq", "-t",
+                                 "--template", "-p", "--preview", "--hostname", "--cache"}
+# Options of `git branch` that take the next word as their value.
+BRANCH_VALUE = {"--contains", "--no-contains", "--merged", "--no-merged", "--points-at",
+                "--format", "--sort"}
 
 
 def norm(path):
@@ -224,6 +232,134 @@ def substitutions(cmd):
             i = j
         i += 1
     return out
+
+
+# Marks for text the shell expands before a command reads it (the read-only guard's copy of a
+# command): QUOTED an expansion inside double quotes (stays one word); SPLIT one outside quotes
+# and BRACE a brace expansion (may become several words, options among them); GLOB a glob
+# character outside quotes.
+QUOTED, SPLIT, GLOB, BRACE = "\x01", "\x02", "\x03", "\x04"
+MARKS = QUOTED + SPLIT + GLOB + BRACE
+
+
+def unseen(word):
+    """True when the shell may change a word before the command reads it."""
+    return word is not None and any(m in word for m in MARKS)
+
+
+def may_flag(word):
+    """True when an expansion may turn a word into an option or into several words."""
+    return word[:1] in MARKS or SPLIT in word or BRACE in word or \
+        (word.startswith("-") and unseen(word))
+
+
+def shown(text):
+    """A marked word as the command wrote it, near enough: each expansion shown as `$`."""
+    text = text.replace(GLOB, "").replace(BRACE, "")
+    return text.replace(QUOTED, "$").replace(SPLIT, "$")
+
+
+def closing(cmd, i):
+    """The index after the `)` that closes the `(` at cmd[i]."""
+    depth, j = 0, i
+    while j < len(cmd):
+        depth += {"(": 1, ")": -1}.get(cmd[j], 0)
+        j += 1
+        if depth == 0:
+            break
+    return j
+
+
+def mark_bash(cmd):
+    """The command with each expansion outside single quotes marked: `$(...)`, `${...}` and
+    backticks replaced by the mark, `$name` and `$'...'` given it in place of the `$`, unquoted
+    glob characters and brace expansions (`{a,b}`) prefixed by theirs."""
+    out, quote, i, n = [], None, 0, len(cmd)
+    while i < n:
+        c, nxt = cmd[i], cmd[i + 1:i + 2]
+        mark = QUOTED if quote == '"' else SPLIT
+        if quote == "'":
+            quote = None if c == "'" else quote
+            out.append(c)
+        elif c == "\\":
+            out.append(cmd[i:i + 2])
+            i += 1
+        elif c == "'" and quote is None:
+            quote = "'"
+            out.append(c)
+        elif c == '"':
+            quote = None if quote == '"' else '"'
+            out.append(c)
+        elif c == "$" and nxt == "(":
+            out.append(mark)
+            i = closing(cmd, i + 1) - 1
+        elif c == "$" and nxt == "{":
+            j = cmd.find("}", i)
+            out.append(mark)
+            i = n - 1 if j < 0 else j
+        elif c == "$" and (nxt.isalnum() or nxt == "_" or
+                           (quote is None and nxt in ("'", '"') and nxt)):
+            out.append(QUOTED if nxt in ("'", '"') else mark)  # the name or a quote follows
+        elif c == "$" and nxt and nxt in "@*#?$!-":
+            out.append(mark)
+            i += 1
+        elif c == "`":
+            j = cmd.find("`", i + 1)
+            out.append(mark)
+            i = n - 1 if j < 0 else j
+        elif quote is None and c in "*?[":
+            out.append(GLOB + c)
+        elif quote is None and c == "{" and \
+                re.match(r"\{[^\s{}'\"]*(,|\.\.)[^\s{}'\"]*\}", cmd[i:]):
+            out.append(BRACE + c)
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def mark_ps(cmd):
+    """mark_bash for PowerShell: `$(...)`, `${...}`, `$name` and a splatted `@name` or `@(...)`
+    outside single quotes (the backtick escapes)."""
+    out, quote, i, n = [], None, 0, len(cmd)
+    while i < n:
+        c, nxt = cmd[i], cmd[i + 1:i + 2]
+        mark = QUOTED if quote == '"' else SPLIT
+        if quote == "'":
+            quote = None if c == "'" else quote
+            out.append(c)
+        elif c == "`":
+            out.append(cmd[i:i + 2])
+            i += 1
+        elif c == "'" and quote is None:
+            quote = "'"
+            out.append(c)
+        elif c == '"':
+            quote = None if quote == '"' else '"'
+            out.append(c)
+        elif c == "$" and nxt == "(":
+            out.append(mark)
+            i = closing(cmd, i + 1) - 1
+        elif c == "$" and nxt == "{":
+            j = cmd.find("}", i)
+            out.append(mark)
+            i = n - 1 if j < 0 else j
+        elif c == "$" and (nxt.isalnum() or (nxt and nxt in "_:?$^")):
+            out.append(mark)
+        elif c == "@" and quote is None and (nxt.isalnum() or nxt in ("_", "(")) and nxt and \
+                (i == 0 or cmd[i - 1] in " \t\r\n;|&(){}"):
+            out.append(SPLIT)
+            if nxt == "(":
+                i = closing(cmd, i + 1) - 1
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def mark_cmd(text):
+    """mark_bash for cmd.exe: each `%name%`, expanded before the line is read, quotes or not."""
+    return re.sub(r"%[^%\s]+%", SPLIT, text)
 
 
 def ps_commands(cmd):
@@ -506,7 +642,7 @@ def new_cwd(arg, cwd, posix=True):
         return None if arg else "~"
     if is_root_norm(norm(arg), posix):
         return arg
-    if "$" in arg or "%" in arg or arg.startswith("~"):
+    if "$" in arg or "%" in arg or arg.startswith("~") or unseen(arg):
         return None
     return None if cwd is None and not absolute(arg) else sn.join(cwd or "/", arg)
 
@@ -536,6 +672,8 @@ def scan_bash(scan, cmd, cwd, depth=0):
     cmd = drive_roots(cmd)
     for inner in substitutions(cmd):
         scan_bash(scan, inner, cwd, depth + 1)
+    if scan.agent and scan.denied is None:
+        readonly_marked(scan, sn.simple_commands(mark_bash(cmd)), cwd, "bash")
     for words, after_pipe in sn.simple_commands(cmd):
         words, timed = strip_wrappers(words)
         if not words:
@@ -566,7 +704,8 @@ def local_dir(path):
     """A shell path as this Python opens it, or None when it can't be told (a variable, a
     relative path): `~` expanded; on Windows a Git Bash `/c/x` (also `/cygdrive/c`, `/mnt/c`) is
     `C:/x`."""
-    if not isinstance(path, str) or not path.strip() or "$" in path or "%" in path:
+    if not isinstance(path, str) or not path.strip() or "$" in path or "%" in path or \
+            unseen(path):
         return None
     p = os.path.expanduser(path.strip())
     if os.name == "nt":
@@ -622,12 +761,22 @@ def git_parts(args, cwd):
     return args[i].lower(), args[i + 1:], where
 
 
-def git_change(agent, sub, rest):
+def git_change(agent, sub, rest, strict=True):
     """The git command as refused (`git reset`), or None for one that leaves the checkout, its
-    refs and branches as they are."""
+    refs and branches as they are. strict: a subcommand, or a word of `git branch` or `git
+    worktree` the shell expands, could be any (marks, mark_bash), so it is refused."""
     if "--help" in rest:
         return None
     first = first_operand(rest)
+    if strict and unseen(sub):
+        return "git " + sub
+    if strict and sub == "branch":
+        for k, a in enumerate(rest):
+            if may_flag(a) and not (k and rest[k - 1] in BRANCH_VALUE):
+                return "git branch " + a
+    if strict and sub == "worktree" and (unseen(first) or (first == "remove" and any(
+            may_flag(a) for a in rest))):
+        return "git worktree " + (first if unseen(first) else "remove --force")
     if sub in GIT_CHANGES:
         if sub == "stash" and first in ("list", "show"):
             return None
@@ -684,6 +833,8 @@ def graphql_change(args, cwd):
         if flag == "--input":
             return "gh api graphql --input"
         key, _, text = value.partition("=")
+        if unseen(key) or (key == "query" and unseen(text)):
+            return "gh api graphql %s %s" % (flag, value)  # text the shell expands: unseen
         if key != "query":
             continue
         if flag in ("-F", "--field") and text.startswith("@"):
@@ -701,17 +852,66 @@ def graphql_change(args, cwd):
     return None
 
 
-def gh_change(args, cwd=None):
+def gh_repo(args):
+    """The value of gh's repository option (`-R x`, `-Rx`, `--repo x`, `--repo=x`), or None."""
+    for k, a in enumerate(args):
+        if a in ("-R", "--repo"):
+            return args[k + 1] if k + 1 < len(args) else None
+        if a.startswith("--repo="):
+            return a.split("=", 1)[1]
+        if a.startswith("-R"):
+            return a[2:]
+    return None
+
+
+def gh_api_unseen(args):
+    """The first word of `gh api`'s arguments the shell may turn into an option or a method
+    (marks, mark_bash), or None. A value the shell keeps one word passes (`-H "$h"`); the
+    endpoint passes when it starts with literal text."""
+    k, endpoint = 0, False
+    while k < len(args):
+        a, k = args[k], k + 1
+        if SPLIT in a or BRACE in a:
+            return a
+        if a in GH_API_VALUE:
+            v = args[k] if k < len(args) else ""
+            k += 1
+            if SPLIT in v or BRACE in v or v[:1] == GLOB or \
+                    (a in ("-X", "--method") and unseen(v)):
+                return a + " " + v
+        elif a.startswith("-"):
+            flag = a.split("=", 1)[0] if a.startswith("--") else a[:2]
+            if unseen(flag) or (flag in ("-X", "--method") and unseen(a)):
+                return a
+        elif a[:1] in MARKS or (endpoint and unseen(a)):
+            return a
+        elif a.lower() != "api":
+            endpoint = True
+    return None
+
+
+def gh_change(args, cwd=None, strict=True):
     """The gh command as refused (`gh pr merge`, `gh api -X POST`), or None. A command naming a
     repository (`-R`, `--repo`) passes: it is not the session's. `gh api graphql` is refused only
-    for a mutation or a query it can't read (graphql_change)."""
-    if any(a == "--repo" or a.startswith(("-R", "--repo=")) for a in args):
+    for a mutation or a query it can't read (graphql_change). strict: a word the shell expands
+    where it could make the command a change (the subcommand, the pr verb, an option or the
+    method of `gh api`, the repository) counts as that change."""
+    repo = gh_repo(args)
+    if repo and not unseen(repo) and not (strict and any(may_flag(a) for a in args)):
         return None
-    words = [a.lower() for a in args if not a.startswith("-")] + [None, None]
+    words = [a.lower() for k, a in enumerate(args) if not a.startswith("-") and
+             not (k and args[k - 1] in ("-R", "--repo"))] + [None, None]
+    if strict and unseen(words[0]):
+        return "gh " + words[0]
+    if strict and words[0] == "pr" and unseen(words[1]):
+        return "gh pr " + words[1]
     if words[0] == "pr" and words[1] in GH_PR:
         return "gh pr " + words[1]
     if words[0] != "api":
         return None
+    hidden = gh_api_unseen(args) if strict else None
+    if hidden:
+        return "gh api " + hidden
     if words[1] and words[1].strip("/") == "graphql":
         return graphql_change(args, cwd)
     method, fields = None, False
@@ -730,17 +930,18 @@ def gh_change(args, cwd=None):
     return "gh api -f" if fields else None
 
 
-def readonly(scan, name, args, cwd):
+def readonly(scan, name, args, cwd, loose=False):
     """(command, checkout top or None) when a read-only agent's git or gh command would change
     the session's shared checkout, its refs or a pull request; else None. git counts only when
     the folder it works on (`-C`, `--work-tree`, `--git-dir`, else the cwd after any `cd`) is in
     the session's checkout: a scratch repository or another worktree passes, and so does a
-    folder that can't be told. gh without a repository flag counts as the session's."""
+    folder that can't be told. gh without a repository flag counts as the session's. loose: the
+    command name is an expansion (could be git or gh), so only what the words show counts."""
     if name == "gh":
-        what = gh_change(args, cwd)
+        what = gh_change(args, cwd, strict=not loose)
         return (what, None) if what else None
     parts = git_parts(args, cwd)
-    what = git_change(scan.agent, *parts[:2]) if parts else None
+    what = git_change(scan.agent, *parts[:2], strict=not loose) if parts else None
     if not what or not scan.top():
         return None
     return (what, scan.top()) if same_dir(top_of(parts[2]), scan.top()) else None
@@ -816,6 +1017,8 @@ def ps_child_item(args):
 def scan_ps(scan, cmd, cwd, depth=0):
     if depth > MAX_DEPTH:
         return
+    if scan.agent and scan.denied is None:
+        readonly_marked(scan, ps_commands(mark_ps(cmd)), cwd, "ps")
     for words, after_pipe in ps_commands(cmd):
         while words and (words[0] in ("&", ".") or words[0].startswith("$") and
                          words[1:2] in (["="], ["+="])):
@@ -843,6 +1046,8 @@ def scan_ps(scan, cmd, cwd, depth=0):
 def scan_cmd(scan, text, cwd, depth=0):
     if depth > MAX_DEPTH:
         return
+    if scan.agent and scan.denied is None:
+        readonly_marked(scan, cmd_commands(mark_cmd(text)), cwd, "cmd")
     for words, _ in cmd_commands(text):
         glued = re.match(r"^([A-Za-z]+(?:\.exe)?)(/.+)$", words[0])  # dir/s
         if glued and glued.group(1).lower() in ("dir", "tree", "where", "forfiles",
@@ -964,9 +1169,46 @@ def message(found, cwd):
             % (clean(name), clean(path), code, skill, where, where, known))
 
 
+def readonly_marked(scan, commands, cwd, shell):
+    """The read-only check on a command whose expansions are marked (mark_bash, mark_ps,
+    mark_cmd): the words git and gh would read are not the words written, so a word the shell
+    expands is taken as unseen. Substitutions, `eval` and `bash -c` scripts are scanned by the
+    caller."""
+    for words, _ in commands:
+        if scan.denied is not None:
+            return
+        if shell == "bash":
+            words = strip_wrappers(words)[0]
+        while shell == "ps" and words and (words[0] in ("&", ".") or
+                                           words[0][:1] in ("$", SPLIT) and
+                                           words[1:2] in (["="], ["+="])):
+            words = words[1:] if words[0] in ("&", ".") else words[2:]
+        if not words:
+            continue
+        name = sn.command_name(words[0]).lower()
+        args = words[1:]
+        if (shell == "bash" and name in ("cd", "pushd")) or (shell != "bash" and name in PS_CD):
+            arg = next((a for a in args if not a.startswith("/" if shell == "cmd" else "-")),
+                       "" if shell == "cmd" else None)
+            cwd = new_cwd(arg, cwd, posix=shell == "bash")
+        elif name in ("git", "gh"):
+            scan.denied = readonly(scan, name, args, cwd)
+        elif unseen(name):
+            scan.denied = readonly(scan, "git", args, cwd, loose=True) or \
+                readonly(scan, "gh", args, cwd, loose=True)
+
+
 def denial(agent, found):
     what, top = found
-    if top is None and what.startswith(("gh api graphql -F", "gh api graphql --input")):
+    if unseen(what):
+        why = ("part of it is a shell expansion (a variable, `$(...)`, a backtick, a glob or "
+               "brace) this hook can't read, so it may %s" % (
+                   "change a pull request or the repository on GitHub" if top is None else
+                   "change the session's shared checkout, its refs or branches"))
+        route = ("Write that part out (single quotes keep text as it is), or read the value "
+                 "first and put it in the command.")
+        what = shown(what)
+    elif top is None and what.startswith(("gh api graphql -F", "gh api graphql --input")):
         why = "its GraphQL query can't be read here, so it may be a mutation"
         route = ("Put a read query in the command (`-f query='...'`) or in a file it names "
                  "(`-F query=@<file>`).")

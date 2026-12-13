@@ -18,7 +18,7 @@
 # For the read-only reviewer and researcher agents (input `agent_type` manager-plugin:reviewer or
 # manager-plugin:researcher) it also refuses git and gh commands that change the session's shared
 # checkout, its refs or a pull request (scan_guard.py's `readonly`); Python runs for those only
-# when such an input names git or gh. When Python can't run a guard hook's check (find-python.sh
+# when such an input names git or gh, or holds an expansion and a git or gh change word. When Python can't run a guard hook's check (find-python.sh
 # leaves a marker under CLAUDE_PLUGIN_DATA), the main session's next call here (no `agent_type`)
 # prints one systemMessage saying so and removes the marker; it never blocks for it.
 
@@ -48,12 +48,17 @@ command -v grep >/dev/null 2>&1 || exit 0
 words='(find|ls|du|tree|e?grep|fgrep|rg|ag|ack|fd|fdfind|where|get-childitem|gci|dir|forfiles)'
 # Also a PowerShell -EncodedCommand (-e, -ec, -enc...): its base64 script names no scan word.
 enc='[[:space:]]-e[a-z]*[[:space:]]+[\\"'"'"']*[A-Za-z0-9+/]{16}'
+# A read-only agent's command whose name is an expansion (`$G reset`): a word git or gh would
+# take as a change (scan_guard.py's readonly_marked).
+changes='(^|[^A-Za-z0-9_.-])(checkout|switch|reset|rebase|merge|pull|stash|restore|clean|commit|push|cherry-pick|revert|am|apply|tag|update-ref|branch|worktree|pr|api)([^A-Za-z0-9_-]|$)'
 if ! printf '%s' "$input" |
   grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then
   case "$input" in
     *'"manager-plugin:reviewer"'* | *'"manager-plugin:researcher"'*)
       printf '%s' "$input" |
-        grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' || exit 0 ;;
+        grep -Eiq '(^|[^A-Za-z0-9_.-]|\\[nt])(git|gh)([^A-Za-z0-9_-]|$)' ||
+        { printf '%s' "$input" | grep -q '[$`%@]' &&
+          printf '%s' "$input" | grep -Eiq "$changes"; } || exit 0 ;;
     *) exit 0 ;;
   esac
 fi

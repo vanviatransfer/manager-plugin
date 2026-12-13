@@ -904,7 +904,11 @@ a pull request (`gh pr merge|comment|review|create|edit|close|checkout`) or post
 query it can't read: `-F query=@-`, an unreadable `@file`, `--input`; a read query passes) unless
 it names another repository (`-R`). Git's
 global options are skipped, `--help`, `stash list` and a tag listing pass, `git.exe`, full paths and
-upper case count, and a here-document body stays text. The line says no part ran, names the allowed
+upper case count, and a here-document body stays text. A word the shell expands (a variable, `$(...)`, backticks, an
+unquoted glob or brace; PowerShell `$x`, `$(...)`, `@x`; cmd `%x%`) counts as unseen where it could
+turn a read into a change: the command name followed by a change word, the git subcommand, a
+`git branch` or `git worktree remove` word, the gh subcommand or pr verb, a `gh api` method, option
+or leading endpoint, the GraphQL query and the `-R` value. Single-quoted text is read as written. The line says no part ran, names the allowed
 route (the reviewer: a detached `git worktree add` outside the checkout; the researcher: `git
 show`, `git log`, `git diff` or a scratch clone) and how to reword a command that only mentions
 these words. Paths it can't resolve (a variable) pass. When no working Python is found, the

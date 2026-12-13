@@ -416,6 +416,12 @@
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query='query Foo { repository(owner: \"o\", name: \"r\") { name } }'"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: a named GraphQL query"},
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:researcher", "input": {"command": "gh api graphql -f query='query { viewer { login } }'"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "researcher: a GraphQL read"},
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query='mutation { addStar(input: {starrableId: \"x\"}) { clientMutationId } }'"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a GraphQL mutation"},
-    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -F query=@-"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a GraphQL query from stdin can't be read"}
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -F query=@-"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a GraphQL query from stdin can't be read"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query=\"$(cat m.graphql)\""}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a GraphQL query from a command substitution can't be read"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:researcher", "input": {"command": "gh pr $V 1"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "researcher: an expanded pr verb"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "$G reset --hard"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: an expanded command name with a git change"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "\"$PY\" -m unittest discover"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: an expanded command name, no git or gh change"},
+    {"cat": "readonly", "tool": "PowerShell", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query=\"$q\""}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: a PowerShell variable as the GraphQL query"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh pr view \"$N\" --json title"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: an expanded pr number"}
   ]
 }
