@@ -13,8 +13,8 @@ input: the same for all its matching hooks started together (Claude Code runs th
 parallel); there a run counts as over the timeout when one of its hooks took longer than its own
 timeout. --only keeps the inputs whose label the regex finds (e.g. `^Bash|startup`). The hooks
 run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a throwaway folder, so they
-read and write nothing of the user's; the folder is removed at the end. Point --root at another checkout's plugins/manager-plugin to measure it (e.g. a
-`git worktree add` of the base commit)."""
+read and write nothing of the user's; the folder is removed at the end. Point --root at another
+checkout's plugins/manager-plugin to measure it (e.g. a `git worktree add` of the base commit)."""
 import argparse
 import json
 import os
