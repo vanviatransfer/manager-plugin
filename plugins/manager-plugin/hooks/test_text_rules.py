@@ -2897,6 +2897,8 @@ class Release09101Test(unittest.TestCase):
         self.assertIn("Since 0.9.101 a reviewer writes its review file with a heredoc delimiter",
                       readme)
         self.assertLess(readme.index("Since 0.9.100 "), readme.index("Since 0.9.101 "))
+        self.assertNotIn("<<'EOF'", readme)
+        self.assertIn("(`<<'END_<candidate-SHA>'`), so nothing in the review expands", readme)
         self.assertIn("### 118. Review-file heredoc delimiter, nested rules files, data not "
                       "instructions (0.9.101)", self.read("docs", "TODO.md"))
 
