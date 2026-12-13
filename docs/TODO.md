@@ -4959,8 +4959,10 @@ Landed:
   duplicate strike rule is merged into step 2 ("before this session"). "(vendored dirs aside)"
   added in living-plan, establish-state.md and the self-training audit (twice).
 - Eval: second-opinion-12's offer grader matches offer phrasing only (a verb such as want, get,
-  run or request before "a/another second opinion", or `ikinci görüş alayım`), not a mention of
-  the review on file; an offline test checks offers and mentions.
+  run, request, ask for, arrange or need, not after "not"/"no", before "a/another second
+  opinion", or `[iİ]kinci görüş alayım`), not a mention of the review on file. It runs as a
+  JavaScript RegExp (no İ folding, ASCII `\b`); an offline test checks offers under ASCII rules
+  and mentions under ASCII and Unicode rules. Gap: non-ASCII case folding is not checked.
 
 To the owner:
 - No LICENSE at the repository root (`claude plugin validate` LICENSE_MISSING on the plugin

@@ -170,8 +170,8 @@ Report: <Report file path>
 
 Message: `Fix round: …`; blockers in full: the review file it names. First, name under Changes the
 faulty line and the input or caller class it reaches; fix there for that class, then test two or
-three more such inputs. A behavioural blocker with a reproduction: add a test that reaches it (one per
-pattern), see it fail, fix (no reachable test seam → one line under Risks). Fix them (a pattern:
+three more such inputs. A behavioural blocker with a reproduction: add a test that reaches it (one
+per pattern), see it fail, fix (no reachable test seam → one line under Risks). Fix them (a pattern:
 also unlisted instances in added or changed lines), re-run full validation. Fold in trivial in-scope
 notes only. A wrong or owner-level finding → Deviations / Blocker, no workaround. Wrong ones: quote
 plan or Ruling words naming the behaviour, or cite the settling code; a broad sentence is not

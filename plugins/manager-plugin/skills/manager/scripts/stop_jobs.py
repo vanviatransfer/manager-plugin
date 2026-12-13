@@ -56,8 +56,8 @@ def reason(data):
                                  if ident else ""))
     more = " and %d more" % (len(jobs) - 3) if len(jobs) > 3 else ""
     return ("manager-plugin: your background job %s%s is still running, and it is killed when you "
-            "stop, so its result reaches no one. Wait for it to finish, then put its result in your "
-            "final report."
+            "stop, so its result reaches no one. Wait for it to finish, then put its result in "
+            "your final report."
             % (", ".join(names), more))
 
 

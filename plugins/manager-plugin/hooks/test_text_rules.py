@@ -3032,7 +3032,6 @@ class Release100Test(unittest.TestCase):
         self.assertNotIn("to its run by the `review-ledger", retro)  # a revert PR has no ledger
 
 
-
 class Release101Test(unittest.TestCase):
     """1.0.1: the Stage 7 audit fixes (hook messages, scan-guard naming, prose, case 12)."""
 

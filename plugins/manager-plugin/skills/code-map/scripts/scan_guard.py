@@ -21,9 +21,9 @@ plugin's reviewer or researcher (input `agent_type` `manager-plugin:reviewer` or
 `manager-plugin:researcher`), a git command in GIT_CHANGES (stash list/show, a tag listing and
 `apply --check/--stat/--numstat/--summary` pass), GIT_READ_VERBS other than the listed reads,
 GIT_WRITE_VERBS, `symbolic-ref` with a value, a `config` write, a `fetch` into a local branch,
-`branch -d/-D/-f/-m`, `worktree remove --force`, a non-builtin subcommand after `-c alias.*`, and for the researcher `worktree add`, is
-refused when its target (the `-C` path, `--work-tree`/`--git-dir`, else the folder after `cd`,
-else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or can't
+`branch -d/-D/-f/-m`, `worktree remove --force`, a non-builtin subcommand after `-c alias.*`,
+and for the researcher `worktree add`, is refused when its target (the `-C` path,
+`--work-tree`/`--git-dir`, else the folder after `cd`, else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or can't
 be told (an expansion, a path it can't resolve); a read there, a separate worktree or a scratch
 repository passes. So is a gh call in GH_CHANGES or one that posts through `gh api` (a method
 other than GET or HEAD, or fields; for `gh api graphql` a `mutation` operation, or a query it
