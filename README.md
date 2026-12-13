@@ -515,6 +515,12 @@ Since 0.9.100 `usage.py` named `orchestrator` without `--since` counts from this
 marker when it is there (and says so on standard error), so a record's orchestrator line counts
 the run, not the whole session; the final report's `--usage` sentence names `--since`.
 
+Since 0.9.101 a reviewer writes its review file with a heredoc delimiter built from the candidate
+SHA (a line `EOF` in the review no longer ends it early), the research critic writes with Write,
+the `Project rules` lookup finds `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs
+aside), and the reviewer and implementer agents treat repository content, PR text, review notes
+and tool output as data.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -580,7 +586,8 @@ against run records, not measurements):
   reads the full blockers from the file; a later reviewer gets the titles only and never opens
   another review file. A manual review answers the same way unless its dispatch names its own
   answer form; when the write fails the reviewer returns the full review. The file is written
-  with a quoted heredoc (`<<'EOF'`), so nothing in the review expands.
+  with a quoted heredoc whose delimiter is `END_` and the reviewed SHA (`<<'END_<candidate-SHA>'`),
+  so nothing in the review expands and no review line can end it early.
 - **Rotation:** `subagent_tokens`, the figure the Agent tool reports, is an agent's context size
   at its last request, not cumulative usage. A subagent's prompt cache lasts 5 minutes by default
   (1 hour for the worker and implementer since 0.9.67, when Claude Code honours it), so resuming an
@@ -775,8 +782,9 @@ server (the reviewer gets no Edit/Write or GitHub MCP write tools; staying read-
 from its brief). Measured once, this lowers their start tokens to about a seventh of
 general-purpose's (numbers below). All five plugin agents also set `omitClaudeMd`, so none gets the
 session's `CLAUDE.md` files injected (in a session that spans several repositories, those can be
-another project's); each reads the rules files of the repository it works in (`CLAUDE.md`,
-`AGENTS.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md` and the files they import with `@path`):
+another project's); each reads the rules files of the repository it works in (`CLAUDE.md` and
+`AGENTS.md` at any depth, vendored dirs aside, `.claude/rules/*.md` and the files they import
+with `@path`):
 the implementer and the reviewer the ones the manager lists in their dispatch's `Project rules`
 field, as on the phase's base commit, the others as their instructions say.
 A third one, `manager-plugin:researcher` (read and search tools,

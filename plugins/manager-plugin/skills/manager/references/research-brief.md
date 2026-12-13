@@ -49,10 +49,9 @@ feeds (this phase's implementation); are the load-bearing claims backed by cited
 (spot-check the 2-3 the recommendation depends on, in the code at the base SHA or the source;
 a load-bearing claim whose source you could not open is listed as `unverified`); what alternative
 or known pitfall is missing; does it fit the repository (its rules, existing code, the phase's
-scope and acceptance). Write numbered points to the `Critique file` (one Bash
-heredoc with a quoted delimiter, `<<'EOF'`), the last line `Strongest objection: <the strongest
-case against the report's recommendation>` (`none found` and why, if none). Return only the path
-and that last line.
+scope and acceptance). Write numbered points to the `Critique file` (with Write), the last
+line `Strongest objection: <the strongest case against the report's recommendation>`
+(`none found` and why, if none). Return only the path and that last line.
 
 **Reconcile.** Read the critique. Change the report only with evidence: for each point, accepted
 (and what changed) or rejected (with the evidence). Write v2 at its path, v1 unchanged: the full

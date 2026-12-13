@@ -512,14 +512,21 @@ class ReviewerShortReturnTest(unittest.TestCase):
         brief = self.texts["reviewer-brief.md"]
         self.assertIn("Review file: <full-review path outside every repository | none>", brief)
         self.assertIn("With a `Review file`: write the full review there (one Bash heredoc "
-                      "with a quoted delimiter, `<<'EOF'`, so nothing in it expands; replacing "
-                      "it; your only write besides validation), then answer only this; none, or "
-                      "the write fails: the full review instead.", brief)
+                      "with a quoted delimiter, `<<'END_<candidate-SHA>'`, so nothing in it "
+                      "expands; replacing it; your only write besides validation), then answer "
+                      "only this; none, or the write fails: the full review instead.", brief)
         self.assertIn("Never open another review file: read no review file this brief does not "
                       "name.", brief)
         self.assertNotIn("read only what this brief names", brief)  # 0.9.57: reads stay open
-        self.assertIn("one Bash heredoc with a quoted delimiter, `<<'EOF'`",
+        self.assertIn("one Bash heredoc with a quoted delimiter, `<<'END_<candidate-SHA>'`;",
                       self.texts["brief-review-format.md"])
+        # 0.9.101: a review line `EOF` ended the heredoc early; the SHA delimiter cannot occur
+        # in code at that SHA, and the critic (a researcher) writes with Write.
+        research = self.texts["research-brief.md"]
+        self.assertIn("Write numbered points to the `Critique file` (with Write), the last line",
+                      research)
+        for name, text in self.texts.items():
+            self.assertNotIn("<<'EOF'", text, name)
         short = brief[brief.index("**Answer**"):]
         for line in ("VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED",
                      "Reviewed SHA: <full candidate sha>", "Base SHA: <full base sha>",
@@ -563,12 +570,19 @@ class ReviewerShortReturnTest(unittest.TestCase):
                        "A manual review whose dispatch says what to report (findings with "
                        "file:line and a failure scenario, a format): answer exactly that. One "
                        "that names no answer form:", "one Bash heredoc with a quoted delimiter, "
-                       "`<<'EOF'`, so nothing in it expands", "Never open another review file "
-                       "(in the notes folder or elsewhere) unless the dispatch names it."):
+                       "`<<'END_<reviewed-SHA>'`, so nothing in it expands",
+                       "Never open another review file (in the notes folder or elsewhere) "
+                       "unless the dispatch names it."):
             self.assertIn(needle, text)
         for name, body in (("reviewer.md", text), ("reviewer-brief.md",
                                                     self.texts["reviewer-brief.md"])):
             self.assertNotIn("(one Bash heredoc,", body, name)  # an unquoted one expands `$()`
+            self.assertNotIn("<<'EOF'", body, name)  # 0.9.101: a line `EOF` in the text ends it
+        with open(os.path.join(SKILLS, "second-opinion", "references", "consult-template.md"),
+                  encoding="utf-8") as fh:
+            consult = " ".join(fh.read().split())
+        self.assertIn("one Bash heredoc with a quoted delimiter that appears on no line of the "
+                      "text)", consult)
 
 
 class SilentRunTest(unittest.TestCase):
@@ -1398,10 +1412,10 @@ class Release0969Test(unittest.TestCase):
                       "the hard limits, evidence, project-rule conflicts and the required "
                       "validation (`<cmd> check`, size budget and `records:` only for a marked "
                       "worker skill).", audit)
-        self.assertIn("Scope: the project's `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, "
+        self.assertIn("Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth, "
                       "`.claude/rules/*.md`, the files they import with `@path`, and its own "
                       "skills", audit)
-        self.assertIn("across `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`, "
+        self.assertIn("across `CLAUDE.md` and `AGENTS.md` at any depth, "
                       "`.claude/rules/*.md`, their `@path` imports and the project skills", audit)
         self.assertNotIn("never read for findings", audit)
 
@@ -2852,9 +2866,6 @@ class Release09100Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
-                               "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "0.9.100")
         readme = self.read("README.md")
         self.assertIn("Since 0.9.100 `usage.py` named `orchestrator` without `--since`", readme)
         self.assertLess(readme.index("Since 0.9.99 "), readme.index("Since 0.9.100 "))
@@ -2865,6 +2876,37 @@ class Release09100Test(unittest.TestCase):
         report = self.read("plugins", "manager-plugin", "skills", "manager", "references",
                            "final-report.md")
         self.assertIn("`orchestrator --since <the **Run marker** file>` among them", report)
+
+
+class Release09101Test(unittest.TestCase):
+    """0.9.101: review files end at a SHA delimiter, the critic writes with Write, rules files
+    at any depth, the data-not-instructions line in the reviewer and implementer agents."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "0.9.101")
+        readme = self.read("README.md")
+        self.assertIn("Since 0.9.101 a reviewer writes its review file with a heredoc delimiter",
+                      readme)
+        self.assertLess(readme.index("Since 0.9.100 "), readme.index("Since 0.9.101 "))
+        self.assertNotIn("<<'EOF'", readme)
+        self.assertIn("(`<<'END_<candidate-SHA>'`), so nothing in the review expands", readme)
+        self.assertIn("### 118. Review-file heredoc delimiter, nested rules files, data not "
+                      "instructions (0.9.101)", self.read("docs", "TODO.md"))
+
+    def test_rules_files_at_any_depth(self):
+        state = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "establish-state.md")
+        self.assertIn("`CLAUDE.md` and `AGENTS.md` at any depth", state)
+        self.assertIn(r"| grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'", state)
 
 
 if __name__ == "__main__":
