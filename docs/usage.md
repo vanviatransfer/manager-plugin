@@ -1,0 +1,181 @@
+# Install and use
+
+Back to the [README](../README.md). Moved from the README; the text is unchanged
+apart from link paths and the repository name.
+
+## Install
+
+The easiest way: give Claude Code this repo's link and say "install this plugin in this repo".
+
+> **Note for Claude, when asked to install this plugin into a repo:** merge the JSON shown under
+> "What the per-repo install writes" into the repo's `.claude/settings.json` (create the file if
+> missing, keep every existing key), or run the two `--scope project` commands below if the
+> `claude` CLI is available. Commit it on its own branch, open a PR, and merge it following the
+> repo's rules. Tell the user the plugin loads in sessions started after the merge.
+
+Or do it yourself. Pick one.
+
+**For one repo (recommended; also works in cloud sessions).** In a terminal, inside the repo:
+
+```
+claude plugin marketplace add vanviatransfer/manager-plugin --scope project
+claude plugin install manager-plugin@vanvia-manager --scope project
+```
+
+This writes the plugin into the repo's `.claude/settings.json`. Commit that file: every session
+on that repo then gets the plugin, including cloud sessions and teammates' machines.
+
+**For yourself, in every repo on this machine** (not seen by cloud sessions). In Claude Code:
+
+```
+/plugin marketplace add vanviatransfer/manager-plugin
+/plugin install manager-plugin@vanvia-manager
+```
+
+Update later in two steps: `claude plugin marketplace update vanvia-manager` refreshes the
+listing only, and `claude plugin update manager-plugin@vanvia-manager` installs the new version
+(add `--scope project` or `--scope local` for an install at that scope; without `--scope` it
+detects the scope), then asks for a restart.
+
+**On Windows**, install Git for Windows (Git Bash) so the plugin's hooks run. Its hooks are
+shell-form `sh` commands; without Git Bash, Claude Code runs them in PowerShell, where they can
+fail, and since every one sets `"onFailure": "continue"` they fail open: the guards and hints do
+nothing (at most a hook error notice shows in the transcript) and nothing is blocked. If Git Bash
+is installed where Claude Code doesn't find it, set `CLAUDE_CODE_GIT_BASH_PATH`. After either fix
+(installing Git Bash or setting the variable), start a new session.
+
+**0.9.30** adds a hook (the SendMessage resume nudge) and changes the agents and the code-map rules
+block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session
+started in a repository with an older block then names the `rules-hint` command that updates it.
+
+**0.9.31** changes the agents and the code-map rules block (`v4`: plan and batch reads, cap
+output, small edits): after updating, restart open sessions and run `rules-hint` again.
+
+**0.9.43** changes the code-map rules block (`v5`: the worker also runs code to measure
+something): after updating, run `codemap.py rules-hint` once in each project and commit the
+change; until then a session started there asks once whether to do it (since 0.9.45; it runs
+the command only on a yes).
+
+**0.9.55** changes the code-map rules block (`v6`: a chain of delegated agents for one piece of
+work sends no interim messages, one report at the end): run `codemap.py rules-hint` once in each
+project and commit the change, as for `v5`.
+
+**0.9.56** changes the code-map rules block (`v7`: a turn that ends while waiting on a subagent or
+job carries at most one short line, no interim reports, summaries or repeats; it replaces `v6`'s
+no-interim-messages line): run `codemap.py rules-hint` once in each project and commit the change.
+
+<a id="restart-after-update"></a>
+
+**After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
+starts; one that was already open keeps the old ones (a session started before 0.9.6 had no scan
+guard, and its subagent's whole-disk `find` ran on after the agent ended). Leave it with `/exit`
+and start it again with `claude --resume`, which keeps the conversation. (Claude Code's docs also
+offer `/reload-plugins` in a running session; not tried with these hooks.) Check for stale copies:
+when the plugin is set at more than one scope, the local setting wins over the project one and
+the project one over the user one (Claude Code's docs), so an old project- or local-scope install
+can go on loading in that project after you update the user-scope one (not verified here). Update
+such a copy at its own scope, from that project (`claude plugin update
+manager-plugin@vanvia-manager --scope project`, or `--scope local`). Uninstall it
+(`claude plugin uninstall ... --scope project|local`) only to drop that scope: a project-scope
+uninstall edits the committed `.claude/settings.json`, and once committed it turns the plugin off
+for teammates and cloud sessions, so decide before you commit it.
+
+<details>
+<summary>What the per-repo install writes to <code>.claude/settings.json</code></summary>
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "vanvia-manager": {
+      "source": { "source": "github", "repo": "vanviatransfer/manager-plugin" }
+    }
+  },
+  "enabledPlugins": {
+    "manager-plugin@vanvia-manager": true
+  }
+}
+```
+
+If the file already exists, the commands merge these keys in.
+
+</details>
+
+## Use
+
+First, make a plan:
+
+> Use the living-plan skill to make a living plan for <what you want to build>.
+
+It reads the repo, asks you its questions in batches (a question that depends on another open one
+waits for a later round; a bare yes confirms its guesses; the first batch always asks for a trap,
+constraint or known failure mode you already know of), writes `docs/LIVING_PLAN.md` (or wherever
+your project keeps plans) and shows you a summary to approve. Then run it:
+
+> Use the manager skill to run the remaining phases of the living plan.
+
+The manager splits remaining work into phases if needed, runs them one by one, and stops only when
+the plan is done, when every remaining phase waits on your decisions (asked in batches, a later
+round for dependent ones; a bare `evet` accepts every recommendation), or when something it can't
+fix blocks the run.
+
+Before a long run, two settings help (the manager reminds you if they're missing or off, since it
+can't change them itself):
+
+- `/autocompact 300k`: sets the main session's auto-compact window to 300k tokens, saved per model
+  in your user settings (when none is set, or one above 300k, the manager recommends it; a value of
+  300k or less that you set is left alone). 300k matches the implementer's and worker's own cap (a
+  subagent's window is the smaller of the two), and Claude 4.6 and later Opus and Sonnet models bill
+  the full 1M window at the standard per-token rate. Claude Code caps it at the model's context
+  window. It covers the main session only; the subagents' windows come from their own caps (above).
+- Keep the built-in `cc-plugin-you-should-know` off (`/plugin disable
+  cc-plugin-you-should-know@builtin`): while on, it rereads the conversation from time to time in a
+  separate request to the same model and shows notes above the prompt for you to answer.
+
+Three habits keep the main session's own cost down:
+
+- Start a run in a new session when the current conversation already holds unrelated work (the
+  manager says so in its first question). A manager run needs no handoff note: it rebuilds its
+  state from git, the plan and the review ledger.
+- On a Claude subscription the main session's prompt cache lasts an hour (5 minutes on an API key,
+  usage credits or a cloud provider, unless you set `promptCacheTtl`). When the manager stops to
+  wait for you and you will answer later than about 50 minutes, run `/compact` before you leave,
+  or answer in a new session (the manager adds this line when it stops). In a session on your own
+  machine, Claude Code's idle compaction (`idleCompaction`, on by default from 2.1.290) does this
+  by itself: shortly before the one-hour cache expires (in 2.1.330 about 54 minutes after the last
+  request; the delay is fixed, no setting changes it), so the summary reads the cache. By default
+  it waits for a context of 200,000 tokens. Set `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000`, the
+  lowest value it takes, in the `env` block of `~/.claude/settings.json`, so that a manager
+  session between 100,000 and 200,000 tokens is covered too; the manager recommends it in its
+  first question when the variable isn't set. Idle compaction needs auto-compact on, the one-hour
+  cache and a computer that stays awake, and the documentation lists it for the terminal, VS Code
+  and the desktop app (on your machine or over SSH), not for cloud sessions: where it doesn't
+  run, the `/compact` line above is still the way. What is documented, read in the source or
+  only inferred here: `docs/TODO.md`, item 13.
+- Cache lifetimes (0.9.56; 0.9.67 for the worker and implementer): keep the orchestrator's
+  cache at one hour. A subscription gives it; on usage credits or an API key set `"promptCacheTtl":
+  "1h"` in `~/.claude/settings.json`. Since 0.9.67 the plugin's worker and implementer ask for a
+  one-hour cache in their frontmatter (`experimental: cacheTtl: 1h`, Claude Code 2.1.248 or
+  later), since a resumed one after a 4-5 minute review re-wrote 60-95k of context at 5 minutes;
+  the reviewer, researcher and fallback keep 5 minutes. `"subagentPromptCacheTtl"` (or
+  `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`) overrides the agents' setting and
+  `FORCE_PROMPT_CACHING_5M` overrides everything; the hour is ignored while a subscription draws
+  on usage credits. A one-hour cache write costs twice the input price (a 5-minute one 1.25
+  times; a cache read 0.1 times), so it pays only for an agent idle 5 to 60 minutes and then
+  resumed. No lifetime goes beyond one hour.
+  Idle compaction (above: `idleCompaction`, `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, default
+  200,000 tokens) fires about 54 minutes after the main session's last request.
+- During a run, once the orchestrator's context has grown 100,000 tokens past its start (its
+  first dispatch since the last compaction or the run's start; the context hook, above) the
+  manager tells you so in one line at the next phase boundary and goes on. To compact, interrupt
+  (Esc), best when the next agent returns so no fresh implementer or reviewer is lost, run
+  `/compact`, then say "continue". Run it: every later
+  request then carries a smaller context, and the compaction hooks bring the run's working notes
+  back from their file.
+
+MCP servers and connectors can take a large share of a session's start size (about 37% on one
+measured setup; this plugin's own share is small): [`docs/context-cost.md`](context-cost.md)
+has that setup, a ready-to-paste prompt that denies the servers a project doesn't need (the in-app
+browser per project, the remote-session server at user level), what that loses, and how to undo it.
+
+At the end of a run the manager leaves a clean shared checkout on `origin/<default>` (detached),
+when the project's rules allow switching it.

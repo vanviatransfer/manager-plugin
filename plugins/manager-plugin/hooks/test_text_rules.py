@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_manager_compaction import manager_texts
+from test_manager_compaction import manager_texts, readme_doc
 from test_trigger_clauses import AGENTS, SKILLS
 
 
@@ -272,19 +272,17 @@ class QuestionRoundsTest(unittest.TestCase):
         self.assertNotIn("Ask the whole batch once", texts["SKILL.md"])
 
     def test_readme_mentions_rounds(self):
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(AGENTS))),
-                            "README.md")
-        with open(path, encoding="utf-8") as fh:
-            text = " ".join(fh.read().split())
+        text = readme_doc()
         for gone in ("the open decisions are asked in one batch",
                      "asks you its questions in one batch", "(asked as one batch)"):
             self.assertNotIn(gone, text)
-        for needle in ("waits for a later round), and a bare `evet` (yes) accepts every "
-                       "recommendation.",
-                       "(asked in batches, a later round for dependent ones; a bare `evet` "
+        self.assertIn("waits for a later round), and a bare `evet` (yes) accepts every "
+                      "recommendation.", readme_doc("docs/how-manager-works.md"))
+        # The Use section moved to docs/usage.md, beside context-cost.md.
+        for needle in ("(asked in batches, a later round for dependent ones; a bare `evet` "
                        "accepts every recommendation)",
-                       "[`docs/context-cost.md`](docs/context-cost.md)"):
-            self.assertIn(needle, text)
+                       "[`docs/context-cost.md`](context-cost.md)"):
+            self.assertIn(needle, readme_doc("docs/usage.md"))
 
     def test_living_plan_questions(self):
         path = os.path.join(os.path.dirname(AGENTS), "skills", "living-plan", "SKILL.md")
@@ -639,13 +637,11 @@ class SilentRunTest(unittest.TestCase):
         self.assertNotIn("no interim messages between steps", text)
 
     def test_readme(self):
-        readme = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
-                              "README.md")
-        with open(readme, encoding="utf-8") as fh:
-            text = " ".join(fh.read().split())
-        self.assertIn("**One-line waits (0.9.56; 0.9.55's silent runs before):**", text)
-        self.assertIn("**0.9.56** changes the code-map rules block (`v7`:", text)
-        self.assertNotIn("**Silent runs (0.9.55):**", text)
+        self.assertIn("**One-line waits (0.9.56; 0.9.55's silent runs before):**",
+                      readme_doc("docs/how-manager-works.md"))
+        self.assertIn("**0.9.56** changes the code-map rules block (`v7`:",
+                      readme_doc("docs/usage.md"))
+        self.assertNotIn("**Silent runs (0.9.55):**", readme_doc())
 
 
 class Release0960Test(unittest.TestCase):
@@ -1490,10 +1486,7 @@ class Release0971Test(unittest.TestCase):
                       "none;", rounds)
 
     def test_the_readme_names_the_pre_existing_exception(self):
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(AGENTS))),
-                            "README.md")
-        with open(path, encoding="utf-8") as fh:
-            text = " ".join(fh.read().split())
+        text = readme_doc("docs/how-manager-works.md")
         grounds = text[text.index("**Reviews that block only on grounds:**"):]
         self.assertIn("In a phase PR, a bug already at the base that the diff does not reach is a "
                       "`pre-existing:` note, not a blocker.", grounds[:800])
@@ -1991,8 +1984,7 @@ class Release0986Test(unittest.TestCase):
 
     def setUp(self):
         root = os.path.join(SKILLS, "..", "..", "..")
-        with open(os.path.join(root, "README.md"), encoding="utf-8") as fh:
-            self.readme = " ".join(fh.read().split())
+        self.readme = readme_doc("docs/learning-from-runs.md")
         with open(os.path.join(root, "docs", "TODO.md"), encoding="utf-8") as fh:
             self.todo = fh.read()
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
@@ -2013,8 +2005,9 @@ class Release0986Test(unittest.TestCase):
         script = os.path.join(SKILLS, "manager", "scripts", "recall.py")
         self.assertTrue(os.path.isfile(script))
         self.assertIn("`skills/manager/scripts/recall.py \"<transcript>\" \"<text>\"`",
-                      self.readme)
-        self.assertIn("Tests for the manager's `usage.py` and `recall.py`", self.readme)
+                      readme_doc("docs/how-manager-works.md"))
+        self.assertIn("Tests for the manager's `usage.py` and `recall.py`",
+                      readme_doc("docs/development.md"))
         with open(script, encoding="utf-8") as fh:
             imports = re.findall(r"^import (\w+)", fh.read(), re.M)
         self.assertEqual(sorted(imports), ["argparse", "collections", "json", "os", "re", "sys"],
@@ -2031,8 +2024,7 @@ class Release0987Test(unittest.TestCase):
 
     def setUp(self):
         root = os.path.join(SKILLS, "..", "..", "..")
-        with open(os.path.join(root, "README.md"), encoding="utf-8") as fh:
-            self.readme = " ".join(fh.read().split())
+        self.readme = readme_doc("docs/skills.md", "docs/learning-from-runs.md")
         with open(os.path.join(root, "docs", "TODO.md"), encoding="utf-8") as fh:
             self.todo = " ".join(fh.read().split())
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
@@ -2252,7 +2244,7 @@ class Release0989Test(unittest.TestCase):
                     self.assertIn(name + ":", text)
 
     def test_version_and_notes(self):
-        readme = self.read(self.root, "README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.89 a `second-opinion` consult on a hard-to-reverse decision asks "
                       "the user's own view first", readme)
         self.assertLess(readme.index("Since 0.9.88 "), readme.index("Since 0.9.89 "))
@@ -2274,7 +2266,7 @@ class Release0990Test(unittest.TestCase):
             return fh.read()
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.90 the hooks find Python without starting extra processes", readme)
         self.assertIn("`MANAGER_PYTHON`", readme)
         self.assertLess(readme.index("Since 0.9.89 "), readme.index("Since 0.9.90 "))
@@ -2303,10 +2295,11 @@ class Release0991Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", *parts)
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.91 a living plan prefers phases whose acceptance a user or a "
                       "test observes end to end", readme)
-        self.assertIn("Since 0.9.91 it also blocks a plugin agent spawn with a `name`", readme)
+        self.assertIn("Since 0.9.91 it also blocks a plugin agent spawn with a `name`",
+                      readme_doc("docs/how-manager-works.md"))
         self.assertLess(readme.index("Since 0.9.90 "), readme.index("Since 0.9.91 "))
         todo = self.read("docs", "TODO.md")
         self.assertIn("### 108. Vertical slices, try-by-hand lines, agent-teams guard (0.9.91)",
@@ -2401,7 +2394,7 @@ class Release0992Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", *parts)
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.92 the session check's agent-teams item", readme)
         self.assertLess(readme.index("Since 0.9.91 "), readme.index("Since 0.9.92 "))
         todo = self.read("docs", "TODO.md")
@@ -2467,7 +2460,7 @@ class Release0993Test(unittest.TestCase):
                          "implementer-brief.md")
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.93 an implementer builds the code map only after", readme)
         self.assertLess(readme.index("Since 0.9.92 "), readme.index("Since 0.9.93 "))
         todo = self.read("docs", "TODO.md")
@@ -2504,7 +2497,7 @@ class Release0994Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.94 the session check's agent-teams item writes `0` where it "
                       "outranks the `1`", readme)
         self.assertLess(readme.index("Since 0.9.93 "), readme.index("Since 0.9.94 "))
@@ -2548,7 +2541,7 @@ class Release0995Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.95 a manager run can research a phase before implementing it, "
                       "only when you turn it on", readme)
         self.assertLess(readme.index("Since 0.9.94 "), readme.index("Since 0.9.95 "))
@@ -2678,7 +2671,7 @@ class Release0996Test(unittest.TestCase):
         return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.96 a `Notes: research:` line turns research on only when it was "
                       "in the plan as the run started", readme)
         self.assertLess(readme.index("Since 0.9.95 "), readme.index("Since 0.9.96 "))
@@ -2768,11 +2761,11 @@ class Release0996Test(unittest.TestCase):
                       "(by naming it at the gate or later).", self.ref("research-step.md"))
         self.assertIn("With a `Reconcile` line, do only **Reconcile**; with a `Critique file` "
                       "line, do only **Critic**.", self.ref("research-brief.md"))
-        readme = self.read("README.md")
+        readme = readme_doc("docs/how-manager-works.md")
         self.assertIn("The manager loop dispatches it only for a phase's research step.", readme)
         self.assertIn("when the implementer, reviewer, researcher or critic type can't work",
                       readme)
-        self.assertNotIn("The manager loop itself doesn't dispatch it.", readme)
+        self.assertNotIn("The manager loop itself doesn't dispatch it.", readme_doc())
 
 
 class Release0997Test(unittest.TestCase):
@@ -2787,7 +2780,7 @@ class Release0997Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.97 living-plan weighs a `Notes: research:` line for every phase "
                       "not yet done", readme)
         self.assertLess(readme.index("Since 0.9.96 "), readme.index("Since 0.9.97 "))
@@ -2827,7 +2820,7 @@ class Release0998Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.98 a research line whose phase", readme)
         self.assertLess(readme.index("Since 0.9.97 "), readme.index("Since 0.9.98 "))
         self.assertIn("### 115. Research lines follow merged, split or dropped phases (0.9.98)",
@@ -2857,7 +2850,7 @@ class Release0999Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.99 the run-close check names a light-checked phase", readme)
         self.assertLess(readme.index("Since 0.9.98 "), readme.index("Since 0.9.99 "))
         self.assertIn("### 116. Light-gate risk check, compaction-window advice (0.9.99)",
@@ -2888,7 +2881,7 @@ class Release09100Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.100 `usage.py` named `orchestrator` without `--since`", readme)
         self.assertLess(readme.index("Since 0.9.99 "), readme.index("Since 0.9.100 "))
         self.assertIn("### 117. Orchestrator usage line bounded by the run marker by default "
@@ -2912,12 +2905,13 @@ class Release09101Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.101 a reviewer writes its review file with a heredoc delimiter",
                       readme)
         self.assertLess(readme.index("Since 0.9.100 "), readme.index("Since 0.9.101 "))
-        self.assertNotIn("<<'EOF'", readme)
-        self.assertIn("(`<<'END_<candidate-SHA>'`), so nothing in the review expands", readme)
+        self.assertNotIn("<<'EOF'", readme_doc())
+        self.assertIn("(`<<'END_<candidate-SHA>'`), so nothing in the review expands",
+                      readme_doc("docs/how-manager-works.md"))
         self.assertIn("### 118. Review-file heredoc delimiter, nested rules files, data not "
                       "instructions (0.9.101)", self.read("docs", "TODO.md"))
 
@@ -2940,8 +2934,11 @@ class Release09102Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
-        self.assertIn("Since 0.9.102 `score.py` prints the totals without the tuning cases", readme)
+        # The 0.9.101 note is in learning-from-runs.md, the 0.9.102 one in development.md;
+        # readme_doc() keeps the old README's order.
+        readme = readme_doc()
+        self.assertIn("Since 0.9.102 `score.py` prints the totals without the tuning cases",
+                      readme_doc("docs/development.md"))
         self.assertLess(readme.index("Since 0.9.101 "), readme.index("Since 0.9.102 "))
         todo = self.read("docs", "TODO.md")
         self.assertIn("### 119. score.py tuned cases, signal flags, `--against`; pytest files "
@@ -2968,7 +2965,7 @@ class Release09103Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.103 both briefs fail a test command whose exit code", readme)
         self.assertLess(readme.index("Since 0.9.101 "), readme.index("Since 0.9.103 both"))
         self.assertIn("### 120. Brief word raises: exit code against summary, fault line, "
@@ -2993,10 +2990,11 @@ class Release09104Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 0.9.104 the plugin's reviewer and researcher can't change", readme)
         self.assertLess(readme.index("Since 0.9.103 both"), readme.index("Since 0.9.104 the"))
-        self.assertIn("**Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh`", readme)
+        self.assertIn("**Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh`",
+                      readme_doc("docs/how-manager-works.md"))
         self.assertIn("### 121. Read-only git guard, owed notice, background-job check (0.9.104)",
                       self.read("docs", "TODO.md"))
 
@@ -3020,10 +3018,11 @@ class Release100Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 1.0.0 a second-opinion trigger eval", readme)
         self.assertLess(readme.index("Since 0.9.104 the"), readme.index("Since 1.0.0 a"))
-        self.assertIn("### Trigger cases (second-opinion)", readme)
+        # One heading level up since the Development section became docs/development.md.
+        self.assertIn("## Trigger cases (second-opinion)", readme_doc("docs/development.md"))
         self.assertIn("### 122. Second-opinion trigger eval, retro revert scan, scan-guard notes "
                       "(1.0.0)", self.read("docs", "TODO.md"))
 
@@ -3045,7 +3044,7 @@ class Release101Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_version_and_notes(self):
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 1.0.1 the compaction notice asks for a window above", readme)
         self.assertLess(readme.index("Since 1.0.0 a"), readme.index("Since 1.0.1 the"))
         self.assertIn("### 123. Stage 7 audit fixes (1.0.1)", self.read("docs", "TODO.md"))
@@ -3088,10 +3087,10 @@ class Release102Test(unittest.TestCase):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
             self.assertEqual(json.load(fh)["version"], "1.0.2")
-        readme = self.read("README.md")
+        readme = readme_doc("docs/learning-from-runs.md")
         self.assertIn("Since 1.0.2 the plugin is MIT-licensed", readme)
         self.assertLess(readme.index("Since 1.0.1 the"), readme.index("Since 1.0.2 the"))
-        self.assertIn("## Licence MIT, copyright (c) 2026 Murat AYCI.", readme)
+        self.assertIn("## Licence MIT, copyright (c) 2026 Murat AYCI.", readme_doc("README.md"))
         self.assertIn("### 124. Licence, icon, network hosts, hook timing (1.0.2)",
                       self.read("docs", "TODO.md"))
 
