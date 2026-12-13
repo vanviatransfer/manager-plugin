@@ -4425,8 +4425,9 @@ def session_hook(python, stdin_text=None):
     carries the note (an async hook's plain stdout is dropped; this form reaches the session as a
     later attachment): unless a manager run is starting or under way (its setup PR updates the
     block), ask the user once, at the next reply to them, whether to run the named `rules-hint`
-    command and commit the change, and run it only on a yes. Reads those two files only, writes nothing, always
-    returns 0: no repository, no block, a current block or any error prints nothing."""
+    command and commit the change, and run it only on a yes. Reads those two files only, writes
+    nothing, always returns 0: no repository, no block, a current block or any error prints
+    nothing."""
     try:
         from search_nudge import find_top, python_command, quote_path, repos_below
         if stdin_text is None:
