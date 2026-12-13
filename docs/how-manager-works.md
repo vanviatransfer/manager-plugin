@@ -1,7 +1,7 @@
 # How `manager` works
 
 Back to the [README](../README.md). Moved from the README; the text is unchanged
-apart from link paths and the repository name.
+apart from link paths, the repository name and headings moved up one level.
 
 The main session becomes a thin orchestrator that runs the plan one phase per PR:
 

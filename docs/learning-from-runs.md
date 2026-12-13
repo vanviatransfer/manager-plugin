@@ -1,7 +1,7 @@
 # Learning from runs
 
 Back to the [README](../README.md). Moved from the README; the text is unchanged
-apart from link paths and the repository name.
+apart from link paths, the repository name and headings moved up one level.
 
 The run record is optional and **off by default**. Type `/manager-plugin:manager-retro on` once to
 turn it on (`off` turns it off again, `status` says which it is; all three work in any session).

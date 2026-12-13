@@ -161,9 +161,10 @@ design is in [docs/how-manager-works.md](docs/how-manager-works.md).
 The review and planning discipline draws on ideas from
 [obra/superpowers](https://github.com/obra/superpowers) (MIT). The `code-map` script's vault link
 rules and secret-file patterns follow ideas from
-[safishamsi/graphify](https://github.com/safishamsi/graphify) (Apache-2.0); no code was copied.
+[Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) (Apache-2.0);
+no code was copied.
 
-Versions 0.9.101 to 1.0.2 took ideas from Anthropic's public repositories, studied in a research
+Versions 0.9.101 to 1.0.0 took ideas from Anthropic's public repositories, studied in a research
 round on 2026-12-13 (ideas only; no code or text was copied):
 
 - [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official):

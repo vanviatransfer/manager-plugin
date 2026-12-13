@@ -4770,6 +4770,8 @@ Landed:
 ### 118. Review-file heredoc delimiter, nested rules files, data not instructions (0.9.101)
 
 Source: a research round on Anthropic public repos, with a second-opinion consult and reconcile.
+Source repos: anthropics/defending-code-reference-harness (the delimiter) and
+anthropics/claude-plugins-official (`code-review`: rules files on every changed path).
 
 Landed:
 - Review files: the reviewer's heredoc delimiter is `<<'END_<candidate-SHA>'` (reviewer-brief.md,
@@ -4795,6 +4797,7 @@ Landed:
 ### 119. score.py tuned cases, signal flags, `--against`; pytest files in check_config (0.9.102)
 
 Source: the same research round (skill-creator's eval tooling), with a consult and reconcile.
+Source repos: anthropics/skills (`skill-creator`).
 
 Landed:
 - Keys of rc-33, rc-34 and rc-35 hold `"tuned_in": "0.9.73"` (one string; the reviewer-brief
@@ -4815,6 +4818,8 @@ Landed:
 ### 120. Brief word raises: exit code against summary, fault line, disputed findings (0.9.103)
 
 Source: the same research round (group 2 of its reconcile); the owner approved the word raises.
+Source repos: anthropics/claude-cookbooks (PR review crew) and
+anthropics/code-migration-kit-with-claude-code (disputed findings).
 
 Landed:
 - reviewer-brief.md and implementer-brief.md, beside the zero-tests rule: exit 0 whose summary
@@ -4839,6 +4844,9 @@ PreToolUse input carries `agent_type` and `agent_id`; `cwd` uses backslashes, th
 plugin-data folders forward slashes; a SubagentStop input lists the agent's `background_tasks`; a
 foreground agent's running shell job is killed when it stops; `if` on Bash is case-sensitive and
 doesn't see here-document bodies. Only what the probe confirmed was built.
+Ideas from the research round, source repos: anthropics/claude-plugins-official (`claude-security`:
+a Bash guard keyed on `agent_type`), anthropics/code-migration-kit-with-claude-code (banned
+operations by configuration), anthropics/claude-code (changelog: SubagentStop `background_tasks`).
 
 Landed:
 - scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher, an accident
@@ -4893,6 +4901,7 @@ Not done:
 ### 122. Second-opinion trigger eval, retro revert scan, scan-guard notes (1.0.0)
 
 Source: the 1.0.0 research round (brief items 4-6 and the 0.9.104 review notes N1-N4).
+Source repos: anthropics/skills (`skill-creator`: trigger-rate eval with near-miss negatives).
 
 Landed:
 - `evals/triggers/`: 12 second-opinion trigger cases on one scaffolded ledger repository (6

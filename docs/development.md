@@ -1,7 +1,7 @@
 # Development
 
 Back to the [README](../README.md). Moved from the README; the text is unchanged
-apart from link paths and the repository name.
+apart from link paths, the repository name and headings moved up one level.
 
 Tests for the code-map script:
 `python3 -m unittest discover -s plugins/manager-plugin/skills/code-map/scripts`.
