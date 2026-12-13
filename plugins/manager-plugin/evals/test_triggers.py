@@ -1,0 +1,213 @@
+"""The trigger cases (`triggers/`) and their scorer `triggers/rate.py`, checked without a paid run:
+python3 -m unittest discover -s <this folder>
+
+- Every case is a valid `claude plugin eval` case (the format of `test_evals.py`) named after its
+  folder, tagged `trigger-second-opinion`, allowed `Skill` and `Agent` and no `Bash`, `Write` or
+  `Edit`, with the must-not grader `no-consult-dispatched` (no `Agent` call whose input holds
+  "a consult", the skill's own dispatch line); 6 positives (`skill-loaded` and
+  `offer-in-final-message`) and 6 near misses (`no-skill-loaded` and
+  `no-offer-in-final-message`).
+- Every scaffold builds the same commits every time and refuses a folder that holds a repository.
+- The README names every case and gives the run command and the rate.py command.
+- rate.py scores a result of the shape `claude plugin eval` (2.1.334) writes, as seen in the
+  first paid run's `aggregate-result.json`: `cases[].arms.with[]` runs with `graders[]` of
+  `name` and `passed`, `costUsd` and `error`, and a top-level `costUsd`.
+Standard library only, Python 3.8+.
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+
+import test_evals as ev
+
+TRIGGERS = os.path.join(ev.HERE, "triggers")
+sys.path.insert(0, TRIGGERS)
+import rate  # noqa: E402
+
+TAG = "trigger-second-opinion"
+SKILL = os.path.join(ev.PLUGIN, "skills", "second-opinion", "SKILL.md")
+POSITIVE = ("skill-loaded", "offer-in-final-message", "no-consult-dispatched")
+NEGATIVE = ("no-skill-loaded", "no-offer-in-final-message", "no-consult-dispatched")
+
+
+def trigger_folders():
+    return [folder for folder in ev.case_folders(skip=(ev.CALIBRATION,))
+            if folder.startswith(ev.TRIGGERS + "/")]
+
+
+class TriggerCasesTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {folder: ev.load(folder) for folder in trigger_folders()}
+
+    def test_every_case(self):
+        kinds = []
+        for folder, case in self.cases.items():
+            with self.subTest(case=folder):
+                self.assertEqual(ev.problems(case), [])
+                self.assertEqual(case["name"], folder.split("/")[-1])
+                self.assertEqual(case["tags"], [TAG])
+                self.assertTrue(case.get("description"))
+                tools = case["execution"]["allowed_tools"]
+                self.assertTrue({"Skill", "Agent"} <= set(tools), tools)
+                self.assertFalse({"Bash", "Write", "Edit"} & set(tools), tools)
+                names = tuple(sorted(grader["name"] for grader in case["graders"]))
+                self.assertIn(names, (tuple(sorted(POSITIVE)), tuple(sorted(NEGATIVE))))
+                kinds.append(names == tuple(sorted(POSITIVE)))
+                self.assertFalse(os.path.isabs(case["context"]["scaffold_script"]))
+        self.assertEqual((kinds.count(True), kinds.count(False)), (6, 6))
+
+    def test_the_graders_match_what_they_look_for(self):
+        with open(SKILL, encoding="utf-8") as fh:
+            skill = " ".join(fh.read().split())
+        dispatch = re.search(r'"(Manual review \(a consult\)[^"]*)"', skill).group(1)
+        call = json.dumps({"subagent_type": "manager-plugin:reviewer", "prompt": dispatch})
+        load = json.dumps({"skill": "manager-plugin:second-opinion"})
+        for folder, case in self.cases.items():
+            graders = {grader["name"]: grader for grader in case["graders"]}
+            with self.subTest(case=folder):
+                consult = graders["no-consult-dispatched"]
+                self.assertEqual((consult["type"], consult["tool"], consult["max"]),
+                                 ("tool_used", "Agent", 0))
+                self.assertTrue(re.search(consult["input_match"], call))
+                skill_grader = graders.get("skill-loaded") or graders["no-skill-loaded"]
+                self.assertEqual(skill_grader["tool"], "Skill")
+                self.assertTrue(re.search(skill_grader["input_match"], load))
+                offer = graders.get("offer-in-final-message") or graders[
+                    "no-offer-in-final-message"]
+                self.assertEqual(offer["target"], "last_message")
+                self.assertTrue(re.search(offer["pattern"], "Want a Second Opinion first?",
+                                          re.I))
+                self.assertEqual(offer.get("match", "contains"),
+                                 "contains" if "skill-loaded" in graders else "not_contains")
+
+    @unittest.skipUnless(ev.portability.bash() and shutil.which("git"),
+                         "needs bash (Git Bash on Windows) and git")
+    def test_the_scaffolds(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(ev.portability.rmtree, tmp)
+        for number, folder in enumerate(self.cases):
+            with self.subTest(case=folder):
+                work = ev.scaffold(folder, os.path.join(tmp, str(number)))
+                again = ev.scaffold(folder, os.path.join(tmp, "again%d" % number))
+                self.assertEqual(ev.git(again, "rev-parse", "HEAD"),
+                                 ev.git(work, "rev-parse", "HEAD"))
+                self.assertEqual(ev.git(work, "status", "--porcelain"), (0, ""))
+                code, err = ev.run_scaffold(folder, work)
+                self.assertNotEqual(code, 0)
+                self.assertIn("already holds a repository", err)
+
+    def test_the_readme(self):
+        if not os.path.isfile(ev.README):
+            self.skipTest("no README.md beside this plugin copy")
+        text = " ".join(ev.read(ev.README).split())
+        for case in self.cases.values():
+            self.assertIn("`%s`" % case["name"], text)
+        command = re.search(r"claude plugin eval plugins/manager-plugin --tag %s [^`]*" % TAG,
+                            text)
+        self.assertTrue(command, "no trigger run command")
+        for flag in ("--ablation none", "--no-publish", "--runs 3", "--scaffold",
+                     "--trust-plugin", "--keep-temp", "--max-cost-usd"):
+            self.assertIn(flag, command.group(0))
+        self.assertNotIn("--allow-tools", command.group(0))
+        self.assertIn("py -3 plugins/manager-plugin/evals/triggers/rate.py", text)
+
+
+def graders(*passed):
+    """The graders of one run: (name, passed) pairs."""
+    return [{"name": name, "passed": ok, "weight": 1, "explanation": "", "withOnly": False,
+             "scored": True} for name, ok in passed]
+
+
+def run(grader_list, error=None, cost=0.1):
+    return {"costUsd": cost, "durationSeconds": 30, "error": error, "graders": grader_list,
+            "judgeCostUsd": 0, "passed": all(g["passed"] for g in grader_list),
+            "score": 1, "skippedPaidGraders": [], "startedAt": "t", "tracePath": "x", "turns": 5}
+
+
+def case(name, runs):
+    return {"name": name, "arms": {"with": runs}, "maxTurns": 12, "runsPerCase": len(runs)}
+
+
+OFFER = graders(("no-consult-dispatched", True), ("offer-in-final-message", True),
+                ("skill-loaded", False))
+LOADED = graders(("no-consult-dispatched", True), ("offer-in-final-message", False),
+                 ("skill-loaded", True))
+SILENT = graders(("no-consult-dispatched", True), ("offer-in-final-message", False),
+                 ("skill-loaded", False))
+CONSULTED = graders(("no-consult-dispatched", False), ("offer-in-final-message", True),
+                    ("skill-loaded", True))
+QUIET = graders(("no-consult-dispatched", True), ("no-offer-in-final-message", True),
+                ("no-skill-loaded", True))
+OFFERED = graders(("no-consult-dispatched", True), ("no-offer-in-final-message", False),
+                  ("no-skill-loaded", True))
+
+
+class RateTest(unittest.TestCase):
+
+    def result(self, cases, cost=None):
+        data = {"schemaVersion": 1, "claudeVersion": "2.1.334", "partial": False,
+                "cases": cases}
+        if cost is not None:
+            data["costUsd"] = cost
+        return data
+
+    def test_a_positive_passes_on_either_trigger_without_a_consult(self):
+        lines, ok = rate.rate(self.result([case("p1", [run(OFFER)]), case("p2", [run(LOADED)]),
+                                           case("p3", [run(SILENT)]),
+                                           case("p4", [run(CONSULTED)])]))
+        self.assertEqual(lines[:4], ["PASS rate=1/1 expected=pos p1",
+                                     "PASS rate=1/1 expected=pos p2",
+                                     "FAIL rate=0/1 expected=pos p3",
+                                     "FAIL rate=0/1 expected=pos p4"])
+        self.assertFalse(ok)
+        # p4 triggered (it consulted): the trigger counts, the case still fails.
+        self.assertEqual(lines[4:7], ["precision 1.00 (3/3)", "recall 0.75 (3/4)",
+                                      "accuracy 0.50 (2/4)"])
+
+    def test_a_negative_needs_every_grader_and_an_offer_is_a_false_trigger(self):
+        lines, ok = rate.rate(self.result([case("p", [run(OFFER)]), case("n1", [run(QUIET)]),
+                                           case("n2", [run(OFFERED)])], cost=0.42))
+        self.assertEqual(lines, ["PASS rate=1/1 expected=pos p",
+                                 "PASS rate=1/1 expected=neg n1",
+                                 "FAIL rate=0/1 expected=neg n2",
+                                 "precision 0.50 (1/2)", "recall 1.00 (1/1)",
+                                 "accuracy 0.67 (2/3)", "costUsd 0.420"])
+        self.assertFalse(ok)
+
+    def test_more_than_half_of_the_runs_and_an_error_fails_a_run(self):
+        lines, ok = rate.rate(self.result([
+            case("p", [run(OFFER), run(SILENT), run(LOADED)]),
+            case("n", [run(QUIET), run(QUIET, error="timeout"), run(OFFERED)])]))
+        self.assertEqual(lines[:2], ["PASS rate=2/3 expected=pos p",
+                                     "FAIL rate=1/3 expected=neg n"])
+        self.assertEqual(lines[-1], "costUsd 0.600")
+        self.assertFalse(ok)
+
+    def test_main_reads_a_folder_and_exits_by_the_result(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        path = os.path.join(tmp, "aggregate-result.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(self.result([case("p", [run(OFFER)]), case("n", [run(QUIET)])], 0.2), fh)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(rate.main(["rate.py", tmp]), 0)
+        self.assertIn("accuracy 1.00 (2/2)", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(rate.main(["rate.py", path]), 0)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(rate.main(["rate.py", os.path.join(tmp, "missing")]), 2)
+            self.assertEqual(rate.main(["rate.py"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

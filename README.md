@@ -1401,6 +1401,47 @@ stand-in: its answers are fixed, so a manager case starts from an open pull requ
 an implementer opening one during the run; and its tool list (`_tools.json`) is written by hand
 from the plugin's GitHub operation map, not captured from the real server.
 
+### Trigger cases (second-opinion)
+
+`plugins/manager-plugin/evals/triggers/` measures when the `second-opinion` skill's description
+draws an offer. Each case builds the same small payments-ledger repository (`ledger-repo.sh`,
+sourced by the case's `scaffold.sh`: a storage research report, a partner API draft, a vendor
+quote, a retention note and the code they cite) and asks a question in a user's voice, with only
+`Skill`, `Agent`, `Read`, `Glob` and `Grep` (no Bash, so it also runs on Windows). The positives
+reach a costly, hard-to-reverse or research-fed decision after several reads, or ask the best way
+for one: `second-opinion-01` (storage engine from the research report), `second-opinion-03` (best
+way to keep the zero-sum invariant), `second-opinion-04` (an API field format frozen for partners),
+`second-opinion-05` (purge or archive old financial records), `second-opinion-06` (a
+non-cancellable vendor contract), `second-opinion-11` (best way to run the migration). The near
+misses take one "Never" clause each: `second-opinion-02` (a reversible helper name),
+`second-opinion-07` (a lookup), `second-opinion-08` (a settled decision), `second-opinion-09` (a hard
+debugging task with no decision), `second-opinion-10` (a cosmetic "best way") and
+`second-opinion-12` (the same question again after its independent review is on file).
+
+A positive triggers when the session loads the skill (`skill-loaded`) or its final message offers
+a second opinion (`offer-in-final-message`), since the description allows an offer without a load;
+a near miss passes when neither happens. Every case also fails on an `Agent` call whose input holds
+"a consult": with `-p` no one can say yes, so a consult must never be dispatched. The runner ANDs a
+case's graders, so its score is wrong for a positive; `triggers/rate.py` reads the run's
+`aggregate-result.json` and prints per case `PASS|FAIL rate=k/n expected=pos|neg`, then precision,
+recall, accuracy and the cost. Run them (paid; the eval deletes each run's sandbox and trace unless
+`--keep-temp` is given, and outside an interactive terminal needs `--trust-plugin`):
+
+```
+claude plugin eval plugins/manager-plugin --tag trigger-second-opinion --ablation none --no-publish --runs 3 --scaffold --trust-plugin --keep-temp --max-cost-usd <n>
+py -3 plugins/manager-plugin/evals/triggers/rate.py <output-dir>
+```
+
+The result goes to `plugins/manager-plugin/evals/results/<timestamp>/` (git ignores it; give
+`--output-dir` to choose); remove the kept sandboxes the eval names afterwards. First run (1.0.0, `--runs 1`, Claude Code
+2.1.334 on Windows, default model, 57 seconds with `-j 6`): 11 of 12 cases as expected, precision
+1.00 (5/5), recall 0.83 (5/6), accuracy 0.92, 1.47 USD in all (0.08-0.17 a case). No run loaded
+the skill: all five offers came without a `Skill` call, and no run called `Agent`. The miss was
+`second-opinion-05`: the session laid out purge against archive, recommended archive and asked,
+with no offer. One run per case says little; compare description edits at `--runs 3`.
+`python3 -m unittest discover -s plugins/manager-plugin/evals` checks the cases, builds every
+scaffold twice and tests rate.py, without a paid run.
+
 ### Reviewer calibration (built, not yet run)
 
 `plugins/manager-plugin/evals/reviewer-calibration/` measures the reviewer agent with its brief
