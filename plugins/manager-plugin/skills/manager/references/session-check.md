@@ -13,12 +13,14 @@ Session check (read-only; never edit settings yourself, except (e) on the owner'
 auto-compact window, from
 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` and the `autoCompactWindow` keys (top level, or under
 `modelSettings` for this session's model) in `~/.claude/settings.json` and the project's settings; a
-value is in tokens, as an integer or in `300k` style. If none is set, or one is set above 300k
+value is in tokens, as an integer or in `300k` style. If none is set, or one is set above 500k
 (often a larger window an older plugin version recommended), recommend an orchestrator window of
 300k: the owner runs `/autocompact 300k` if they haven't already (you can't run a built-in command,
-and a `--autocompact` flag isn't visible to you), and for a value above 300k you name it (`şu an
-<değer>`); if the environment variable is above 300k, recommend lowering it too (the variable may
-win over `/autocompact`). Below 200k, recommend 200k (`/autocompact 200k`): after a
+and a `--autocompact` flag isn't visible to you), and for a value above 500k you name it (`şu an
+<değer>`); if the environment variable is above 500k, recommend lowering it too (the variable may
+win over `/autocompact`). A value above 300k and at most 500k is the owner's choice (perhaps
+raised after a compaction notice): name it once (`şu an <değer>`) and do not recommend lowering
+it. Below 200k, recommend 200k (`/autocompact 200k`): after a
 compaction a run starts again at about 85-100k (one run measured), so a smaller window leaves
 too little room for the re-reads a compaction requires and compactions can follow each other
 within minutes. A value of 200k to 300k is the owner's choice: leave it; if compactions then

@@ -16,7 +16,8 @@ In scope: what the plugin runs on users' machines, that is its hooks
 (`plugins/manager-plugin/skills/*/scripts/`), for example a hook that writes where it should not,
 lets a refused command through or runs code from an untrusted file.
 
-Out of scope: Claude Code itself (report those to Anthropic), and the eval and test files under
-`plugins/manager-plugin/evals/` and `dev/`, which only run on a developer's request.
+Out of scope: Claude Code itself (report those to Anthropic), and the test and eval files
+(`test_*.py` anywhere, `plugins/manager-plugin/evals/`, `dev/`), which only run on a developer's
+request.
 
 Only the latest version is supported.

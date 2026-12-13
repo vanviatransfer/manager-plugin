@@ -387,8 +387,10 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                 self.assertEqual((code, err), (0, ""))
                 self.assertEqual("under 3 minutes after the previous one" in out, said, out)
                 if said:
-                    self.assertIn("raise the orchestrator window above its current value (at "
-                                  "least 200k, e.g. `/autocompact 300k`", out)
+                    self.assertIn("raise the orchestrator window above its current value "
+                                  "(`/autocompact <value>`, e.g. from 200k to 300k, or from "
+                                  "300k to 400k; at most 500k;", out)
+                    self.assertNotIn("/autocompact 300k", out)  # no raise at the usual 300k
                     self.assertNotIn("/autocompact 200k", out)  # may lower a larger window
                     self.assertIn("Keep the re-reads", out)
         self.assertNotIn("under 3 minutes", self.hook("SessionStart",

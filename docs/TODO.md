@@ -5080,8 +5080,8 @@ Landed:
     probe on Windows and skips the test, with the reason, when it fails; on the runner both
     tests skip, on Linux and macOS they run.
 - `SECURITY.md`: private vulnerability reporting through the Security tab, scope (the hooks and
-  skill scripts that run on users' machines), best effort; linked from the README's Licence and
-  Development sections. README: a tests badge. docs/development.md: the CI run, the Windows run
+  skill scripts that run on users' machines), best effort; linked from the README's Licence
+  section. README: a tests badge. docs/development.md: the CI run, the Windows run
   of 2026-12-13, the stale LICENSE and icon note fixed.
 - The pipeline skill's Stage 5 reads `gh pr checks <n>` before the pinned merge; a red check is
   a blocker like a failed test.
@@ -5098,3 +5098,46 @@ TODO (later, owner-decided):
   msys-2.0.dll, or linking the whole usr/bin folder, may make the bare-PATH tests runnable).
   Until then those two tests run on no Windows machine, so a Windows-only regression in the
   hooks' bare-PATH path goes unseen.
+
+### 126. Stage 7 audit fixes after 1.0.3 (1.0.4)
+
+Source: the prompt audit of 288d231..02f6967 (1.0.1-1.0.3): seven findings, all confirmed by a
+consult and fixed here.
+
+Landed:
+- Compaction notice vs session check: the notice's example is now a real raise whatever the
+  current value ("e.g. from 200k to 300k, or from 300k to 400k; at most 500k; ... never lower
+  it"); before, at the recommended 300k its `/autocompact 300k` example was no raise. The
+  session check treats a window above 300k and at most 500k as the owner's choice (perhaps
+  raised after a compaction notice): named once (`şu an <değer>`), never a recommendation to
+  lower it; above 500k it still recommends 300k (and lowering the environment variable).
+  docs/usage.md says the same.
+- README: every PR is checked at its exact head commit, by a fresh reviewer that runs the
+  validation or, for a small light-text change that passes the light gate, by the
+  orchestrator's own check; the brakes are a fix-round and an integration-round limit, and the
+  same blockers twice trigger an approach check, then a stop (Why list, Mermaid node, How it
+  works).
+- The pipeline skill's Stage 5 step 0: confirm the PR head equals the reviewed `<head>`, then
+  `gh pr checks <n> --watch`; a failing check, one that never finishes, or no checks for
+  `<head>` block the merge. docs/development.md says the same in one line.
+- Dangling "(above)" references from the README split replaced with links (docs/usage.md,
+  docs/learning-from-runs.md); entry 125's SECURITY.md note names the Licence section only;
+  SECURITY.md puts `test_*.py` anywhere, the evals and `dev/` out of scope.
+- Tests: the compaction-notice pins updated, a test that the notice's example raises 300k
+  (`from 300k to 400k`) and names the 500k ceiling, the session-check pins for the 300k-500k
+  band, `Release104Test` with the moved version pin.
+- Fix round 1: the model-strategy start-message template had one `şu an <değer>` slot, inside
+  the `/autocompact 300k` advice, so a 400k window would still be told to go back to 300k; the
+  advice now covers none set, above 500k or below 200k, and a 300k-500k window gets its own line
+  (the owner's choice), pinned in `Release104Test`. The pipeline's CI wait runs under `timeout`;
+  docs/development.md calls CI "not a required check yet" instead of "advisory".
+
+Slow hooks, status: the 1.0.3 `/doctor` reported Bash hook timeouts of about 16.6 s that are not
+attributed to a hook (they match none of this plugin's hook timeouts) and SessionStart timeouts
+that likely predate the 1.0.2 async change. Step 2 of the standing plan (one PreToolUse Bash
+dispatcher) stays pending: it still waits on an attributed measurement, from real sessions with
+`--debug-file` hook timings or from a bench run in a real large repository.
+
+TODO:
+- A `--cwd <repo>` option for `dev/bench_hooks.py`, so the bench runs its hooks in a real large
+  repository (not built here).
