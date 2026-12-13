@@ -5072,9 +5072,11 @@ Landed:
     hook prints it long, and the random folder name matched the off-switch pattern; the paths
     replaced before the check include their realpath.
   - The tests that put symlinked `sh`, `cat`, `grep`, `sed` on a bare PATH
-    (test_manager_compaction.py, test_context_watch.py) got no output on the Windows runner;
-    `portability.tool_link` runs each link once there and skips the test, with the reason, when
-    the link does not start.
+    (test_manager_compaction.py, test_context_watch.py) got no output on the Windows runner.
+    Run directly, the links start there; run by name from `sh` with only their folder on PATH,
+    as the hook runs them, they do not (cause not found). `portability.tool_link` makes that
+    probe on Windows and skips the test, with the reason, when it fails; on the runner both
+    tests skip, on Linux and macOS they run.
 - `SECURITY.md`: private vulnerability reporting through the Security tab, scope (the hooks and
   skill scripts that run on users' machines), best effort; linked from the README's Licence and
   Development sections. README: a tests badge. docs/development.md: the CI run, the Windows run
