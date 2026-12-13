@@ -55,6 +55,7 @@ enc='[[:space:]]-e[a-z]*[[:space:]]+[\\"'"'"']*[A-Za-z0-9+/]{16}'
 # take as a change (scan_guard.py's readonly_marked).
 changes='checkout|switch|reset|rebase|merge|pull|stash|restore|clean|commit|push|cherry-pick'
 changes="$changes|revert|am|apply|tag|update-ref|add|rm|mv|read-tree|symbolic-ref|config|fetch"
+changes="$changes|update-index|checkout-index|bisect|sparse-checkout|submodule|remote|notes"
 changes="(^|[^A-Za-z0-9_.-])($changes|branch|worktree|pr|issue|release|api)([^A-Za-z0-9_-]|\$)"
 if ! printf '%s' "$input" |
   grep -Eiq '"(Grep|Glob)"|(^|[^A-Za-z0-9_.-]|\\[nt])'"$words"'([^A-Za-z0-9_-]|$)|'"$enc"; then

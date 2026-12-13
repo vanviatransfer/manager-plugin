@@ -15,23 +15,25 @@ Why: such a scan can run for hours and exhaust memory, and an agent that doesn't
 unbalanced quote) gets only a conservative token check (`find` on a root); any error allows. Hooks
 fire for tool calls inside subagents too (the input then carries `agent_id`).
 
-Read-only guard: in a call of the plugin's reviewer or researcher (input `agent_type`
-`manager-plugin:reviewer` or `manager-plugin:researcher`), a git command that changes the
-checkout, its refs, its config or a remote (checkout, switch, reset, rebase, merge, pull, stash,
-restore, clean, commit, push, cherry-pick, revert, am, apply, tag, update-ref, add, rm, mv,
-checkout-index, read-tree; `symbolic-ref` with a value; a `config` write; a `fetch` into a local
-branch; `branch -d/-D/-f/-m`; `worktree remove --force`; for the researcher also `worktree add`)
-is refused when its target (the `-C` path, `--work-tree`/`--git-dir`, else the folder after
-`cd`, else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or
-can't be told (an expansion, a path it can't resolve); a read there, a separate worktree or a
-scratch repository passes. So is a gh call that changes a pull request, an issue or a release
-(GH_CHANGES) or posts through `gh api` (a method other than GET or HEAD, or fields; for `gh api
-graphql` a `mutation` operation, or a query it can't read: `@-`, an unreadable `@file`,
-`--input`), unless `-R`/`--repo` names a repository none of the checkout's remotes is
-(other_repo). A word the shell expands (mark_bash, mark_ps, mark_cmd) counts as unseen where it
-could turn a read into a change (readonly_marked). Git's global options are skipped (`-c alias.*`
-makes a non-builtin subcommand a change), `--help` passes, `git.exe`, full paths and upper case
-count as git; here-document bodies stay text. The refusal names the allowed route.
+Read-only guard, an accident guard (a cooperative reviewer or researcher changing the session's
+shared checkout or its pull request by mistake), not a security boundary: in a call of the
+plugin's reviewer or researcher (input `agent_type` `manager-plugin:reviewer` or
+`manager-plugin:researcher`), a git command in GIT_CHANGES (stash list/show and a tag listing
+pass), GIT_READ_VERBS other than the listed reads, GIT_WRITE_VERBS, `symbolic-ref` with a
+value, a `config` write, a `fetch` into a local branch, `branch -d/-D/-f/-m`, `worktree remove
+--force`, a non-builtin subcommand after `-c alias.*`, and for the researcher `worktree add`, is
+refused when its target (the `-C` path, `--work-tree`/`--git-dir`, else the folder after `cd`,
+else the input `cwd`) is in the session checkout (the repository of CLAUDE_PROJECT_DIR) or can't
+be told (an expansion, a path it can't resolve); a read there, a separate worktree or a scratch
+repository passes. So is a gh call in GH_CHANGES or one that posts through `gh api` (a method
+other than GET or HEAD, or fields; for `gh api graphql` a `mutation` operation, or a query it
+can't read: `@-`, an unreadable `@file`, `--input`), unless the last `-R`/`--repo` names a
+repository none of the checkout's remotes is (other_repo). A word the shell expands (mark_bash,
+mark_ps, mark_cmd) counts as unseen where it could turn a read into a change (readonly_marked).
+Git's global options are skipped, `--help` passes, `git.exe`, full paths and upper case count as
+git. The refusal names the allowed route. Known gaps: a command substitution in an unquoted
+here-document body (bodies stay text), a same-line quoted `<<X`, GIT_DIR/GIT_WORK_TREE, `cd -`,
+ref, config and remote changes from a linked worktree of the session repository, unlisted verbs.
 
 For an allowed recursive scan in Bash (find, grep -r, rg, ls -R, du, tree) that isn't under
 `timeout`, it prints once per session (each subagent counts as its own) a non-blocking
@@ -105,7 +107,14 @@ DISPATCH = re.compile(rb'"subagent_type"\s*:\s*"manager-plugin:')
 READONLY = {"manager-plugin:reviewer": "reviewer", "manager-plugin:researcher": "researcher"}
 GIT_CHANGES = {"checkout", "switch", "reset", "rebase", "merge", "pull", "stash", "restore",
                "clean", "commit", "push", "cherry-pick", "revert", "am", "apply", "tag",
-               "update-ref", "add", "rm", "mv", "checkout-index", "read-tree"}
+               "update-ref", "add", "rm", "mv", "checkout-index", "read-tree", "update-index"}
+# Subcommands refused unless their first operand is a read (None: no operand).
+GIT_READ_VERBS = {"bisect": {None, "log", "view", "visualize", "help"},
+                  "sparse-checkout": {"list"}, "submodule": {None, "status", "summary"},
+                  "notes": {None, "list", "show", "get-ref"}}
+# Subcommands refused when their first operand is one of these.
+GIT_WRITE_VERBS = {"remote": {"add", "remove", "rm", "rename", "set-url", "set-head",
+                              "set-branches", "prune"}}
 # git's own commands (an alias can't replace one): with `-c alias.*` any other name may run any.
 GIT_BUILTINS = GIT_CHANGES | {
     "branch", "worktree", "config", "symbolic-ref", "fetch", "log", "show", "diff", "status",
@@ -690,9 +699,9 @@ def scan_bash(scan, cmd, cwd, depth=0):
         return
     original, cmd = cmd, drop_heredocs(cmd)
     if not splits(cmd):
-        if cmd != original and splits(original):
-            return  # a here-document opener inside a quote ate lines: fail open
-        return fallback(scan, drive_roots(cmd), cwd)
+        if cmd == original or not splits(original):
+            return fallback(scan, drive_roots(cmd), cwd)
+        cmd = original  # a here-document opener inside a quote ate lines: read them all
     cmd = drive_roots(cmd)
     for inner in substitutions(cmd):
         scan_bash(scan, inner, cwd, depth + 1)
@@ -805,6 +814,11 @@ def git_change(agent, sub, rest, strict=True):
     if strict and sub == "worktree" and (unseen(first) or (first == "remove" and any(
             may_flag(a) for a in rest))):
         return "git worktree " + (first if unseen(first) else "remove --force")
+    if sub in GIT_READ_VERBS or sub in GIT_WRITE_VERBS:
+        if (strict and unseen(first)) or first not in GIT_READ_VERBS.get(sub, {first}) or \
+                first in GIT_WRITE_VERBS.get(sub, ()):
+            return "git %s %s" % (sub, first or "")
+        return None
     if sub in GIT_CHANGES:
         if sub == "stash" and first in ("list", "show"):
             return None
@@ -939,15 +953,17 @@ def graphql_change(args, cwd):
 
 
 def gh_repo(args):
-    """The value of gh's repository option (`-R x`, `-Rx`, `--repo x`, `--repo=x`), or None."""
+    """The value of gh's repository option (`-R x`, `-Rx`, `--repo x`, `--repo=x`), or None;
+    the last one counts, as for gh."""
+    repo = None
     for k, a in enumerate(args):
         if a in ("-R", "--repo"):
-            return args[k + 1] if k + 1 < len(args) else None
-        if a.startswith("--repo="):
-            return a.split("=", 1)[1]
-        if a.startswith("-R"):
-            return a[2:]
-    return None
+            repo = args[k + 1] if k + 1 < len(args) else None
+        elif a.startswith("--repo="):
+            repo = a.split("=", 1)[1]
+        elif a.startswith("-R"):
+            repo = a[2:]
+    return repo
 
 
 def gh_api_unseen(args):

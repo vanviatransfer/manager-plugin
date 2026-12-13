@@ -4824,22 +4824,27 @@ foreground agent's running shell job is killed when it stops; `if` on Bash is ca
 doesn't see here-document bodies. Only what the probe confirmed was built.
 
 Landed:
-- scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher. Git commands
-  that change the checkout, its refs, its config or a remote (also `add`, `rm`, `mv`,
-  `checkout-index`, `read-tree`, `symbolic-ref` with a value, a `config` write, a `fetch` into a
-  local branch) are refused when their target (`-C`, `--work-tree`/`--git-dir`, else `cd`, else
-  the cwd) is in the session checkout or can't be told (an expansion, `cd $(...)`, a path it
-  can't resolve); a read there passes, and so does a change in a named folder outside the
-  checkout. gh calls that change a pull request, an issue or a release, or post through `gh api`,
-  are refused unless `-R`/`--repo` names a repository none of the checkout's remotes is (forms:
-  owner/name, host/owner/name, URL, `.git`, any case; a match or an unseen value refuses);
-  `gh api graphql` passes a read and refuses a `mutation` operation (top level, any case, also in
-  an `-F query=@file`) or a query it can't read (`@-`, an unreadable file, `--input`, a query the
-  shell expands). A word the shell expands (bash, PowerShell, cmd) counts as unseen where it
-  could turn a read into a change: command name, git subcommand, a change's target folder,
-  `branch`/`worktree remove` words, gh subcommand and verb, `gh api` method, options and leading
-  endpoint, `-R` value; `-c alias.*` makes a non-builtin subcommand a change. The researcher is
-  also refused `worktree add`. The refusal names the allowed route.
+- scan_guard.py and scan-guard.sh: a read-only guard for the reviewer and researcher, an accident
+  guard (it catches a cooperative agent changing the shared checkout or its pull request by
+  mistake), not a security boundary. The git commands README lists (from `checkout` to
+  `update-index`, `bisect`, `sparse-checkout`, `submodule`, `notes` and `remote` writes,
+  `symbolic-ref` with a value, a `config` write, a `fetch` into a local branch) are refused when
+  their target (`-C`, `--work-tree`/`--git-dir`, else `cd`, else the cwd) is in the session
+  checkout or can't be told (an expansion, `cd $(...)`, a path it can't resolve); a read there
+  passes, and so does a change in a named folder outside the checkout. The listed gh verbs (pr,
+  issue, release) and `gh api` posts are refused unless the last `-R`/`--repo` names a repository
+  none of the checkout's remotes is (owner/name, host/owner/name, URL, `.git`, any case; a match
+  or an unseen value refuses); `gh api graphql` passes a read and refuses a `mutation` operation
+  (top level, any case, also in an `-F query=@file`) or a query it can't read (`@-`, an
+  unreadable file, `--input`, a query the shell expands). A word the shell expands (bash,
+  PowerShell, cmd) counts as unseen where it could turn a read into a change: command name, git
+  subcommand and verb, a change's target folder, `branch`/`worktree remove` words, gh subcommand
+  and verb, `gh api` method, options and leading endpoint, `-R` value; `-c alias.*` makes a
+  non-builtin subcommand a change. The researcher is also refused `worktree add`. The refusal
+  names the allowed route. A `<<X` inside quotes that unbalances them no longer skips the check.
+  Known gaps (documented, not caught): a command substitution in an unquoted here-document body,
+  a same-line quoted `<<X` that hides the lines after it, `GIT_DIR`/`GIT_WORK_TREE`, `cd -`, ref,
+  config and remote changes from a linked worktree of the session repository, unlisted verbs.
 - find-python.sh: guard wrappers (scan guard, commit check, polling hint) leave `python-owed` in
   the plugin data folder when no Python works; the main session's next scan-guard call prints one
   `systemMessage` (merged into its own JSON output), clears it and leaves `python-owed-shown`, so
@@ -4856,7 +4861,7 @@ Landed:
   a running job. Windows, 20 runs, medians: stop-jobs.sh 75 ms without a job (no Python), 205 ms
   with one; scan-guard.sh on a reviewer's git command about 190 -> 370 ms (Python now runs); other
   rows within run-to-run noise (about 100 ms).
-- Tests: corpus entries with `agent_type` (110, real temp checkout with a remote, scratch, worktree),
+- Tests: corpus rows with `agent_type` (116; real temp checkout with a remote, scratch, worktree),
   `ReadOnlyTest`, three owed-notice tests, `test_stop_jobs.py`, stop-jobs.sh in the wrapper and
   silence tests, `Release09104Test` with the moved version pin.
 

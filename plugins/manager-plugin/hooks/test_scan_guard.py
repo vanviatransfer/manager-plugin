@@ -395,6 +395,8 @@ class ReadOnlyTest(unittest.TestCase):
             for cmd in ("gh pr merge 1 -R %s", "gh pr comment 1 --repo %s -b hi",
                         "gh pr merge 1 --repo=%s", "gh issue comment 1 -R%s -b hi"):
                 self.assertIsNotNone(gh(cmd % repo), cmd % repo)
+        self.assertIsNotNone(gh("gh pr merge 1 -R other/x -R owner/name"), "the last -R counts")
+        self.assertIsNone(gh("gh pr merge 1 -R owner/name -R other/x"), "the last -R counts")
         for cmd in ("gh pr merge 1 -R other/name", "gh pr merge 1 -R owner/other",
                     "gh pr merge 1 --repo https://gitlab.example/owner/name",
                     "gh pr view 1 -R owner/name", "gh issue list --repo owner/name"):
@@ -414,7 +416,12 @@ class ReadOnlyTest(unittest.TestCase):
                    "gh pr ready 1", "gh pr reopen 1", "gh pr lock 1", "gh issue comment 1 -b x",
                    "gh issue create -t x", "gh issue edit 1", "gh issue close 1",
                    "gh release create v1", "gh release edit v1", "gh release delete v1",
-                   "gh issue $v 1")
+                   "gh issue $v 1", "git bisect start HEAD HEAD~3", "git bisect reset",
+                   "git sparse-checkout set x", "git submodule update --init",
+                   "git submodule foreach git reset --hard", "git remote add x u",
+                   "git remote remove x", "git remote set-url origin x", "git notes add -m x",
+                   "git notes $N", "git update-index --assume-unchanged x",
+                   'echo "a <<X\nb"\ngit reset --hard')
         for cmd in refused:
             self.assertIsNotNone(scan_guard.refused(self.data(cmd)), cmd)
         passes = ("git symbolic-ref HEAD", "git symbolic-ref --short HEAD", "git config a.b",
@@ -423,7 +430,10 @@ class ReadOnlyTest(unittest.TestCase):
                   "git fetch origin", "git fetch origin main",
                   "git fetch origin +refs/heads/main:refs/remotes/origin/main",
                   "git -c core.pager=cat log", "git -c alias.x=reset log",
-                  "gh issue view 1", "gh issue list", "gh release view v1", "gh pr checks 1")
+                  "gh issue view 1", "gh issue list", "gh release view v1", "gh pr checks 1",
+                  "git bisect log", "git sparse-checkout list", "git submodule status",
+                  "git submodule", "git remote -v", "git remote show origin",
+                  "git remote get-url origin", "git notes list", "git notes show HEAD")
         for cmd in passes:
             self.assertIsNone(scan_guard.refused(self.data(cmd)), cmd)
         for cmd in refused[:3]:

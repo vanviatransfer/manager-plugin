@@ -449,6 +449,12 @@
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh pr checks 1"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: gh pr checks"},
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api repos/o/r/pulls -X GET -f per_page=100"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: gh api GET with a field"},
     {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh api graphql -f query=\"{ viewer { login } }\" -F owner=o"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: a double-quoted GraphQL read"},
-    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh pr view 1 -R owner/name"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: a read of the checkout's own repository"}
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh pr view 1 -R owner/name"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: a read of the checkout's own repository"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "git bisect start HEAD HEAD~3"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: bisect moves the checkout"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "git remote set-url origin x"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: remote write"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "git submodule update --init"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: submodule update"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "gh pr merge 1 -R other/x -R owner/name"}, "cwd": "@CHECKOUT@", "expect": "block", "note": "reviewer: the last -R counts"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "git bisect log"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: bisect log"},
+    {"cat": "readonly", "tool": "Bash", "agent_type": "manager-plugin:reviewer", "input": {"command": "git remote -v"}, "cwd": "@CHECKOUT@", "expect": "pass", "note": "reviewer: remote listing"}
   ]
 }
