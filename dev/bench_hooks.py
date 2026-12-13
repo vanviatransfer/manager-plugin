@@ -1,18 +1,20 @@
 """Time the plugin's hooks the way Claude Code starts them. A dev tool: not shipped in the
 plugin, not run by unittest.
 
-    python3 dev/bench_hooks.py [--root <plugin folder>] [-n 30] [--bash <bash>]
+    python3 dev/bench_hooks.py [--root <plugin folder>] [-n 30] [--bash <bash>] [--only <regex>]
 
 It reads <root>/hooks/hooks.json and runs each matching hook's command as `bash -c "<command>"`
 with CLAUDE_PLUGIN_ROOT=<root>, the hook input on stdin, on fixed inputs (Bash `ls -la`,
 `find .`, `git commit -m x`, a sleep-until loop, a SendMessage, SessionStart startup, resume,
 clear and compact, SubagentStart, a reviewer's `git status` and `git checkout main`, SubagentStop
-without and with a running shell job). Per hook: median and p95 wall time over N runs, one at a
-time. Per input: the wall time with all its matching hooks started together (Claude Code runs
-them in parallel). The hooks run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a
-throwaway folder, so they read and write nothing of the user's; the folder is removed at the
-end. Point --root at another checkout's plugins/manager-plugin to measure it (e.g. a
-`git worktree add` of the base commit)."""
+without and with a running shell job). Per hook: median, p95 and max wall time over N runs, one
+at a time, and how many runs took over 10 s and over the hook's own hooks.json timeout. Per
+input: the same for all its matching hooks started together (Claude Code runs them in
+parallel); there a run counts as over the timeout when one of its hooks took longer than its own
+timeout. --only keeps the inputs whose label the regex finds (e.g. `^Bash|startup`). The hooks
+run in a throwaway git repository, with HOME, TMPDIR, TEMP and TMP in a throwaway folder, so they
+read and write nothing of the user's; the folder is removed at the end. Point --root at another
+checkout's plugins/manager-plugin to measure it (e.g. a `git worktree add` of the base commit)."""
 import argparse
 import json
 import os
@@ -22,6 +24,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,12 +82,14 @@ def cases():
 
 
 def matching(config, event, target):
-    """The commands of hooks.json's entries for `event` whose matcher takes `target`."""
+    """(command, timeout s) of hooks.json's entries for `event` whose matcher takes `target`
+    (Claude Code's default command timeout, 600 s, when the entry names none)."""
     out = []
     for entry in config.get("hooks", {}).get(event, []):
         matcher = entry.get("matcher", "")
         if matcher in ("", "*") or re.fullmatch(matcher, target):
-            out += [h["command"] for h in entry.get("hooks", []) if h.get("type") == "command"]
+            out += [(h["command"], h.get("timeout", 600)) for h in entry.get("hooks", [])
+                    if h.get("type") == "command"]
     return out
 
 
@@ -95,20 +100,29 @@ def short(command):
 
 
 def run_once(bash, commands, data, env, cwd):
-    """Wall seconds to run `commands` together, each fed `data`."""
+    """(wall seconds, [seconds per command]) to run `commands` together, each fed `data`; one
+    thread per process takes its end time, so a slow one doesn't delay the others' times."""
     payload = json.dumps(data).encode()
     start = time.perf_counter()
     procs = [subprocess.Popen([bash, "-c", c], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, env=env, cwd=cwd) for c in commands]
+    ends = [None] * len(procs)
+
+    def wait(i):
+        procs[i].wait()
+        ends[i] = time.perf_counter() - start
+    threads = [threading.Thread(target=wait, args=(i,)) for i in range(len(procs))]
+    for t in threads:
+        t.start()
     for p in procs:
         try:
             p.stdin.write(payload)
             p.stdin.close()
         except OSError:
             pass
-    for p in procs:
-        p.wait()
-    return time.perf_counter() - start
+    for t in threads:
+        t.join()
+    return time.perf_counter() - start, ends
 
 
 def writable(func, path, _exc):
@@ -117,10 +131,12 @@ def writable(func, path, _exc):
     func(path)
 
 
-def stats(times):
+def stats(times, over):
+    """median, p95 and max in ms, runs over 10 s, and `over` (the runs over the timeout)."""
     ordered = sorted(times)
     p95 = ordered[min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1))))]
-    return statistics.median(ordered) * 1000, p95 * 1000
+    return (statistics.median(ordered) * 1000, p95 * 1000, ordered[-1] * 1000,
+            sum(1 for t in times if t > 10), over)
 
 
 def main(argv=None):
@@ -128,6 +144,7 @@ def main(argv=None):
     ap.add_argument("--root", default=DEFAULT_ROOT, help="plugin folder (has hooks/hooks.json)")
     ap.add_argument("-n", type=int, default=30, help="runs per hook and per input (30)")
     ap.add_argument("--bash", default=None, help="bash to start the commands with")
+    ap.add_argument("--only", default=None, help="regex: keep the inputs whose label it finds")
     args = ap.parse_args(argv)
     if args.n < 1:
         ap.error("-n must be 1 or more")
@@ -150,26 +167,33 @@ def main(argv=None):
                    TMPDIR=tmp, TEMP=tmp, TMP=tmp, PYTHONDONTWRITEBYTECODE="1")
         print("root: %s | bash: %s | runs: %d" % (root, bash, args.n))
         print()
-        print("| input | hook | median ms | p95 ms |")
-        print("|---|---|---:|---:|")
+        head = "median ms | p95 ms | max ms | > 10 s | > timeout |"
+        print("| input | hook | timeout s | " + head)
+        print("|---|---|---:|---:|---:|---:|---:|---:|")
         events = []
         for label, event, target, data in cases():
-            commands = matching(config, event, target)
-            if not commands:
+            if args.only and not re.search(args.only, label):
+                continue
+            hooks = matching(config, event, target)
+            if not hooks:
                 continue
             base = dict(data, cwd=repo, transcript_path=os.path.join(home, "t", "s.jsonl"))
-            for c in commands:
-                times = [run_once(bash, [c], dict(base, session_id="s%d" % i), env, repo)
+            for c, limit in hooks:
+                times = [run_once(bash, [c], dict(base, session_id="s%d" % i), env, repo)[0]
                          for i in range(args.n)]
-                print("| %s | %s | %.0f | %.0f |" % ((label, short(c)) + stats(times)))
-            times = [run_once(bash, commands, dict(base, session_id="p%d" % i), env, repo)
-                     for i in range(args.n)]
-            events.append((label, len(commands)) + stats(times))
+                over = sum(1 for t in times if t > limit)
+                print("| %s | %s | %s | %.0f | %.0f | %.0f | %d | %d |"
+                      % ((label, short(c), limit) + stats(times, over)))
+            runs = [run_once(bash, [c for c, _ in hooks], dict(base, session_id="p%d" % i), env,
+                             repo) for i in range(args.n)]
+            over = sum(1 for _, ends in runs
+                       if any(e > limit for e, (_, limit) in zip(ends, hooks)))
+            events.append((label, len(hooks)) + stats([wall for wall, _ in runs], over))
         print()
-        print("| input (all matching hooks in parallel) | hooks | median ms | p95 ms |")
-        print("|---|---:|---:|---:|")
+        print("| input (all matching hooks in parallel) | hooks | " + head)
+        print("|---|---:|---:|---:|---:|---:|---:|")
         for row in events:
-            print("| %s | %d | %.0f | %.0f |" % row)
+            print("| %s | %d | %.0f | %.0f | %.0f | %d | %d |" % row)
     finally:
         if sys.version_info >= (3, 12):
             shutil.rmtree(scratch, onexc=writable)
