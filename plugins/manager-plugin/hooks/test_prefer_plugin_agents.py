@@ -443,9 +443,14 @@ class CodemapCommitCheckTest(unittest.TestCase):
     def test_commit_hook_entry_fails_open(self):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             entries = json.load(fh)["hooks"]["PreToolUse"]
-        bash = [e for e in entries if e["matcher"] == "Bash"][0]["hooks"][0]
+        # 1.0.5: the commit check runs in tool-checks.sh, the one entry for the shell and search
+        # tools, with the 30 s its own entry had.
+        bash = [e for e in entries if "Bash" in e["matcher"].split("|")]
+        self.assertEqual(len(bash), 1)
+        bash = bash[0]["hooks"][0]
         self.assertEqual(bash.get("onFailure"), "continue")
-        self.assertIn("codemap-commit-check.sh", bash["command"])
+        self.assertIn("tool-checks.sh", bash["command"])
+        self.assertEqual(bash["timeout"], 30)
 
 
 def run_commit_hook(data):
@@ -746,7 +751,7 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assertEqual(late, ['sh "${CLAUDE_PLUGIN_ROOT}/hooks/codemap-rules-version.sh"'])
         bash = [h for event, matcher, h in hooks
                 if event == "PreToolUse" and "Bash" in matcher.split("|")]
-        self.assertEqual(len(bash), 4)
+        self.assertEqual(len(bash), 1)  # 1.0.5: four entries merged into tool-checks.sh
         for h in bash:
             self.assertNotIn("async", h, h["command"])
             self.assertNotIn("asyncRewake", h, h["command"])

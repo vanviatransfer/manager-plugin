@@ -160,18 +160,24 @@ class SilenceContractTest(unittest.TestCase):
     def test_each_hook_that_can_block_blocks_with_a_message(self):
         blocking = sorted({script_of(c) for _, _, c, _ in ENTRIES if blocks(script_of(c))})
         self.assertEqual(blocking, sorted(self.blocking_inputs()))
+        ran = 0
         for event, alt, command, timeout in ENTRIES:
             name = script_of(command)
-            probe = self.blocking_inputs().get(name)
-            if probe is None or probe[0] != alt:
-                continue
-            _, cwd, tool_input = probe
-            code, out, err = self.run_entry(command, self.payload(event, alt, cwd, tool_input),
-                                            timeout)
-            self.assertEqual(code, 2, (name, out, err))
-            self.assertEqual(out, "", name)
-            self.assertTrue(err.strip(), name)
-            self.assertTrue(err.startswith(("manager-plugin:", "codemap:")), (name, err))
+            # tool-checks.sh (1.0.5): one probe per check it runs.
+            for probe in self.blocking_inputs().get(name, ()):
+                if probe[0] != alt:
+                    continue
+                _, cwd, tool_input = probe
+                code, out, err = self.run_entry(
+                    command, self.payload(event, alt, cwd, tool_input), timeout)
+                self.assertEqual(code, 2, (name, tool_input, out, err))
+                self.assertEqual(out, "", name)
+                self.assertTrue(err.strip(), name)
+                self.assertTrue(err.startswith(("manager-plugin:", "codemap:")), (name, err))
+                if name == "tool-checks.sh":  # the first blocking check's line only
+                    self.assertEqual(len(err.strip().splitlines()), 1, (name, err))
+                ran += 1
+        self.assertEqual(ran, sum(len(p) for p in self.blocking_inputs().values()))
         self.assertEqual(sorted({n for n, _ in self.outputs}), blocking)
         self.assert_no_off_switch()
 
@@ -186,7 +192,7 @@ class SilenceContractTest(unittest.TestCase):
             with open(path, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
         os.makedirs(os.path.join(root, ".git"))
-        entries = [e for e in ENTRIES if script_of(e[2]) == "codemap-search-nudge.sh"
+        entries = [e for e in ENTRIES if script_of(e[2]) == "tool-checks.sh"
                    and e[1] == "Grep"]
         self.assertEqual(len(entries), 1)
         event, alt, command, timeout = entries[0]
@@ -198,19 +204,21 @@ class SilenceContractTest(unittest.TestCase):
         self.assert_no_off_switch()
 
     def blocking_inputs(self):
-        """{script: (tool, cwd, tool input)} of one input each blocking hook refuses."""
+        """{script: [(tool, cwd, tool input)]}: one input each blocking hook refuses, one per
+        check for tool-checks.sh (the scan guard, the search nudge, the commit check and the
+        polling hint, separate hooks until 1.0.4)."""
         if not hasattr(self, "_blocking"):
             self._blocking = {
-                "prefer-plugin-agents.sh": ("Agent", self.plain, {
-                    "subagent_type": "general-purpose", "description": "d", "prompt": "p"}),
-                "scan-guard.sh": ("Bash", self.plain, {"command": "find / -name x"}),
-                "codemap-search-nudge.sh": ("Grep", self.mapped_repo(), {"pattern": "foo"}),
-                "codemap-commit-check.sh": ("Bash", self.stale_repo(),
-                                            {"command": "git commit -m x"}),
-                "manager-resume-nudge.sh": ("SendMessage", self.plain,
-                                            {"to": self.large_agent(), "message": "m"}),
-                "poll-hint.sh": ("Bash", self.plain,
-                                 {"command": "until [ -s r.txt ]; do sleep 20; done"}),
+                "prefer-plugin-agents.sh": [("Agent", self.plain, {
+                    "subagent_type": "general-purpose", "description": "d", "prompt": "p"})],
+                "tool-checks.sh": [
+                    ("Bash", self.plain, {"command": "find / -name x"}),
+                    ("Grep", self.mapped_repo(), {"pattern": "foo"}),
+                    ("Bash", self.stale_repo(), {"command": "git commit -m x"}),
+                    ("Bash", self.plain, {"command": "until [ -s r.txt ]; do sleep 20; done"}),
+                ],
+                "manager-resume-nudge.sh": [("SendMessage", self.plain,
+                                             {"to": self.large_agent(), "message": "m"})],
             }
         return self._blocking
 
@@ -284,9 +292,8 @@ class DenialTextTest(unittest.TestCase):
 
     def test_messages_name_no_off_switch(self):
         names = sorted({script_of(c) for _, _, c, _ in ENTRIES if blocks(script_of(c))})
-        self.assertEqual(names, ["codemap-commit-check.sh", "codemap-search-nudge.sh",
-                                 "manager-resume-nudge.sh", "poll-hint.sh",
-                                 "prefer-plugin-agents.sh", "scan-guard.sh"])
+        self.assertEqual(names, ["manager-resume-nudge.sh", "prefer-plugin-agents.sh",
+                                 "tool-checks.sh"])
         messages = []
         for name in names:
             messages += [(name, m) for m in sh_messages(name)]

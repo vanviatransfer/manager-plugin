@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """scan_guard: refuse whole-disk scans, and hand every session and subagent the plugin's paths.
 
-PreToolUse hook on Bash, PowerShell, Glob and Grep (hooks/scan-guard.sh). A command that
-recursively scans a filesystem root, a drive root or the home folder (`find /`, `ls -R C:\\`,
-`du ~`, `grep -r x /`, `rg x $HOME`, `Get-ChildItem C:\\ -Recurse`, `cmd /c dir /s C:\\`, also in
+PreToolUse check on Bash, PowerShell, Glob and Grep (the scan check of hooks/tool-checks.sh). A
+command that recursively scans a filesystem root, a drive root or the home folder (`find /`,
+`ls -R C:\\`, `du ~`, `grep -r x /`, `rg x $HOME`, `Get-ChildItem C:\\ -Recurse`, `cmd /c dir /s C:\\`, also in
 `bash -c`, `eval`, `powershell -Command`, a decoded `-EncodedCommand`, `iex`, pipes, chains,
 subshells, `$( )` and backticks; here-document bodies are text, whatever they are fed to; a
 scan with no path, or with `.`, when the cwd is such a root; Glob or Grep there) is refused:

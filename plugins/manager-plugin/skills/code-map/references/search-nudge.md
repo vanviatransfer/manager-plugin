@@ -3,8 +3,8 @@
 Read by the code-map and self-training-skills skills when turning the search nudge off, or when
 it blocked or allowed a search unexpectedly.
 
-- Wiring: a `PreToolUse` hook on Grep, Glob and Bash (`hooks/codemap-search-nudge.sh`, logic in
-  `scripts/search_nudge.py`). It acts only in a repository (the session's working directory, up
+- Wiring: a `PreToolUse` check on Grep, Glob and Bash (the nudge check of `hooks/tool-checks.sh`,
+  logic in `scripts/search_nudge.py`). It acts only in a repository (the session's working directory, up
   to the folder holding `.git`) whose `.codemap.json` is a plain file with a `map`; elsewhere it
   does nothing but the skills branch (below).
 - The block line names the runnable command,

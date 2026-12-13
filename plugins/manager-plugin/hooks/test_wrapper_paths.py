@@ -17,10 +17,12 @@ sys.path.insert(0, os.path.dirname(HERE))  # portability.py, in the plugin folde
 import portability  # noqa: E402
 
 WRAPPERS = sorted(glob.glob(os.path.join(HERE, "*.sh")))
-FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
-                    "codemap-search-nudge.sh", "manager-context-watch.sh",
-                    "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "stop-jobs.sh")
-TAKES_ITS_ROOT = ("agent-paths.sh", "codemap-search-nudge.sh", "scan-guard.sh")
+FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-rules-version.sh", "manager-context-watch.sh",
+                    "manager-resume-nudge.sh", "stop-jobs.sh", "tool-checks.sh")
+TAKES_ITS_ROOT = ("agent-paths.sh", "tool-checks.sh")
+# Since 1.0.5 these only source tool-checks.sh from their own folder, which then runs that one
+# check (hooks.json runs tool-checks.sh itself).
+THIN = ("codemap-commit-check.sh", "codemap-search-nudge.sh", "poll-hint.sh", "scan-guard.sh")
 
 
 needs_sh = unittest.skipUnless(shutil.which("sh"), "needs sh")
@@ -84,7 +86,9 @@ class SnippetTest(unittest.TestCase):
                              ":/* | :[A-Za-z]:[/\\\\]* | :\\\\\\\\*) root=\"$here/..\" ;;" in text,
                              name)
             if "$here" in text:
-                self.assertIn('script="$here/../skills/', text, name)
+                self.assertRegex(text, r'(script|code)="\$here/\.\./skills/', name)
+            if name in THIN:
+                self.assertEqual(text.splitlines()[-1], '. "${0%[/\\\\]*}/tool-checks.sh"', name)
 
     @needs_sh
     def test_backslash_and_drive_paths(self):
@@ -214,8 +218,10 @@ class BackslashZeroTest(unittest.TestCase):
         path = os.path.join(self.tmp, "plugin\\hooks\\" + name)
         shutil.copyfile(os.path.join(HERE, name), path)
         # Its Python lookup (since 0.9.90), sourced from the folder the wrapper resolves.
-        shutil.copyfile(os.path.join(HERE, "find-python.sh"),
-                        os.path.join(self.tmp, "plugin\\hooks", "find-python.sh"))
+        # Since 1.0.5 a thin wrapper of tool-checks.sh, which runs tool_checks.py beside it.
+        for name in ("find-python.sh", "tool-checks.sh", "tool_checks.py"):
+            shutil.copyfile(os.path.join(HERE, name),
+                            os.path.join(self.tmp, "plugin\\hooks", name))
         return path
 
     def run_hook(self, path, data, *args):
@@ -267,7 +273,8 @@ class WindowsAppsStubTest(unittest.TestCase):
 
     WRAPPERS = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
                 "codemap-search-nudge.sh", "manager-context-watch.sh",
-                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "stop-jobs.sh")
+                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "stop-jobs.sh",
+                "tool-checks.sh")
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -328,6 +335,8 @@ class WindowsAppsStubTest(unittest.TestCase):
             ("poll-hint.sh", dict(tool, tool_name="Bash", tool_input={"command": (
                 "timeout 540 sh -c 'until grep -qx END t.log; do sleep 15; done'")}), []),
             ("scan-guard.sh", dict(tool, tool_name="Bash", tool_input={"command": "ls -la"}), []),
+            ("tool-checks.sh", dict(tool, tool_name="Bash", tool_input={
+                "command": "grep -r foo . | head"}), []),
             ("stop-jobs.sh", {"session_id": "s1", "cwd": self.root,
                               "hook_event_name": "SubagentStop", "stop_hook_active": False,
                               "agent_id": "a1", "agent_type": "manager-plugin:worker",
@@ -352,7 +361,8 @@ class WindowsAppsStubTest(unittest.TestCase):
         for path in WRAPPERS:
             name = os.path.basename(path)
             text = read(path)
-            self.assertEqual('. "$here/find-python.sh"' in text, name in self.WRAPPERS, name)
+            self.assertEqual('. "$here/find-python.sh"' in text,
+                             name in self.WRAPPERS and name not in THIN, name)
             self.assertNotIn("for c in python3", text, name)  # one shared lookup, no copies
             self.assertNotIn("command -v python", text, name)
 

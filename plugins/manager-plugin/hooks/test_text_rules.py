@@ -823,7 +823,8 @@ class Release0963Test(unittest.TestCase):
     def test_search_hook_detail_lives_in_search_nudge(self):
         nudge = self.read("code-map", "references", "search-nudge.md")
         for words in ("Read by the code-map and self-training-skills skills",
-                      "`hooks/codemap-search-nudge.sh`, logic in `scripts/search_nudge.py`",
+                      "(the nudge check of `hooks/tool-checks.sh`, logic in "
+                      "`scripts/search_nudge.py`)",
                       "A `codemap.py query` or `mentions` run earlier in the session counts as "
                       "using the map: no block.",
                       "**Skills branch**: with a marked self-training skill",
@@ -3183,10 +3184,9 @@ class Release104Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.4")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release105Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.3 the"), notes.index("Since 1.0.4 the"))
-        self.assertIn("version-1.0.4-blue", self.read("README.md"))
         self.assertIn("### 126. Stage 7 audit fixes after 1.0.3 (1.0.4)",
                       self.read("docs", "TODO.md"))
 
@@ -3245,6 +3245,40 @@ class Release104Test(unittest.TestCase):
         self.assertNotIn("(under **How `manager` works**)", runs)
         self.assertIn("(`test_*.py` anywhere, `plugins/manager-plugin/evals/`, `dev/`)",
                       self.read("SECURITY.md"))
+
+
+class Release105Test(unittest.TestCase):
+    """1.0.5: one PreToolUse dispatcher for the shell and search hooks, its timing record, the
+    bench's base comparison; macOS `gtimeout` for the CI wait; the compaction notice's raise only
+    below 500k."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.5")
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.4 the"), notes.index("Since 1.0.5 the"))
+        self.assertIn("version-1.0.5-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 127. One PreToolUse dispatcher for the shell and search hooks (1.0.5)",
+                      todo)
+        self.assertIn("Step 2 status: done in 1.0.5 (entry 127).", todo)
+        self.assertIn("`hook-timing.log`", self.read("docs", "how-manager-works.md"))
+
+    def test_review_notes(self):
+        self.assertIn("macOS: `gtimeout` from coreutils",
+                      self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+        self.assertIn("(macOS: `gtimeout` from coreutils)", self.read("docs", "development.md"))
+        hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
+        hook = hook.replace('" \\ "', "")  # join the awk string pieces
+        self.assertIn("never lower it) if it is below 500k.", hook)
 
 
 if __name__ == "__main__":

@@ -20,9 +20,9 @@
 # candidate left → after such a failure, exit 0 (fail open), or, with a second argument
 # (`mp_python <function> fallback`), mp_python returns 1 so the wrapper can run a fallback of its
 # own; else mp_python returns 0 and the wrapper goes on.
-# A guard hook (one whose wrapper sets mp_guard=1: scan-guard, codemap-commit-check, poll-hint)
+# A guard check (tool-checks.sh sets mp_guard=1 when it runs the commit, scan or poll check)
 # whose check found no Python that ran it leaves an empty marker, $CLAUDE_PLUGIN_DATA/python-owed
-# (when that folder exists; its only writes); scan-guard.sh reports it to the main session once
+# (when that folder exists; its only writes); tool-checks.sh reports it to the main session once
 # and leaves `python-owed-shown`, which stops new markers until a guard's Python runs again.
 
 mp_at() {  # $1 folder, $2 name: mp_hit = $1/$2 or $1/$2.exe when an executable file
