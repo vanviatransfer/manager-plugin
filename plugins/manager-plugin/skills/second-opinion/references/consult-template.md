@@ -33,8 +33,8 @@ what alternative or known pitfall is missing; does it fit the repository>
 
 Write the full answer to <a new file in the session scratchpad, or a temp path; outside every
 repository> (the only file you write; with Write, or (reviewer, no Write tool) one Bash heredoc
-with a quoted delimiter) and return
-its verdict line, its last line and the path; the write fails → return the full answer.
+with a quoted delimiter that appears on no line of the text) and return its verdict line, its
+last line and the path; the write fails → return the full answer.
 
 Within <word limit, about 600> words:
 - Verdict: one line.

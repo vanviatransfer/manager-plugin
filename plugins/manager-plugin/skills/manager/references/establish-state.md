@@ -100,7 +100,7 @@ check).
 
 ## Item 3: the project rules and the plan
 
-The rules are every rules file the repository has: `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md`,
+The rules are every rules file the repository has: `CLAUDE.md` and `AGENTS.md` at any depth,
 `.claude/rules/*.md` and the files they import with `@path`. Keep their paths as one working-notes
 line: it is the `Project rules` field of every dispatch, both roles (`none` when there is no such
 file). The plugin's agents set `omitClaudeMd`, which drops the whole instruction block, so a
@@ -113,7 +113,7 @@ as on the new base after an integration; replace the working-notes line with the
 files a commit has (then the files those import with `@path`):
 
 ```
-git ls-tree -r --name-only <base-sha> -- CLAUDE.md AGENTS.md .claude/CLAUDE.md .claude/rules
+git ls-tree -r --name-only <base-sha> | grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'
 ```
 
 Ask once if the plan's location isn't obvious. Of the plan, read the headings and every phase's

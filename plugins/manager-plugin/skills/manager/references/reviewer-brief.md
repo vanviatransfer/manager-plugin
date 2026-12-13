@@ -136,9 +136,10 @@ validation, answer again (**Answer**). **Previous blockers:** only after your ow
 each separately.
 
 **Answer** (the full review's form: `brief-review-format.md`, read before answering). With a
-`Review file`: write the full review there (one Bash heredoc with a quoted delimiter, `<<'EOF'`,
-so nothing in it expands; replacing it; your only write besides validation), then answer only
-this; none, or the write fails: the full review instead. Never open another review file: read
+`Review file`: write the full review there (one Bash heredoc with a quoted delimiter,
+`<<'END_<candidate-SHA>'`, so nothing in it expands; replacing it; your only write besides
+validation), then answer only this; none, or the write fails: the full review instead. Never
+open another review file: read
 no review file this brief does not name.
 
 ```

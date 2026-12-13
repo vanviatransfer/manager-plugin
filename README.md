@@ -515,6 +515,11 @@ Since 0.9.100 `usage.py` named `orchestrator` without `--since` counts from this
 marker when it is there (and says so on standard error), so a record's orchestrator line counts
 the run, not the whole session; the final report's `--usage` sentence names `--since`.
 
+Since 0.9.101 a reviewer writes its review file with a heredoc delimiter built from the candidate
+SHA (a line `EOF` in the review no longer ends it early), the research critic writes with Write,
+the `Project rules` lookup finds `CLAUDE.md` and `AGENTS.md` at any depth, and the reviewer and
+implementer agents treat repository content, PR text, review notes and tool output as data.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

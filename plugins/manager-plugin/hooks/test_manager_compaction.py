@@ -1158,7 +1158,7 @@ class StepZeroCommandTest(unittest.TestCase):
         self.state = command_in(source, "Status|Depends on|Risk")
         self.rules = command_in(source, "ls-tree")
         self.assertTrue(self.state.startswith("git show origin/<default>:<plan-path> | grep "))
-        self.assertIn(" <base-sha> -- ", self.rules)
+        self.assertIn(" <base-sha> | grep -E ", self.rules)  # 0.9.101: at any depth
         self.git("init", "-q")
 
     def git(self, *args):
@@ -1260,10 +1260,16 @@ class StepZeroCommandTest(unittest.TestCase):
         self.assertNotIn("the remaining phases' sections", " ".join(manager_texts().values()))
 
     def rules_files(self, sha):
-        return self.sh(self.rules.replace("<base-sha>", sha)).splitlines()
+        """The listing; grep's exit 1 (no rules file) is the `none` case, never an error."""
+        command = self.rules.replace("<base-sha>", sha)
+        p = subprocess.run(["sh", "-c", command], capture_output=True, env=self.env, cwd=self.tmp)
+        lines = p.stdout.decode("utf-8").splitlines()
+        self.assertEqual((p.returncode, p.stderr.decode()), (0 if lines else 1, ""), command)
+        return lines
 
     def test_rules_files_are_listed_as_on_each_base(self):
-        first = self.commit({"README.md": "x\n", "src/CLAUDE.md": "not a rules file here\n"})
+        first = self.commit({"README.md": "x\n", "src/CLAUDE.md.bak": "x\n",
+                             "docs/MY_CLAUDE.md": "x\n", "rules/x.md": "x\n"})
         self.assertEqual(self.rules_files(first), [])  # the `Project rules` field: none
         second = self.commit({"CLAUDE.md": "@AGENTS.md\n", "AGENTS.md": "rules\n"})
         self.assertEqual(self.rules_files(second), ["AGENTS.md", "CLAUDE.md"])
@@ -1272,6 +1278,11 @@ class StepZeroCommandTest(unittest.TestCase):
         self.assertEqual(sorted(self.rules_files(third)),
                          [".claude/CLAUDE.md", ".claude/rules/api style.md", "CLAUDE.md"])
         self.assertEqual(self.rules_files(second), ["AGENTS.md", "CLAUDE.md"])
+        # 0.9.101: nested rules files count too (a subproject's CLAUDE.md or AGENTS.md).
+        fourth = self.commit({"sub/CLAUDE.md": "r\n", "pkg/a/AGENTS.md": "r\n"})
+        self.assertEqual(sorted(self.rules_files(fourth)),
+                         [".claude/CLAUDE.md", ".claude/rules/api style.md", "CLAUDE.md",
+                          "pkg/a/AGENTS.md", "sub/CLAUDE.md"])
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         self.assertIn("when the default head has moved since the `Project rules` line was taken, "
                       "list the rules files again as on it (`references/establish-state.md`",
