@@ -9,6 +9,7 @@ python3 -m unittest discover -s <this folder>"""
 import json
 import os
 import re
+import struct
 import sys
 import tempfile
 import unittest
@@ -2699,7 +2700,8 @@ class Release0996Test(unittest.TestCase):
     def test_gate_shows_plan_marked_phases_as_on(self):
         gate = self.ref("model-strategy.md")
         self.assertIn("[planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ]fazlar "
-                      "<id'ler> / seçtiğiniz fazlar / Hayır[ (planda işaretliler açık kalır)]]", gate)
+                      "<id'ler> / seçtiğiniz fazlar / Hayır[ (planda işaretliler açık kalır)]]",
+                      gate)
         self.assertIn("or whenever a remaining phase has a `Notes: research:` line: those ids "
                       "shown as on", gate)
         self.assertIn("`Hayır` is off for the proposed phases.", gate)
@@ -3045,7 +3047,7 @@ class Release101Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.1")
+            self.assertEqual(json.load(fh)["version"], "1.0.2")
         readme = self.read("README.md")
         self.assertIn("Since 1.0.1 the compaction notice asks for a window above", readme)
         self.assertLess(readme.index("Since 1.0.0 a"), readme.index("Since 1.0.1 the"))
@@ -3077,3 +3079,52 @@ class Release101Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Release102Test(unittest.TestCase):
+    """1.0.2: licence, icon, network hosts, the async rules-version hint."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        readme = self.read("README.md")
+        self.assertIn("Since 1.0.2 the plugin is MIT-licensed", readme)
+        self.assertLess(readme.index("Since 1.0.1 the"), readme.index("Since 1.0.2 the"))
+        self.assertIn("## Licence MIT, copyright (c) 2026 Murat AYCI.", readme)
+        self.assertIn("### 124. Licence, icon, network hosts, hook timing (1.0.2)",
+                      self.read("docs", "TODO.md"))
+
+    def test_licence_author_icon_and_hosts(self):
+        licence = self.read("LICENSE")
+        self.assertTrue(licence.startswith("MIT License Copyright (c) 2026 Murat AYCI "))
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            plugin = json.load(fh)
+        with open(os.path.join(self.root, ".claude-plugin", "marketplace.json"),
+                  encoding="utf-8") as fh:
+            market = json.load(fh)
+        self.assertEqual(plugin["license"], "MIT")
+        self.assertEqual(plugin["author"]["name"], "Murat AYCI")
+        self.assertEqual(market["owner"]["name"], "Murat AYCI")
+        self.assertNotIn("model", plugin)
+        hosts = plugin["network"]["hosts"]
+        self.assertIn("github.com", hosts)
+        self.assertIn("api.github.com", hosts)
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "icon.png"), "rb") as fh:
+            icon = fh.read()
+        self.assertEqual(icon[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack(">II", icon[16:24]), (512, 512))
+        self.assertLess(len(icon), 2 * 1024 * 1024)
+
+    def test_no_agent_pins_a_model(self):
+        agents = os.path.join(SKILLS, "..", "agents")
+        for name in sorted(os.listdir(agents)):
+            if name.endswith(".md"):
+                with open(os.path.join(agents, name), encoding="utf-8") as fh:
+                    front = fh.read().split("---")[1]
+                self.assertNotRegex(front, r"(?m)^model:", name)

@@ -4955,27 +4955,64 @@ Landed:
   gone). manager-retro traces a Revert PR to the reverted PR's `review-ledger` comment (none: not
   counted), at 9,532 of its 9,538 characters (no raise). The implementer's fix round "tests two
   or three more such inputs" (1,708 words, unchanged); its validation and fix-round paragraphs
-  re-wrapped to 100 columns counted in bytes, as `awk 'length>100'` measures them here. research-brief.md's reconcile line reads
-  `v1 <v1 report path>`. review-round.md's plan-only clause is two full sentences. living-plan's
-  duplicate strike rule is merged into step 2 ("before this session"). "(vendored dirs aside)"
-  added in living-plan, establish-state.md and the self-training audit (twice).
+  re-wrapped to at most 100 characters per line (the limit counts characters, not bytes).
+  research-brief.md's reconcile line reads `v1 <v1 report path>`. review-round.md's plan-only
+  clause is two full sentences. living-plan's duplicate strike rule is merged into step 2 ("before
+  this session"). "(vendored dirs aside)" added in living-plan, establish-state.md and the
+  self-training audit (twice).
 - Eval: second-opinion-12's offer grader matches offer phrasing only (a verb such as want, get,
   run, request, ask for, arrange or need, not after "not"/"no", before "a/another second
   opinion", or `[iİ]kinci görüş alayım`), not a mention of the review on file. It runs as a
   JavaScript RegExp (no İ folding, ASCII `\b`); an offline test checks offers under ASCII rules
   and mentions under ASCII and Unicode rules. Gap: non-ASCII case folding is not checked.
 
-To the owner:
-- No LICENSE at the repository root (`claude plugin validate` LICENSE_MISSING on the plugin
-  folder; a root LICENSE would count).
-- No plugin icon (ICON_MISSING).
-- The reviewer agent has no `model:` line; `/doctor` suggests `model: "sonnet"` for light-check
-  reviews.
-- Slow hooks on Windows (the item from 106): `/doctor` also saw `codemap-rules-version.sh` hit
-  its 10 s SessionStart timeout twice.
-
 TODO:
-- `network.hosts` is not declared in plugin.json (informational in `claude plugin validate`).
 - Case 12's grader change is unmeasured until the next owner-approved paid trigger run.
 - Git Bash rewrites a leading `/` in `claude -p "/doctor"` (and `/skill-doctor`); run it with
   `MSYS_NO_PATHCONV=1`.
+
+### 124. Licence, icon, network hosts, hook timing (1.0.2)
+
+Source: the owner's answers to the 1.0.1 owner items (licence, icon, reviewer model, slow hooks)
+and the `network.hosts` note; the 1.0.1 review's two line-length notes.
+
+Landed:
+- `LICENSE` at the repository root: MIT, `Copyright (c) 2026 Murat AYCI`. plugin.json has
+  `"license": "MIT"`; its `author` and marketplace.json's `owner` read `Murat AYCI`, as in the
+  licence line.
+- `.claude-plugin/icon.png`: 512 x 512 PNG (about 6 KB), flat: a dark rounded square, three
+  light bars and a green check mark; no text. Made by a standard-library script kept outside
+  the repository.
+- plugin.json `network.hosts`: `github.com` and `api.github.com` (git, gh and the GitHub
+  backends), `www.python.org` and `cdn.winget.microsoft.com` (the code-map skill's Python install
+  offer). `claude plugin validate` on the plugin folder no longer reports LICENSE_MISSING,
+  ICON_MISSING or undeclared hosts.
+- Hook timing, step 1: `dev/bench_hooks.py` adds max, runs over 10 s and runs over the hook's
+  own timeout per hook and per input, and `--only <regex>` to pick inputs. 150 runs per hook on
+  Windows (Bash `ls -la` and SessionStart startup), base and head: no run over 10 s and none
+  over a timeout. Max per hook 302-896 ms; max with all hooks in parallel 943 ms (base) and
+  1006 ms (head) for Bash, 820 and 798 ms for startup. The `/doctor` timeouts were not
+  reproduced.
+- Hook timing, step 3: the SessionStart `codemap-rules-version.sh` entry is `async` (the CLI's
+  hook schema has `async` for command hooks; its plain output reaches the session as a later
+  attachment). Its line says it can arrive after the first turns, that a manager run already
+  under way does the update itself, and asks at the next reply. No other hook is async; no
+  timeout changed; no `if` field.
+- 1.0.1 notes: the wrap note above counts characters; a test_text_rules.py line re-wrapped.
+- Tests: `test_only_the_rules_version_hook_is_async` (only that entry is async, the four
+  PreToolUse Bash entries are not, no `if`), the rules-version line and hook entry tests,
+  `Release102Test` with the moved version pin.
+
+Owner decisions:
+- No Sonnet light-check setting and no `model:` line in any agent: a light check starts no
+  reviewer, and a manager dispatch passes `model`, which overrides an agent's frontmatter.
+
+Standing plan for slow hooks (in this order): (1) measure (done here); (2) merge the four
+PreToolUse Bash hooks into one dispatcher only if a measurement reproduces timeouts: pending,
+since step 1 found none; (3) async only for the SessionStart rules-version hook, never the Bash
+guards, since an async hook can't block (done here); (4) no raised timeouts and no `if`
+conditions.
+
+TODO:
+- Step 2 waits on a measurement that shows a hook over 10 s (e.g. a large repository, a cold
+  start or a scanning antivirus).

@@ -545,6 +545,11 @@ one), a refusal tells the reviewer only what it can do (a here-document, no Writ
 `Hayır` says plan-marked phases stay on, the retro traces a revert through the reverted pull
 request, and trigger case 12 fails only on an actual offer of a second opinion.
 
+Since 1.0.2 the plugin is MIT-licensed, has an icon and lists the hosts it reaches in plugin.json
+(`network.hosts`). The session-start rules-version hint runs async, so its line can arrive after
+the first turns; `dev/bench_hooks.py` also reports the max and the runs over 10 s or over a hook's
+timeout.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>
@@ -874,9 +879,11 @@ Glob and Bash, is the code-map "map first" nudge above, with its "skills first" 
 nothing in a repository without a code map or a marked self-training skill, and fails open the same
 way. A `SessionStart` hook (startup, resume, clear) reads the repository's `AGENTS.md` and
 `CLAUDE.md` and, when their code-map rules block is older than the plugin's template, adds one line
-to the session's context: unless a manager run is starting (its setup PR does this), the session
-asks the user once whether to run the `rules-hint` command that updates the block and commit the
-change, and runs it only on a yes; otherwise it prints nothing. It writes nothing and fails open
+to the session's context: unless a manager run is starting or under way (its setup PR does this),
+the session asks the user once, at its next reply, whether to run the `rules-hint` command that
+updates the block and commit the change, and runs it only on a yes; otherwise it prints nothing.
+Since 1.0.2 it runs async, so a slow start no longer holds the session and the line can arrive
+after the first turns. It writes nothing and fails open
 too.
 
 **Scan guard** (`PreToolUse` on Bash, PowerShell, Glob and Grep; `hooks/scan-guard.sh` with
@@ -1294,6 +1301,10 @@ The review and planning discipline draws on ideas from
 [obra/superpowers](https://github.com/obra/superpowers) (MIT). The `code-map` script's vault link
 rules and secret-file patterns follow ideas from
 [safishamsi/graphify](https://github.com/safishamsi/graphify) (Apache-2.0); no code was copied.
+
+## Licence
+
+MIT, copyright (c) 2026 Murat AYCI. See [LICENSE](LICENSE).
 
 ## Development
 

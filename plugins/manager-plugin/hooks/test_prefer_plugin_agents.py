@@ -528,10 +528,11 @@ class RulesVersionHookTest(unittest.TestCase):
             self.assertEqual(len(out.splitlines()), 1, out)
             script = os.path.normpath(CODEMAP)
             self.assertEqual(out, "manager-plugin: the code-map rules block in AGENTS.md is older "
-                             "than this plugin's template. Unless a manager run is starting (its "
-                             "setup PR does this), ask the user once, in their language, whether "
-                             "to run `%s \"%s\" rules-hint --root \"%s\"` and commit the change; "
-                             "run it only on a yes.\n"
+                             "than this plugin's template (this note can arrive after the "
+                             "session's first turns). Unless a manager run is starting or under "
+                             "way (its setup PR does this), ask the user once, in their language, "
+                             "at your next reply to them, whether to run `%s \"%s\" rules-hint "
+                             "--root \"%s\"` and commit the change; run it only on a yes.\n"
                              % (portability.hook_python(), portability.slashed(script),
                                 portability.slashed(self.root)))
         command = re.search(r"`(.+)`", out).group(1)  # the printed command does the update
@@ -552,7 +553,10 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assertIn("ask the user once", told)  # asks once, in the user's language
         self.assertIn("in their language", told)
         self.assertIn("run it only on a yes", told)  # runs only on a yes
-        self.assertIn("Unless a manager run is starting (its setup PR does this)", told)
+        self.assertIn("Unless a manager run is starting or under way (its setup PR does this)",
+                      told)
+        self.assertIn("(this note can arrive after the session's first turns)", told)  # async
+        self.assertIn("at your next reply to them", told)
         self.assertRegex(told, r"whether to run `[^`]+ rules-hint --root \"\"` and commit")
         self.assertNotRegex(told, r"(?i)\bmust\b|\bshould\b|\bnow\b")
 
@@ -707,7 +711,26 @@ class RulesVersionHookTest(unittest.TestCase):
                          'sh "${CLAUDE_PLUGIN_ROOT}/hooks/codemap-rules-version.sh"')
         self.assertEqual(entry.get("onFailure"), "continue")
         self.assertLessEqual(entry["timeout"], 10)
+        self.assertIs(entry.get("async"), True)  # 1.0.2: its line may arrive late
         self.assertTrue(os.access(RULES_HOOK, os.X_OK))
+
+    def test_only_the_rules_version_hook_is_async(self):
+        """1.0.2: an async hook can't block, so no PreToolUse Bash guard is async; only the
+        SessionStart rules-version hint is, and no entry carries an `if` field."""
+        with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
+            config = json.load(fh)["hooks"]
+        hooks = [(event, entry.get("matcher", ""), h) for event, entries in config.items()
+                 for entry in entries for h in entry["hooks"]]
+        late = [h["command"] for _, _, h in hooks if h.get("async") or h.get("asyncRewake")]
+        self.assertEqual(late, ['sh "${CLAUDE_PLUGIN_ROOT}/hooks/codemap-rules-version.sh"'])
+        bash = [h for event, matcher, h in hooks
+                if event == "PreToolUse" and "Bash" in matcher.split("|")]
+        self.assertEqual(len(bash), 4)
+        for h in bash:
+            self.assertNotIn("async", h, h["command"])
+            self.assertNotIn("asyncRewake", h, h["command"])
+        for _, _, h in hooks:
+            self.assertNotIn("if", h, h["command"])
 
 
 def fenced_blocks(path):

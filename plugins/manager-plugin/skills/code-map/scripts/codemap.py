@@ -4419,12 +4419,13 @@ def rules_hint(root, remove=False):
 
 
 def session_hook(python, stdin_text=None):
-    """The SessionStart hook. When the block in AGENTS.md or CLAUDE.md at the top of the
-    session's repository is older than RULES_VERSION, print one line (stdout goes into the
-    session's context): unless a manager run is starting (its setup PR updates the block), ask
-    the user once whether to run the named `rules-hint` command and commit the change, and run
-    it only on a yes. Reads those two files only, writes nothing, always returns 0: no
-    repository, no block, a current block or any error prints nothing."""
+    """The SessionStart hook (async: its line can reach the session after its first turns).
+    When the block in AGENTS.md or CLAUDE.md at the top of the session's repository is older
+    than RULES_VERSION, print one line (stdout goes into the session's context): unless a
+    manager run is starting or under way (its setup PR updates the block), ask the user once,
+    at the next reply to them, whether to run the named `rules-hint` command and commit the
+    change, and run it only on a yes. Reads those two files only, writes nothing, always
+    returns 0: no repository, no block, a current block or any error prints nothing."""
     try:
         from search_nudge import find_top, python_command, quote_path, repos_below
         if stdin_text is None:
@@ -4450,10 +4451,11 @@ def session_hook(python, stdin_text=None):
             qtop = quote_path(top, os.name == "nt")
             cmd = "%s %s rules-hint%s" % (python, script, " --root %s" % qtop if qtop else "")
             print("manager-plugin: the code-map rules block in %s is older than this plugin's "
-                  "template. Unless a manager run is starting (its setup PR does this), ask the "
-                  "user once, in their language, whether to run `%s`%s and commit the change; "
-                  "run it only on a yes." % (" and ".join(old), cmd,
-                                             "" if qtop else " in the repository's top folder"))
+                  "template (this note can arrive after the session's first turns). Unless a "
+                  "manager run is starting or under way (its setup PR does this), ask the user "
+                  "once, in their language, at your next reply to them, whether to run `%s`%s "
+                  "and commit the change; run it only on a yes."
+                  % (" and ".join(old), cmd, "" if qtop else " in the repository's top folder"))
         elif found:
             cmds = ["`%s %s rules-hint --root %s` (%s)"
                     % (python, script, quote_path(t, os.name == "nt"), " and ".join(old))
@@ -4461,9 +4463,11 @@ def session_hook(python, stdin_text=None):
             more = " and %d more" % (len(cmds) - 3) if len(cmds) > 3 else ""
             if cmds:
                 print("manager-plugin: the code-map rules block is older than this plugin's "
-                      "template in %d repositories below this folder. Unless a manager run is "
-                      "starting (its setup PR does this), ask the user once, in their language, "
-                      "whether to run %s%s and commit the changes; run each only on a yes."
+                      "template in %d repositories below this folder (this note can arrive "
+                      "after the session's first turns). Unless a manager run is starting or "
+                      "under way (its setup PR does this), ask the user once, in their "
+                      "language, at your next reply to them, whether to run %s%s and commit "
+                      "the changes; run each only on a yes."
                       % (len(cmds), "; ".join(cmds[:3]), more))
     except Exception:  # fail open: a session never fails or gets noise from a hook error
         pass

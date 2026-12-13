@@ -35,9 +35,10 @@ template's version (`v7`); a block with a lower one is outdated, and so is one w
 0.8.2 and earlier) whose text differs from this template: run `rules-hint` again and commit the
 change (a block with a higher version, from a newer plugin, is left as it is). An unversioned
 block with this template's text counts as current; the next `rules-hint` run writes the
-versioned marker. A `SessionStart` hook (`codemap-rules-version.sh`) adds one line when a session
-starts in a repository whose `AGENTS.md` or `CLAUDE.md` holds an outdated block: unless a manager
-run is starting (its setup PR does this), the session asks the user once whether to run the exact
+versioned marker. A `SessionStart` hook (`codemap-rules-version.sh`, async: its line can arrive
+after the first turns) adds one line when a session starts in a repository whose `AGENTS.md` or
+`CLAUDE.md` holds an outdated block: unless a manager run is starting or under way (its setup PR
+does this), the session asks the user once, at its next reply, whether to run the exact
 `rules-hint` command and commit the change, and runs it only on a yes. The hook reads those two
 files only, writes nothing, and stays silent everywhere else and on any error. Without Python,
 write the same block by hand:
