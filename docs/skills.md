@@ -1,0 +1,160 @@
+# Skills in detail
+
+Back to the [README](../README.md). Moved from the README; the text is unchanged
+apart from link paths and the repository name.
+
+A Claude Code plugin with eight skills:
+
+- **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
+  for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
+  names a concrete case (an input or action and the exact expected result). Its
+  `plan.py` (standard-library Python) checks the plan before its PR: every phase id used once,
+  every `Depends on` naming phases of the plan (or `none`), no dependency cycle, every phase with
+  its seven required lines, and a warning when two phases that are not done and don't depend on
+  each other name the same path in their scope, when a required line still holds a placeholder
+  (`<...>`, `TODO`, `TBD`, `???`, `NEEDS CLARIFICATION`), or when a validation command is piped
+  into `tail`, `head`, `grep`, `less` or `tee` without `pipefail`. Since 0.9.54, before writing a
+  new plan it offers once an optional prior-art step: a researcher looks for open-source projects,
+  products or reference UIs solving the same goal (what to reuse, copy as a reference or avoid,
+  licence notes), and its summary shapes scope, decisions and phases; a new dependency stays the
+  owner's choice.
+- **`manager`** — runs that plan to completion.
+- **`create-vault`** — creates a project vault in `docs/vault/`, or adopts or refreshes an existing
+  one: short linked pages of durable facts about the code (index, glossary, decision records, topic
+  pages), each with its sources and a `Verified` line, landed through a reviewed PR. The plan's
+  phases point to the pages they need, and the manager's implementers keep those pages current in
+  their phase PRs. The vault holds durable knowledge about the code; progress and history live in
+  the plan and git. Always-read pages hold one-line operational facts, not overviews. In every
+  mode the same PR also sets up the code map and the rules block (below).
+- **`code-map`** — a generated map of the repository: directories, entry points, most imported files
+  and top-level symbols per file, plus a vault index (every page with its title, size and inbound
+  links), broken links and orphan pages, so agents read one page instead of exploring. `query` finds
+  where a name is defined, who imports a file and which vault pages mention it; `mentions` lists the
+  vault pages to check after a change; `changed` gives a reviewer pointers into a diff (the changed
+  files, each with the top-level definitions whose text differs, its importers, its tests and the
+  vault lines that mention it; at most 60 lines; then, only when it finds one, possible weakened
+  guards: test files deleted or moved, skip markers or suppressions added, assert lines removed,
+  lint or CI configuration edited; approximate, so never a filter on what is reviewed). Two more
+  run only when asked: `impact` lists what depends on files (importers up to a depth, their
+  tests, the files naming their definitions) and `query --budget` ranks a long
+  query and cuts it at about that many tokens. `check` also warns of dead sources: file paths a
+  vault page cites that no longer exist. It finds an existing vault wherever it is (a
+  `.obsidian/` folder, a known folder name, or the folder with most `[[wikilinks]]`), including
+  vaults made without this plugin, and records the layout in `.codemap.json`. It is the plugin's own
+  standard-library Python script (3.8+; no packages, nothing sent anywhere; files that may hold
+  secrets are never read). A map always comes with a vault: in a repository without one, the skill
+  first creates it (`create-vault`, Create mode) in the same PR. Without Python it offers the
+  install command and skips the map only if you decline.
+  - **`calls <name>` (run only when asked).** Who calls a Python function, before changing it:
+    its definitions, the call sites it resolves with confidence (same file, or through an import
+    of the defining file, with re-exports, also under another name: `import ... as`, a
+    module-level `alias = mod.f`), then every other use of the name in Python code as `possible`
+    (attribute calls on unknown objects, shadowed names, constructor calls for `__init__`, the
+    name passed or stored, in a string, `getattr`, decorators), then a whole-word count over
+    every text file with how many it listed and the reasons the list may be short (other names
+    the function is bound to, implicit or framework calls, decorators, occurrences in files not
+    parsed as Python, files not parsed or not read), and always a
+    coverage line naming what it cannot see. It parses with `ast` on each run and writes
+    nothing. It never claims a complete list: the count line always ends "grep the rest".
+    Since 0.9.55, for JavaScript, TypeScript and the other line-pattern languages it lists the
+    map's definitions (`path:line kind name`) and each whole-word line of those files tagged
+    `import`, `call`, `member call`, `reference` or `other definition`, with
+    `callers: not resolved for <languages>`; import-based callers are not resolved yet.
+  - **`explore <name>`.** A definition's line-numbered source (exact `ast` range for Python,
+    brace-matched for C/C++; marked approximate for other languages and for Python files that
+    fail to parse) and its callers, within a character budget; what is cut is listed with ranges
+    to read. Live, writes nothing; the implementer brief points to it.
+  - **C, C++ and Unreal Engine.** Line-pattern symbols with `UCLASS`/`UFUNCTION` tags, resolved
+    `#include "..."`s, `.Build.cs` module dependencies; `calls` lists text occurrences only.
+    Vendored folders (`third_party`, `thirdparty`, `ThirdParty`, `3rdparty`, `vendor`,
+    `node_modules`) are not scanned in any language, and the map page now says so on a `Not
+    scanned: vendored folders (...)` line with the count of tracked files left out (outside git,
+    the files on disk; only in a repository that has such folders).
+  - **Rules block.** Sessions don't use the map unless told, so the setup PR adds a short marked
+    block to `AGENTS.md` and `CLAUDE.md` (`codemap.py rules-hint`; created if missing; when
+    `CLAUDE.md` imports `@AGENTS.md`, only a marker line there). It tells every session to read the
+    vault index and use the skill's `query` before broad searches, to rebuild the map after
+    changes, and to use `manager-plugin:worker`, `researcher` or `reviewer` instead of
+    `general-purpose`. It names the skill, never a script path; nothing else in the files changes.
+    The block's marker carries a template version. When a plugin update changes the template, a
+    session-start hook adds one line: unless a manager run is starting or under way (its setup PR
+    does this), the session asks the user once whether to run the command that updates the block
+    (`rules-hint` again) and commit the change, and runs it only on a yes. A block without a
+    version (plugin 0.8.2 and earlier) whose text equals the template counts as current and needs
+    no setup PR.
+  - **Commit hooks (opt-in, off by default).** A git pre-commit hook, per clone
+    (`codemap.py install-hook`, off with `uninstall-hook`): when a commit changes the map's inputs
+    it rebuilds the map and stages its pages into the same commit; it stops the commit when an
+    input has unstaged changes or the build refuses, and keeps an existing hook, run first. A
+    Claude Code commit check, versioned (`"commit_check": true` in `.codemap.json`): before a
+    `git commit` it runs `check --quiet` (the full check) and blocks the commit while the map is
+    stale, or rebuilt but not staged, telling Claude to rebuild it and `git add` the pages it
+    names, each as a command of its own: the check runs before the command starts, so a `build`
+    or a `git add` chained with the commit is not seen. Exact commands: the `code-map` skill.
+  - **Map first (on by default).** In a repository whose `.codemap.json` has a `map`, a Claude
+    Code hook on Grep, Glob and Bash blocks the first broad search of each session (or subagent)
+    once: the whole repository or a top-level folder, by the Grep or Glob tool or by `grep -r`,
+    `rg`, `ag`, `ack`, `find` or `git grep`. Its one line gives the exact `codemap.py query`
+    command to run (so agents without the Skill tool can run it; the skill's name when the path
+    can't be resolved), or the vault index or map page to read, and then says to repeat the
+    search, which is allowed; a `query` run first means no block. Narrow searches pass. Off:
+    `"search_nudge": false` in `.codemap.json`. The state is a marker file in the OS temp
+    folder, never in the repository.
+  - **Skills first (same hook).** In a repository with at least one marked self-training skill,
+    the first search of skill files in a session (`.claude/skills/`, `SKILL.md`, `lessons.md`, a
+    skill's `references/`, a marked skill's records file) is blocked once the same way,
+    with the exact `skilltrain.py query <repo root> -- <term>` command; repeated, it is allowed. Its
+    one-time state is its own, so it neither uses up nor gets the map-first block, and it needs
+    no code map (`"search_nudge": false` turns it off too). With no marked skill, such a search
+    goes to the map-first branch as before.
+  - **In the manager.** At the start of every run the manager checks that the default branch has
+    the vault, the map and the current rules block. With no vault it asks once, in the
+    model-strategy question, whether to set one up (yes / not this time / never in this repo); with
+    a vault, it sets up what is missing or outdated without asking. Either lands as one reviewed
+    setup PR before the first
+    phase; the commit hooks are a separate yes. Creating a vault costs the same whether you run
+    `create-vault` yourself or the manager does it; the manager just does it once, at the first
+    run, and later sessions read the index and `query` instead of exploring. For a short-lived or
+    tiny repository, decline it (the "never" answer, a Decided entry or a project rule), and the
+    manager honours that. Once set up, implementers regenerate the map in every phase PR and
+    reviewers run its `check` and, for pointers into the diff, its `changed`.
+- **`self-training-skills`** — writes skills for work that repeats in a project (offered when a
+  living plan has recurring work): a worker skill in `.claude/skills/<name>/`, per-use records (in
+  the vault if there is one) and a labelled lessons table; the owner's reactions in conversation
+  become records too. On request it trains a skill from that evidence: it measures the records,
+  proposes at most three changes, and lands the owner's choice through a reviewed PR. Its Audit
+  mode (0.9.68, only when you ask) reports oversized project skills, rules that live only in a
+  skill's `references/`, and duplicate or conflicting rule lines, and changes only what you approve.
+  A skill can never override the project rules, the plan or the manager's review and owner-authority
+  rules. Its `skilltrain.py` (standard-library Python) checks the files (shape, routing of every
+  `references/` file from `## Knowledge`, cited lesson ids and their verifier outcomes, and with
+  `--triggers-from <ref>` the description's quoted trigger phrases, including a retired
+  trainer's; invisible or direction-changing Unicode characters in the skill's files and its
+  `references/**/*.md` are reported), flags stale
+  lessons for the next training, finds a term in every skill's files (`query`), writes one
+  instruction line into `CLAUDE.md` (`rules-hint`), and tells
+  the manager which skills are due for training and which fail their check.
+  Since 0.9.55, `check --migrate` (old five-column lessons table) writes nothing while any
+  evidence note would become a problem, unless `--force`: a skill is migrated at its own next
+  training, and a lesson only a decision record backs is re-confirmed by the owner, one at a time.
+- **`session-handoff`** — type `/manager-plugin:session-handoff` before a big plugin update or a
+  long-context break (owner-invoked only, never from a phrase). It updates the plugins from listed
+  marketplaces and compares the loaded and updated versions (an older loaded copy: quit the app,
+  reopen, type `devam`), stops at a safe point (starts and merges nothing, waits for running
+  subagents), then writes `~/.claude/handoffs/handoff-<stamp>-<session id>.md` outside every
+  repository (each item with its durable source; what only the conversation holds marked
+  `ONLY HERE`; a manager run's notes lines carried over, its marker removed), gives it as an
+  attachment and ends with the
+  new-session prompt in a fence: in a local session the prompt names the file's path and you need
+  not attach it; in a cloud session it refers to the attached file and you attach it to the new
+  session's first message (without a file-sending tool, the reply also holds its contents to save
+  and attach).
+- **`second-opinion`** — an opt-in, blind consult before a costly or hard-to-reverse decision. The
+  session offers it in one line (at most once per decision; never for lookups, reversible or
+  cosmetic choices, a settled decision, a repeat consult, every question round or inside a manager
+  phase). On a yes it saves the inputs as produced, seals its own view in a scratch note, and
+  sends a fresh read-only reviewer (a researcher when the load-bearing claims are web sources)
+  the question, stated neutrally, through a template with no slot for that view; then it shows
+  the sealed view to the same agent once, which changes its verdict only with evidence.
+  Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
+  resume.

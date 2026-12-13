@@ -57,7 +57,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))  # portability.py, in the plugin folder
 import portability  # noqa: E402
 PLUGIN = os.path.dirname(HERE)
-README = os.path.join(PLUGIN, "..", "..", "README.md")
+# The README's Development section, with the eval cases, moved to docs/development.md.
+DEV_DOC = os.path.join(PLUGIN, "..", "..", "docs", "development.md")
 BACKENDS = os.path.join(PLUGIN, "skills", "manager", "references", "github-backends.md")
 PLAN_PY = os.path.join(PLUGIN, "skills", "living-plan", "scripts", "plan.py")
 
@@ -1024,12 +1025,13 @@ class ScaffoldTest(unittest.TestCase):
 
 
 class ReadmeTest(unittest.TestCase):
-    """The repository's README says how the cases are run; an installed copy has no README."""
+    """The repository's docs/development.md says how the cases are run; an installed copy has
+    no docs folder."""
 
     def setUp(self):
-        if not os.path.isfile(README):
-            self.skipTest("no README.md beside this plugin copy")
-        self.text = " ".join(read(README).split())
+        if not os.path.isfile(DEV_DOC):
+            self.skipTest("no docs/development.md beside this plugin copy")
+        self.text = " ".join(read(DEV_DOC).split())
 
     def test_the_run_command_and_the_cases(self):
         tools = set()
@@ -1045,7 +1047,7 @@ class ReadmeTest(unittest.TestCase):
         self.assertEqual(sorted(tools - granted - {"Read", "Glob", "Grep", "Skill"}), [],
                          "a tool a case allows needs the operator's grant")
         self.assertTrue("python3 -m unittest discover -s plugins/manager-plugin/evals" in self.text,
-                        "the README does not give this test's command")
+                        "docs/development.md does not give this test's command")
 
 
 if __name__ == "__main__":

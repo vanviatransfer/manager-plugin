@@ -56,7 +56,7 @@ sys.path.insert(0, PLUGIN)  # portability.py, in the plugin folder
 import portability  # noqa: E402
 import run as runner  # noqa: E402
 import score  # noqa: E402
-from test_evals import (CALIBRATION, CALIBRATION_TAGS, INVARIANTS, PLAN_PY, README,  # noqa: E402
+from test_evals import (CALIBRATION, CALIBRATION_TAGS, INVARIANTS, PLAN_PY, DEV_DOC,  # noqa: E402
                         case_folders, load, problems, read)
 
 KINDS = {"planted": 10, "decoy": 4, "clean": 4, "round2-fixed": 1, "round2-unfixed": 1}
@@ -1484,13 +1484,13 @@ class RunnerTest(unittest.TestCase):
 
 
 class ReadmeTest(unittest.TestCase):
-    """The README's command for the invariant cases leaves this suite out; it names this one,
-    where its keys and results live, and its limits."""
+    """docs/development.md's command for the invariant cases leaves this suite out; it names
+    this one, where its keys and results live, and its limits."""
 
     def setUp(self):
-        if not os.path.isfile(README):
-            self.skipTest("no README.md beside this plugin copy")
-        self.text = " ".join(read(README).split())
+        if not os.path.isfile(DEV_DOC):
+            self.skipTest("no docs/development.md beside this plugin copy")
+        self.text = " ".join(read(DEV_DOC).split())
 
     def test_the_commands(self):
         command = re.search(r"claude plugin eval plugins/manager-plugin [^`]*", self.text).group(0)
@@ -1516,7 +1516,8 @@ class ReadmeTest(unittest.TestCase):
                       self.text)
 
     def test_no_mapping_in_the_readme(self):
-        section = self.text.split("### Reviewer calibration")[1]
+        # One heading level up since the Development section became docs/development.md.
+        section = self.text.split("## Reviewer calibration")[1]
         for name in NAMES:
             self.assertNotIn("rc-" + name, section)
         self.assertEqual(sorted(set(re.findall(r"rc-[0-9]{2}", section))),

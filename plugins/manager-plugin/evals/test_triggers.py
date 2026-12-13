@@ -8,7 +8,7 @@ python3 -m unittest discover -s <this folder>
   `offer-in-final-message`) and 6 near misses (`no-skill-loaded` and
   `no-offer-in-final-message`).
 - Every scaffold builds the same commits every time and refuses a folder that holds a repository.
-- The README names every case and gives the run command and the rate.py command.
+- docs/development.md names every case and gives the run command and the rate.py command.
 - rate.py scores a result of the shape `claude plugin eval` (2.1.334) writes, as seen in the
   first paid run's `aggregate-result.json`: `cases[].arms.with[]` runs with `graders[]` of
   `name` and `passed`, `costUsd` and `error`, and a top-level `costUsd`.
@@ -129,9 +129,9 @@ class TriggerCasesTest(unittest.TestCase):
                 self.assertIn("already holds a repository", err)
 
     def test_the_readme(self):
-        if not os.path.isfile(ev.README):
-            self.skipTest("no README.md beside this plugin copy")
-        text = " ".join(ev.read(ev.README).split())
+        if not os.path.isfile(ev.DEV_DOC):
+            self.skipTest("no docs/development.md beside this plugin copy")
+        text = " ".join(ev.read(ev.DEV_DOC).split())
         for case in self.cases.values():
             self.assertIn("`%s`" % case["name"], text)
         command = re.search(r"claude plugin eval plugins/manager-plugin --tag %s [^`]*" % TAG,

@@ -34,6 +34,21 @@ def read(path):
         return fh.read()
 
 
+# The README is a landing page; its long sections moved, verbatim, to these docs/ files.
+# Listed in the old README's order, so a check that one note comes before another still holds.
+README_DOCS = ("docs/skills.md", "docs/learning-from-runs.md", "docs/how-manager-works.md",
+               "docs/usage.md", "README.md", "docs/development.md")
+
+
+def readme_doc(*names):
+    """Text with single spaces of the named repository files (paths from the repository root,
+    joined in the given order); with no name, of README.md and every file in README_DOCS, so a
+    check that old wording is gone covers wherever the README's text now lives."""
+    root = os.path.join(MANAGER, "..", "..", "..", "..")
+    return " ".join(" ".join(read(os.path.join(root, *n.split("/"))).split())
+                    for n in (names or README_DOCS))
+
+
 def manager_texts():
     """{file name: text with single spaces} of the manager skill and its references."""
     paths = [os.path.join(MANAGER, "SKILL.md")] + sorted(glob.glob(os.path.join(REFS, "*.md")))
@@ -1031,12 +1046,10 @@ class LightReviewTierTest(unittest.TestCase):
                       "recent merged PRs (a fixed bound).", state)
         self.assertNotIn("first merged PR without any `review-ledger` line", state)
         self.assertNotIn("such a full review verdict", state)
-        root = os.path.join(MANAGER, "..", "..", "..", "..")
-        readme = " ".join(read(os.path.join(root, "README.md")).split())
         self.assertIn("back to the last landing review or run-end audit whose validation ran "
                       "(merged PRs without a ledger line are skipped; at most the 50 most recent "
-                      "merged PRs are read)", readme)
-        self.assertNotIn("the first merged PR without a ledger line", readme)
+                      "merged PRs are read)", readme_doc("docs/how-manager-works.md"))
+        self.assertNotIn("the first merged PR without a ledger line", readme_doc())
 
     def test_the_owner_hears_when_the_scan_hits_its_bound(self):
         """0.9.45 (0.9.44 review N3): a scan that reaches the 50-PR bound without a closing
@@ -1045,10 +1058,8 @@ class LightReviewTierTest(unittest.TestCase):
         self.assertIn("Reaching the bound without a closing verdict, say in the final report "
                       "that the light-range check stopped at the bound.",
                       " ".join(self.texts["establish-state.md"].split()))
-        root = os.path.join(MANAGER, "..", "..", "..", "..")
-        readme = " ".join(read(os.path.join(root, "README.md")).split())
         self.assertIn("says in the final report when the scan stops at that bound without a "
-                      "closing verdict", readme)
+                      "closing verdict", readme_doc("docs/how-manager-works.md"))
 
     def test_marketplace_mirrors_the_plugin_description(self):
         """0.9.44 fix round 1: marketplace.json carries plugin.json's new wording."""
