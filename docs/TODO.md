@@ -5126,6 +5126,11 @@ Landed:
 - Tests: the compaction-notice pins updated, a test that the notice's example raises 300k
   (`from 300k to 400k`) and names the 500k ceiling, the session-check pins for the 300k-500k
   band, `Release104Test` with the moved version pin.
+- Fix round 1: the model-strategy start-message template had one `şu an <değer>` slot, inside
+  the `/autocompact 300k` advice, so a 400k window would still be told to go back to 300k; the
+  advice now covers none set, above 500k or below 200k, and a 300k-500k window gets its own line
+  (the owner's choice), pinned in `Release104Test`. The pipeline's CI wait runs under `timeout`;
+  docs/development.md calls CI "not a required check yet" instead of "advisory".
 
 Slow hooks, status: the 1.0.3 `/doctor` reported Bash hook timeouts of about 16.6 s that are not
 attributed to a hook (they match none of this plugin's hook timeouts) and SessionStart timeouts

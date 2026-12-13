@@ -34,8 +34,8 @@
   one to a fresh subagent, so the main session stays a thin orchestrator.
 - **Nothing lands unchecked.** Every PR is checked at its exact head commit: by a fresh,
   independent reviewer that runs the validation itself, or, for a small change to light text
-  files that passes the light gate (at most 20 changed lines, docs or translations only, no test
-  deleted, validation green), by the orchestrator's own check. The merge is pinned to the commit
+  files that passes the light gate (at most 20 changed lines, light text files such as docs or
+  translations only, no test deleted, validation green), by the orchestrator's own check. The merge is pinned to the commit
   checked.
 - **Stuck work stops instead of burning tokens.** The fix loop has brakes: a fix-round limit and
   an integration-round limit; the same blockers twice trigger an approach check, then a stop.

@@ -3204,6 +3204,15 @@ class Release104Test(unittest.TestCase):
                       "after a compaction notice): name it once (`şu an <değer>`) and do not "
                       "recommend lowering it.", check)
         self.assertNotIn("one is set above 300k", check)
+        # Fix round 1 (B1): the start-message template, where these recommendations go, names a
+        # 300k-500k window apart from the `/autocompact` advice, never inside it.
+        strategy = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                             "model-strategy.md")
+        self.assertIn("`/autocompact <300k: yoksa veya 500k üstüyse | 200k: 200k altıysa>` "
+                      "çalıştırın[ (şu an <değer>)]", strategy)
+        self.assertIn("[Otomatik sıkıştırma penceresi: şu an <değer> (300k üstü, en çok 500k: "
+                      "sizin seçiminiz)]", strategy)
+        self.assertNotIn("`/autocompact 300k` çalıştırın", strategy)
         usage = self.read("docs", "usage.md")
         self.assertIn("one above 500k, the manager recommends it; a value of 200k to 500k that "
                       "you set is left alone", usage)

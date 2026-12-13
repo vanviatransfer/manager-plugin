@@ -30,7 +30,8 @@ end the turn:
 Bu çalışma için önerim: <Sonnet | Opus | Karma: standard → Sonnet, critical → Opus, işaretsiz → standard>.
 Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi ve maliyet>.
 [Bu konuşmada ilgisiz işler var: yeni oturumda başlamanızı öneririm; devir notu gerekmez, "planı manager ile devam ettir" yazın (manager dışı yarım iş için önce `/session-handoff`)]
-[Başlamadan önce önerim: `/autocompact 300k` çalıştırın[ (şu an <değer>)]; cc-plugin-you-should-know'ı kapatın]
+[Başlamadan önce önerim: `/autocompact <300k: yoksa veya 500k üstüyse | 200k: 200k altıysa>` çalıştırın[ (şu an <değer>)]; cc-plugin-you-should-know'ı kapatın]
+[Otomatik sıkıştırma penceresi: şu an <değer> (300k üstü, en çok 500k: sizin seçiminiz)]
 [Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna
 `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan itibaren)]
 [`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı kapalı tutuyor]
