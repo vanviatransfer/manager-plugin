@@ -1024,7 +1024,10 @@ class Release0966Test(unittest.TestCase):
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
-        self.assertLessEqual(len(self.raw), 5387)
+        # owner-approved raise (1.0.6): a dead-ends item, the next step's done condition and
+        # first check command, the per-repository range and key files, and the prompt's
+        # dead-ends clause (5387 -> 5929, the measured new length).
+        self.assertLessEqual(len(self.raw), 5929)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1095,6 +1098,7 @@ class Release0966Test(unittest.TestCase):
                       "oku ve işe oradan devam et. Handoff git, dosyalar ya "
                       "da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla "
                       "söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. "
+                      "Dead ends'teki yaklaşımları yeni kanıt olmadan yeniden deneme. "
                       "Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) "
                       'yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."',
                       self.text)
@@ -3262,10 +3266,9 @@ class Release105Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.5")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release106Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.4 the"), notes.index("Since 1.0.5 the"))
-        self.assertIn("version-1.0.5-blue", self.read("README.md"))
         todo = self.read("docs", "TODO.md")
         self.assertIn("### 127. One PreToolUse dispatcher for the shell and search hooks (1.0.5)",
                       todo)
@@ -3279,6 +3282,56 @@ class Release105Test(unittest.TestCase):
         hook = self.read("plugins", "manager-plugin", "hooks", "manager-run-compact.sh")
         hook = hook.replace('" \\ "', "")  # join the awk string pieces
         self.assertIn("never lower it) if it is below 500k.", hook)
+
+
+class Release106Test(unittest.TestCase):
+    """1.0.6: the session handoff's dead ends, next-step check and key files; review notes on
+    the 1.0.5 dispatcher (timing wording, JSON-only stdout, the shared timeout)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.6")
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.5 the"), notes.index("Since 1.0.6 the"))
+        self.assertIn("version-1.0.6-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 128. Session handoff: dead ends, next-step check, key files (1.0.6)",
+                      todo)
+        self.assertIn("5,387 to 5,929 characters", todo)
+        self.assertIn("Dead ends", self.read("docs", "skills.md"))
+
+    def test_handoff_items(self):
+        text = self.read("plugins", "manager-plugin", "skills", "session-handoff", "SKILL.md")
+        for needle in ("- Dead ends: one line per approach tried and ruled out, `Tried <X>: "
+                       "failed because <Y> (<source> | ONLY HERE)`, or `none`. A rejected "
+                       "alternative goes here too. Manager run → point to its notes' `Dead "
+                       "ends:` line below, no second copy.",
+                       "- The exact next step, its done condition, and the first command the new "
+                       "session runs to check the state (e.g. `git status`, a test).",
+                       "in flight; the base..head range or PR that shows what changed; up to 5 "
+                       "key files, a few words each on why (pointers only, no diffs).",
+                       "No secrets, tokens or passwords.",
+                       "quoting the owner's words unchanged",
+                       "never commit it."):
+            self.assertIn(needle, text)
+        self.assertNotIn("- The exact next step.", text)
+
+    def test_review_notes(self):
+        how = self.read("docs", "how-manager-works.md")
+        self.assertIn("not the start of `sh`", how)
+        todo = self.read("docs", "TODO.md")
+        self.assertNotIn("or per whole dispatch", todo)
+        self.assertIn("share one 30 s timeout", todo)
+        hook = self.read("plugins", "manager-plugin", "hooks", "tool-checks.sh")
+        self.assertIn("0:'{'* | 0:) mp_paid; finish \"$out\" ;;", hook)
 
 
 if __name__ == "__main__":

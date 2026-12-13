@@ -263,6 +263,21 @@ class DispatchTest(unittest.TestCase):
         self.assertIn("no working Python ran them", json.loads(out)["systemMessage"])
         self.assertFalse(os.path.exists(marker))
 
+    def test_only_json_reaches_stdout(self):
+        """1.0.6: a Python (or shim) that exits 0 with text that is not JSON passes nothing on;
+        before, any stdout of an exit 0 went to Claude Code."""
+        script = self.copy()
+        with open(os.path.join(os.path.dirname(script), "tool_checks.py"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("print('stray text from a shim')\n")
+        self.assertEqual(self.hook(script, "Bash", self.plain, command="find . -name x"),
+                         (0, "", ""))
+        with open(os.path.join(os.path.dirname(script), "tool_checks.py"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("print('{\"systemMessage\": \"ok\"}')\n")
+        self.assertEqual(self.hook(script, "Bash", self.plain, command="find . -name x"),
+                         (0, '{"systemMessage": "ok"}\n', ""))
+
     def test_without_the_dispatcher_script_the_scan_fallback_still_refuses(self):
         script = self.copy()
         os.remove(os.path.join(os.path.dirname(script), "tool_checks.py"))

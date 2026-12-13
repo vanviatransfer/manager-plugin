@@ -5028,9 +5028,9 @@ guards, since an async hook can't block (done here); (4) no raised timeouts and 
 conditions.
 
 Step 2 status: done in 1.0.5 (entry 127). A future timeout is attributed through
-`hook-timing.log` in the plugin's data folder: one line per check, or per whole dispatch, that
-took over 2 s (UTC time, check name, milliseconds, tool name; no command text, no paths; last
-200 lines).
+`hook-timing.log` in the plugin's data folder: one line per check, or for the Python part as a
+whole, that took over 2 s (UTC time, check name, milliseconds, tool name; no command text, no
+paths; last 200 lines).
 
 ### 125. GitHub CI, test isolation, SECURITY.md (1.0.3)
 
@@ -5159,9 +5159,14 @@ Landed:
   once-per-agent files, the `python-owed` notice, fail-open behaviour and the scan guard's sh
   fallback are kept; a crash is caught per check, a guard check's crash leaves the owed marker
   and a scan check that can't run falls back to the sh refusal.
-- Timing record: a check, or the whole dispatch, over 2 s appends one line to `hook-timing.log`
-  under `CLAUDE_PLUGIN_DATA` (UTC time, check, milliseconds, tool name; no command text, no
-  paths; last 200 lines kept; skipped when the folder is unset or unwritable).
+- Timing record: a check, or the Python part as a whole, over 2 s appends one line to
+  `hook-timing.log` under `CLAUDE_PLUGIN_DATA` (UTC time, check, milliseconds, tool name; no
+  command text, no paths; last 200 lines kept; skipped when the folder is unset or unwritable).
+  It is timed from the import of `tool_checks.py`, so the start of `sh`, the Python lookup and
+  the interpreter's start are not in it (1.0.6 wording fix).
+- The four checks now share one 30 s timeout. A slow check (e.g. `codemap check` in a large
+  repository that opts in to the commit check) can use it up; the hook is then killed for that
+  call and fails open (noted in 1.0.6).
 - The old scripts stay as thin wrappers that source `tool-checks.sh` and run one check for any
   tool (the tests and direct runs use them).
 - `dev/bench_hooks.py --base <rev>`: per input, this checkout's matching hooks against a base
@@ -5176,3 +5181,39 @@ Landed:
 
 TODO:
 - Read `hook-timing.log` after the next reported hook timeout to see which check was slow.
+
+### 128. Session handoff: dead ends, next-step check, key files (1.0.6)
+
+Source: a research round on session handoffs, with a second opinion; the owner adopted four of
+its changes and raised the skill's character ceiling for them. Sources read: Anthropic's Claude
+Code best-practices page (code.claude.com/docs/en/best-practices), the engineering posts on
+effective context engineering, effective harnesses for long-running agents and the multi-agent
+research system (anthropic.com/engineering), the hooks reference (code.claude.com/docs/en/hooks),
+and three community handoff commands (willseltzer/claude-handoff, REMvisual/claude-handoff,
+parcadei/Continuous-Claude-v3); Claude Code's compaction prompt only as community
+reconstructions, whose section names vary by version. No anthropics repository (claude-code,
+skills, claude-cookbooks) has a handoff template. The common points: record failed approaches
+with the reason, point to the files that changed instead of copying them, and have the new
+session check the state before it works. No source measures whether a dead-ends list prevents
+repeated work.
+
+Landed:
+- `session-handoff` step 2: a dead-ends item (`Tried <X>: failed because <Y> (<source> | ONLY
+  HERE)`, or `none`; a rejected alternative goes here too; a manager run points to its notes'
+  `Dead ends:` line instead of a second copy); the next step with its done condition and the
+  first command the new session runs to check the state; per repository the base..head range or
+  PR and up to 5 key files, a few words each on why (pointers only, no diffs).
+- Step 3's Turkish prompt: one clause that a listed dead end is not retried without new
+  evidence (`test_no_prompt_file` pins the new wording).
+- The skill's character ceiling rose from 5,387 to 5,929 characters, the measured new length
+  (owner-approved raise).
+- Not adopted: a separate technical-decisions list (a rejected alternative is a dead end), an
+  `Unverified:` line (git, files and PRs already win over the handoff) and a length rule (the
+  sources conflict).
+- 1.0.5 review notes: the timing record is described as covering the Python part only (from the
+  import of `tool_checks.py`; not the start of `sh`, the Python lookup or the interpreter's
+  start) in entries 124 and 127, how-manager-works.md and the scripts. An sh-side wall time was
+  not added: POSIX sh has no built-in clock, and `date` would add a process to every call.
+  `tool-checks.sh` passes stdout on only when it is JSON (or empty), as the scan guard did
+  before 1.0.5. Entry 127 notes that the four checks share one 30 s timeout.
+- Tests: `Release106Test`; `test_tool_checks.DispatchTest.test_only_json_reaches_stdout`.

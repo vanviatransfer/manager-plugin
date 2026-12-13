@@ -325,8 +325,10 @@ can't run, the sh fallback below still refuses a `find` of a root. A check, or t
 a whole, that takes over 2 s appends one line to `hook-timing.log` in the plugin's data folder
 (`CLAUDE_PLUGIN_DATA`): UTC time, check name, milliseconds and tool name, no command text and no
 path; the file keeps its last 200 lines. That line is how a future hook timeout is attributed to
-one check. The old script names (`codemap-commit-check.sh`, `codemap-search-nudge.sh`,
-`scan-guard.sh`, `poll-hint.sh`) remain as thin wrappers that run one check, for the tests.
+one check. It times the Python part only, from the import of `tool_checks.py`: not the start of
+`sh`, the Python lookup or the interpreter's start, so a timeout spent there leaves no line. The
+old script names (`codemap-commit-check.sh`, `codemap-search-nudge.sh`, `scan-guard.sh`,
+`poll-hint.sh`) remain as thin wrappers that run one check, for the tests.
 
 **Scan guard** (`PreToolUse` on Bash, PowerShell, Glob and Grep; the scan check of
 `hooks/tool-checks.sh`, with `skills/code-map/scripts/scan_guard.py`). It refuses (exit 2, one

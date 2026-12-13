@@ -143,8 +143,10 @@ A Claude Code plugin with eight skills:
   reopen, type `devam`), stops at a safe point (starts and merges nothing, waits for running
   subagents), then writes `~/.claude/handoffs/handoff-<stamp>-<session id>.md` outside every
   repository (each item with its durable source; what only the conversation holds marked
-  `ONLY HERE`; a manager run's notes lines carried over, its marker removed), gives it as an
-  attachment and ends with the
+  `ONLY HERE`; a manager run's notes lines carried over, its marker removed). Per repository it
+  points to the base..head range or PR and up to 5 key files; it lists the dead ends (each
+  approach tried and ruled out, with why) and the next step with its done condition and the first
+  command that checks the state. It gives the file as an attachment and ends with the
   new-session prompt in a fence: in a local session the prompt names the file's path and you need
   not attach it; in a cloud session it refers to the attached file and you attach it to the new
   session's first message (without a file-sending tool, the reply also holds its contents to save
