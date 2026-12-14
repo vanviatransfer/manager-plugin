@@ -32,7 +32,8 @@
 # `agent_type`) that blocks nothing prints one systemMessage saying so, removes the marker and
 # leaves `python-owed-shown` (no new marker until a guard's Python runs again). A check, or the
 # whole Python part, that takes over 2 s appends one line (UTC time, check, ms, tool) to
-# $CLAUDE_PLUGIN_DATA/hook-timing.log (its last 200 lines kept), to attribute a hook timeout.
+# $CLAUDE_PLUGIN_DATA/hook-timing.log (its last 200 lines kept), to attribute a hook timeout; the
+# time of this sh, the Python lookup and the interpreter's start is not in it.
 # Sourced by a thin wrapper with an old hook's name (codemap-commit-check.sh,
 # codemap-search-nudge.sh, scan-guard.sh, poll-hint.sh, kept for the tests), it runs that check
 # only, for any tool. Plain POSIX sh; it writes nothing but the markers named here and the
@@ -193,7 +194,9 @@ run_py() {
     PYTHONDONTWRITEBYTECODE=1 "$mp_exe" $mp_arg "$here/tool_checks.py" $any $checks 2>/dev/null)
   status=$?
   case "$status:$out" in
-    0:*) mp_paid; finish "$out" ;;
+    # Only JSON goes to stdout: an interpreter or shim that exits 0 with other text passes nothing.
+    0:'{'* | 0:) mp_paid; finish "$out" ;;
+    0:*) mp_paid; finish "" ;;
     3:*) scan_fb=1; finish "$out" ;;
     2:manager-plugin:* | 2:codemap:*) printf '%s\n' "$out" >&2; exit 2 ;;
   esac

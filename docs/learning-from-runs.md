@@ -410,6 +410,12 @@ per call instead of four of each, with the same blocks and notes; a check that t
 leaves one line in `hook-timing.log` in the plugin's data folder, so a hook timeout can be
 attributed to a check.
 
+Since 1.0.6 the `/session-handoff` file lists dead ends (each approach tried and ruled out, with
+why; a manager run points to its notes' `Dead ends:` line), names the next step's done condition
+and the first command the new session runs to check the state, and points per repository to the
+base..head range or PR and up to 5 key files; the new-session prompt says a listed dead end is not
+retried without new evidence.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

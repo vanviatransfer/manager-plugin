@@ -11,8 +11,9 @@ could not run (tool-checks.sh then runs its sh fallback). A guard check (commit,
 crashes leaves the python-owed marker, as find-python.sh does for a guard whose Python fails.
 
 Without --any-tool a check runs only for the tools its old hooks.json matcher named. A check or
-the whole dispatch that takes over 2 s appends one line (UTC time, check, milliseconds, tool) to
-$CLAUDE_PLUGIN_DATA/hook-timing.log, which keeps its last 200 lines. Standard library only."""
+the whole Python part (timed from this module's import, so not the sh, the Python lookup or the
+interpreter's start) that takes over 2 s appends one line (UTC time, check, milliseconds, tool)
+to $CLAUDE_PLUGIN_DATA/hook-timing.log, which keeps its last 200 lines. Standard library only."""
 import time
 
 START = time.perf_counter()

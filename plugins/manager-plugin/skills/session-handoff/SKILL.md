@@ -45,12 +45,18 @@ of copying it. No secrets, tokens or passwords. Write it in English, quoting the
 unchanged. Sections:
 
 - Goal of the work and what is done.
-- Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight.
+- Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight;
+  the base..head range or PR that shows what changed; up to 5 key files, a few words each on why
+  (pointers only, no diffs).
 - The owner's decisions, preferences and standing instructions, in their exact words: each merge
   approval as a line `Merge approval PR #<n> at <sha>: "<owner's words>"`, what needs their
   approval, what they declined and must not be asked again.
 - Open questions waiting for the owner.
-- The exact next step.
+- Dead ends: one line per approach tried and ruled out, `Tried <X>: failed because <Y> (<source> |
+  ONLY HERE)`, or `none`. A rejected alternative goes here too. Manager run → point to its notes'
+  `Dead ends:` line below, no second copy.
+- The exact next step, its done condition, and the first command the new session runs to check the
+  state (e.g. `git status`, a test).
 - Manager run, whenever this conversation holds one not yet ended (no final report that left no
   decision batch open, not ended by the owner): run id; the owner's model-strategy answer
   verbatim; the working-notes lines verbatim from
@@ -74,9 +80,9 @@ handoff dosyasını`.
 
 "Bu oturum boyunca benimle Türkçe iletişim kur. <FILE> baştan sona oku ve işe oradan devam et.
 Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla
-söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. Bir manager run'ı varsa
-manager skill'inin 0. adımını (Establish state) yürüt, sonra devam et; yoksa sıradaki adımı bana
-söyle ve onayımı bekle."
+söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. Dead ends'teki yaklaşımları
+yeni kanıt olmadan yeniden deneme. Bir manager run'ı varsa manager skill'inin 0. adımını (Establish
+state) yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."
 
 ## 4. Hand over
 
