@@ -3368,7 +3368,7 @@ class Release107Test(unittest.TestCase):
                        "Second reviewer per phase (affaan-m/ECC): deferred.",
                        "(multica-ai/andrej-karpathy-skills)", "(mattpocock/skills)",
                        "(bmad-code-org/BMAD-METHOD)", "this section replaces it.",
-                       "Pending, not rejected: a test-evidence rule for the reviewer"):
+                       "A test-evidence rule for the reviewer", "No gain shown"):
             self.assertIn(needle, rejected)
 
     def test_brief_clauses(self):
