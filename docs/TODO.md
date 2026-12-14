@@ -5380,7 +5380,11 @@ under Done; this section stays last.
 - Writing-for-agents checklist, self-improvement guardrails, parity-claim check
   (mattpocock/skills, bmad-code-org/BMAD-METHOD): they restate existing lean, evidence and
   withheld-claim rules, and no run record shows a failure they would catch.
-- Pending, not rejected: a test-evidence rule for the reviewer (a test counts only if it ran and
-  asserts the changed outcome; a missing-test finding names the regression; a bug fix's test can
-  fail at the base), from bmad-code-org/BMAD-METHOD and mattpocock/skills. Pending a calibration
-  A/B on a held-out case, which needs the owner's approval of a paid run.
+- A test-evidence rule for the reviewer (a test counts only if it ran and asserts the changed
+  outcome; a bug fix's test can fail at the base; a removed check needs the plan to retire it),
+  from bmad-code-org/BMAD-METHOD and mattpocock/skills: draft PR #181, closed unmerged. Paid
+  A/B 2026-12-14 (Sonnet, 7.82 USD): 1.0.8's reviewer caught the planted case rc-36 3/3, the
+  same as with the rule; decoy rc-37 and rc-01..rc-20 identical in both arms, no false alarms.
+  No gain shown; reopen only with a harder case written apart from the rule. Found on the way:
+  CLI 2.1.346's `claude plugin eval --case` takes only `*` and `?`, not `[...]`; and as root in
+  a cloud container the eval cannot seal its sandbox folders (no key access was seen).
