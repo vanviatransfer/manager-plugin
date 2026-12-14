@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.8" src="https://img.shields.io/badge/version-1.0.8-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.9" src="https://img.shields.io/badge/version-1.0.9-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -81,6 +81,12 @@ Or, for yourself in every repository on this machine, inside Claude Code:
 Or give Claude Code this repository's link and say "install this plugin in this repo".
 On Windows, install Git for Windows (Git Bash) so the hooks run. Updates, scopes and restarts:
 [docs/usage.md](docs/usage.md).
+The Claude desktop app may load a claude.ai-synced copy instead: `claude plugin update` does not
+reach it, and `claude plugin list` shows the CLI install's version, not the running one;
+claude.ai updates that copy on its own from the connected GitHub repository. If it is behind,
+removing the marketplace on claude.ai and adding it again fixed it once; also check there for a
+sync error and that the Claude GitHub App can still reach the repository. A restart alone does
+not help.
 
 <details>
 <summary>What the per-repo install writes to <code>.claude/settings.json</code></summary>

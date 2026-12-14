@@ -5305,6 +5305,43 @@ TODO:
 - Read `hook-timing.log` after the next reported hook timeout (entry 127); a `still running`
   line names the check that held the call.
 
+### 131. Session handoff and a claude.ai-synced plugin copy (1.0.9)
+
+Bug: in the Claude desktop app a session can load the plugin from a claude.ai account-marketplace
+copy (a `plugin_<id>` folder whose sibling `manifest.json` lists the plugin with `marketplaceKind`
+`account_marketplace` and an `updatedAt`) instead of the CLI marketplace install. Observed on one
+machine: that copy was 0.9.100 while the CLI install was 1.0.8. `claude plugin update` and
+`claude plugin marketplace update` touch only the CLI install; the CLI warned that a claude.ai
+copy of the same name was not loaded because the local one takes precedence, yet the desktop
+session loaded the account copy. `/session-handoff` step 0 compared the loaded copy with the CLI
+marketplace copy, so it compared the wrong thing or said "can't compare", and its "quit the app
+and reopen" advice could not help: a restart reloads the same old copy. Another session reported
+"plugin version 1.0.8" from the CLI install record (`claude plugin list`) while its skills ran
+from the old account copy.
+
+Cause: unknown. The copy stopped updating right after 0.9.100; 0.9.101-0.9.103 were merged before
+the repository rename (manager-skill -> manager-plugin) and are missing too, so the rename is not
+the cause. claude.ai updates such a copy on its own from the connected GitHub repository; it has
+no update button. What fixed it: removing the marketplace on claude.ai and adding it again; the
+copy showed 1.0.8 at once.
+
+Landed:
+- `skills/session-handoff/SKILL.md` step 0: a `manifest.json` next to the plugin root whose entry
+  for this plugin has `marketplaceKind` `account_marketplace` → report the running version from
+  the loaded copy's own plugin.json, its `updatedAt` and, named separately, the CLI install's
+  version (never presented as the running one); older → tell the owner the CLI update does not
+  reach that copy, which claude.ai updates on its own; removing and re-adding the marketplace on
+  claude.ai fixed it once; also check there for a sync error and the Claude GitHub App's access
+  to the repository; a restart alone does not help. No restart and no `devam` then; the handoff
+  goes on, and step 4 adds one line that the new session loads the same old copy. CLI-loaded
+  copies keep the old path. Character ceiling 5929 -> 6919 (+990, the measured new length).
+- README Install: one note on the claude.ai-synced copy.
+- No hook or script prints update advice; nothing else changed.
+- Tests: `Release109Test`.
+
+Unproven: why the account copy stopped syncing; whether every desktop-app session prefers the
+account copy over a CLI install; that removing and re-adding the marketplace fixes it every time.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

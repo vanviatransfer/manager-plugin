@@ -1027,7 +1027,9 @@ class Release0966Test(unittest.TestCase):
         # owner-approved raise (1.0.6): a dead-ends item, the next step's done condition and
         # first check command, the per-repository range and key files, and the prompt's
         # dead-ends clause (5387 -> 5929, the measured new length).
-        self.assertLessEqual(len(self.raw), 5929)
+        # owner-approved raise (1.0.9): step 0's claude.ai-synced copy branch and step 4's
+        # reminder line (5929 -> 6919, the measured new length).
+        self.assertLessEqual(len(self.raw), 6919)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -3398,12 +3400,11 @@ class Release108Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.8")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release109Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.7 the"), notes.index("Since 1.0.8 the"))
         self.assertIn("leaves at most that watchdog line", notes)
         readme = self.read("README.md")
-        self.assertIn("version-1.0.8-blue", readme)
         self.assertIn("Versions 1.0.6 and 1.0.7 took ideas from", readme)
         todo = self.read("docs", "TODO.md")
         self.assertIn("### 130. Stage 7 audit fixes after 1.0.7 (1.0.8)", todo)
@@ -3431,6 +3432,63 @@ class Release108Test(unittest.TestCase):
         self.assertIn("the nudge, scan and poll checks had 10 s each until 1.0.4", how)
         self.assertIn("leaves at most that watchdog line", how)
 
+
+class Release109Test(unittest.TestCase):
+    """1.0.9: session-handoff recognises a claude.ai-synced plugin copy; the CLI update does
+    not reach it and a restart does not help, so it reports and goes on instead."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.9")
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.8 the"), notes.index("Since 1.0.9 "))
+        readme = self.read("README.md")
+        self.assertIn("version-1.0.9-blue", readme)
+        self.assertIn("The Claude desktop app may load a claude.ai-synced copy instead: "
+                      "`claude plugin update` does not reach it", readme)
+        self.assertNotIn("re-link", readme)
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 131. Session handoff and a claude.ai-synced plugin copy (1.0.9)", todo)
+        self.assertIn("so the rename is not the cause", todo)
+        self.assertLess(todo.index("### 131. "), todo.index("## Rejected "))
+
+    def test_account_copy_branch(self):
+        text = self.read("plugins", "manager-plugin", "skills", "session-handoff", "SKILL.md")
+        step0 = text[text.index("## 0. "):text.index("## 1. ")]
+        for needle in ("`${CLAUDE_SKILL_DIR}/../../../manifest.json` whose entry for this plugin "
+                       "has `marketplaceKind` `account_marketplace` → the loaded copy is "
+                       "claude.ai-synced",
+                       "the running version, read from the loaded copy's own plugin.json",
+                       "named separately, the CLI install's version (`claude plugin list`); "
+                       "never present the CLI version as the running one.",
+                       "That copy older than the CLI install → tell the owner the CLI update does not reach it; "
+                       "claude.ai updates it on its own from the connected GitHub repository",
+                       "removing the marketplace on claude.ai and adding it again fixed a stale "
+                       "copy once (cause unknown)",
+                       "the Claude GitHub App still has access to the repository",
+                       "a restart alone does not help.",
+                       "No restart, no `devam`: go on, and step 4 repeats this. Otherwise "
+                       "compare `version` in the loaded copy's"):
+            self.assertIn(needle, step0)
+        self.assertLess(step0.index("account_marketplace"), step0.index("quit the Claude app"))
+        for absent in ("re-link", "sync it on claude.ai", "update it on claude.ai"):
+            self.assertNotIn(absent, text)
+        self.assertIn("A claude.ai-synced copy found older in step 0 → one more line: the new "
+                      "session loads that same old copy until claude.ai syncs it.",
+                      text[text.index("## 4. "):])
+        readme = self.read("README.md")
+        self.assertIn("`claude plugin list` shows the CLI install's version, not the running one",
+                      readme)
+        self.assertIn("removing the marketplace on claude.ai and adding it again fixed it once",
+                      readme)
 
 if __name__ == "__main__":
     unittest.main()
