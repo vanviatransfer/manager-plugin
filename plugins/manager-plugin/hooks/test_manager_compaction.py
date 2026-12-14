@@ -637,9 +637,12 @@ class SizeCeilingTest(unittest.TestCase):
         research:` line (1634 -> 1639; within the owner's 1640). 0.9.103, owner-approved raise:
         both briefs fail an exit code its closing summary contradicts and read an unparsable count
         as `unknown`; the implementer's fix round names the fault line and its input class, and a
-        disputed finding cites what settles it (1639 -> 1709, 1525 -> 1545). Counted with
-        split(), as here, never `wc -w`."""
-        for name, words in (("implementer-brief.md", 1709), ("reviewer-brief.md", 1545)):
+        disputed finding cites what settles it (1639 -> 1709, 1525 -> 1545). 1.0.7,
+        owner-approved raise: the implementer's surgical-change clause (match the style, no
+        reformat, remove only its own orphans, report unrelated dead code; 1709 -> 1733, the
+        measured new count). Counted with split(), as here, never `wc -w`."""
+        # owner-approved raise (1.0.7): the implementer's surgical-change clause (1709 -> 1733)
+        for name, words in (("implementer-brief.md", 1733), ("reviewer-brief.md", 1545)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

@@ -133,6 +133,11 @@ stand-in: its answers are fixed, so a manager case starts from an open pull requ
 an implementer opening one during the run; and its tool list (`_tools.json`) is written by hand
 from the plugin's GitHub operation map, not captured from the real server.
 
+Before a new always-on hook, nudge or brief rule is measured, write down its expected effect and
+its cost (tokens, turns, latency). Report a null result as a null. Decide which runs count before
+seeing them, and never pool runs after seeing them. A placebo arm (the same run with a neutral
+text of the same length) is recommended, not required. This is not for doc-only changes.
+
 ## Trigger cases (second-opinion)
 
 `plugins/manager-plugin/evals/triggers/` measures when the `second-opinion` skill's description

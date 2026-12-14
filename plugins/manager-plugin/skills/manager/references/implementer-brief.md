@@ -67,7 +67,9 @@ their trigger holds (again after compaction):
    Before changing a function, find its callers (`<code map> calls <name>`, then grep),
    keep them working; report, don't fix, a root cause outside scope (Risks or
    `NEEDS_OWNER_DECISION`). Code you move or merge keeps its
-   error handling and validation. Acceptance, project rules, required tests,
+   error handling and validation. Match the existing style; don't reformat lines you don't
+   change; remove only what your own change left unused; report unrelated dead code, don't
+   delete it. Acceptance, project rules, required tests,
    validation, error handling and security always win.
 3. **Git.** Fetch each branch by refspec (shallow clone: bounded `--depth`):
    `git fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`.

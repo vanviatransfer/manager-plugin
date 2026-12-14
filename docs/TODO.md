@@ -5217,3 +5217,76 @@ Landed:
   `tool-checks.sh` passes stdout on only when it is JSON (or empty), as the scan guard did
   before 1.0.5. Entry 127 notes that the four checks share one 30 s timeout.
 - Tests: `Release106Test`; `test_tool_checks.DispatchTest.test_only_json_reaches_stdout`.
+
+### 129. Research round: config flags, measurement note, surgical changes, cross-phase views (1.0.7)
+
+Source: a research round on four public repositories (affaan-m/ECC,
+multica-ai/andrej-karpathy-skills, mattpocock/skills, bmad-code-org/BMAD-METHOD), each with a
+second opinion; the owner adopted the five items below. None of the sources measures the effect
+of these rules, and no run record shows a miss they would have caught; they are cheap text and
+file-name changes, not measured improvements.
+
+Landed:
+- `codemap changed` (`check_config`): Biome (`biome.json`, `biome.jsonc`, `.biome.json`,
+  `.biome.jsonc`; kind `lint/format`), `.shellcheckrc`, `stylelint.config.*`, the markdownlint
+  configs (`.markdownlint*`, which also covers `.markdownlint-cli2.*`, `.markdownlintrc` and
+  `.markdownlintignore`), and the ignore files `.eslintignore`, `.stylelintignore` (lint) and
+  `.prettierignore` (format). Still a flag, never a block; an ignore-file edit that only adds a
+  build folder is a known false positive. From affaan-m/ECC.
+- docs/development.md, "Eval cases": a new always-on hook, nudge or brief rule states its expected
+  effect and its cost before it is measured; nulls are reported; runs are never pooled after
+  they are seen; a placebo arm is recommended. Not for doc-only changes; manager-retro unchanged
+  (its review checks already require it). From affaan-m/ECC.
+- implementer-brief.md step 2: match the existing style, reformat no line you don't change,
+  remove only what your own change left unused, report unrelated dead code instead of deleting
+  it. The implementer brief's word ceiling rose from 1709 to 1733 words, the measured new count
+  (owner-approved raise). `agents/worker.md` is not changed: it is loaded for every worker, and
+  the research advised no always-on text. From multica-ai/andrej-karpathy-skills.
+- brief-improvement.md step 4: views across the run's phases (code duplicated across phases,
+  files that grew a lot over the range, drift from the project's existing conventions). From
+  bmad-code-org/BMAD-METHOD.
+- A `Rejected` section at the end of this file: ideas considered and not adopted, with the
+  reason (from mattpocock/skills, in place of a separate out-of-scope folder).
+- 1.0.6 review notes: the 1.0.6 release note says that the dispatcher drops non-JSON stdout after
+  exit 0. Unchanged and noted: that branch still clears the `python-owed` marker, so a shim that
+  prints junk and exits 0 counts as a run of the Python part (as before 1.0.5).
+- Tests: `Release107Test`; new `test_weakened_guards.MarkerUnitTest.test_check_config` cases.
+
+## Rejected
+
+Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
+one of these needs new evidence before it is reopened.
+
+- Per-hook off switch (affaan-m/ECC): the nudges already have their own switches
+  (`MANAGER_POLL_HINT=off`, `"search_nudge": false`); the guards must not have one, since the scan
+  guard keeps reviewers and researchers read-only.
+- Second reviewer per phase (affaan-m/ECC): deferred. `Risk: critical` phases already get a full
+  review on a stronger model, and `/second-opinion` exists; no data shows two reviewers catch more.
+- A must-not-change line in each phase (affaan-m/ECC): the plan's scope and `codemap changed`'s
+  weakened-guard flags already cover it.
+- Always-on guideline text (multica-ai/andrej-karpathy-skills): it would load in every session;
+  the one rule taken from it went into the implementer brief instead.
+- Install by an unpinned `curl | sh` (multica-ai/andrej-karpathy-skills): runs unreviewed code of
+  whatever version is current, with no review of what changed.
+- Implementing a spec with concurrent agents and a review only at the end
+  (mattpocock/skills): the hard limits require an exact-SHA review of every phase.
+- Two parallel reviewers (mattpocock/skills): as the second reviewer above.
+- A chief-of-staff agent that acts on its own retro (mattpocock/skills): retro changes need the
+  owner's approval and an independent review; an agent applying its own findings bypasses both.
+- An out-of-scope directory (mattpocock/skills): this section replaces it.
+- Rendering prompts at runtime with Jinja through `uv` (bmad-code-org/BMAD-METHOD): the plugin's
+  code is Python standard library only and its text is static.
+- A minimum number of findings per review (bmad-code-org/BMAD-METHOD): it invites invented
+  findings; the calibration suite counts false alarms on clean diffs.
+- The orchestrator re-grading the reviewer's findings (bmad-code-org/BMAD-METHOD): it breaks the
+  reviewer's independence.
+- Persona agents (bmad-code-org/BMAD-METHOD): roles are set by the brief; no new agents without a
+  measured need.
+- Telemetry on by default (bmad-code-org/BMAD-METHOD): the plugin sends nothing anywhere.
+- Writing-for-agents checklist, self-improvement guardrails, parity-claim check
+  (mattpocock/skills, bmad-code-org/BMAD-METHOD): they restate existing lean, evidence and
+  withheld-claim rules, and no run record shows a failure they would catch.
+- Pending, not rejected: a test-evidence rule for the reviewer (a test counts only if it ran and
+  asserts the changed outcome; a missing-test finding names the regression; a bug fix's test can
+  fail at the base), from bmad-code-org/BMAD-METHOD and mattpocock/skills. Pending a calibration
+  A/B on a held-out case, which needs the owner's approval of a paid run.

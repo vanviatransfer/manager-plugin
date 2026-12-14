@@ -18,8 +18,10 @@ then path, at most 8, then `… <k> more` (9 are all shown: a more-line stands f
   (JSON, YAML, text fixtures).
 - `check config`: an edited, added or deleted lint, format, type-check, test or CI configuration
   (`.github/workflows/`, `.pre-commit-config*`, `setup.cfg`, `tox.ini`, `.flake8`, `mypy.ini`,
-  `ruff.toml`, `.eslintrc*`, `tsconfig*.json`, `.golangci*`, `pytest.ini`, `pytest.toml`, ...;
-  `conftest.py` and `pytest.py` at the root only), and a `pyproject.toml` whose `[tool.*]`
+  `ruff.toml`, `.eslintrc*`, `tsconfig*.json`, `.golangci*`, `pytest.ini`, `pytest.toml`,
+  `biome.json`, `.shellcheckrc`, `stylelint.config.*`, `.markdownlint*`, the lint and format ignore
+  files `.eslintignore`, `.prettierignore`, `.stylelintignore`, ...; `conftest.py` and
+  `pytest.py` at the root only), and a `pyproject.toml` whose `[tool.*]`
   tables differ.
 - `suppression`: more lines with `noqa`, `type: ignore`, `eslint-disable`, `@ts-ignore`, `nolint` or
   `pragma: no cover` than before; a `noqa` whose only code is E402 (an import after a `sys.path`
