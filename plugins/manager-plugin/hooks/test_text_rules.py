@@ -3403,7 +3403,7 @@ class Release108Test(unittest.TestCase):
             self.assertTrue(json.load(fh)["version"])  # the pin moved to Release109Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.7 the"), notes.index("Since 1.0.8 the"))
-        self.assertIn("leaves at most that watchdog line", notes)
+        self.assertIn("returned and at most that one watchdog line", notes)
         readme = self.read("README.md")
         self.assertIn("Versions 1.0.6 and 1.0.7 took ideas from", readme)
         todo = self.read("docs", "TODO.md")
@@ -3430,7 +3430,7 @@ class Release108Test(unittest.TestCase):
         self.assertIn("already require an expected effect", todo)
         how = self.read("docs", "how-manager-works.md")
         self.assertIn("the nudge, scan and poll checks had 10 s each until 1.0.4", how)
-        self.assertIn("leaves at most that watchdog line", how)
+        self.assertIn("returned and at most that one watchdog line", how)
 
 
 class Release109Test(unittest.TestCase):

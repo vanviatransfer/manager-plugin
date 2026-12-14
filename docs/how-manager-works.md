@@ -328,10 +328,10 @@ a whole, that takes over 2 s appends one line to `hook-timing.log` in the plugin
 path; the file keeps its last 200 lines. A check's line is written as soon as it returns (since
 1.0.8). A watchdog timer, 25 s after the start of the Python part, writes one `<check> still
 running` line for a check that has not returned by then. A call that Claude Code kills at the
-30 s timeout leaves at most that watchdog line (the Claude Code docs say the hook is cancelled,
-not whether its Python child is killed). The record times the Python part only, from the import
-of `tool_checks.py`: not the start of `sh`, the Python lookup or the interpreter's start, so a
-timeout spent there leaves no line. The
+30 s timeout keeps the lines of the checks that returned and at most that one watchdog line (the
+Claude Code docs say the hook is cancelled, not whether its Python child is killed). The record
+times the Python part only, from the import of `tool_checks.py`: not the start of `sh`, the
+Python lookup or the interpreter's start, so a timeout spent there leaves no line. The
 old script names (`codemap-commit-check.sh`, `codemap-search-nudge.sh`, `scan-guard.sh`,
 `poll-hint.sh`) remain as thin wrappers that run one check, for the tests.
 

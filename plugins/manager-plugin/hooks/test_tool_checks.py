@@ -116,8 +116,11 @@ class TimingRecordTest(unittest.TestCase):
         os.environ["CLAUDE_PLUGIN_DATA"] = self.tmp
         raw = json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}).encode()
         stdin = io.TextIOWrapper(io.BytesIO(raw))
-        with mock.patch.dict(tool_checks.CHECKS, checks),                 mock.patch.multiple(tool_checks, SLOW_MS=-1, WATCH_S=watch_s,
-                                    START=tool_checks.time.perf_counter()),                 mock.patch.object(sys, "stdin", stdin),                 mock.patch.object(sys, "stdout", io.StringIO()):
+        with mock.patch.dict(tool_checks.CHECKS, checks), \
+                mock.patch.multiple(tool_checks, SLOW_MS=-1, WATCH_S=watch_s,
+                                    START=tool_checks.time.perf_counter()), \
+                mock.patch.object(sys, "stdin", stdin), \
+                mock.patch.object(sys, "stdout", io.StringIO()):
             return tool_checks.main(["commit", "nudge"])
 
     def log(self):
@@ -149,10 +152,41 @@ class TimingRecordTest(unittest.TestCase):
 
     def test_the_watchdog_is_cancelled_when_the_run_ends(self):
         import time
+        timers = self.track_timers()
         self.run_main({"commit": (lambda _p: 0, "err", "codemap:"),
                        "nudge": (lambda _p: 0, "err", "x")}, 0.3)
+        self.assertEqual(len(timers), 1)
+        # cancel() sets `finished` at once; the timer would fire only at 0.3 s.
+        self.assertTrue(timers[0].finished.is_set())
         time.sleep(0.8)
         self.assertNotIn("still running", " ".join(r[1] for r in self.log()))
+
+    def test_the_watchdog_is_cancelled_when_a_check_raises(self):
+        """A check raising past call() still reaches end() through `finally`."""
+        timers = self.track_timers()
+
+        def boom(_p):
+            raise KeyboardInterrupt
+
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_main({"commit": (lambda _p: 0, "err", "codemap:"),
+                           "nudge": (boom, "err", "x")}, 0.3)
+        self.assertEqual(len(timers), 1)
+        self.assertTrue(timers[0].finished.is_set())
+
+    def track_timers(self):
+        """The watchdog timers started from now on, in a list."""
+        from unittest import mock
+        started, real = [], tool_checks.threading.Timer
+
+        def timer(*args, **kwargs):
+            started.append(real(*args, **kwargs))
+            return started[-1]
+
+        patch = mock.patch.object(tool_checks.threading, "Timer", timer)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return started
 
 
 @needs_sh
