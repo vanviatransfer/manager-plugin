@@ -13,7 +13,10 @@ crashes leaves the python-owed marker, as find-python.sh does for a guard whose 
 Without --any-tool a check runs only for the tools its old hooks.json matcher named. A check or
 the whole Python part (timed from this module's import, so not the sh, the Python lookup or the
 interpreter's start) that takes over 2 s appends one line (UTC time, check, milliseconds, tool)
-to $CLAUDE_PLUGIN_DATA/hook-timing.log, which keeps its last 200 lines. Standard library only."""
+to $CLAUDE_PLUGIN_DATA/hook-timing.log, which keeps its last 200 lines; a check's line is written
+as soon as it returns. A watchdog (a daemon timer, WATCH_S after the import) writes one
+`<check> still running` line for a check that has not returned by then, so a call Claude Code
+kills at its 30 s timeout can leave that line. Standard library only."""
 import time
 
 START = time.perf_counter()
@@ -23,6 +26,7 @@ import io  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import sys  # noqa: E402
+import threading  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CODE = os.path.join(HERE, "..", "skills", "code-map", "scripts")
@@ -34,6 +38,7 @@ GUARDS = ("commit", "scan", "poll")
 SLOW_MS = 2000
 KEEP = 200
 TIMING = "hook-timing.log"
+WATCH_S = 25  # under the hook's 30 s timeout
 
 
 def commit(python):
@@ -121,6 +126,39 @@ def record(rows):
         pass
 
 
+class Watch:
+    """Writes the timing lines, the per-check ones from the main thread and the watchdog's from
+    its timer thread, one at a time; the watchdog writes nothing once the run has ended."""
+
+    def __init__(self, tool):
+        self.tool, self.name, self.began, self.done = tool, None, START, False
+        self.lock = threading.Lock()
+        self.timer = threading.Timer(max(0.0, WATCH_S - (time.perf_counter() - START)),
+                                     self.fire)
+        self.timer.daemon = True
+        self.timer.start()
+
+    def enter(self, name):
+        with self.lock:
+            self.name, self.began = name, time.perf_counter()
+
+    def record(self, rows):
+        with self.lock:
+            record(rows)
+
+    def fire(self):
+        with self.lock:
+            if self.done or self.name is None:
+                return
+            ms = int((time.perf_counter() - self.began) * 1000)
+            record([("%s still running" % self.name, ms, self.tool)])
+
+    def end(self):
+        with self.lock:
+            self.done = True
+        self.timer.cancel()
+
+
 def tool_of(raw):
     """The input's tool name, cut to letters, digits and _ (it goes in the timing log), or None."""
     try:
@@ -160,16 +198,36 @@ def main(argv):
             stream.reconfigure(errors="backslashreplace")
         except AttributeError:
             pass
-    slow, found, code, block = [], [], 0, None
+    watch = Watch(tool or "-")
+    try:
+        found, code, block = run(names, raw, tool, python, any_tool, watch)
+        total = int((time.perf_counter() - START) * 1000)
+        if total > SLOW_MS:
+            watch.record([("dispatch", total, tool or "-")])
+    finally:
+        watch.end()
+    if block is not None:
+        sys.stdout.write(block + "\n")
+        return 2
+    if found:
+        sys.stdout.write(notices(found) + "\n")
+    return code
+
+
+def run(names, raw, tool, python, any_tool, watch):
+    """Run the checks in order: (notices, exit code, blocking line or None). A slow check's
+    timing line is written as soon as it returns."""
+    found, code, block = [], 0, None
     for name in names:
         if not any_tool and tool is not None and tool not in TOOLS[name]:
             continue
         func, stream, prefix = CHECKS[name]
-        began = time.perf_counter()
+        watch.enter(name)
         status, out, err = call(func, raw, python)
-        ms = int((time.perf_counter() - began) * 1000)
+        ms = int((time.perf_counter() - watch.began) * 1000)
+        watch.enter(None)
         if ms > SLOW_MS:
-            slow.append((name, ms, tool or "-"))
+            watch.record([(name, ms, tool or "-")])
         text = (out if stream == "out" else err).rstrip("\n")
         if status == 2 and text.startswith(prefix):
             block = text
@@ -182,16 +240,7 @@ def main(argv):
             owe()
         if name == "scan":
             code = 3
-    total = int((time.perf_counter() - START) * 1000)
-    if total > SLOW_MS:
-        slow.append(("dispatch", total, tool or "-"))
-    record(slow)
-    if block is not None:
-        sys.stdout.write(block + "\n")
-        return 2
-    if found:
-        sys.stdout.write(notices(found) + "\n")
-    return code
+    return found, code, block
 
 
 if __name__ == "__main__":

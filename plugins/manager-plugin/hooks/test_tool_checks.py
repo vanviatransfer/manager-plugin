@@ -37,7 +37,8 @@ class EntryTest(unittest.TestCase):
         hook = mine[0]["hooks"]
         self.assertEqual(len(hook), 1)
         self.assertEqual(hook[0]["command"], 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/tool-checks.sh"')
-        self.assertEqual(hook[0]["timeout"], 30)  # the commit check's, raised for none
+        # the commit check's 30 s; the nudge, scan and poll checks had 10 s each until 1.0.4
+        self.assertEqual(hook[0]["timeout"], 30)
         self.assertEqual(hook[0].get("onFailure"), "continue")
         for key in ("async", "asyncRewake", "if"):
             self.assertNotIn(key, hook[0])
@@ -106,6 +107,52 @@ class TimingRecordTest(unittest.TestCase):
         self.assertTrue(all(r[3] == "Bash" and r[2].isdigit() for r in rows), rows)
         self.assertNotIn("secret-word", text)
         self.assertNotIn(self.tmp, text)
+
+    def run_main(self, checks, watch_s):
+        """tool_checks.main in this process on a Bash input, with `checks` in place of commit
+        and nudge, the watchdog at `watch_s` seconds from now and the threshold at -1 ms."""
+        import io
+        from unittest import mock
+        os.environ["CLAUDE_PLUGIN_DATA"] = self.tmp
+        raw = json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}).encode()
+        stdin = io.TextIOWrapper(io.BytesIO(raw))
+        with mock.patch.dict(tool_checks.CHECKS, checks),                 mock.patch.multiple(tool_checks, SLOW_MS=-1, WATCH_S=watch_s,
+                                    START=tool_checks.time.perf_counter()),                 mock.patch.object(sys, "stdin", stdin),                 mock.patch.object(sys, "stdout", io.StringIO()):
+            return tool_checks.main(["commit", "nudge"])
+
+    def log(self):
+        try:
+            with open(os.path.join(self.tmp, "hook-timing.log"), encoding="utf-8") as fh:
+                return [line.split("\t") for line in fh.read().splitlines()]
+        except FileNotFoundError:
+            return []
+
+    def test_a_check_line_is_written_as_soon_as_the_check_returns(self):
+        """The commit check's line is in the log while the nudge still runs (1.0.8)."""
+        seen = []
+        self.run_main({"commit": (lambda _p: 0, "err", "codemap:"),
+                       "nudge": (lambda _p: seen.extend(self.log()) or 0, "err", "x")}, 600)
+        self.assertEqual([r[1] for r in seen], ["commit"])
+        self.assertEqual([r[1] for r in self.log()], ["commit", "nudge", "dispatch"])
+
+    def test_the_watchdog_names_the_check_still_running(self):
+        """A check that has not returned at WATCH_S leaves one `<check> still running` line
+        (time, name, milliseconds so far, tool) before its own line (1.0.8)."""
+        import time
+        self.run_main({"commit": (lambda _p: 0, "err", "codemap:"),
+                       "nudge": (lambda _p: time.sleep(1.5) or 0, "err", "x")}, 0.5)
+        rows = self.log()
+        self.assertEqual([r[1] for r in rows],
+                         ["commit", "nudge still running", "nudge", "dispatch"])
+        self.assertEqual(rows[1][3], "Bash")
+        self.assertTrue(rows[1][2].isdigit() and int(rows[1][2]) < int(rows[2][2]), rows)
+
+    def test_the_watchdog_is_cancelled_when_the_run_ends(self):
+        import time
+        self.run_main({"commit": (lambda _p: 0, "err", "codemap:"),
+                       "nudge": (lambda _p: 0, "err", "x")}, 0.3)
+        time.sleep(0.8)
+        self.assertNotIn("still running", " ".join(r[1] for r in self.log()))
 
 
 @needs_sh

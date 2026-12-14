@@ -5025,7 +5025,8 @@ Standing plan for slow hooks (in this order): (1) measure (done here); (2) merge
 PreToolUse Bash hooks into one dispatcher: done in 1.0.5 (entry 127), on the owner's decision
 that slow hooks get fixed rather than wait for a reproduced timeout; (3) async only for the SessionStart rules-version hook, never the Bash
 guards, since an async hook can't block (done here); (4) no raised timeouts and no `if`
-conditions.
+conditions; one exception since 1.0.5: the nudge, scan and poll checks run under the commit
+check's 30 s (10 s each until 1.0.4; entry 127).
 
 Step 2 status: done in 1.0.5 (entry 127). A future timeout is attributed through
 `hook-timing.log` in the plugin's data folder: one line per check, or for the Python part as a
@@ -5137,11 +5138,12 @@ Slow hooks, status: the 1.0.3 `/doctor` reported Bash hook timeouts of about 16.
 attributed to a hook (they match none of this plugin's hook timeouts) and SessionStart timeouts
 that likely predate the 1.0.2 async change. Step 2 of the standing plan (one PreToolUse Bash
 dispatcher) stays pending: it still waits on an attributed measurement, from real sessions with
-`--debug-file` hook timings or from a bench run in a real large repository.
+`--debug-file` hook timings or from a bench run in a real large repository. (Superseded: step 2
+was done in 1.0.5 without waiting for the measurement, entry 127.)
 
 TODO:
 - A `--cwd <repo>` option for `dev/bench_hooks.py`, so the bench runs its hooks in a real large
-  repository (not built here).
+  repository (not built here). Moved to entry 130.
 
 ### 127. One PreToolUse dispatcher for the shell and search hooks (1.0.5)
 
@@ -5150,7 +5152,8 @@ standing plan in entry 124), and two notes from the 1.0.4 review.
 
 Landed:
 - `hooks/tool-checks.sh` with `hooks/tool_checks.py`: one `PreToolUse` entry (matcher Bash,
-  PowerShell, Glob and Grep; 30 s; no `async`, no `if`; no other timeout raised) replaces the
+  PowerShell, Glob and Grep; 30 s; no `async`, no `if`; the nudge, scan and poll checks now run
+  under the commit check's 30 s, 10 s each until 1.0.4) replaces the
   four entries of the commit check, the map-first nudge, the scan guard and the polling hint.
   One `sh`, one Python lookup, and one Python only when a check's quick sh test says the input
   could concern it; the checks run in-process in the old order (commit, nudge, scan, poll), each
@@ -5163,7 +5166,10 @@ Landed:
   `hook-timing.log` under `CLAUDE_PLUGIN_DATA` (UTC time, check, milliseconds, tool name; no
   command text, no paths; last 200 lines kept; skipped when the folder is unset or unwritable).
   It is timed from the import of `tool_checks.py`, so the start of `sh`, the Python lookup and
-  the interpreter's start are not in it (1.0.6 wording fix).
+  the interpreter's start are not in it (1.0.6 wording fix). Until 1.0.8 the lines were written
+  only after every check had returned, so a call killed at the timeout left none; since 1.0.8
+  each check's line is written as it returns, and a watchdog line names a check still running
+  at 25 s (entry 130).
 - The four checks now share one 30 s timeout. A slow check (e.g. `codemap check` in a large
   repository that opts in to the commit check) can use it up; the hook is then killed for that
   call and fails open (noted in 1.0.6).
@@ -5236,7 +5242,7 @@ Landed:
 - docs/development.md, "Eval cases": a new always-on hook, nudge or brief rule states its expected
   effect and its cost before it is measured; nulls are reported; runs are never pooled after
   they are seen; a placebo arm is recommended. Not for doc-only changes; manager-retro unchanged
-  (its review checks already require it). From affaan-m/ECC.
+  (its review checks already require an expected effect). From affaan-m/ECC.
 - implementer-brief.md step 2: match the existing style, reformat no line you don't change,
   remove only what your own change left unused, report unrelated dead code instead of deleting
   it. The implementer brief's word ceiling rose from 1709 to 1733 words, the measured new count
@@ -5252,16 +5258,67 @@ Landed:
   prints junk and exits 0 counts as a run of the Python part (as before 1.0.5).
 - Tests: `Release107Test`; new `test_weakened_guards.MarkerUnitTest.test_check_config` cases.
 
+### 130. Stage 7 audit fixes after 1.0.7 (1.0.8)
+
+Source: the prompt audit of 02f6967..17f10ab (1.0.4-1.0.7): six findings, five fixed here after
+a consult (the timing one in the consult's form), the sixth (attribution) settled by keeping the
+public repository names and adding credits; and two notes from the 1.0.7 review.
+
+Landed:
+- Timing record: `tool_checks.py` writes a slow check's line to `hook-timing.log` as soon as
+  that check returns (until 1.0.7 all lines were written after the last check, so a call killed
+  at the 30 s timeout left none). A watchdog (a daemon `threading.Timer` 25 s after the import
+  of `tool_checks.py`, cancelled when the run ends) writes one `<check> still running` line
+  (UTC time, the check, its milliseconds so far, the tool name) for a check that has not
+  returned; the per-check lines and the watchdog's are written under one lock. A killed call
+  leaves at most the watchdog line, and none if the time went to `sh`, the Python lookup or the
+  interpreter's start; the Claude Code docs say a timed-out hook is cancelled, not whether its
+  Python child is killed. No start line per check: it would be a write on every call. Cost: the
+  watchdog imports `threading` (about 5 ms cold on the Windows test machine) and starts one
+  thread per Python-started call (under 0.1 ms). `dev/bench_hooks.py --base 17f10ab`, n = 50,
+  Windows: Bash `find .` (Python starts for the scan check) 322 / 977 ms median / p95 against
+  317 / 972 at the base; Bash `ls -la` 316 / 959 against 328 / 793; Bash `git commit` 408 / 910
+  against 410 / 907. The median difference is within the run-to-run noise and under 10 ms.
+- Timeouts: entries 124 (step 4), 127, how-manager-works.md and the hook entry test say that
+  the nudge, scan and poll checks run under the commit check's 30 s since 1.0.5 (10 s each until
+  1.0.4), instead of "no timeout raised".
+- This file: release entries go above `Rejected`, which stays last (its intro says so, and
+  `Release108Test` fails on a `### <n>.` heading after it). Entry 126 is marked superseded on
+  step 2 (done in 1.0.5, entry 127). The Rejected off-switch line names the polling hint and the
+  search nudge as the switchable checks and the scan guard as the one that must not have a
+  switch.
+- README Credits: a paragraph for the sources of 1.0.6 and 1.0.7, by public repository name.
+- 1.0.7 review notes: the Rejected second-reviewer line says critical phases get a full review
+  "by default on the stronger model" (the model is the strategy's default, not a guarantee), and
+  entry 129 says manager-retro's checks already require "an expected effect" (not the cost, the
+  no-pooling rule or the placebo arm).
+- Tests: `TimingRecordTest` (a check's line is in the log while the next check runs; the
+  watchdog line for a check still running; no watchdog line after a run ends); `Release108Test`
+  with the moved version pin.
+
+Not changed: the `/doctor` Bash and SessionStart timeouts are from the installed 1.0.2, before
+the dispatcher; install 1.0.8, run `/doctor` again in a fresh window and read `hook-timing.log`.
+
+TODO:
+- A `--cwd <repo>` option for `dev/bench_hooks.py`, so the bench runs its hooks in a real large
+  repository (from entry 126; not built here).
+- Read `hook-timing.log` after the next reported hook timeout (entry 127); a `still running`
+  line names the check that held the call.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
-one of these needs new evidence before it is reopened.
+one of these needs new evidence before it is reopened. Release entries go above this section,
+under Done; this section stays last.
 
-- Per-hook off switch (affaan-m/ECC): the nudges already have their own switches
-  (`MANAGER_POLL_HINT=off`, `"search_nudge": false`); the guards must not have one, since the scan
-  guard keeps reviewers and researchers read-only.
+- Per-hook off switch (affaan-m/ECC): the polling hint and the search nudge already have their
+  own switches (`MANAGER_POLL_HINT=off`, `"search_nudge": false`); the polling hint counts as a
+  guard (it blocks a polling command once per agent and leaves the `python-owed` marker when it
+  cannot run), but turning it off only allows polling. The scan guard must not have one, since it
+  keeps reviewers and researchers read-only.
 - Second reviewer per phase (affaan-m/ECC): deferred. `Risk: critical` phases already get a full
-  review on a stronger model, and `/second-opinion` exists; no data shows two reviewers catch more.
+  review (by default on the stronger model, reviewer effort high), and `/second-opinion` exists;
+  no data shows two reviewers catch more.
 - A must-not-change line in each phase (affaan-m/ECC): the plan's scope and `codemap changed`'s
   weakened-guard flags already cover it.
 - Always-on guideline text (multica-ai/andrej-karpathy-skills): it would load in every session;

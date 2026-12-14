@@ -408,7 +408,7 @@ Since 1.0.5 the commit check, the map-first nudge, the scan guard and the pollin
 `PreToolUse` hook (`hooks/tool-checks.sh`): one shell, one Python lookup and at most one Python
 per call instead of four of each, with the same blocks and notes; a check that takes over 2 s
 leaves one line in `hook-timing.log` in the plugin's data folder, so a hook timeout can be
-attributed to a check.
+attributed to a check (since 1.0.8 through a watchdog line; see the 1.0.8 note).
 
 Since 1.0.6 the `/session-handoff` file lists dead ends (each approach tried and ruled out, with
 why; a manager run points to its notes' `Dead ends:` line), names the next step's done condition
@@ -424,6 +424,13 @@ lot, drift from the project's conventions); `codemap changed` also flags edited 
 ShellCheck, Stylelint and markdownlint configs and lint and format ignore files as `check
 config`; and
 docs/TODO.md keeps a `Rejected` list of ideas considered and not adopted, with the reason.
+
+Since 1.0.8 the `PreToolUse` dispatcher writes a slow check's line to `hook-timing.log` as soon
+as that check returns, and a watchdog 25 s into the Python part writes one `<check> still
+running` line for a check that has not returned. A call killed at the 30 s timeout leaves at
+most that watchdog line, and none if the time went to `sh`, the Python lookup or the
+interpreter's start; the Claude Code docs don't say whether a killed hook's Python child is
+killed too.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

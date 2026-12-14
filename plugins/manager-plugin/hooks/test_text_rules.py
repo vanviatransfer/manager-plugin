@@ -3349,11 +3349,10 @@ class Release107Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.7")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release108Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.6 the"), notes.index("Since 1.0.7 the"))
         self.assertIn("now drops non-JSON stdout after exit 0", notes)
-        self.assertIn("version-1.0.7-blue", self.read("README.md"))
         todo = self.read("docs", "TODO.md")
         self.assertIn("### 129. Research round: config flags, measurement note, surgical "
                       "changes, cross-phase views (1.0.7)", todo)
@@ -3382,6 +3381,55 @@ class Release107Test(unittest.TestCase):
         self.assertIn("write down its expected effect and its cost", dev)
         self.assertIn("never pool runs after seeing them. A placebo arm", dev)
         self.assertIn("This is not for doc-only changes.", dev)
+
+
+class Release108Test(unittest.TestCase):
+    """1.0.8: Stage 7 audit fixes after 1.0.7: the timing record's per-check lines and
+    watchdog, the timeout wording, the Rejected section's place, entry 126 superseded, the
+    off-switch line, the README credits; and two notes from the 1.0.7 review."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.8")
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.7 the"), notes.index("Since 1.0.8 the"))
+        self.assertIn("leaves at most that watchdog line", notes)
+        readme = self.read("README.md")
+        self.assertIn("version-1.0.8-blue", readme)
+        self.assertIn("Versions 1.0.6 and 1.0.7 took ideas from", readme)
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 130. Stage 7 audit fixes after 1.0.7 (1.0.8)", todo)
+
+    def test_rejected_stays_last(self):
+        with open(os.path.join(self.root, "docs", "TODO.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        head = "\n## Rejected\n"
+        self.assertEqual(text.count(head), 1)
+        rejected = text[text.index(head) + len(head):]
+        self.assertNotRegex(rejected, r"(?m)^### \d+\. ")  # no release entry below it
+        self.assertNotRegex(rejected, r"(?m)^#{1,2} ")  # and it stays the last section
+        self.assertIn("Release entries go above this section", " ".join(rejected.split()))
+        self.assertGreater(text.index(head), text.index("\n### 130. "))
+
+    def test_audit_wording(self):
+        todo = self.read("docs", "TODO.md")
+        self.assertNotIn("no other timeout raised", todo)
+        self.assertIn("(Superseded: step 2 was done in 1.0.5", todo)
+        self.assertIn("The scan guard must not have one", todo)
+        self.assertNotIn("the nudges already have", todo)
+        self.assertIn("review (by default on the stronger model, reviewer effort high)", todo)
+        self.assertIn("already require an expected effect", todo)
+        how = self.read("docs", "how-manager-works.md")
+        self.assertIn("the nudge, scan and poll checks had 10 s each until 1.0.4", how)
+        self.assertIn("leaves at most that watchdog line", how)
 
 
 if __name__ == "__main__":
