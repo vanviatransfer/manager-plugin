@@ -2340,13 +2340,17 @@ def check_config(path):
         return "CI"
     if name.startswith(".pre-commit-config"):
         return "pre-commit"
-    if name in (".flake8", "ruff.toml", ".ruff.toml", ".pylintrc", "pylintrc") or \
-            name.startswith((".eslintrc", "eslint.config.", ".golangci", ".stylelintrc")):
+    if name in ("biome.json", "biome.jsonc", ".biome.json", ".biome.jsonc"):
+        return "lint/format"
+    if name in (".flake8", "ruff.toml", ".ruff.toml", ".pylintrc", "pylintrc", ".shellcheckrc",
+                ".eslintignore", ".stylelintignore") or \
+            name.startswith((".eslintrc", "eslint.config.", ".golangci", ".stylelintrc",
+                             "stylelint.config.", ".markdownlint")):
         return "lint"
     if name in ("mypy.ini", ".mypy.ini", "pyrightconfig.json") or \
             (name.startswith("tsconfig") and name.endswith(".json")):
         return "type-check"
-    if name.startswith((".prettierrc", "prettier.config.")):
+    if name == ".prettierignore" or name.startswith((".prettierrc", "prettier.config.")):
         return "format"
     if name in ("setup.cfg", "tox.ini", "pytest.ini", ".coveragerc", "pytest.toml",
                 ".pytest.toml", ".pytest.ini"):

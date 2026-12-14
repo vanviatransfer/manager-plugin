@@ -414,7 +414,16 @@ Since 1.0.6 the `/session-handoff` file lists dead ends (each approach tried and
 why; a manager run points to its notes' `Dead ends:` line), names the next step's done condition
 and the first command the new session runs to check the state, and points per repository to the
 base..head range or PR and up to 5 key files; the new-session prompt says a listed dead end is not
-retried without new evidence.
+retried without new evidence. The `PreToolUse` dispatcher now drops non-JSON stdout after exit 0,
+so stray output of a shim no longer reaches Claude Code.
+
+Since 1.0.7 the implementer matches the existing style, reformats no line it doesn't change,
+removes only what its own change left unused and reports unrelated dead code instead of deleting
+it; the improvement pass also looks across the run's phases (duplicated code, files that grew a
+lot, drift from the project's conventions); `codemap changed` also flags edited Biome,
+ShellCheck, Stylelint and markdownlint configs and lint and format ignore files as `check
+config`; and
+docs/TODO.md keeps a `Rejected` list of ideas considered and not adopted, with the reason.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

@@ -222,7 +222,14 @@ class MarkerUnitTest(unittest.TestCase):
                            (".pytest.toml", "lint/test"), ("pkg/.pytest.ini", "lint/test"),
                            ("conftest.py", "test"), ("pytest.py", "test"),
                            ("tests/conftest.py", None), ("src/pytest.py", None),
-                           ("my_conftest.py", None), ("pytest.yaml", None)):
+                           ("my_conftest.py", None), ("pytest.yaml", None),
+                           ("biome.json", "lint/format"), ("web/.biome.jsonc", "lint/format"),
+                           ("biome.md", None), (".shellcheckrc", "lint"),
+                           ("shellcheck.sh", None), ("stylelint.config.mjs", "lint"),
+                           ("stylelint-plugin.js", None), (".markdownlint.yaml", "lint"),
+                           (".markdownlint-cli2.jsonc", "lint"), ("markdownlint.json", None),
+                           (".eslintignore", "lint"), (".prettierignore", "format"),
+                           ("docs/.markdownlintignore", "lint"), ("eslintignore.txt", None)):
             self.assertEqual(codemap.check_config(path), kind, path)
 
 
