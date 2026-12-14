@@ -32,7 +32,8 @@
 # `agent_type`) that blocks nothing prints one systemMessage saying so, removes the marker and
 # leaves `python-owed-shown` (no new marker until a guard's Python runs again). A check, or the
 # whole Python part, that takes over 2 s appends one line (UTC time, check, ms, tool) to
-# $CLAUDE_PLUGIN_DATA/hook-timing.log (its last 200 lines kept), to attribute a hook timeout; the
+# $CLAUDE_PLUGIN_DATA/hook-timing.log (its last 200 lines kept) as soon as it returns, and a
+# watchdog at 25 s writes one `<check> still running` line, to attribute a hook timeout; the
 # time of this sh, the Python lookup and the interpreter's start is not in it.
 # Sourced by a thin wrapper with an old hook's name (codemap-commit-check.sh,
 # codemap-search-nudge.sh, scan-guard.sh, poll-hint.sh, kept for the tests), it runs that check

@@ -314,7 +314,8 @@ too.
 nudge, the scan guard and the polling hint were four `PreToolUse` hooks until 1.0.4, so one Bash
 call started four `sh` processes, four Python lookups and up to four Pythons (each costly on
 Windows). Since 1.0.5 one entry (`hooks/tool-checks.sh`, matcher Bash, PowerShell, Glob and Grep,
-30 s, the commit check's timeout) runs them in that order: one `sh`, one lookup and at most one
+30 s, the commit check's timeout; the nudge, scan and poll checks had 10 s each until 1.0.4)
+runs them in that order: one `sh`, one lookup and at most one
 Python (`hooks/tool_checks.py`), started only when one check's quick sh test says the input could
 concern it. Each check runs only for the tools its own hook matched, with the same messages and
 once-per-session records. The first check that blocks gives the one line and the later ones don't
@@ -324,9 +325,13 @@ leaves the `python-owed` marker below, as one whose Python is missing does; when
 can't run, the sh fallback below still refuses a `find` of a root. A check, or the Python part as
 a whole, that takes over 2 s appends one line to `hook-timing.log` in the plugin's data folder
 (`CLAUDE_PLUGIN_DATA`): UTC time, check name, milliseconds and tool name, no command text and no
-path; the file keeps its last 200 lines. That line is how a future hook timeout is attributed to
-one check. It times the Python part only, from the import of `tool_checks.py`: not the start of
-`sh`, the Python lookup or the interpreter's start, so a timeout spent there leaves no line. The
+path; the file keeps its last 200 lines. A check's line is written as soon as it returns (since
+1.0.8). A watchdog timer, 25 s after the start of the Python part, writes one `<check> still
+running` line for a check that has not returned by then. A call that Claude Code kills at the
+30 s timeout leaves at most that watchdog line (the Claude Code docs say the hook is cancelled,
+not whether its Python child is killed). The record times the Python part only, from the import
+of `tool_checks.py`: not the start of `sh`, the Python lookup or the interpreter's start, so a
+timeout spent there leaves no line. The
 old script names (`codemap-commit-check.sh`, `codemap-search-nudge.sh`, `scan-guard.sh`,
 `poll-hint.sh`) remain as thin wrappers that run one check, for the tests.
 

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.7" src="https://img.shields.io/badge/version-1.0.7-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.8" src="https://img.shields.io/badge/version-1.0.8-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -188,6 +188,18 @@ round on 2026-12-13 (ideas only; no code or text was copied):
   how a disputed finding is settled, and banned operations enforced by configuration.
 - [anthropics/defending-code-reference-harness](https://github.com/anthropics/defending-code-reference-harness):
   keeping review text out of a heredoc delimiter's reach (the SHA-named delimiter).
+
+Versions 1.0.6 and 1.0.7 took ideas from a further research round (ideas only; no code or text
+was copied): for the session handoff's dead ends, next-step check and key files, Anthropic's
+Claude Code docs and engineering posts and the handoff commands
+[willseltzer/claude-handoff](https://github.com/willseltzer/claude-handoff),
+[REMvisual/claude-handoff](https://github.com/REMvisual/claude-handoff) and
+[parcadei/Continuous-Claude-v3](https://github.com/parcadei/Continuous-Claude-v3); for the config
+flags, the measurement note, the surgical-change clause, the cross-phase views and the `Rejected`
+list, [affaan-m/ECC](https://github.com/affaan-m/ECC),
+[multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills),
+[mattpocock/skills](https://github.com/mattpocock/skills) and
+[bmad-code-org/BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD).
 
 ## Licence
 
