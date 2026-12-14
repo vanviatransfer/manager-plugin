@@ -432,8 +432,8 @@ class Release0953Test(unittest.TestCase):
 
     def test_brief_file_count(self):
         briefs = [name for name in self.texts if name.startswith("brief-")]
-        self.assertEqual(len(briefs), 14)
-        self.assertIn("the fourteen `brief-*.md` files", self.texts["establish-state.md"])
+        self.assertEqual(len(briefs), 15)  # 1.0.9: brief-test-evidence.md
+        self.assertIn("the fifteen `brief-*.md` files", self.texts["establish-state.md"])
 
     def test_thin_coordinator(self):
         dispatch = self.texts["dispatch.md"]
@@ -3447,11 +3447,10 @@ class Release109Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.9")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1010Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.8 the"), notes.index("Since 1.0.9 "))
         readme = self.read("README.md")
-        self.assertIn("version-1.0.9-blue", readme)
         self.assertIn("The Claude desktop app may load a claude.ai-synced copy instead: "
                       "`claude plugin update` does not reach it", readme)
         self.assertNotIn("re-link", readme)
@@ -3489,6 +3488,59 @@ class Release109Test(unittest.TestCase):
                       readme)
         self.assertIn("removing the marketplace on claude.ai and adding it again fixed it once",
                       readme)
+
+
+class Release1010Test(unittest.TestCase):
+    """1.0.10 (pending its A/B): the reviewer's trigger-loaded test-evidence rule, its one pointer
+    line, the two calibration cases and the A/B commands."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.10")
+        self.assertIn("version-1.0.10-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.9 "), notes.index("Since 1.0.10 (pending"))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 132. Test-evidence rule for the reviewer, pending A/B (1.0.10)", todo)
+        self.assertIn("rose from 1545 to 1561 words", todo)
+        self.assertLess(todo.index("### 132. "), todo.index("## Rejected "))
+
+    def test_the_rule_loads_only_at_its_trigger(self):
+        refs = ("plugins", "manager-plugin", "skills", "manager", "references")
+        brief = self.read(*refs, "reviewer-brief.md")
+        self.assertEqual(brief.count("brief-test-evidence.md"), 1)
+        self.assertIn("- the diff adds, changes or removes a test or check, or fixes a bug → "
+                      "`brief-test-evidence.md`;", brief)
+        for words in ("red at base", "verification gap", "Red at base"):
+            self.assertNotIn(words, brief)
+        rule = self.read(*refs, "brief-test-evidence.md")
+        for needle in ("A test counts only if it ran in your validation and asserts the outcome "
+                       "the phase changes",
+                       "only when you can name the regression it would let through",
+                       "must be able to fail at the base SHA",
+                       "Not judged → one `Not checked:` entry, never a blocker on that alone.",
+                       "unless the plan or a Ruling retires it, or the diff replaces it with one "
+                       "at least as strong."):
+            self.assertIn(needle, rule)
+
+    def test_the_ab_commands(self):
+        ab = self.read("plugins", "manager-plugin", "evals", "reviewer-calibration", "AB.md")
+        for needle in ("--case 'rc-3[67]' --runs 3 --max-cost-usd 1.5 --trust-plugin",
+                       "--case 'rc-[012][0-9]' --runs 1 --max-cost-usd 3.4 --trust-plugin",
+                       "git checkout origin/main -- \\ plugins/manager-plugin/skills/manager/"
+                       "references/reviewer-brief.md",
+                       "6.24-7.28 USD for both", "9.80 USD", "`bubblewrap` and `socat`",
+                       "Linux only (run.py refuses Windows)", "--against"):
+            self.assertIn(needle, ab)
+
 
 if __name__ == "__main__":
     unittest.main()

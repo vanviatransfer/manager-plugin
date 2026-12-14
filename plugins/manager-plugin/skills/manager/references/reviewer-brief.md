@@ -38,6 +38,7 @@ after compaction):
 - a Worktree dir → `brief-worktrees.md`;
 - a `Light-checked` range → `brief-light-range.md`;
 - an `Assumed (owner not yet asked)` Ruling → `brief-owner-choice.md`;
+- the diff adds, changes or removes a test or check, or fixes a bug → `brief-test-evidence.md`;
 - `Parallel: yes` → `brief-parallel.md`.
 
 **Shared checkout: read-only.** There only: fetch `<default>` and `<branch>` by refspec (`git

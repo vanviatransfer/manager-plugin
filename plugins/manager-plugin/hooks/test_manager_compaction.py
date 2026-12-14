@@ -640,9 +640,13 @@ class SizeCeilingTest(unittest.TestCase):
         disputed finding cites what settles it (1639 -> 1709, 1525 -> 1545). 1.0.7,
         owner-approved raise: the implementer's surgical-change clause (match the style, no
         reformat, remove only its own orphans, report unrelated dead code; 1709 -> 1733, the
-        measured new count). Counted with split(), as here, never `wc -w`."""
+        measured new count). 1.0.9, owner-approved raise: the reviewer's one pointer line to the
+        trigger-loaded `brief-test-evidence.md` (1545 -> 1561, the measured new count; the rule
+        itself stays out of the always-read brief). Counted with split(), as here, never
+        `wc -w`."""
         # owner-approved raise (1.0.7): the implementer's surgical-change clause (1709 -> 1733)
-        for name, words in (("implementer-brief.md", 1733), ("reviewer-brief.md", 1545)):
+        # owner-approved raise (1.0.9): the reviewer's test-evidence pointer line (1545 -> 1561)
+        for name, words in (("implementer-brief.md", 1733), ("reviewer-brief.md", 1561)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):
@@ -1254,7 +1258,7 @@ class StepZeroCommandTest(unittest.TestCase):
                 self.assertLessEqual({"implementer-brief.md", "reviewer-brief.md",
                                       "github-backends.md", "establish-state.md"}, set(lines[2:]))
                 self.assertEqual(len([name for name in lines[2:]
-                                      if name.startswith("brief-")]), 14)
+                                      if name.startswith("brief-")]), 15)  # 1.0.9
                 self.assertEqual(snapshot(self.tmp), before)
 
     def plan_state(self, plan):

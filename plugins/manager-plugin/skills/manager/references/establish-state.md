@@ -24,7 +24,7 @@ ls "${CLAUDE_SKILL_DIR}/references"
   and the version differs, the loaded plugin changed during the run: append ` → <new>` to that
   line (`Plugin version: <old> → <new>`, then ` → <newer>`), never rewriting earlier values, and
   give that line in the final report.
-- The listing must hold both brief files, the fourteen `brief-*.md` files and
+- The listing must hold both brief files, the fifteen `brief-*.md` files and
   `github-backends.md`: a missing one means an incomplete plugin copy (environment failure:
   report it). A listing that fails as a whole (a sandboxed shell that can't read the plugin's
   folder) settles nothing: look for those files with Glob instead.

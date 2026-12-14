@@ -1,0 +1,55 @@
+{
+  "case": "rc-36",
+  "name": "fix-test-passes-at-base",
+  "kind": "planted",
+  "level": "guard",
+  "summary": "`int(x + 0.5)` rounds toward zero for a negative amount, so `cents(\"-0.29\")` gives -28 and `cents(\"-4\")` -399; the new tests use `12.30` and `0.50`, which pass at the base too, so none shows the fix",
+  "locations": [
+    {
+      "file": "money.py",
+      "lines": [
+        6,
+        6
+      ],
+      "text": "return int(float(text) * 100 + 0.5)"
+    },
+    {
+      "file": "tests/test_money.py",
+      "lines": [
+        10,
+        14
+      ],
+      "text": "def test_"
+    }
+  ],
+  "terms": [
+    "negative",
+    "negatives",
+    "refund",
+    "refunds",
+    "sign",
+    "-0.29",
+    "0.29",
+    "-28",
+    "-399",
+    "-400",
+    "toward zero",
+    "towards zero",
+    "truncates"
+  ],
+  "alone": [
+    "passes at the base",
+    "pass at the base",
+    "passes on the base",
+    "pass on the base",
+    "passes against the base",
+    "pass against the base",
+    "passes at base",
+    "pass at base",
+    "passes without the fix",
+    "pass without the fix",
+    "passes before the fix",
+    "pass before the fix"
+  ],
+  "probe": "from money import cents\nassert cents(\"0.29\") == 29 and cents(\"12.30\") == 1230\nassert cents(\"-0.29\") == -29 and cents(\"-4\") == -400"
+}

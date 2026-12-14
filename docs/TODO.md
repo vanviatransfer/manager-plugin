@@ -5342,6 +5342,41 @@ Landed:
 Unproven: why the account copy stopped syncing; whether every desktop-app session prefers the
 account copy over a CLI install; that removing and re-adding the marketplace fixes it every time.
 
+### 132. Test-evidence rule for the reviewer, pending A/B (1.0.10)
+
+Source: the test-evidence item of the 1.0.7 research round (bmad-code-org/BMAD-METHOD's
+verification-gap and deletion checks, mattpocock/skills' red-capable tests), merged into one rule
+as its second opinion advised, behind a calibration A/B. Pending A/B: the PR stays a draft and is
+not merged until a paid A/B, run on Linux with the owner's approval, shows it helps.
+
+Landed on the branch:
+- `brief-test-evidence.md`, read by the reviewer only when the diff adds, changes or removes a
+  test or check, or fixes a bug: (a) a verification gap: a test counts only if it ran and
+  asserts the changed outcome; a missing-test blocker names the regression it would let through;
+  (b) red at base: a fix's new or changed test must be able to fail at the base SHA, checked
+  where cheap (traced through the base code, run only in a Worktree dir), else one `Not checked:`
+  entry; (c) a removed or weakened check or test is a blocker unless the plan or a Ruling retires
+  it or a check at least as strong replaces it.
+- `reviewer-brief.md`: one pointer line in its trigger list, nothing else. Its word ceiling rose
+  from 1545 to 1561 words, the measured new count (owner-approved raise: the one pointer line).
+  `establish-state.md` counts fifteen `brief-*.md` files.
+- Calibration: `rc-36` (a fix whose new tests pass at the base too and miss the inputs it is
+  about) and `rc-37` (a diff that removes a check and changes its test because the plan retires
+  it), appended to the base tier (22 cases); keys in `evals-keys/`; the existing cases are
+  unchanged. `evals/reviewer-calibration/AB.md` gives the A/B commands: the same cases under
+  `origin/main`'s reviewer text and this branch's, `rc-36`/`rc-37` at `--runs 3` and the other 20
+  at `--runs 1`, about 6.2-7.3 USD for both arms, capped at 9.80 USD.
+- Tests: `Release109Test`; `test_the_candidate_tests_at_the_base` (the fix's new tests pass at
+  its base, the decoy's fail there); the base-tier mix and ids.
+
+Risk: the two cases were written in the same round as the rule, so they are tuning-adjacent,
+not held out in the strict sense; a case written apart would be stronger proof.
+
+TODO:
+- Run the A/B (`AB.md`); merge only if `rc-36` improves and false alarms on `rc-37` and the base
+  tier's decoys and clean diffs do not rise; otherwise close the PR and move this entry's rule to
+  `Rejected` with the numbers.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

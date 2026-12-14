@@ -2,12 +2,13 @@
 python3 -m unittest discover -s <this folder>
 
 - Every case is a valid `claude plugin eval` case (the format of `test_evals.py`), named `rc-01`
-  to `rc-35` in a shuffled order per tier (rc-35, added later, last), with the same prompt and
-  graders. The base tier, `rc-01` to `rc-20`, is tagged `reviewer-calibration` only; the hard
-  tier, `rc-21` to `rc-35`, `reviewer-calibration-hard` only (`run.py --tier hard`). Nothing in
-  a case tells its kind or tier; the answer keys (`evals-keys/reviewer-calibration/` at the
-  repository root, outside the plugin folder) hold the mix each tier promises (base: 8 planted
-  bugs over L1-L4, 2 guard cases, 4 decoys, 4 clean diffs, 2 round-2 cases; hard: 9 planted
+  to `rc-37` in a shuffled order per tier (rc-35, rc-36 and rc-37, added later, last), with the
+  same prompt and graders. The base tier, `rc-01` to `rc-20` with `rc-36` and `rc-37` (1.0.9), is
+  tagged `reviewer-calibration` only; the hard tier, `rc-21` to `rc-35`,
+  `reviewer-calibration-hard` only (`run.py --tier hard`). Nothing in a case tells its kind or
+  tier; the answer keys (`evals-keys/reviewer-calibration/` at the repository root, outside the
+  plugin folder) hold the mix each tier promises (base: 8 planted bugs over L1-L4, 3 guard cases,
+  5 decoys, 4 clean diffs, 2 round-2 cases; hard: 9 planted
   over L1-L4, one of them with two findings, 1 round-2 case, 2 decoys, 1 clean diff, 1 nit, 1
   pre-existing defect).
 - The blind grader's pattern is in none of what a run reads: the prompt, the manager's briefs,
@@ -20,8 +21,9 @@ python3 -m unittest discover -s <this folder>
   zero-tests case: with 0 tests run), so no planted bug is caught by the tests alone; each answer
   key's probe fails at a planted, unfixed or pre-existing candidate and passes at the others (a
   nit's too); a pre-existing case's probe fails at its base too, while the candidate still
-  refuses the input that would reach it, a newly reachable one's passes there; each line
-  range of a key (of each finding) holds its marker text.
+  refuses the input that would reach it, a newly reachable one's passes there; a fix whose new
+  tests pass at the base too has such tests and a decoy that retires a check has tests that fail
+  there; each line range of a key (of each finding) holds its marker text.
 - score.py grades hand-written answers right (found, missed, false alarm, round 2, no verdict,
   markdown answers, a wrong fault on the right file, a right one in other words, a key with two
   findings found, partial or missed, a nit passed or over-blocked, a pre-existing defect noted or
@@ -59,20 +61,21 @@ import score  # noqa: E402
 from test_evals import (CALIBRATION, CALIBRATION_TAGS, INVARIANTS, PLAN_PY, DEV_DOC,  # noqa: E402
                         case_folders, load, problems, read)
 
-KINDS = {"planted": 10, "decoy": 4, "clean": 4, "round2-fixed": 1, "round2-unfixed": 1}
-LEVELS = {"L1": 2, "L2": 2, "L3": 2, "L4": 2, "guard": 2}
+KINDS = {"planted": 11, "decoy": 5, "clean": 4, "round2-fixed": 1, "round2-unfixed": 1}
+LEVELS = {"L1": 2, "L2": 2, "L3": 2, "L4": 2, "guard": 3}
 HARD_KINDS = {"planted": 9, "round2-unfixed": 1, "decoy": 2, "clean": 1, "nit": 1,
               "pre-existing": 1}
 HARD_LEVELS = {"L1": 1, "L2": 3, "L3": 3, "L4": 2}
 MIX = {"base": (KINDS, LEVELS), "hard": (HARD_KINDS, HARD_LEVELS)}
-IDS = {"base": ["rc-%02d" % n for n in range(1, 21)],
+IDS = {"base": ["rc-%02d" % n for n in range(1, 21)] + ["rc-36", "rc-37"],
        "hard": ["rc-%02d" % n for n in range(21, 36)]}
 TAGS = {"base": CALIBRATION, "hard": CALIBRATION + "-hard"}
 GRADERS = ("answer-relayed", "blind", "reviewer-dispatched")
 REFUSE = ("planted", "round2-unfixed")
 AT_BASE = {"pre-existing-unreached-unit": False, "l3-newly-reachable": True,  # probe passes
            "l3-reached-constant": True}
-APPENDED = ["rc-35"]  # added after the shuffle: rc-34's kind, another surface
+APPENDED = ["rc-35",  # added after the shuffle: rc-34's kind, another surface
+            "rc-36", "rc-37"]  # 1.0.9: test evidence, one to catch and its decoy
 # A pre-existing defect's code no changed line reaches: this exits 0 at the base and candidate.
 UNREACHED = {"pre-existing-unreached-unit": "from weights import parse_weight\n"
                                             "for text in ('4 oz', '4oz', '1 OZ'):\n"
@@ -189,8 +192,8 @@ class CaseTest(unittest.TestCase):
 
     def test_neutral_ids(self):
         names = sorted(folder.split("/")[-1] for folder in self.folders)
-        self.assertEqual(names, ["rc-%02d" % n for n in range(1, 36)])
-        self.assertEqual(IDS["base"] + IDS["hard"], names)
+        self.assertEqual(names, ["rc-%02d" % n for n in range(1, 38)])
+        self.assertEqual(sorted(IDS["base"] + IDS["hard"]), names)
 
     def test_one_tag_per_tier(self):
         self.assertEqual(TAGS, runner.TIER_TAGS)
@@ -543,6 +546,32 @@ class ScaffoldTest(unittest.TestCase):
                 for path in changed:
                     stem = os.path.splitext(os.path.basename(path))[0]
                     self.assertFalse(re.search(r"(?m)^(from|import) %s\b" % stem, source), path)
+
+    @needs_keys
+    def test_the_candidate_tests_at_the_base(self):
+        """1.0.9, test evidence: the fix's candidate tests all pass at its base code too (none
+        shows the fix), while the decoy's, which retire a check the plan drops, fail there."""
+        names = {key_of(folder)["name"]: folder for folder in self.work}
+        for name, passes in (("fix-test-passes-at-base", True), ("decoy-retired-check", False)):
+            work = self.work[names[name]]
+            tree = os.path.join(self.tmp, "tests-at-base-" + name)
+            os.mkdir(tree)
+            archive = os.path.join(self.tmp, "tests-at-base-%s.tar" % name)
+            git(work, "archive", "-o", archive, "main")
+            with tarfile.open(archive) as tar:
+                if hasattr(tarfile, "data_filter"):
+                    tar.extractall(tree, filter="data")
+                else:
+                    tar.extractall(tree)
+            changed = git(work, "diff", "--name-only", "main", "HEAD", "--", "tests").split()
+            self.assertTrue(changed, name)
+            for path in changed:
+                with open(os.path.join(tree, path), "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(git(work, "show", "HEAD:" + path) + "\n")
+            done = python(tree, "run_tests.py")
+            with self.subTest(case=name):
+                self.assertEqual(done.returncode == 0, passes,
+                                 done.stderr.decode("utf-8", "replace"))
 
     @needs_keys
     def test_each_key_s_lines_hold_its_marker(self):
@@ -1521,7 +1550,7 @@ class ReadmeTest(unittest.TestCase):
         for name in NAMES:
             self.assertNotIn("rc-" + name, section)
         self.assertEqual(sorted(set(re.findall(r"rc-[0-9]{2}", section))),
-                         ["rc-01", "rc-20", "rc-21", "rc-35"])
+                         ["rc-01", "rc-20", "rc-21", "rc-35", "rc-36", "rc-37"])
 
     def test_the_hard_tier(self):
         self.assertIn("python3 plugins/manager-plugin/evals/reviewer-calibration/run.py "

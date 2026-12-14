@@ -440,6 +440,12 @@ says the CLI update does not reach it and that removing and re-adding the market
 claude.ai fixed it once, instead of asking for a restart that would reload the same copy. Why
 such a copy stops syncing is not known.
 
+Since 1.0.10 (pending its A/B, so on a draft branch until then) the reviewer reads
+`brief-test-evidence.md` when the diff adds, changes or removes a test or check, or fixes a bug:
+a test counts only if it ran and asserts the changed outcome, a fix's new test should fail at the
+base, and a removed or weakened check the plan doesn't retire is a blocker. Two base-tier
+calibration cases, `rc-36` and `rc-37`, and `evals/reviewer-calibration/AB.md` measure it.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

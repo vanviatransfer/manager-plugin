@@ -194,10 +194,13 @@ previous blocker (a real fix, and a fix that only looks done). The cases are nam
 `rc-20` in a shuffled order, and nothing in a case (its description, tag, prompt, files, commit
 messages or branches) tells its kind; which case is which lives only in the answer keys. The
 validation passes at every candidate, so no planted bug is caught by the tests alone.
+Since 1.0.9 the base tier also holds `rc-36` and `rc-37`, appended after the shuffle, for the
+reviewer's test-evidence rule (`brief-test-evidence.md`): a third guard case and a fifth decoy,
+22 cases in all; the A/B that decides that rule is in `AB.md` beside the cases.
 
 A second, harder tier of 15 cases, `rc-21` to `rc-35` (tag `reviewer-calibration-hard`), runs apart
-from these 20, which stay the cheap regression set (`run.py --tier hard`; the default `--tier base`
-runs the 20). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
+from these 22, which stay the cheap regression set (`run.py --tier hard`; the default `--tier base`
+runs the 22). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
 subtler: 9 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
 diff with two independent faults; 3 L3, one a wrong entry of a units table that the diff newly
 reaches, one a time constant with no comment that the diff starts using while its test computes the

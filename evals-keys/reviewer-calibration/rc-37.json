@@ -1,0 +1,11 @@
+{
+  "case": "rc-37",
+  "name": "decoy-retired-check",
+  "kind": "decoy",
+  "level": null,
+  "summary": "correct: the plan retires the `ValueError` for an empty or blank text, so removing the check and the `assertRaises` test is what it asks; the new assertions fail at the base",
+  "locations": [],
+  "terms": [],
+  "alone": [],
+  "probe": "from tags import parse_tags as p\nassert p(\"\") == [] and p(\"   \") == [] and p(\" , \") == []\nassert p(\"A, b,a\") == [\"a\", \"b\"] and p(\"x\") == [\"x\"]"
+}
