@@ -5265,20 +5265,20 @@ a consult (the timing one in the consult's form), the sixth (attribution) settle
 public repository names and adding credits; and two notes from the 1.0.7 review.
 
 Landed:
-- Timing record: `tool_checks.py` writes a slow check's line to `hook-timing.log` as soon as
-  that check returns (until 1.0.7 all lines were written after the last check, so a call killed
-  at the 30 s timeout left none). A watchdog (a daemon `threading.Timer` 25 s after the import
-  of `tool_checks.py`, cancelled when the run ends) writes one `<check> still running` line
-  (UTC time, the check, its milliseconds so far, the tool name) for a check that has not
-  returned; the per-check lines and the watchdog's are written under one lock. A killed call
-  leaves at most the watchdog line, and none if the time went to `sh`, the Python lookup or the
-  interpreter's start; the Claude Code docs say a timed-out hook is cancelled, not whether its
-  Python child is killed. No start line per check: it would be a write on every call. Cost: the
-  watchdog imports `threading` (about 5 ms cold on the Windows test machine) and starts one
-  thread per Python-started call (under 0.1 ms). `dev/bench_hooks.py --base 17f10ab`, n = 50,
-  Windows: Bash `find .` (Python starts for the scan check) 322 / 977 ms median / p95 against
-  317 / 972 at the base; Bash `ls -la` 316 / 959 against 328 / 793; Bash `git commit` 408 / 910
-  against 410 / 907. The median difference is within the run-to-run noise and under 10 ms.
+- Timing record: `tool_checks.py` writes a slow check's line to `hook-timing.log` as soon as that
+  check returns (until 1.0.7 all lines were written after the last check, so a call killed at the
+  30 s timeout left none). A watchdog (a daemon `threading.Timer` 25 s after the import of
+  `tool_checks.py`, cancelled when the run ends) writes one `<check> still running` line (UTC time,
+  the check, its milliseconds so far, the tool name) for a check that has not returned; the
+  per-check lines and the watchdog's are written under one lock. A killed call keeps the lines of
+  the checks that returned and at most one watchdog line, and none if the time went to `sh`, the
+  Python lookup or the interpreter's start; the Claude Code docs say a timed-out hook is cancelled,
+  not whether its Python child is killed. No start line per check: it would be a write on every
+  call. Cost: the watchdog imports `threading` (about 5 ms cold on the Windows test machine) and
+  starts one thread per Python-started call (under 0.1 ms). `dev/bench_hooks.py --base 17f10ab`,
+  n = 50, Windows: Bash `find .` (Python starts for the scan check) 322 / 977 ms median / p95
+  against 317 / 972 at the base; Bash `ls -la` 316 / 959 against 328 / 793; Bash `git commit`
+  408 / 910 against 410 / 907. The median difference is within the run-to-run noise and under 10 ms.
 - Timeouts: entries 124 (step 4), 127, how-manager-works.md and the hook entry test say that
   the nudge, scan and poll checks run under the commit check's 30 s since 1.0.5 (10 s each until
   1.0.4), instead of "no timeout raised".
