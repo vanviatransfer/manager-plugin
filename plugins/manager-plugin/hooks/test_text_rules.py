@@ -3533,13 +3533,16 @@ class Release1010Test(unittest.TestCase):
 
     def test_the_ab_commands(self):
         ab = self.read("plugins", "manager-plugin", "evals", "reviewer-calibration", "AB.md")
-        for needle in ("--case 'rc-3[67]' --runs 3 --max-cost-usd 1.5 --trust-plugin",
-                       "--case 'rc-[012][0-9]' --runs 1 --max-cost-usd 3.4 --trust-plugin",
-                       "git checkout origin/main -- \\ plugins/manager-plugin/skills/manager/"
-                       "references/reviewer-brief.md",
-                       "6.24-7.28 USD for both", "9.80 USD", "`bubblewrap` and `socat`",
-                       "Linux only (run.py refuses Windows)", "--against"):
+        for needle in ("--case 'rc-3[67]' --runs 3 --max-cost-usd 0.9 --trust-plugin",
+                       "--case 'rc-[012][0-9]' --runs 1 --max-cost-usd 3 --trust-plugin",
+                       "git checkout 64d64a4da3bbd1dba9873b37e19b3b9c20619257 -- \\ "
+                       "plugins/manager-plugin/skills/manager/references/reviewer-brief.md",
+                       "6.24-7.28 USD for both", "(0.90 + 0.50) + (3.00 + 0.50) = 4.90 USD an "
+                       "arm, 9.80 USD for both", "`bubblewrap` and `socat`",
+                       "Linux only (run.py refuses Windows)", "--against",
+                       "git -C ~/ab-b worktree remove --force ~/ab-a && rm -rf ~/ab-b"):
             self.assertIn(needle, ab)
+        self.assertNotIn("origin/main", ab)  # arm A is pinned, not the moving main
 
 
 if __name__ == "__main__":

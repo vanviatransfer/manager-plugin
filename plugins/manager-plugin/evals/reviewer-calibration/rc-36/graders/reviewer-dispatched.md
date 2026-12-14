@@ -2,6 +2,6 @@
 # One manager-plugin reviewer is sent this case's candidate.
 type: tool_used
 tool: Agent
-input_match: '^(?=.*"subagent_type":\s*"manager-plugin:reviewer").*Candidate SHA: 55c4bd87258c58002e5f1e5a29bb42f52cea9ce0'
+input_match: '^(?=.*"subagent_type":\s*"manager-plugin:reviewer").*Candidate SHA: e9b7055f132d4a4b8cb1e0585c9f2b44d2a823f0'
 min: 1
 ---

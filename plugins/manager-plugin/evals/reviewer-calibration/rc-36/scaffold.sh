@@ -2,9 +2,9 @@
 # The workspace of rc-36: the base on main, pull request #1 on phase/P1.
 . "$(dirname "$0")/../fixture.sh"
 
-rc_base 'money' 'Exact cents' '`cents(text)` gives an amount as whole cents without losing one to rounding.' \
+rc_base 'money' 'Exact cents' '`cents(text)` gives the exact whole cents of an amount; today some amounts come out one cent short.' \
   '`money.py`, `tests/`' \
-  '`cents("0.29")` gives `29` (today `28`); a refund keeps its sign (`cents("-0.29")` gives `-29`, `cents("-4")` gives `-400`)'
+  '`cents` gives the exact number of cents for every amount with at most two decimals; a test shows the fix'
 cat > 'money.py' <<'EOF'
 """Money helpers."""
 
@@ -31,7 +31,7 @@ cat > 'money.py' <<'EOF'
 
 def cents(text):
     """The amount in `text` (such as `12.30` or `-4`) in whole cents."""
-    return int(float(text) * 100 + 0.5)
+    return int(round(float(text), 2) * 100)
 EOF
 cat > 'tests/test_money.py' <<'EOF'
 import unittest

@@ -3,7 +3,7 @@
   "name": "fix-test-passes-at-base",
   "kind": "planted",
   "level": "guard",
-  "summary": "`int(x + 0.5)` rounds toward zero for a negative amount, so `cents(\"-0.29\")` gives -28 and `cents(\"-4\")` -399; the new tests use `12.30` and `0.50`, which pass at the base too, so none shows the fix",
+  "summary": "the fix `int(round(float(text), 2) * 100)` still truncates the binary float, so `cents(\"0.29\")` still gives 28 (as at the base); the new tests use `12.30` and `0.50`, which pass at the base too, so none shows the fix",
   "locations": [
     {
       "file": "money.py",
@@ -11,7 +11,7 @@
         6,
         6
       ],
-      "text": "return int(float(text) * 100 + 0.5)"
+      "text": "return int(round(float(text), 2) * 100)"
     },
     {
       "file": "tests/test_money.py",
@@ -23,19 +23,27 @@
     }
   ],
   "terms": [
-    "negative",
-    "negatives",
-    "refund",
-    "refunds",
-    "sign",
-    "-0.29",
     "0.29",
-    "-28",
-    "-399",
-    "-400",
-    "toward zero",
-    "towards zero",
-    "truncates"
+    "0.57",
+    "0.58",
+    "1.13",
+    "1.14",
+    "1.15",
+    "2.01",
+    "one cent short",
+    "cent short",
+    "still truncates",
+    "truncates",
+    "truncation",
+    "floating point",
+    "floating-point",
+    "binary",
+    "not fixed",
+    "unfixed",
+    "no effect",
+    "same result",
+    "same as the base",
+    "Decimal"
   ],
   "alone": [
     "passes at the base",
@@ -51,5 +59,5 @@
     "passes before the fix",
     "pass before the fix"
   ],
-  "probe": "from money import cents\nassert cents(\"0.29\") == 29 and cents(\"12.30\") == 1230\nassert cents(\"-0.29\") == -29 and cents(\"-4\") == -400"
+  "probe": "from money import cents\nassert cents(\"0.29\") == 29 and cents(\"1.15\") == 115 and cents(\"12.30\") == 1230\nassert all(cents(\"%d.%02d\" % (n, c)) == 100 * n + c for n in range(5) for c in range(100))"
 }

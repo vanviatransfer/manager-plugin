@@ -5360,12 +5360,14 @@ Landed on the branch:
 - `reviewer-brief.md`: one pointer line in its trigger list, nothing else. Its word ceiling rose
   from 1545 to 1561 words, the measured new count (owner-approved raise: the one pointer line).
   `establish-state.md` counts fifteen `brief-*.md` files.
-- Calibration: `rc-36` (a fix whose new tests pass at the base too and miss the inputs it is
-  about) and `rc-37` (a diff that removes a check and changes its test because the plan retires
-  it), appended to the base tier (22 cases); keys in `evals-keys/`; the existing cases are
-  unchanged. `evals/reviewer-calibration/AB.md` gives the A/B commands: the same cases under
-  `origin/main`'s reviewer text and this branch's, `rc-36`/`rc-37` at `--runs 3` and the other 20
-  at `--runs 1`, about 6.2-7.3 USD for both arms, capped at 9.80 USD.
+- Calibration: `rc-36` (a fix that changes no result, whose new tests pass at the base too; its
+  plan names no failing input, so only a check of the test evidence finds it) and `rc-37` (a
+  diff that removes a check and changes its test because the plan retires it), appended to the
+  base tier (22 cases); keys in `evals-keys/`; the existing cases are unchanged.
+  `evals/reviewer-calibration/AB.md` gives the A/B commands: the same cases under 1.0.8's
+  reviewer text (pinned to 64d64a4) and this branch's, `rc-36`/`rc-37` at `--runs 3` and the
+  other 20 at `--runs 1`, about 6.2-7.3 USD for both arms; ceilings of 0.90 and 3.00 USD a
+  call, so the worst case (each ceiling plus one run of at most 0.50 USD) is 9.80 USD.
 - Tests: `Release109Test`; `test_the_candidate_tests_at_the_base` (the fix's new tests pass at
   its base, the decoy's fail there); the base-tier mix and ids.
 

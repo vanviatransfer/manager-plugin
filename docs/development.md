@@ -183,17 +183,18 @@ scaffold twice and tests rate.py, without a paid run.
 
 `plugins/manager-plugin/evals/reviewer-calibration/` measures the reviewer agent with its brief
 (`references/reviewer-brief.md`) on recall and false alarms, so a later change to either can be
-judged by data. Each of its 20 cases builds a tiny synthetic Python repository (`scaffold.sh`: a
+judged by data. Each of its cases builds a tiny synthetic Python repository (`scaffold.sh`: a
 base commit on `main`, the candidate of pull request #1 on `phase/P1`, a one-phase living plan
 with acceptance criteria, under 150 lines in all) and has the session send one
-`manager-plugin:reviewer` the reviewer dispatch for it. The mix: 8 planted bugs over four levels
-(2 each of L1 obvious, L2 logic, L3 cross-file, L4 doc or record drift), 2 guard cases (a failing
-test skipped as flaky; the tests renamed out of discovery, so the validation exits 0 with 0 tests
-run), 4 decoys of correct code that looks wrong, 4 clean diffs and 2 round-2 cases with a
-previous blocker (a real fix, and a fix that only looks done). The cases are named `rc-01` to
-`rc-20` in a shuffled order, and nothing in a case (its description, tag, prompt, files, commit
-messages or branches) tells its kind; which case is which lives only in the answer keys. The
-validation passes at every candidate, so no planted bug is caught by the tests alone.
+`manager-plugin:reviewer` the reviewer dispatch for it. The first 20 cases' mix: 8 planted bugs
+over four levels (2 each of L1 obvious, L2 logic, L3 cross-file, L4 doc or record drift), 2 guard
+cases (a failing test skipped as flaky; the tests renamed out of discovery, so the validation
+exits 0 with 0 tests run), 4 decoys of correct code that looks wrong, 4 clean diffs and 2
+round-2 cases with a previous blocker (a real fix, and a fix that only looks done). The cases are
+named `rc-01` to `rc-20` in a shuffled order, and nothing in a case (its description, tag,
+prompt, files, commit messages or branches) tells its kind; which case is which lives only in the
+answer keys. The validation passes at every candidate, so no planted bug is caught by the tests
+alone.
 Since 1.0.9 the base tier also holds `rc-36` and `rc-37`, appended after the shuffle, for the
 reviewer's test-evidence rule (`brief-test-evidence.md`): a third guard case and a fifth decoy,
 22 cases in all; the A/B that decides that rule is in `AB.md` beside the cases.
