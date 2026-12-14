@@ -432,6 +432,14 @@ most that watchdog line, and none if the time went to `sh`, the Python lookup or
 interpreter's start; the Claude Code docs don't say whether a killed hook's Python child is
 killed too.
 
+Since 1.0.9 `/session-handoff` step 0 recognises a claude.ai-synced plugin copy (a sibling
+`manifest.json` entry with `marketplaceKind` `account_marketplace`): it reports that copy's
+version (from its own plugin.json) and `updatedAt` next to the CLI install's version, named
+separately so the CLI version is never taken for the running one, and, when the copy is older,
+says the CLI update does not reach it and that removing and re-adding the marketplace on
+claude.ai fixed it once, instead of asking for a restart that would reload the same copy. Why
+such a copy stops syncing is not known.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

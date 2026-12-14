@@ -17,7 +17,17 @@ belongs to; take both names from the lists, never assume them). Show the output 
 command that fails → show its error in one line and go on. `claude` not found → ask the owner to
 type those lines in the chat themselves, each starting with `!`, and wait for them.
 
-Then compare `version` in the loaded copy's `${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`
+Then a `${CLAUDE_SKILL_DIR}/../../../manifest.json` whose entry for this plugin has
+`marketplaceKind` `account_marketplace` → the loaded copy is claude.ai-synced: report in one line
+the running version, read from the loaded copy's own plugin.json (path below), that entry's
+`updatedAt`, and, named separately, the CLI install's version (`claude plugin list`); never present
+the CLI version as the running one. That copy older → tell the owner the CLI update does not reach
+it; claude.ai updates it on its own from the connected GitHub repository; removing the marketplace
+on claude.ai and adding it again fixed a stale copy once (cause unknown); also check there for a
+sync error and that the Claude GitHub App still has access to the repository; a restart alone
+does not help. No restart, no `devam`: go on, and step 4 repeats this. Otherwise compare
+`version` in the loaded copy's
+`${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`
 with the updated copy of the same plugin: its `source` folder in
 `~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/marketplace.json`, then
 `<source>/.claude-plugin/plugin.json` under that marketplace folder; report both in one line. This
@@ -90,5 +100,7 @@ Give the handoff file as a downloadable attachment (the session's file-sending t
 one) and its full path; no such tool → the path only, and in a cloud session also the handoff's full
 contents before the fence, telling the owner to save them as a file and attach it. Then one line:
 local → the owner need not attach the file, the new local session reads it from the path; cloud →
-the owner must attach the handoff file to the new session's first message. End the reply with only
+the owner must attach the handoff file to the new session's first message. A claude.ai-synced
+copy found older in step 0 → one more line: the new session loads that same old copy until
+claude.ai syncs it. End the reply with only
 the prompt inside a four-backtick fence, nothing after it.
