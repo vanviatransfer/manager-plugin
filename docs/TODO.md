@@ -5368,7 +5368,7 @@ Landed on the branch:
   reviewer text (pinned to 64d64a4) and this branch's, `rc-36`/`rc-37` at `--runs 3` and the
   other 20 at `--runs 1`, about 6.2-7.3 USD for both arms; ceilings of 0.90 and 3.00 USD a
   call, so the worst case (each ceiling plus one run of at most 0.50 USD) is 9.80 USD.
-- Tests: `Release109Test`; `test_the_candidate_tests_at_the_base` (the fix's new tests pass at
+- Tests: `Release1010Test`; `test_the_candidate_tests_at_the_base` (the fix's new tests pass at
   its base, the decoy's fail there); the base-tier mix and ids.
 
 Risk: the two cases were written in the same round as the rule, so they are tuning-adjacent,

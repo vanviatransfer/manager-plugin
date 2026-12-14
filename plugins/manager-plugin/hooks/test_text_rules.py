@@ -432,7 +432,7 @@ class Release0953Test(unittest.TestCase):
 
     def test_brief_file_count(self):
         briefs = [name for name in self.texts if name.startswith("brief-")]
-        self.assertEqual(len(briefs), 15)  # 1.0.9: brief-test-evidence.md
+        self.assertEqual(len(briefs), 15)  # 1.0.10: brief-test-evidence.md
         self.assertIn("the fifteen `brief-*.md` files", self.texts["establish-state.md"])
 
     def test_thin_coordinator(self):

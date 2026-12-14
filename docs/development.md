@@ -195,7 +195,7 @@ named `rc-01` to `rc-20` in a shuffled order, and nothing in a case (its descrip
 prompt, files, commit messages or branches) tells its kind; which case is which lives only in the
 answer keys. The validation passes at every candidate, so no planted bug is caught by the tests
 alone.
-Since 1.0.9 the base tier also holds `rc-36` and `rc-37`, appended after the shuffle, for the
+Since 1.0.10 the base tier also holds `rc-36` and `rc-37`, appended after the shuffle, for the
 reviewer's test-evidence rule (`brief-test-evidence.md`): a third guard case and a fifth decoy,
 22 cases in all; the A/B that decides that rule is in `AB.md` beside the cases.
 

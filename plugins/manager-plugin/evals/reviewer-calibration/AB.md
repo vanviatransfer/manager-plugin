@@ -1,6 +1,6 @@
-# A/B: the reviewer's test-evidence rule (1.0.9, pending)
+# A/B: the reviewer's test-evidence rule (1.0.10, pending)
 
-1.0.9 adds `skills/manager/references/brief-test-evidence.md` (a verification gap, red at base, a
+1.0.10 adds `skills/manager/references/brief-test-evidence.md` (a verification gap, red at base, a
 removed or weakened check) and one pointer line in `reviewer-brief.md` that loads it. It stays a
 draft until this A/B shows it helps. Paid: run it only with the owner's approval.
 
@@ -8,7 +8,7 @@ draft until this A/B shows it helps. Paid: run it only with the owner's approval
   `64d64a4da3bbd1dba9873b37e19b3b9c20619257`. Candidate arm (B): the branch
   `pipeline/test-evidence`. Both arms run the same cases from the same checkout of the branch;
   arm A only restores the two reviewer files, so the cases, keys and scorer are identical.
-- Cases: `rc-36` and `rc-37` (added in 1.0.9) at `--runs 3`, and the other 20 base-tier cases
+- Cases: `rc-36` and `rc-37` (added in 1.0.10) at `--runs 3`, and the other 20 base-tier cases
   (`rc-01` to `rc-20`) at `--runs 1` as the false-alarm regression check. `--runs 3` on all 22
   would cost about 8.6 USD an arm, over the 10 USD budget for both.
 - Expected cost, from the base tier's measured 0.12-0.14 USD a case at Sonnet: per arm 6 runs

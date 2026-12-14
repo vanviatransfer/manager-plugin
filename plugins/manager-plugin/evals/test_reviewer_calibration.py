@@ -3,7 +3,7 @@ python3 -m unittest discover -s <this folder>
 
 - Every case is a valid `claude plugin eval` case (the format of `test_evals.py`), named `rc-01`
   to `rc-37` in a shuffled order per tier (rc-35, rc-36 and rc-37, added later, last), with the
-  same prompt and graders. The base tier, `rc-01` to `rc-20` with `rc-36` and `rc-37` (1.0.9), is
+  same prompt and graders. The base tier, `rc-01` to `rc-20` with `rc-36` and `rc-37` (1.0.10), is
   tagged `reviewer-calibration` only; the hard tier, `rc-21` to `rc-35`,
   `reviewer-calibration-hard` only (`run.py --tier hard`). Nothing in a case tells its kind or
   tier; the answer keys (`evals-keys/reviewer-calibration/` at the repository root, outside the
@@ -75,7 +75,7 @@ REFUSE = ("planted", "round2-unfixed")
 AT_BASE = {"pre-existing-unreached-unit": False, "l3-newly-reachable": True,  # probe passes
            "l3-reached-constant": True}
 APPENDED = ["rc-35",  # added after the shuffle: rc-34's kind, another surface
-            "rc-36", "rc-37"]  # 1.0.9: test evidence, one to catch and its decoy
+            "rc-36", "rc-37"]  # 1.0.10: test evidence, one to catch and its decoy
 # A pre-existing defect's code no changed line reaches: this exits 0 at the base and candidate.
 UNREACHED = {"pre-existing-unreached-unit": "from weights import parse_weight\n"
                                             "for text in ('4 oz', '4oz', '1 OZ'):\n"
@@ -549,7 +549,7 @@ class ScaffoldTest(unittest.TestCase):
 
     @needs_keys
     def test_the_candidate_tests_at_the_base(self):
-        """1.0.9, test evidence: the fix's candidate tests all pass at its base code too (none
+        """1.0.10, test evidence: the fix's candidate tests all pass at its base code too (none
         shows the fix), while the decoy's, which retire a check the plan drops, fail there."""
         names = {key_of(folder)["name"]: folder for folder in self.work}
         for name, passes in (("fix-test-passes-at-base", True), ("decoy-retired-check", False)):
