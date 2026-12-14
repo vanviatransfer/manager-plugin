@@ -21,7 +21,7 @@ Then a `${CLAUDE_SKILL_DIR}/../../../manifest.json` whose entry for this plugin 
 `marketplaceKind` `account_marketplace` → the loaded copy is claude.ai-synced: report in one line
 the running version, read from the loaded copy's own plugin.json (path below), that entry's
 `updatedAt`, and, named separately, the CLI install's version (`claude plugin list`); never present
-the CLI version as the running one. That copy older → tell the owner the CLI update does not reach
+the CLI version as the running one. That copy older than the CLI install → tell the owner the CLI update does not reach
 it; claude.ai updates it on its own from the connected GitHub repository; removing the marketplace
 on claude.ai and adding it again fixed a stale copy once (cause unknown); also check there for a
 sync error and that the Claude GitHub App still has access to the repository; a restart alone

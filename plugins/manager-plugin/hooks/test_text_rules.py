@@ -1028,8 +1028,8 @@ class Release0966Test(unittest.TestCase):
         # first check command, the per-repository range and key files, and the prompt's
         # dead-ends clause (5387 -> 5929, the measured new length).
         # owner-approved raise (1.0.9): step 0's claude.ai-synced copy branch and step 4's
-        # reminder line (5929 -> 6898, the measured new length).
-        self.assertLessEqual(len(self.raw), 6898)
+        # reminder line (5929 -> 6919, the measured new length).
+        self.assertLessEqual(len(self.raw), 6919)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -3469,7 +3469,7 @@ class Release109Test(unittest.TestCase):
                        "the running version, read from the loaded copy's own plugin.json",
                        "named separately, the CLI install's version (`claude plugin list`); "
                        "never present the CLI version as the running one.",
-                       "That copy older → tell the owner the CLI update does not reach it; "
+                       "That copy older than the CLI install → tell the owner the CLI update does not reach it; "
                        "claude.ai updates it on its own from the connected GitHub repository",
                        "removing the marketplace on claude.ai and adding it again fixed a stale "
                        "copy once (cause unknown)",
@@ -3487,7 +3487,7 @@ class Release109Test(unittest.TestCase):
         readme = self.read("README.md")
         self.assertIn("`claude plugin list` shows the CLI install's version, not the running one",
                       readme)
-        self.assertIn("removing the marketplace on claude.ai and adding it again has fixed it",
+        self.assertIn("removing the marketplace on claude.ai and adding it again fixed it once",
                       readme)
 
 if __name__ == "__main__":

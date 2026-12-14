@@ -5334,7 +5334,7 @@ Landed:
   claude.ai fixed it once; also check there for a sync error and the Claude GitHub App's access
   to the repository; a restart alone does not help. No restart and no `devam` then; the handoff
   goes on, and step 4 adds one line that the new session loads the same old copy. CLI-loaded
-  copies keep the old path. Character ceiling 5929 -> 6898 (+969, the measured new length).
+  copies keep the old path. Character ceiling 5929 -> 6919 (+990, the measured new length).
 - README Install: one note on the claude.ai-synced copy.
 - No hook or script prints update advice; nothing else changed.
 - Tests: `Release109Test`.

@@ -84,7 +84,7 @@ On Windows, install Git for Windows (Git Bash) so the hooks run. Updates, scopes
 The Claude desktop app may load a claude.ai-synced copy instead: `claude plugin update` does not
 reach it, and `claude plugin list` shows the CLI install's version, not the running one;
 claude.ai updates that copy on its own from the connected GitHub repository. If it is behind,
-removing the marketplace on claude.ai and adding it again has fixed it; also check there for a
+removing the marketplace on claude.ai and adding it again fixed it once; also check there for a
 sync error and that the Claude GitHub App can still reach the repository. A restart alone does
 not help.
 
