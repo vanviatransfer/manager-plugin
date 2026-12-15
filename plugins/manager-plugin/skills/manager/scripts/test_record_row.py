@@ -156,6 +156,27 @@ class RecordRowTest(unittest.TestCase):
         found = record_check.check_light_risk(self.lines())
         self.assertEqual([rule for _, rule, _ in found], ["light-risk"])
 
+    def test_changes_required_without_blocker_classes_is_noted(self):
+        """1.0.10: a row with CHANGES REQUIRED and blocker classes `none` is written, with a
+        note on stderr; tagged blockers, or no CHANGES REQUIRED, get none."""
+        two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
+               "--line", L + "round 2: PASS at 0456def; blockers: none")
+        note = ("note: phase 1 has CHANGES REQUIRED with blocker classes none; tag each "
+                "reported blocker with a generic class (run-record.md)")
+        code, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *two)
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("appended: 1 | "), out)
+        self.assertEqual(self.lines()[-1].split(" | ")[6:8], ["CHANGES REQUIRED, PASS", "none"])
+        self.assertIn(note, err)
+        code, _, err = self.run_row("2", "--outcome", "landed", "--blockers", "locking", *two)
+        self.assertEqual(code, 0)
+        self.assertNotIn("blocker classes none", err)
+        code, _, err = self.run_row("3", "--outcome", "landed", "--line",
+                                    L + "round 1: PASS at 0123abc; blockers: none")
+        self.assertEqual(code, 0)
+        self.assertNotIn("blocker classes none", err)
+        self.clean()
+
     def test_clean_integration_and_blocked_then_landed(self):
         self.run_row("6", "--outcome", "blocked", "--header", HEADER, "--line",
                      L + "round 1: CHANGES REQUIRED at 0123abc; blockers: a", "--line",

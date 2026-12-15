@@ -642,7 +642,9 @@ class SizeCeilingTest(unittest.TestCase):
         reformat, remove only its own orphans, report unrelated dead code; 1709 -> 1733, the
         measured new count). Counted with split(), as here, never `wc -w`."""
         # owner-approved raise (1.0.7): the implementer's surgical-change clause (1709 -> 1733)
-        for name, words in (("implementer-brief.md", 1733), ("reviewer-brief.md", 1545)):
+        # owner-approved raise (1.0.10): step 5's exception for plan decisions and other phases'
+        # lines, reported under Deviations (1733 -> 1761, the measured new count)
+        for name, words in (("implementer-brief.md", 1761), ("reviewer-brief.md", 1545)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

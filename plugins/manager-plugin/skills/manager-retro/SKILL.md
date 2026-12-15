@@ -61,7 +61,8 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 ## 1. Collect
 
 - Read the run records through Bash: only the dated files (`cat ~/.claude/manager-runs/[0-9]*.md`;
-  the last `summary:` line of a file is current) and, if present, the earlier retros in
+  the last `summary:` line of a file is current; session records, `*-S*.md`, count too) and, if
+  present, the earlier retros in
   `~/.claude/manager-runs/retro-log.md`. With fewer than two dated records, say so and stop; the
   owner can paste run audits to continue from.
 - `git fetch origin` and work from the default branch's current head. Read skill files only as a
@@ -106,6 +107,10 @@ Don't compare a subagent's resume counts (requests a message began) with the orc
 `large results` and `bash 12k-30k` (0.9.57 on) per role and run (TODO's spill-hook evidence).
 Revert escapes: where `gh` reaches a run's repository, trace each merged Revert PR to the
 reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run, numbers only.
+
+Session records apart, never in phase averages: tasks per role, reviewer verdict mix and blockers
+per review, consult agreement, reconcile changes, owner choice, research ideas adopted, usage per
+role.
 
 ## 3. Propose (zero to three)
 

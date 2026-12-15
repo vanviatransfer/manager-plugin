@@ -5388,3 +5388,6 @@ under Done; this section stays last.
   No gain shown; reopen only with a harder case written apart from the rule. Found on the way:
   CLI 2.1.346's `claude plugin eval --case` takes only `*` and `?`, not `[...]`; and as root in
   a cloud container the eval cannot seal its sandbox folders (no key access was seen).
+- A research round on agent-orchestration repositories (2026-12-15) found nothing to adopt. Its
+  one candidate, running CI at landing, was rejected by the owner: their projects have no CI, and
+  the plugin does not push CI on its users.

@@ -1,0 +1,222 @@
+"""session_record.py (1.0.10): the session record of work outside a manager run, written by the
+SubagentStop hook and the owner-side outcome commands, on synthetic inputs and transcripts.
+python3 -m unittest discover -s <this folder>"""
+import contextlib
+import glob
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+import record_check
+import session_record
+
+SID = "5e55a1d0-0000-4000-8000-000000000001"
+HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "hooks",
+                    "session-record.sh")
+REVIEW = ("Done.\n```\nVERDICT: CHANGES REQUIRED\nReviewed SHA: abc\nBlockers:\n"
+          "B1. a lock is not released\nB2. a test is missing\n```\nN1. a note\n")
+
+
+class SessionRecordTest(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.home = os.path.join(self.tmp, "home")
+        self.config = os.path.join(self.tmp, "config")
+        self.repo = os.path.join(self.tmp, "shop")
+        os.makedirs(os.path.join(self.repo, ".git"))
+        os.makedirs(os.path.join(self.repo, "src"))
+        os.makedirs(self.home)
+        os.makedirs(os.path.join(self.config, "manager-plugin"))
+        env = {"HOME": self.home, "CLAUDE_CONFIG_DIR": self.config, "MANAGER_RETRO": "on"}
+        patch = mock.patch.dict(os.environ, env)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.runs = os.path.join(self.home, ".claude", "manager-runs")
+
+    def agent(self, agent, kind="reviewer"):
+        """A subagent transcript of SID under the config folder."""
+        folder = os.path.join(self.config, "projects", "p", SID, "subagents")
+        os.makedirs(folder, exist_ok=True)
+        record = {"type": "assistant", "timestamp": "2026-01-01T00:00:00Z",
+                  "message": {"id": "m1", "model": "sonnet", "stop_reason": "end_turn",
+                              "content": [{"type": "text", "text": REVIEW}],
+                              "usage": {"input_tokens": 10, "output_tokens": 5,
+                                        "cache_read_input_tokens": 1000}}}
+        path = os.path.join(folder, "agent-%s.jsonl" % agent)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")
+        with open(os.path.join(folder, "agent-%s.meta.json" % agent), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"agentType": "manager-plugin:" + kind}, fh)
+        return path
+
+    def stop(self, agent="a1b2c3", kind="reviewer", message=REVIEW, **more):
+        data = {"session_id": SID, "transcript_path": "/t/s.jsonl",
+                "cwd": os.path.join(self.repo, "src"), "hook_event_name": "SubagentStop",
+                "stop_hook_active": False, "agent_id": agent,
+                "agent_type": "manager-plugin:" + kind, "last_assistant_message": message,
+                "background_tasks": []}
+        data.update(more)
+        return data
+
+    def files(self):
+        return sorted(glob.glob(os.path.join(self.runs, "*.md")))
+
+    def lines(self):
+        files = self.files()
+        self.assertEqual(len(files), 1, files)
+        with open(files[0], encoding="utf-8") as fh:
+            return fh.read().splitlines()
+
+    def test_switch_off_writes_nothing(self):
+        with mock.patch.dict(os.environ, {"MANAGER_RETRO": "off"}):
+            session_record.hook(self.stop())
+        with mock.patch.dict(os.environ, {"MANAGER_RETRO": ""}):
+            session_record.hook(self.stop())  # no flag file
+        self.assertEqual(self.files(), [])
+        with mock.patch.dict(os.environ, {"MANAGER_RETRO": ""}):
+            open(os.path.join(self.config, "manager-plugin", "retro"), "w").close()
+            session_record.hook(self.stop())  # the flag file
+        self.assertEqual(len(self.files()), 1)
+
+    def test_manager_run_marker_writes_nothing(self):
+        os.makedirs(os.path.join(self.runs, "active"))
+        open(os.path.join(self.runs, "active", SID), "w").close()
+        session_record.hook(self.stop())
+        self.assertEqual(self.files(), [])
+
+    def test_other_agents_write_nothing(self):
+        for kind in ("implementer", "critic"):
+            session_record.hook(self.stop(kind=kind))
+        session_record.hook(dict(self.stop(), agent_type="general-purpose"))
+        session_record.hook(dict(self.stop(), agent_type="other-plugin:reviewer"))
+        self.assertEqual(self.files(), [])
+
+    def test_reviewer_stop_writes_header_usage_and_task(self):
+        self.agent("a1b2c3")
+        session_record.hook(self.stop())
+        self.agent("d4e5f6", "worker")
+        session_record.hook(self.stop("d4e5f6", "worker", "Done, all green."))
+        lines = self.lines()
+        name = os.path.basename(self.files()[0])
+        self.assertRegex(name, r"^\d{4}-\d{2}-\d{2}-shop-S5e55a1d0\.md$")
+        self.assertRegex(lines[0], r"^# shop S5e55a1d0 · plugin \S+ · session record$")
+        self.assertEqual(lines[1:3], [session_record.TASK_COLUMNS, record_check.COLUMNS[1]])
+        self.assertTrue(lines[3].startswith("usage | a1b2c3 | manager-plugin:reviewer | sonnet"),
+                        lines[3])
+        self.assertEqual(len(lines[3].split(" | ")), 17)
+        self.assertEqual(lines[4], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
+        self.assertTrue(lines[5].startswith("usage | d4e5f6 | "), lines[5])
+        self.assertEqual(lines[6], "task | d4e5f6 | worker | none | 0")
+        self.assertEqual(len(lines), 7)
+        text = "\n".join(lines)
+        self.assertNotIn("released", text)  # no message text stored
+        self.assertNotIn(self.tmp, text)
+
+    def test_later_append_goes_to_the_existing_file(self):
+        os.makedirs(self.runs)
+        old = os.path.join(self.runs, "2020-01-01-other-S5e55a1d0.md")
+        with open(old, "w", encoding="utf-8") as fh:
+            fh.write("# other S5e55a1d0 · plugin 1.0.10 · session record\n")
+        session_record.hook(self.stop(message="VERDICT: PASS"))
+        self.assertEqual(self.files(), [old])
+        self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | PASS | 0")
+
+    def test_verdict_from_the_transcript_when_no_message(self):
+        path = self.agent("a1b2c3")
+        session_record.hook(self.stop(message=None, agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
+
+    def test_verdict_parsing(self):
+        cases = (("VERDICT: PASS WITH NOTES\nBlockers: none", ("PASS WITH NOTES", 0)),
+                 ("**VERDICT: PASS**", ("PASS", 0)),
+                 ("- Verdict: use the queue, not the cron job", ("consult", 0)),
+                 ("Reconcile verdict: unchanged, because ...", ("reconcile", 0)),
+                 ("Verdict: x\nVERDICT: PASS", ("consult", 0)),
+                 ("VERDICT: maybe\nB1. x\n  B12. y\nB3 no dot", ("none", 2)),
+                 ("", ("none", 0)), (None, ("none", 0)))
+        for text, expected in cases:
+            self.assertEqual(session_record.verdict_of(text), expected, text)
+
+    def test_missing_fields_degrade(self):
+        data = self.stop(message=None)
+        for key in ("agent_id", "cwd", "agent_transcript_path"):
+            data.pop(key, None)
+        session_record.hook(data)
+        lines = self.lines()
+        self.assertEqual(lines[-1], "task | unknown | reviewer | none | 0")
+        self.assertTrue(os.path.basename(self.files()[0]).endswith("-unknown-S5e55a1d0.md"))
+
+    def test_never_raises_on_bad_input(self):
+        for text in (b"", b"not json", b"[]", b"null", b'{"agent_type": 5}',
+                     json.dumps(self.stop(session_id=["x"], agent_id={"a": 1}, cwd=7)).encode()):
+            with mock.patch.object(sys, "stdin", io.TextIOWrapper(io.BytesIO(text))):
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    self.assertEqual(session_record.main(["hook"]), 0)
+                self.assertEqual((out.getvalue(), err.getvalue()), ("", ""))
+
+    def outcome(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = session_record.main(["outcome", "--session", SID, "--cwd", self.repo]
+                                       + list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_outcome_lines(self):
+        code, _, _ = self.outcome("consult", "a1b2c3", "--agreed", "no", "--reconcile",
+                                  "changed", "--owner", "consult")
+        self.assertEqual(code, 0)
+        code, _, _ = self.outcome("research", "r9", "--ideas", "5", "--adopted", "2",
+                                  "--result", "adopted")
+        self.assertEqual(code, 0)
+        lines = self.lines()
+        self.assertRegex(lines[0], r"^# shop S5e55a1d0 · ")
+        self.assertEqual(lines[3:], [
+            "outcome | consult | a1b2c3 | agreed no | reconcile changed | owner consult",
+            "outcome | research | r9 | ideas 5 | adopted 2 | result adopted"])
+
+    def test_outcome_refuses_free_text_and_skips_when_off(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            for argv in (("consult", "a1", "--agreed", "maybe", "--reconcile", "changed",
+                          "--owner", "session"),
+                         ("research", "a1", "--ideas", "five", "--adopted", "0", "--result",
+                          "later"),
+                         ("consult", "a/b", "--agreed", "yes", "--reconcile", "changed",
+                          "--owner", "session")):
+                with self.assertRaises(SystemExit) as caught:
+                    self.outcome(*argv)
+                self.assertEqual(caught.exception.code, 2)
+        with mock.patch.dict(os.environ, {"MANAGER_RETRO": "off"}):
+            code, out, err = self.outcome("research", "a1", "--ideas", "1", "--adopted", "0",
+                                          "--result", "skipped")
+        self.assertEqual((code, out), (0, ""))
+        self.assertIn("retro switch is off", err)
+        self.assertEqual(self.files(), [])
+
+    @unittest.skipIf(shutil.which("sh") is None, "no sh on PATH")
+    def test_the_hook_wrapper_writes_and_stays_silent(self):
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        env.pop("MANAGER_PYTHON", None)
+        p = subprocess.run(["sh", HOOK], input=json.dumps(self.stop()).encode(),
+                           capture_output=True, env=env, timeout=60)
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+        if self.files():  # a Python found on PATH: the line is written
+            self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
+        env["MANAGER_RETRO"] = "off"
+        p = subprocess.run(["sh", HOOK], input=json.dumps(self.stop("z9")).encode(),
+                           capture_output=True, env=env, timeout=60)
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+        self.assertNotIn("z9", "\n".join(self.lines()) if self.files() else "")
+
+
+if __name__ == "__main__":
+    unittest.main()

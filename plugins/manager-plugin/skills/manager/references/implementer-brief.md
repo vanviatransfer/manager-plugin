@@ -96,13 +96,15 @@ their trigger holds (again after compaction):
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
-   it, touched or not. With a `Code map` command, first run `<code map> build`, committing its
-   changes (never hand-edit generated pages), only after `git add` of new files (the map lists
-   tracked files only); before each push, fix rounds and integrations included, `<code map> check`
-   at the head being pushed exits 0, else build and commit again. Develop with targeted tests
-   only; on your final commit (and once after an integration) run every required validation
-   command once (a `(when: <trigger>)` command only if this phase's diff matches it, re-judged
-   each fix round or integration; list skips and why under Validation), output to a file
+   it, touched or not, except plan decisions, binding decisions and other phases' status, scope
+   or acceptance lines (only through the dispatch's Plan records, step 4; report a stale one
+   under Deviations, unedited). With a `Code map` command, first run `<code map> build`,
+   committing its changes (never hand-edit generated pages), only after `git add` of new files
+   (the map lists tracked files only); before each push, fix rounds and integrations included,
+   `<code map> check` at the head being pushed exits 0, else build and commit again. Develop with
+   targeted tests only; on your final commit (and once after an integration) run every required
+   validation command once (a `(when: <trigger>)` command only if this phase's diff matches it,
+   re-judged each fix round or integration; list skips and why under Validation), output to a file
    (`timeout -k 30 1800 cmd > /tmp/<name>.log 2>&1; echo $?`; long probes too; without
    `timeout`, plain `cmd`; plan or project limits win; 124/137 = fail); only exit codes
    and failure summaries enter context. Set the Bash tool's `timeout` above the command's own (max

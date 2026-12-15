@@ -440,6 +440,17 @@ says the CLI update does not reach it and that removing and re-adding the market
 claude.ai fixed it once, instead of asking for a restart that would reload the same copy. Why
 such a copy stops syncing is not known.
 
+Since 1.0.10 work outside a manager run keeps a session record too, while the retro switch is on:
+a `SubagentStop` hook writes each plugin worker, reviewer, researcher or fallback agent's `usage`
+line and its verdict token and blocker count to `~/.claude/manager-runs/<date>-<repo>-S<id>.md`,
+and `/second-opinion` adds the consult's outcome; the retro counts these apart from run records.
+`/session-handoff` now closes a manager run's record (its `orchestrator` usage line and a
+`summary:` line) before it removes the run marker: 2 of 2 handed-off runs had left no summary or
+orchestrator line. `record_row.py` notes a row with CHANGES REQUIRED and blocker classes `none`
+(2 rows in 2 projects). The implementer brief now leaves plan decisions, binding decisions and
+other phases' status, scope or acceptance lines to the dispatch's Plan records and reports a stale
+one under Deviations (first-round plan-edit blockers in 3 of 28 phases in 2 projects).
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

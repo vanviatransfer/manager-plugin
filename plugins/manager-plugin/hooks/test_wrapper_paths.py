@@ -18,7 +18,8 @@ import portability  # noqa: E402
 
 WRAPPERS = sorted(glob.glob(os.path.join(HERE, "*.sh")))
 FINDS_ITS_FOLDER = ("agent-paths.sh", "codemap-rules-version.sh", "manager-context-watch.sh",
-                    "manager-resume-nudge.sh", "stop-jobs.sh", "tool-checks.sh")
+                    "manager-resume-nudge.sh", "session-record.sh", "stop-jobs.sh",
+                    "tool-checks.sh")
 TAKES_ITS_ROOT = ("agent-paths.sh", "tool-checks.sh")
 # Since 1.0.5 these only source tool-checks.sh from their own folder, which then runs that one
 # check (hooks.json runs tool-checks.sh itself).
@@ -273,8 +274,8 @@ class WindowsAppsStubTest(unittest.TestCase):
 
     WRAPPERS = ("agent-paths.sh", "codemap-commit-check.sh", "codemap-rules-version.sh",
                 "codemap-search-nudge.sh", "manager-context-watch.sh",
-                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "stop-jobs.sh",
-                "tool-checks.sh")
+                "manager-resume-nudge.sh", "poll-hint.sh", "scan-guard.sh", "session-record.sh",
+                "stop-jobs.sh", "tool-checks.sh")
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -294,8 +295,10 @@ class WindowsAppsStubTest(unittest.TestCase):
         state = os.path.join(self.tmp, "state")
         os.mkdir(state)
         self.log = os.path.join(self.tmp, "ran.log")
+        # MANAGER_RETRO=on: session-record.sh reaches its Python (the marker of s1 then
+        # keeps it from writing).
         self.env = dict(os.environ, TMPDIR=state, TEMP=state, TMP=state, HOME=home,
-                        PYTHONDONTWRITEBYTECODE="1")
+                        PYTHONDONTWRITEBYTECODE="1", MANAGER_RETRO="on")
         self.env.pop("CLAUDE_PLUGIN_ROOT", None)
 
     def command(self, folder, name, body):
@@ -342,7 +345,11 @@ class WindowsAppsStubTest(unittest.TestCase):
                               "agent_id": "a1", "agent_type": "manager-plugin:worker",
                               "background_tasks": [{"id": "b1", "type": "shell",
                                                     "status": "running", "command": "make"}]},
-             []))
+             []),
+            ("session-record.sh", {"session_id": "s1", "cwd": self.root,
+                                   "hook_event_name": "SubagentStop", "stop_hook_active": False,
+                                   "agent_id": "a1", "agent_type": "manager-plugin:reviewer",
+                                   "last_assistant_message": "VERDICT: PASS"}, []))
 
     def run_all(self):
         """{wrapper: (exit code, stdout, stderr, the stand-ins it ran)}, each from a clean log."""
