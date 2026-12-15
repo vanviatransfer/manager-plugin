@@ -143,8 +143,9 @@ A Claude Code plugin with eight skills:
   reopen, type `devam`), stops at a safe point (starts and merges nothing, waits for running
   subagents), then writes `~/.claude/handoffs/handoff-<stamp>-<session id>.md` outside every
   repository (each item with its durable source; what only the conversation holds marked
-  `ONLY HERE`; a manager run's notes lines carried over, its marker removed). Per repository it
-  points to the base..head range or PR and up to 5 key files; it lists the dead ends (each
+  `ONLY HERE`; a manager run's notes lines carried over, its marker removed; with the retro switch
+  on, the run record first gets the orchestrator's `usage` line and a `summary:` line).
+  Per repository it points to the base..head range or PR and up to 5 key files; it lists the dead ends (each
   approach tried and ruled out, with why) and the next step with its done condition and the first
   command that checks the state. It gives the file as an attachment and ends with the
   new-session prompt in a fence: in a local session the prompt names the file's path and you need
@@ -159,4 +160,5 @@ A Claude Code plugin with eight skills:
   the question, stated neutrally, through a template with no slot for that view; then it shows
   the sealed view to the same agent once, which changes its verdict only with evidence.
   Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
-  resume.
+  resume. With the retro switch on and no manager run, the outcome (agreement, reconcile, your
+  choice; research ideas adopted) goes into the session record for `manager-retro`.

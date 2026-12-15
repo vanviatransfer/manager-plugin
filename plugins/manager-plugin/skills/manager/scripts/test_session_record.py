@@ -93,6 +93,22 @@ class SessionRecordTest(unittest.TestCase):
         session_record.hook(self.stop())
         self.assertEqual(self.files(), [])
 
+    def test_a_stop_held_back_by_stop_jobs_writes_nothing(self):
+        job = [{"type": "shell", "status": "running", "command": "sleep 60"}]
+        session_record.hook(self.stop(message="still waiting", background_tasks=job))
+        self.assertEqual(self.files(), [])
+        session_record.hook(self.stop(background_tasks=job, stop_hook_active=True))
+        self.assertEqual(self.lines()[3:][-1], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
+        self.assertEqual(sum(line.startswith("task |") for line in self.lines()[3:]), 1)
+
+    def test_an_invalid_session_id_writes_nothing(self):
+        for session in (None, "", "../x", ["x"], "a b"):
+            session_record.hook(self.stop(session_id=session))
+        data = self.stop()
+        data.pop("session_id")
+        session_record.hook(data)
+        self.assertEqual(self.files(), [])
+
     def test_other_agents_write_nothing(self):
         for kind in ("implementer", "critic"):
             session_record.hook(self.stop(kind=kind))
@@ -200,6 +216,21 @@ class SessionRecordTest(unittest.TestCase):
                                           "--result", "skipped")
         self.assertEqual((code, out), (0, ""))
         self.assertIn("retro switch is off", err)
+        self.assertEqual(self.files(), [])
+
+    def test_outcome_skips_without_a_session_id_or_in_a_manager_run(self):
+        args = ("research", "a1", "--ideas", "1", "--adopted", "0", "--result", "skipped")
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {"CLAUDE_SESSION_ID": ""}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = session_record.main(["outcome", "--cwd", self.repo] + list(args))
+        self.assertEqual((code, out.getvalue()), (0, ""))
+        self.assertIn("no valid session id", err.getvalue())
+        os.makedirs(os.path.join(self.runs, "active"))
+        open(os.path.join(self.runs, "active", SID), "w").close()
+        code, out, err = self.outcome(*args)
+        self.assertEqual((code, out), (0, ""))
+        self.assertIn("manager run is active", err)
         self.assertEqual(self.files(), [])
 
     @unittest.skipIf(shutil.which("sh") is None, "no sh on PATH")

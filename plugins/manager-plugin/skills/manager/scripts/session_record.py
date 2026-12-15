@@ -21,8 +21,10 @@ later appends go to the existing file of that S-id). A new file starts with
 is on (as `retro.sh` reads it: `MANAGER_RETRO` on/off overrides, else the flag file
 `manager-plugin/retro` under `$CLAUDE_CONFIG_DIR`, else `~/.claude`); `agent_type` is
 `manager-plugin:worker`, `reviewer`, `researcher` or `fallback` (not the implementer: manager
-phases have their own record); and the session has no manager-run marker
-(`~/.claude/manager-runs/active/<session_id>`). Then it appends, in one locked write, the
+phases have their own record); the session id is a valid id; the session has no manager-run
+marker (`~/.claude/manager-runs/active/<session_id>`); and `stop_jobs.py` does not hold this stop
+back (a running shell job and `stop_hook_active` false: the agent stops again later, and that stop
+writes the lines). Then it appends, in one locked write, the
 agent's `usage` line (`usage.py` in-process for session_id and agent_id; a later line of the same
 agent is just appended: the retro takes an agent's last line) and
 `task | <agent_id> | <role> | <verdict> | <n>`. The verdict comes from the agent's final message
@@ -35,8 +37,9 @@ nothing and exits 0 on any input or error.
 `outcome` appends `outcome | consult | <agent> | agreed <yes|no> | reconcile <changed|unchanged>
 | owner <choice>` or `outcome | research | <agent> | ideas <n> | adopted <n> | result <r>`
 (numbers and fixed words only), creating the file as above. `--session` defaults to
-`$CLAUDE_SESSION_ID`, `--cwd` to the current folder. Switch off: a stderr note, nothing written,
-exit 0. Exit 2: a usage error; 3: a file error. Standard library only.
+`$CLAUDE_SESSION_ID`, `--cwd` to the current folder. Switch off, no valid session id, or a
+manager-run marker for the session (the outcome then belongs in the run record): a stderr note,
+nothing written, exit 0. Exit 2: a usage error; 3: a file error. Standard library only.
 """
 import argparse
 import datetime
@@ -49,6 +52,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # beside it, also under `-I`
 import record_check  # noqa: E402
 import record_row  # noqa: E402
+import stop_jobs  # noqa: E402
 import usage  # noqa: E402
 
 AGENTS = {"manager-plugin:" + name: name
@@ -202,7 +206,7 @@ def hook(data):
     if not isinstance(data, dict) or data.get("agent_type") not in AGENTS or not retro_on():
         return
     session = data.get("session_id")
-    if manager_run(session):
+    if short_id(session) == "unknown" or manager_run(session) or stop_jobs.reason(data):
         return
     kind = AGENTS[data["agent_type"]]
     agent = data.get("agent_id")
@@ -249,6 +253,13 @@ def outcome(argv):
     session = args.session or os.environ.get("CLAUDE_SESSION_ID", "")
     if not retro_on():
         print("session_record.py: the retro switch is off: nothing written", file=sys.stderr)
+        return 0
+    if short_id(session) == "unknown":
+        print("session_record.py: no valid session id: nothing written", file=sys.stderr)
+        return 0
+    if manager_run(session):
+        print("session_record.py: a manager run is active in this session: nothing written; "
+              "note the outcome in the run record", file=sys.stderr)
         return 0
     if args.kind == "consult":
         line = "outcome | consult | %s | agreed %s | reconcile %s | owner %s" % (

@@ -30,7 +30,7 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
   recording is off, so manager runs record nothing, and that `/manager-plugin:manager-retro on`
-  turns it on. Then look for dated run records
+  turns it on. Then look for dated run records, session records included
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
 - The switch never deletes a run record; you never delete a run record either: whatever is in
@@ -61,10 +61,10 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 ## 1. Collect
 
 - Read the run records through Bash: only the dated files (`cat ~/.claude/manager-runs/[0-9]*.md`;
-  the last `summary:` line of a file is current; session records, `*-S*.md`, count too) and, if
-  present, the earlier retros in
+  the last `summary:` line of a file is current; session records, `*-S*.md`, count too, also
+  for the minimum) and, if present, earlier retros in
   `~/.claude/manager-runs/retro-log.md`. With fewer than two dated records, say so and stop; the
-  owner can paste run audits to continue from.
+  owner can paste run audits.
 - `git fetch origin` and work from the default branch's current head. Read skill files only as a
   proposal needs them.
 
@@ -96,7 +96,7 @@ From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names 
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
 counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
 cache reads, cache writes and `output` kept apart. The `orchestrator` line
-counts only its run (from the run marker). A `model` ending
+counts only its run. A `model` ending
 in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
 per role and run. For the
 manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
@@ -104,13 +104,13 @@ manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` a
 or 1 h if its last request wrote one, makes the next fix round's resume cold).
 Don't compare a subagent's resume counts (requests a message began) with the orchestrator's
 (also its waits). Re-tune those thresholds from these figures, not context sizes alone. Sum
-`large results` and `bash 12k-30k` (0.9.57 on) per role and run (TODO's spill-hook evidence).
+`large results` and `bash 12k-30k` (0.9.57 on) per role and run.
 Revert escapes: where `gh` reaches a run's repository, trace each merged Revert PR to the
 reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run, numbers only.
 
-Session records apart, never in phase averages: tasks per role, reviewer verdict mix and blockers
-per review, consult agreement, reconcile changes, owner choice, research ideas adopted, usage per
-role.
+Session records apart, never in phase averages: tasks per role, review verdicts (`consult`,
+`reconcile` apart), blockers per review, consult agreement, reconcile changes, owner choice,
+research ideas adopted, usage per role.
 
 ## 3. Propose (zero to three)
 

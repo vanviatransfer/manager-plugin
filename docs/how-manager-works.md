@@ -495,7 +495,9 @@ marker, the hook appends that agent's `usage` line and a `task | <agent> | <role
 else of it) to `~/.claude/manager-runs/<date>-<repo>-S<first 8 characters of the session id>.md`;
 the `second-opinion` skill adds `outcome` lines (consult agreement, reconcile, the user's choice;
 research ideas adopted) through the same script. The sh script starts Python only for those agent
-types with the switch on; it prints nothing, never blocks and fails open.
+types with the switch on; it prints nothing, never blocks and fails open. A stop the
+background-job check holds back (the agent stops again later), a session without a valid id and
+an `outcome` inside a manager run write nothing.
 
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
