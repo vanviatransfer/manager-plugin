@@ -13,7 +13,8 @@ without a manager run keep a record too, beside the run records:
 `~/.claude/manager-runs/<YYYY-MM-DD>-<repo>-S<first 8 chars of the session id>.md` (the folder the
 run records and run markers use; `<repo>`: the folder name of the git top level of the input's
 `cwd`, found by walking up to a `.git`, else of `cwd`; the date is the file's creation date, and
-later appends go to the existing file of that S-id). A new file starts with
+later appends go to the existing file of that S-id; the retro counts one task per agent id, its
+last `task` line, a consult agent's first line being the consult). A new file starts with
 `# <repo> S<id8> · plugin <version> · session record` and two column lines:
 `task | agent | role | verdict | blockers` and the run record's `usage` column line.
 
@@ -30,9 +31,9 @@ agent is just appended: the retro takes an agent's last line) and
 `task | <agent_id> | <role> | <verdict> | <n>`. The verdict comes from the agent's final message
 (`last_assistant_message`, else the last assistant text in `agent_transcript_path`): the first
 line `VERDICT: <v>` (PASS, PASS WITH NOTES or CHANGES REQUIRED), else `Reconcile verdict: ...`
-(`reconcile`) or `Verdict: ...` (`consult`), else `none`; `<n>` counts the `B<digits>.` blocker
-lines. Nothing else of the message is stored. A missing field reads `unknown`. It prints
-nothing and exits 0 on any input or error.
+(`reconcile`: second-opinion step 4 asks for it) or `Verdict: ...` (`consult`), else `none`;
+`<n>` counts the `B<digits>.` blocker lines. Nothing else of the message is stored. A missing
+field reads `unknown`. It prints nothing and exits 0 on any input or error.
 
 `outcome` appends `outcome | consult | <agent> | agreed <yes|no> | reconcile <changed|unchanged>
 | owner <choice>` or `outcome | research | <agent> | ideas <n> | adopted <n> | result <r>`

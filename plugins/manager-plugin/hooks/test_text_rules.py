@@ -668,8 +668,8 @@ class Release0960Test(unittest.TestCase):
                        "Zero when the evidence supports none: say so and log it per step 4.4 "
                        "with `no change`.", "no always-loaded growth without a named cut"):
             self.assertIn(needle, retro)
-        # raise (1.0.10): session records in 1. Collect and 2. Measure (9538 -> 9776, the
-        # measured new length; flagged for the owner in that release's hand-back).
+        # owner-approved raise (1.0.10): session records in 1. Collect and 2. Measure
+        # (9538 -> 9776, the measured new length).
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
             self.assertLessEqual(len(fh.read()), 9776)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
@@ -2202,8 +2202,9 @@ class Release0989Test(unittest.TestCase):
 
     def test_reconcile_in_the_final_message(self):
         reconcile = self.skill.split("**One reconcile.**")[1].split("**To the user.**")[0]
-        self.assertIn("Tell it to answer the reconcile in its final message (verdict, changed "
-                      "or not, and why) and to leave the first answer file unchanged.", reconcile)
+        self.assertIn("Tell it to begin the reconcile's final message with `Reconcile verdict:` "
+                      "(verdict, changed or not, and why) and to leave the first answer file "
+                      "unchanged.", reconcile)
 
     def test_consult_dispatched_by_path(self):
         self.assertIn("\"Manual review (a consult): read the brief at <path> and follow it "
@@ -3540,8 +3541,13 @@ class Release1010Test(unittest.TestCase):
         skill = self.read("plugins", "manager-plugin", "skills", "second-opinion", "SKILL.md")
         self.assertIn("session_record.py\" outcome --session ${CLAUDE_SESSION_ID}", skill)
         retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
-        self.assertIn("session records, `*-S*.md`, count too", retro)
-        self.assertIn("Session records apart, never in phase averages:", retro)
+        self.assertIn("session records (`-S<id8>.md`, header `· session record`) count too, "
+                      "also for the minimum", retro)
+        self.assertIn("Session records apart, never in phase averages: tasks per role (one per "
+                      "agent id, its last `task` line; a consult agent's first line is the "
+                      "consult, its `reconcile` line the reconcile)", retro)
+        self.assertNotIn("*-S*.md", retro)
+        self.assertIn("(`py -3` where `python3` fails)", skill)
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks.json"),
                   encoding="utf-8") as fh:
             stops = json.load(fh)["hooks"]["SubagentStop"]
