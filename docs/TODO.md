@@ -147,11 +147,34 @@ their own. Fix them together with the next change to these files.
 
 - The session-record hook waits up to 20 s for its lock (`record_row.py` `LOCK_WAIT`) under a
   30 s hook timeout. A hook killed inside the locked section would leave a stale lock beside the
-  `S<id8>` record (`<record>.lock`), and later stops would drop their lines until the 120 s
-  stale clear (`LOCK_STALE`).
+  `S<id8>` record (`S<id8>.lock` in the runs folder), and later stops would drop their lines
+  until the 120 s stale clear (`LOCK_STALE`).
 - Trigger: a stale `S<id8>` record lock or missing session lines seen.
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
+
+### Scope that leaves the plan's tracking — next manager change
+
+- Source: one project's root-cause report on phases left partly built (one sampled audit; the
+  mechanisms are generic), then a second opinion with one reconcile. Owner-approved queue.
+- First, two doc fixes left from the 1.0.11 review: the 1.0.11 note in `learning-from-runs.md`
+  also names the implementer-brief step 4 change; `plan-template.md` (around line 85) stops
+  telling a phase to update later phases (align with implementer-brief steps 4-5).
+- a. Implementer brief: the short return gets a `Deviations:` line (today only the full report
+  has one, and the orchestrator reads only the short return's `Risks:`). Scope a phase leaves
+  undone or narrows (dropping what the reference, legacy system or spec has; "not sourceable")
+  goes the `Assumed:` / `NEEDS_OWNER_DECISION` way: one clause in step 2.
+- b. Reviewer brief: new plan text that leaves scope "waiting" or "for other rows" names a phase
+  id (checked in the plan at the candidate) or a Decided drop; undone scope is unmet acceptance.
+- c. living-plan: an out-of-scope item names the phase that owns it or a Decided drop; an
+  optional doc-promise coverage step (binding statements in the project's docs mapped to phases)
+  only when a plan is created or rebuilt, never per run.
+- d. `final-report.md`: one clause asking whether **Done means** needs each blocked or deferred
+  phase.
+- e. `owner-decisions.md`: when a batch is built, a phase whose status waits on the owner but has
+  no Open D-entry gets one and joins the batch (older plans that predate the D-entry rule).
+- Not adopted: marking unbuilt contract entries in project docs (a project rule).
+- With it: update the `hooks/test_text_rules.py` needles; keep every size ceiling.
 
 ## Done
 
