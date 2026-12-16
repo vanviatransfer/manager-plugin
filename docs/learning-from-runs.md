@@ -451,6 +451,12 @@ orchestrator line. `record_row.py` notes a row with CHANGES REQUIRED and blocker
 other phases' status, scope or acceptance lines to the dispatch's Plan records and reports a stale
 one under Deviations (first-round plan-edit blockers in 3 of 28 phases in 2 projects).
 
+Since 1.0.11 the retro counts a consult agent's `consult` and `reconcile` lines in a session
+record apart (other agents: one task per agent id, its last `task` line), and reads the
+`orchestrator` usage line as counting from the run marker. Plugin agents a manager session
+dispatches before its run marker is written, or after a handoff removes it, land in that
+session's session record.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

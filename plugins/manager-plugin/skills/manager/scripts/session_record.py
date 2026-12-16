@@ -14,7 +14,8 @@ without a manager run keep a record too, beside the run records:
 run records and run markers use; `<repo>`: the folder name of the git top level of the input's
 `cwd`, found by walking up to a `.git`, else of `cwd`; the date is the file's creation date, and
 later appends go to the existing file of that S-id; the retro counts one task per agent id, its
-last `task` line, a consult agent's first line being the consult). A new file starts with
+last `task` line, except a consult agent, whose `consult` and `reconcile` lines count apart).
+A new file starts with
 `# <repo> S<id8> · plugin <version> · session record` and two column lines:
 `task | agent | role | verdict | blockers` and the run record's `usage` column line.
 

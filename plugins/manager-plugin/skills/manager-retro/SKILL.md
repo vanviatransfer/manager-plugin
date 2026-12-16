@@ -95,7 +95,7 @@ From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names 
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
 counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
 cache reads, cache writes and `output` kept apart. The `orchestrator` line
-counts only its run. A `model` ending
+counts from the run marker. A `model` ending
 in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
 per role and run. For the
 manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
@@ -108,7 +108,7 @@ Revert escapes: where `gh` reaches a run's repository, trace each merged Revert 
 reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run, numbers only.
 
 Session records apart, never in phase averages: tasks per role (one per agent id, its last
-`task` line; a consult agent's first line is the consult, its `reconcile` line the reconcile),
+`task` line; a consult agent's `consult` and `reconcile` lines count apart),
 review verdicts, blockers per review, `outcome` lines, usage per role.
 
 ## 3. Propose (zero to three)

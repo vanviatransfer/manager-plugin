@@ -3511,8 +3511,7 @@ class Release1010Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.10")
-        self.assertIn("version-1.0.10-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1011Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.9 "), notes.index("Since 1.0.10 "))
         self.assertIn("**Session record** (`SubagentStop`; `hooks/session-record.sh`",
@@ -3544,8 +3543,8 @@ class Release1010Test(unittest.TestCase):
         self.assertIn("session records (`-S<id8>.md`, header `· session record`) count too, "
                       "also for the minimum", retro)
         self.assertIn("Session records apart, never in phase averages: tasks per role (one per "
-                      "agent id, its last `task` line; a consult agent's first line is the "
-                      "consult, its `reconcile` line the reconcile)", retro)
+                      "agent id, its last `task` line; a consult agent's `consult` and "
+                      "`reconcile` lines count apart)", retro)
         self.assertNotIn("*-S*.md", retro)
         self.assertIn("(`py -3` where `python3` fails)", skill)
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks.json"),
@@ -3554,6 +3553,46 @@ class Release1010Test(unittest.TestCase):
         self.assertEqual([h["command"] for group in stops for h in group["hooks"]],
                          ['sh "${CLAUDE_PLUGIN_ROOT}/hooks/stop-jobs.sh"',
                           'sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-record.sh"'])
+
+
+class Release1011Test(unittest.TestCase):
+    """1.0.11: the retro counts a consult agent's `consult` and `reconcile` lines apart and the
+    `orchestrator` line from the run marker; session-record lines of a manager session outside
+    its marker are documented; the stale-lock note is parked in the TODO."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.11")
+        self.assertIn("version-1.0.11-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.10 "), notes.index("Since 1.0.11 "))
+        self.assertIn("Plugin agents that a manager session dispatches before its run marker is "
+                      "written, or after a handoff removes it, land in that session's session "
+                      "record, which the retro measures apart.",
+                      readme_doc("docs/how-manager-works.md"))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("Session-record lock under the hook timeout", todo)
+        self.assertIn("how a stale lock is handled (not just a shorter wait), with a test that "
+                      "holds the lock", todo)
+
+    def test_retro_counting(self):
+        retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
+        self.assertIn("The `orchestrator` line counts from the run marker.", retro)
+        self.assertNotIn("counts only its run", retro)
+        self.assertNotIn("first line is the consult", retro)
+        script = self.read("plugins", "manager-plugin", "skills", "manager", "scripts",
+                           "session_record.py")
+        self.assertIn("except a consult agent, whose `consult` and `reconcile` lines count "
+                      "apart", script)
+        self.assertNotIn("first line being the consult", script)
 
 
 if __name__ == "__main__":
