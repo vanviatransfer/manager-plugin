@@ -42,12 +42,15 @@ seeing the session's view, then weighs that view once. The user still decides.
    and the `Strongest case` line. Otherwise, both positions side by side: the options, the
    recommendation and one line `Strongest case for <the other option>`. No consensus loop and no
    tie-break consult: the user is the tie-break. With the retro switch on (`sh
-   "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh"` prints `on`), after the user's choice run
+   "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh"` prints a line starting `on`), after the
+   user's choice, or with `--owner pending` when the user defers (a later choice is not
+   rewritten), run
    `python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/session_record.py" outcome --session
    ${CLAUDE_SESSION_ID} --cwd <repo> consult <consult agent id> --agreed yes|no --reconcile
    changed|unchanged --owner session|consult|other|pending` (`py -3` where `python3` fails),
    and for a research consult also `... research <id of the researcher that wrote the report>
-   --ideas <n> --adopted <n> --result adopted|later|skipped`.
+   --ideas <n> --adopted <n> --result adopted|later|skipped`. `--agreed yes`: the consult's
+   first answer matched the sealed view (the reconcile is recorded apart by `--reconcile`).
 
 ## Research consult
 

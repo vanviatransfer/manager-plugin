@@ -246,7 +246,7 @@ class RetroTextTest(unittest.TestCase):
         rule = body[body.index("- Anything else, or no arguments"):
                     body.index("- The switch never deletes a run record")]
         self.assertIn("run it with `status`. `on` → continue below. `off` → say that recording "
-                      "is off, so manager runs record nothing", rule)
+                      "is off, so nothing is recorded", rule)
         self.assertIn("fewer than two → say so and stop, offering pasted run audits instead; "
                       "two or more → say how many and continue below.", rule)
         self.assertNotIn("one or more", rule)  # 0.9.62: the same threshold as step 1

@@ -86,8 +86,8 @@ their trigger holds (again after compaction):
    (its Status line only: `done (PR #n)`); write the Plan records exactly (no other
    decision, status or model-strategy edit; never add, change or remove `Notes: research:`;
    quote owner words in `Rulings` only in this phase's row, never a decision, register or other
-   row); update later phases and change log if facts
-   require; never change this phase's objective, scope, risk, acceptance or validation unless a
+   row); update change log if facts require;
+   never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling requires it; then quote that Ruling in the change log. New or changed plan text:
    English, whatever language project rules name (owner quotes verbatim); unchanged
    text stays untranslated unless the phase says so. Before each push of a phase PR, fix rounds

@@ -143,6 +143,16 @@ their own. Fix them together with the next change to these files.
   Both are accident guards for a cooperative agent; neither is a security boundary.
 - Source: owner approval in session; design notes from the 1.0.0 research round.
 
+### Session-record lock under the hook timeout (1.0.10) — on evidence only
+
+- The session-record hook waits up to 20 s for its lock (`record_row.py` `LOCK_WAIT`) under a
+  30 s hook timeout. A hook killed inside the locked section would leave a stale lock beside the
+  `S<id8>` record (`<record>.lock`), and later stops would drop their lines until the 120 s
+  stale clear (`LOCK_STALE`).
+- Trigger: a stale `S<id8>` record lock or missing session lines seen.
+- Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
+  lock.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)

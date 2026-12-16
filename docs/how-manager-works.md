@@ -497,7 +497,9 @@ the `second-opinion` skill adds `outcome` lines (consult agreement, reconcile, t
 research ideas adopted) through the same script. The sh script starts Python only for those agent
 types with the switch on; it prints nothing, never blocks and fails open. A stop the
 background-job check holds back (the agent stops again later), a session without a valid id and
-an `outcome` inside a manager run write nothing.
+an `outcome` inside a manager run write nothing. Plugin agents that a manager session dispatches
+before its run marker is written, or after a handoff removes it, land in that session's session
+record, which the retro measures apart.
 
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
