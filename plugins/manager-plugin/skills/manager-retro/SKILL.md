@@ -15,21 +15,22 @@ write otherwise. Before anything else: **The retro switch**.
 
 The owner typed this command with these arguments (maybe none): `$ARGUMENTS`
 
-Manager runs keep a run record only while the retro switch is on, and it is off until the owner
-turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|off>` prints `on` or
-`off` and what decided it: the flag file `manager-plugin/retro` in the Claude config folder
+Manager runs keep a run record, and plugin-agent work outside them a session record, only while
+the retro switch is on, and it is off until the owner turns it on.
+`sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|off>` prints `on` or `off` and
+what decided it: the flag file `manager-plugin/retro` in the Claude config folder
 (`CLAUDE_CONFIG_DIR`, else `~/.claude`; `on` writes it, `off` removes it), or `MANAGER_RETRO=on` /
 `off` in the environment, which overrides the file.
 
 - The arguments are `on`, `off` or `status` alone (in any session, any repository): run the script
-  with that word, tell the owner in a line or two what it printed and what that means for the
-  manager runs that follow, and stop: nothing below applies. If the line names `MANAGER_RETRO`,
-  the variable decides whatever the file says: say so, and that it changes only where it was set
+  with that word, tell the owner in a line or two what it printed and what that means, and stop:
+  nothing below applies. If the line names `MANAGER_RETRO`, the variable decides whatever the
+  file says: say so, and that it changes only where it was set
   (environment variables, a shell profile, a settings file), which the owner does, never you.
   In a cloud session the flag file doesn't persist: there the owner sets `MANAGER_RETRO=on`
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
-  recording is off, so manager runs record nothing, and that `/manager-plugin:manager-retro on`
+  recording is off, so nothing is recorded, and that `/manager-plugin:manager-retro on`
   turns it on. Then look for dated run records, session records included
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.

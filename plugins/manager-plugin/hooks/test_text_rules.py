@@ -2537,7 +2537,8 @@ class Release0994Test(unittest.TestCase):
         self.assertIn("with any repo PR template and a `Run: <run-id>` line. In a phase PR: mark "
                       "the phase done (its Status line only: `done (PR #n)`); write the Plan "
                       "records exactly", step)
-        self.assertIn("update later phases and change log if facts require;", step)
+        self.assertIn("update change log if facts require;", step)
+        self.assertNotIn("update later phases", step)
 
 class Release0995Test(unittest.TestCase):
     """0.9.95: an optional per-phase research step, off by default and owner-chosen; the
@@ -3593,6 +3594,15 @@ class Release1011Test(unittest.TestCase):
         self.assertIn("except a consult agent, whose `consult` and `reconcile` lines count "
                       "apart", script)
         self.assertNotIn("first line being the consult", script)
+        self.assertIn("Manager runs keep a run record, and plugin-agent work outside them a "
+                      "session record, only while the retro switch is on", retro)
+
+    def test_second_opinion_outcome(self):
+        skill = self.read("plugins", "manager-plugin", "skills", "second-opinion", "SKILL.md")
+        self.assertIn("prints a line starting `on`), after the user's choice, or with `--owner "
+                      "pending` when the user defers (a later choice is not rewritten), run",
+                      skill)
+        self.assertIn("`--agreed yes`: the consult's first answer matched the sealed view", skill)
 
 
 if __name__ == "__main__":
