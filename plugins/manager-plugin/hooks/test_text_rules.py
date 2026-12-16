@@ -668,8 +668,10 @@ class Release0960Test(unittest.TestCase):
                        "Zero when the evidence supports none: say so and log it per step 4.4 "
                        "with `no change`.", "no always-loaded growth without a named cut"):
             self.assertIn(needle, retro)
+        # owner-approved raise (1.0.10): session records in 1. Collect and 2. Measure
+        # (9538 -> 9776, the measured new length).
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 9538)
+            self.assertLessEqual(len(fh.read()), 9776)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("check whether its expected effect showed or its trigger never occurred",
@@ -1029,7 +1031,10 @@ class Release0966Test(unittest.TestCase):
         # dead-ends clause (5387 -> 5929, the measured new length).
         # owner-approved raise (1.0.9): step 0's claude.ai-synced copy branch and step 4's
         # reminder line (5929 -> 6919, the measured new length).
-        self.assertLessEqual(len(self.raw), 6919)
+        # owner-approved raise (1.0.10): the Manager run item closes the run record (its
+        # orchestrator usage line and a summary: line) before the marker goes (6919 -> 7187, the
+        # measured new length).
+        self.assertLessEqual(len(self.raw), 7187)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -2197,8 +2202,9 @@ class Release0989Test(unittest.TestCase):
 
     def test_reconcile_in_the_final_message(self):
         reconcile = self.skill.split("**One reconcile.**")[1].split("**To the user.**")[0]
-        self.assertIn("Tell it to answer the reconcile in its final message (verdict, changed "
-                      "or not, and why) and to leave the first answer file unchanged.", reconcile)
+        self.assertIn("Tell it to begin the reconcile's final message with `Reconcile verdict:` "
+                      "(verdict, changed or not, and why) and to leave the first answer file "
+                      "unchanged.", reconcile)
 
     def test_consult_dispatched_by_path(self):
         self.assertIn("\"Manual review (a consult): read the brief at <path> and follow it "
@@ -3447,11 +3453,10 @@ class Release109Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.9")
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1010Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.8 the"), notes.index("Since 1.0.9 "))
         readme = self.read("README.md")
-        self.assertIn("version-1.0.9-blue", readme)
         self.assertIn("The Claude desktop app may load a claude.ai-synced copy instead: "
                       "`claude plugin update` does not reach it", readme)
         self.assertNotIn("re-link", readme)
@@ -3489,6 +3494,67 @@ class Release109Test(unittest.TestCase):
                       readme)
         self.assertIn("removing the marketplace on claude.ai and adding it again fixed it once",
                       readme)
+
+
+class Release1010Test(unittest.TestCase):
+    """1.0.10: the handoff closes a manager run's record before the marker goes; record_row
+    notes CHANGES REQUIRED with no blocker class; the implementer leaves plan decisions and other
+    phases' lines to the Plan records; session records for work outside a manager run."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.10")
+        self.assertIn("version-1.0.10-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.9 "), notes.index("Since 1.0.10 "))
+        self.assertIn("**Session record** (`SubagentStop`; `hooks/session-record.sh`",
+                      readme_doc("docs/how-manager-works.md"))
+        self.assertIn("running CI at landing, was rejected by the owner",
+                      self.read("docs", "TODO.md"))
+
+    def test_handoff_closes_the_record_before_the_marker(self):
+        text = self.read("plugins", "manager-plugin", "skills", "session-handoff", "SKILL.md")
+        close = ("`sh \"${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh\" status` printing `on` "
+                 "and the run's record present → first append to it the `orchestrator --since "
+                 "<marker>` usage line and a `summary:` line")
+        self.assertIn(close, text)
+        self.assertLess(text.index(close), text.index("Then, only with an id, remove the active "
+                                                      "marker file"))
+
+    def test_implementer_leaves_plan_decisions_to_the_plan_records(self):
+        brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
+                          "implementer-brief.md")
+        self.assertIn("fix every line still stating it, touched or not, except plan decisions, "
+                      "binding decisions and other phases' status, scope or acceptance lines "
+                      "(only through the dispatch's Plan records, step 4; report a stale one "
+                      "under Deviations, unedited).", brief)
+
+    def test_session_records(self):
+        skill = self.read("plugins", "manager-plugin", "skills", "second-opinion", "SKILL.md")
+        self.assertIn("session_record.py\" outcome --session ${CLAUDE_SESSION_ID}", skill)
+        retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
+        self.assertIn("session records (`-S<id8>.md`, header `· session record`) count too, "
+                      "also for the minimum", retro)
+        self.assertIn("Session records apart, never in phase averages: tasks per role (one per "
+                      "agent id, its last `task` line; a consult agent's first line is the "
+                      "consult, its `reconcile` line the reconcile)", retro)
+        self.assertNotIn("*-S*.md", retro)
+        self.assertIn("(`py -3` where `python3` fails)", skill)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks.json"),
+                  encoding="utf-8") as fh:
+            stops = json.load(fh)["hooks"]["SubagentStop"]
+        self.assertEqual([h["command"] for group in stops for h in group["hooks"]],
+                         ['sh "${CLAUDE_PLUGIN_ROOT}/hooks/stop-jobs.sh"',
+                          'sh "${CLAUDE_PLUGIN_ROOT}/hooks/session-record.sh"'])
+
 
 if __name__ == "__main__":
     unittest.main()

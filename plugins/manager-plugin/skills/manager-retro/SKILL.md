@@ -30,7 +30,7 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
   recording is off, so manager runs record nothing, and that `/manager-plugin:manager-retro on`
-  turns it on. Then look for dated run records
+  turns it on. Then look for dated run records, session records included
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
 - The switch never deletes a run record; you never delete a run record either: whatever is in
@@ -61,9 +61,10 @@ turns it on. `sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|of
 ## 1. Collect
 
 - Read the run records through Bash: only the dated files (`cat ~/.claude/manager-runs/[0-9]*.md`;
-  the last `summary:` line of a file is current) and, if present, the earlier retros in
+  the last `summary:` line of a file is current; session records (`-S<id8>.md`, header
+  `· session record`) count too, also for the minimum) and, if present, earlier retros in
   `~/.claude/manager-runs/retro-log.md`. With fewer than two dated records, say so and stop; the
-  owner can paste run audits to continue from.
+  owner can paste run audits.
 - `git fetch origin` and work from the default branch's current head. Read skill files only as a
   proposal needs them.
 
@@ -82,30 +83,33 @@ Watch item (add it to the skill only on evidence): a replacement implementer
 repeating an approach an earlier round tried and failed with. Proxy: a phase with two or
 more CHANGES REQUIRED verdicts that share a blocker class (rounds that only waited on the owner or
 a device, or only integrated or re-checked a delta, don't count; judge only as far as the
-verdicts column or pasted audits show it, else say it can't be told); the records don't show
-which round or implementer: call it a proxy. If two or more phases show it,
-propose a `Tried approaches` dispatch field for replacement implementers. Give every
-retro-log change one verdict from the records since, against its expected effect: helped, hurt, no
-observed effect, confounded (shipped in one version with other changes, or one run is all the
-evidence), or not exercised (the records since show its trigger 0 times). Hurt or no observed
-effect: a revert candidate; confounded or not exercised: not a revert candidate on that evidence;
-recheck next retro.
+verdicts column or pasted audits show it, else say it can't be told); call it a proxy.
+If two or more phases show it, propose a `Tried approaches` dispatch field for replacement
+implementers. Give every retro-log change one verdict from the records since, against its
+expected effect: helped, hurt, no observed effect, confounded (shipped in one version with other
+changes, or one run is all the evidence), or not exercised (the records since show its trigger 0
+times). Hurt or no observed effect: a revert candidate; confounded or not exercised: not a revert
+candidate on that evidence; recheck next retro.
 
 From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names the fields, the
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
 counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
 cache reads, cache writes and `output` kept apart. The `orchestrator` line
-counts only its run (from the run marker). A `model` ending
+counts only its run. A `model` ending
 in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
 per role and run. For the
 manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
 `context at return`, and reviewers' `seconds` (a review over the implementer's cache life, 5 min
 or 1 h if its last request wrote one, makes the next fix round's resume cold).
-Don't compare a subagent's resume counts (requests a message began) with the orchestrator's
-(also its waits). Re-tune those thresholds from these figures, not context sizes alone. Sum
-`large results` and `bash 12k-30k` (0.9.57 on) per role and run (TODO's spill-hook evidence).
+Don't compare a subagent's resume counts with the orchestrator's (which count its waits).
+Re-tune those thresholds from these figures, not context sizes alone. Sum `large results` and
+`bash 12k-30k` (0.9.57 on) per role and run.
 Revert escapes: where `gh` reaches a run's repository, trace each merged Revert PR to the
 reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run, numbers only.
+
+Session records apart, never in phase averages: tasks per role (one per agent id, its last
+`task` line; a consult agent's first line is the consult, its `reconcile` line the reconcile),
+review verdicts, blockers per review, `outcome` lines, usage per role.
 
 ## 3. Propose (zero to three)
 

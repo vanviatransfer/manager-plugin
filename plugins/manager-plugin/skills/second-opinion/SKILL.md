@@ -30,10 +30,10 @@ seeing the session's view, then weighs that view once. The user still decides.
    `manager-plugin:researcher` when the load-bearing claims are web sources. State the question
    neutrally; pass the inputs by path; never the session's view or a paraphrase of it.
 4. **One reconcile.** After the answer, send the sealed view to the same agent (SendMessage):
-   compare, and change the verdict only with evidence. Tell it to answer the reconcile in its
-   final message (verdict, changed or not, and why) and to leave the first answer file
-   unchanged. If a resume is unavailable or cold, give a fresh agent of the same type the
-   consult's output and the sealed view, under the same rule.
+   compare, and change the verdict only with evidence. Tell it to begin the reconcile's final
+   message with `Reconcile verdict:` (verdict, changed or not, and why) and to leave the first
+   answer file unchanged. If a resume is unavailable or cold, give a fresh agent of the same type
+   the consult's output and the sealed view, under the same rule.
 5. **To the user.** One recommendation; for a hard-to-reverse decision, ask the user's own view
    first with no recommendation shown, then show the recommendation after the answer (as
    owner-decisions **Asking the batch** does).
@@ -41,7 +41,13 @@ seeing the session's view, then weighs that view once. The user still decides.
    show the options alone and ask the user's view; only after the answer show the recommendation
    and the `Strongest case` line. Otherwise, both positions side by side: the options, the
    recommendation and one line `Strongest case for <the other option>`. No consensus loop and no
-   tie-break consult: the user is the tie-break.
+   tie-break consult: the user is the tie-break. With the retro switch on (`sh
+   "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh"` prints `on`), after the user's choice run
+   `python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/session_record.py" outcome --session
+   ${CLAUDE_SESSION_ID} --cwd <repo> consult <consult agent id> --agreed yes|no --reconcile
+   changed|unchanged --owner session|consult|other|pending` (`py -3` where `python3` fails),
+   and for a research consult also `... research <id of the researcher that wrote the report>
+   --ideas <n> --adopted <n> --result adopted|later|skipped`.
 
 ## Research consult
 

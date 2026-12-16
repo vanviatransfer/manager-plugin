@@ -75,7 +75,10 @@ unchanged. Sections:
   each of those marked `ONLY HERE`; phase in flight (PR, head SHA, review round, latest verdict,
   blockers); answered decisions and merge approvals (lines as above); each session-check
   recommendation and bracketed model-strategy item (vault, code map, Python, landing) and its
-  answer; pending self-training records or a due retro.
+  answer; pending self-training records or a due retro. With an id, `sh
+  "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" status` printing `on` and the run's record
+  present → first append to it the `orchestrator --since <marker>` usage line and a `summary:`
+  line (manager `references/run-record.md`, **Usage lines**).
   Then, only with an id, remove the active marker file and keep the notes file.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.

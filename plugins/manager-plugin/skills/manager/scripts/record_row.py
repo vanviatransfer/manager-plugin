@@ -53,7 +53,10 @@ carries Light-checked since last full review:` (the landed light and clean-integ
 the record's end); after a `PASS (light check)` row whose `--risk` is not `standard` (since
 0.9.99), `light gate: phase <p> is Risk: <risk>; the gate needs standard: unless an owner's
 Light checks: line covers it, name it in the final report` (`record_check.py`'s `light-risk`,
-which this script does not refuse: the row records what happened).
+which this script does not refuse: the row records what happened); after a row whose verdicts hold
+`CHANGES REQUIRED` and whose blocker classes are `none` (since 1.0.10), `note: phase <p> has
+CHANGES REQUIRED with blocker classes none; tag each reported blocker with a generic class
+(run-record.md)` (a note only: the row is written).
 
 Before writing, the row is checked with `record_check.py`'s own rules; a row it would flag, a
 ledger line not in the ledger's form, a landed outcome whose last verdict is not a pass, or a
@@ -541,6 +544,10 @@ def main(argv=None):
     for note in notes:
         if note:
             print(note, file=sys.stderr)
+    if (status == "appended" and any(v.startswith("CHANGES REQUIRED") for v in verdicts)
+            and args.blockers.strip() == "none"):
+        print("note: phase %s has CHANGES REQUIRED with blocker classes none; tag each reported "
+              "blocker with a generic class (run-record.md)" % args.phase, file=sys.stderr)
     if late:
         print("note: a summary: line precedes this row; append a new summary: line",
               file=sys.stderr)
