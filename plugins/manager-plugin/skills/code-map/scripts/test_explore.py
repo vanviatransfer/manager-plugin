@@ -151,7 +151,7 @@ class ExploreTest(unittest.TestCase):
             "1\texport function render(a) {",
             "2\t  return a;",
             "3\t}",
-            "callers: none resolved (not proof of none; run calls render)",
+            codemap.JS_CALLERS,
             "possible: 0 (calls render lists them)",
             codemap.EXPLORE_CURRENT,
         ])

@@ -62,8 +62,8 @@ A Claude Code plugin with nine skills:
     map's definitions (`path:line kind name`) and each whole-word line of those files tagged
     `import`, `call`, `member call`, `reference` or `other definition`, with
     `callers: not resolved for <languages>`. Since 1.0.15 JavaScript and TypeScript callers are
-    resolved by relative import binding (named, default and namespace imports, `require`,
-    re-exports up to 5 levels), the doubtful ones under `possible:` with a reason.
+    read by relative import binding (named, default and namespace imports, `require`,
+    re-exports up to 5 levels) and listed under `possible:` only, never as confident callers.
   - **`explore <name>`.** A definition's line-numbered source (exact `ast` range for Python,
     brace-matched for C/C++; marked approximate for other languages and for Python files that
     fail to parse) and its callers, within a character budget; what is cut is listed with ranges

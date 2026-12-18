@@ -3849,7 +3849,9 @@ class Release1015Test(unittest.TestCase):
         self.assertIn("**JavaScript and TypeScript callers** (since 1.0.15)", calls)
         self.assertNotIn("is not built yet", calls)
         skill = self.read(SKILLS, "code-map", "SKILL.md")
-        self.assertIn("(JavaScript and TypeScript: callers by relative import;", skill)
+        self.assertIn("(JavaScript and TypeScript: callers by relative import, under possible: "
+                      "only;", skill)
+        self.assertIn("are listed under possible: only (read from imports, not proof)", calls)
 
     def test_plan_consult(self):
         plan = self.read(SKILLS, "living-plan", "SKILL.md")

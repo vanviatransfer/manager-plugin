@@ -109,41 +109,38 @@ those files as `in other files`. When every name is defined only there, the `cov
 those calls are not resolved.
 
 **JavaScript and TypeScript callers** (since 1.0.15), read at query time from line patterns (no
-parser, nothing stored). A caller is a line where the name, called in a call position (after an
-operator, a bracket, a keyword or at a statement's start; `f<T>(` in TypeScript only), is bound to
+parser, nothing stored). They are never confident: `callers:` says `callers: JavaScript/TypeScript
+callers are listed under possible: only (read from imports, not proof)`, and every call lands under
+`possible:`, the best kind first. `call (bound by import) in <symbol>` (the nearest earlier column-0
+declaration, approximate, or `(module level)`) is a call in a call position (after an operator, a
+bracket, a keyword or at a statement's start; `f<T>(` in TypeScript only) whose name is bound to
 the defining file: by `import { f }` (also `f as g`, over several lines), a default import (only
 when the definition is `export default function|class <name>`), `import * as m` then `m.f(`, `const
 { f, f: g } = require(...)`, `const m = require(...)` then `m.f(`, or in the defining file itself.
 Re-exports are followed outward from the defining file, at most 5 levels, cycles stopped: `export {
 f } from`, `{ f as g }`, `{ default as g }`, `export *` (never the default; an explicit export of
 the name wins) and `export * as ns` (then `ns.f(`). Only relative specifiers resolve; ES imports are
-hoisted, so line order does not matter; `import type` binds nothing. `callers:` lists them as
-`path:line in <symbol>` (the nearest earlier column-0 declaration, approximate, or `(module
-level)`), or says `callers: none resolved (not proof of none; grep -n -w <name>)`. `possible:`
-holds, never as callers: `import` and `re-export` lines (a re-export line is never a caller),
-`reference` (named, not called), `member call` / `member reference` (on an object not known as the
-module), `JSX` (`<Name`), `dynamic import`, `import (package, not followed)`, `import (not resolved,
-not followed)`, `import (not bound to the definition)`, `call (shadowed)` (the file declares the
-name again anywhere, or a function or arrow takes it as a parameter: block scope is not told apart),
-`call (shadowed or redeclared)` (a file gate: the bound name stands somewhere else than in its
-import, a confident call, a namespace's member or a value read after `=`, `?`, `&&`, `||` or
-`return`, so a declaration form not foreseen fails safe; none of that file's calls of the name is
-then confident), `call in a template` / `reference in a template` (inside `${}`), `call (line not
-read exactly)` (a regex literal on the line, a template left open, a call after other text, a call
-opening a line in a class, interface or object body, told from the text before its `{`, or JSX text:
-after a tag's `>` in a .jsx or .tsx file or on a line with `<word`, or on the line after one), `call
-(not bound to the definition)` (the same name called without a binding to this file, never a caller)
-and `other definition` (also a function, method, getter, setter, overload or abstract signature
-declared with the name: `function f(`, `f(...) {`, `f(...): T` at a line's start or after `{`, `,`
-or `;`, or after modifiers such as `static`, `async`, `get`, `*`). Tagged templates and `f.call(`
-are references. When a Go (or other line-pattern) definition shares the name, a `callers: not
-resolved for <languages>` line follows the JavaScript and TypeScript list. Comments and strings are
-blanked first and not listed. The `text:` line says `<languages>: callers by relative import binding
-only`; when every name is defined only in JavaScript or TypeScript, the `coverage:` line names what
-is not followed (tsconfig paths, packages, CommonJS exports, methods on objects of unknown type) and
-the shadowing limits. Cost: only files holding the name, or a re-export, are read (comments and
-strings blanked by a per-character pass); when a definition is a default export, every file that
-imports or requires is read too, about 0.5 s per MB of JavaScript.
+hoisted, so line order does not matter; `import type` binds nothing. Then, in path order: `import`
+and `re-export` lines, `reference` (named, not called), `member call` / `member reference` (on an
+object not known as the module), `JSX` (`<Name`), `dynamic import`, `import (package, not
+followed)`, `import (not resolved, not followed)`, `import (not bound to the definition)`, `call
+(shadowed)` (the file declares the name again anywhere, or a function or arrow takes it as a
+parameter: block scope is not told apart), `call (shadowed or redeclared)` (the bound name stands
+somewhere else than in its import, a bound call, a namespace's member or a value read after `=`,
+`?`, `&&`, `||` or `return`), `call in a template` / `reference in a template` (inside `${}`),
+`call (line not read exactly)` (a regex literal on the line, a template left open, a call after
+other text, a call opening a line in a class, interface or object body, or JSX text after a tag's
+`>` or on the line after one), `call (not bound to the definition)` and `other definition` (also a
+function, method, getter, setter, overload or abstract signature declared with the name). Tagged
+templates and `f.call(` are references. These kinds come from text heuristics and can be wrong
+(a rebinding by `require` or `import()` in a block, JSX text further from a tag), which is why
+none is a caller. When a Go (or other line-pattern) definition shares the name, a `callers: not
+resolved for <languages>` line follows. Comments and strings are blanked first and not listed. The
+`text:` line says `<languages>: callers by relative import binding only`; when every name is
+defined only in JavaScript or TypeScript, the `coverage:` line says so. Cost: the files read are
+those holding the name, a name the re-exports give it, or both `export` and `from` (nearly every
+ES module), blanked by a per-character pass: about 0.5 s per MB of JavaScript; with a default
+export, every file that imports or requires too.
 
 **Cap.** Each section of a name shows at most 40 lines, then `… <k> more (rerun with --all)`.
 The `text:`, `not parsed:` and `coverage:` lines are never cut. `calls` takes no `--budget`.

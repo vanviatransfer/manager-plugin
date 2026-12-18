@@ -588,8 +588,8 @@ class LinePatternTest(Fixture):
         lines = self.calls("formatPrice")
         self.assertEqual(lines[:9], [
             "calls formatPrice", "definitions:", "  src/price.js:2 function formatPrice",
-            "callers:", "  src/cart.ts:2 in total", "possible:", "  src/cart.ts:1 import",
-            "  src/cart.ts:3 reference", "  src/cart.ts:4 member call"])
+            codemap.JS_CALLERS, "possible:", "  src/cart.ts:2 call (bound by import) in total",
+            "  src/cart.ts:1 import", "  src/cart.ts:3 reference", "  src/cart.ts:4 member call"])
         self.assertNotIn("definitions: none found", lines)
         self.assertTrue(lines[-2].startswith("text: 6 occurrences of formatPrice, 5 on lines "
                                              "listed above;"), lines[-2])
@@ -600,8 +600,7 @@ class LinePatternTest(Fixture):
     def test_a_typescript_definition(self):
         lines = self.calls("total")
         self.assertEqual(lines[1:4], ["definitions:", "  src/cart.ts:2 const total",
-                                      "callers: none resolved (not proof of none; grep -n -w "
-                                      "total)"])
+                                      codemap.JS_CALLERS])
         self.assertEqual(lines[-1], codemap.JS_COVERAGE)
 
     def test_a_go_name_keeps_the_pattern_coverage(self):
@@ -621,10 +620,18 @@ class LinePatternTest(Fixture):
         self.write("src/up.js", "import { Serve } from './srv';\nServe();\n")
         self.git("add", "-A")
         lines = self.calls("Serve")
-        start = lines.index("callers:")
+        start = lines.index(codemap.JS_CALLERS)
         self.assertEqual(lines[start:start + 3], [
-            "callers:", "  src/up.js:2 in (module level)",
-            "callers: not resolved for Go; grep -n -w Serve"])
+            codemap.JS_CALLERS, "callers: not resolved for Go; grep -n -w Serve", "possible:"])
+        self.assertIn("  src/up.js:2 call (bound by import) in (module level)", lines)
+
+    def test_a_go_definition_beside_javascript_with_no_calls_states_both(self):
+        self.write("srv/main.go", "package main\n\nfunc Serve() {}\n")
+        self.write("src/srv.js", "export function Serve() {}\n")
+        self.git("add", "-A")
+        lines = self.calls("Serve")
+        start = lines.index(codemap.JS_CALLERS)
+        self.assertEqual(lines[start + 1], "callers: not resolved for Go; grep -n -w Serve")
 
     def test_a_python_name_keeps_the_python_coverage(self):
         self.write("core.py", "def helper():\n    pass\n")
@@ -696,6 +703,14 @@ class JsImportTest(Fixture):
         self.assertEqual(code, 0)
         return out.splitlines()
 
+    def bound(self, lines):
+        """The `call (bound by import)` lines as `path:line in <symbol>`; there is never a
+        confident caller of a JavaScript or TypeScript definition (since 1.0.15)."""
+        self.assertIn(codemap.JS_CALLERS, lines)
+        self.assertNotIn("callers:", lines)
+        sep = " %s in " % codemap.JS_BOUND
+        return ["%s in %s" % tuple(x.split(sep, 1)) for x in lines if sep in x]
+
     def section(self, lines, head):
         start = lines.index(head)
         end = next(i for i in range(start + 1, len(lines)) if not lines[i].startswith("  "))
@@ -704,7 +719,7 @@ class JsImportTest(Fixture):
     def test_callers_by_import_binding(self):
         lines = self.calls("lib.price.formatPrice")
         self.assertEqual(lines[1:3], ["definitions:", "  src/lib/price.ts:2 function formatPrice"])
-        self.assertEqual(self.section(lines, "callers:"), [
+        self.assertEqual(self.bound(lines), [
             "  src/lib/price.ts:7 in twice",  # its own file
             "  src/ui/cart.tsx:12 in Cart",  # alias through a barrel, `m.formatPrice`
             "  src/ui/ns.ts:2 in p",  # `export * as prices`
@@ -723,16 +738,16 @@ class JsImportTest(Fixture):
 
     def test_the_default_export_and_a_bare_name(self):
         lines = self.calls("main")
-        self.assertEqual(self.section(lines, "callers:"), ["  src/ui/cart.tsx:12 in Cart"])
+        self.assertEqual(self.bound(lines), ["  src/ui/cart.tsx:12 in Cart"])
         lines = self.calls("formatPrice")  # both definitions: each one's own callers
-        self.assertIn("  other/use.ts:2 in (module level)", self.section(lines, "callers:"))
+        self.assertIn("  other/use.ts:2 in (module level)", self.bound(lines))
 
     def test_a_regex_literal_line_is_possible(self):
         self.write("src/ui/re.js", "import { twice } from '../lib/price';\n"
                                    "const x = /a'b/.test(s) && twice(1);\ntwice(2);\n")
         self.git("add", "-A")
         lines = self.calls("twice")
-        self.assertEqual(self.section(lines, "callers:"), ["  src/ui/re.js:3 in (module level)"])
+        self.assertEqual(self.bound(lines), ["  src/ui/re.js:3 in (module level)"])
         self.assertIn("  src/ui/re.js:2 call (line not read exactly)", lines)
 
     def test_re_exports_stop_at_five_levels_whatever_the_file_names(self):
@@ -747,7 +762,7 @@ class JsImportTest(Fixture):
                            "import { twice } from './%s';\ntwice(%d);\n"
                            % (names[level - 1], level))
         self.git("add", "-A")
-        callers = self.section(self.calls("twice"), "callers:")
+        callers = self.bound(self.calls("twice"))
         for prefix in "lz":
             self.assertIn("  chain/use_%s5.ts:2 in (module level)" % prefix, callers)
             self.assertFalse(any("use_%s6" % prefix in x for x in callers), callers)
@@ -759,7 +774,7 @@ class JsImportTest(Fixture):
                                      "}\n")
         self.git("add", "-A")
         lines = self.calls("lib.price.formatPrice")
-        self.assertFalse(any("deep.ts" in x for x in self.section(lines, "callers:")), lines)
+        self.assertFalse(any("deep.ts" in x for x in self.bound(lines)), lines)
         self.assertIn("  src/ui/deep.ts:4 member call", lines)
 
     def test_parameter_lists_holding_parentheses_shadow(self):
@@ -819,7 +834,7 @@ class JsImportTest(Fixture):
         self.write("src/ui/call.js", "import { twice } from '../lib/price';\n"
                    "const w = twice<number>(1);\n")  # JavaScript: a comparison, not a call
         self.git("add", "-A")
-        callers = [x.split(" in ")[0] for x in self.section(self.calls("twice"), "callers:")
+        callers = [x.split(" in ")[0] for x in self.bound(self.calls("twice"))
                    if x.startswith("  src/ui/call.")]
         self.assertEqual(callers, ["  src/ui/call.ts:%d" % n
                                    for n in (3, 4, 5, 6, 7, 9, 11, 14, 16, 18, 20, 21)])
@@ -841,7 +856,7 @@ class JsImportTest(Fixture):
         self.write("src/ui/r8.ts", imp + "const g = twice;\nexport const h = twice(1);\n")
         self.git("add", "-A")
         lines = self.calls("twice")
-        callers = self.section(lines, "callers:")
+        callers = self.bound(lines)
         for n in range(1, 8):
             self.assertFalse(any(x.startswith("  src/ui/r%d." % n) for x in callers), lines)
         for line in ("  src/ui/r1.js:4 call (shadowed or redeclared)",
@@ -853,14 +868,57 @@ class JsImportTest(Fixture):
             self.assertTrue(any(x.startswith("  src/ui/%s call (" % jsx) for x in lines), jsx)
         self.assertIn("  src/ui/r8.ts:3 in h", callers)  # a value read stays understood
 
+    def test_a_rebinding_by_require_or_dynamic_import_is_never_a_caller(self):
+        imp = "import { formatPrice } from '../lib/price';\n"
+        self.write("src/ui/dyn.js", imp + "export async function z() {\n"
+                   "  const { formatPrice } = await import('../../other/price');\n"
+                   "  return formatPrice(1);\n}\n")
+        self.write("src/ui/rq.js", imp + "export function y() {\n"
+                   "  const { formatPrice } = require('../../other/price');\n"
+                   "  return formatPrice(2);\n}\n")
+        self.write("src/ui/rq2.js", "const P = require('../lib/price');\n"
+                   "export function x() {\n  const P = require('../../other/price');\n"
+                   "  return P.formatPrice(3);\n}\n")
+        self.git("add", "-A")
+        lines = self.calls("lib.price.formatPrice")
+        self.bound(lines)  # no confident caller; the calls stay under possible
+        for at in ("src/ui/dyn.js:4 ", "src/ui/rq.js:4 ", "src/ui/rq2.js:4 "):
+            self.assertTrue(any(x.startswith("  " + at) for x in self.section(
+                lines, "possible:")), at)
+
+    def test_jsx_text_is_never_a_caller(self):
+        self.write("src/ui/jsx.tsx", "import { formatPrice } from '../lib/price';\n"
+                   "export function View() {\n  return (\n    <p>\n      Some text here\n"
+                   "      formatPrice()\n      formatPrice(),\n    </p>\n  );\n}\n")
+        self.git("add", "-A")
+        lines = self.calls("lib.price.formatPrice")
+        self.bound(lines)
+        for n in (6, 7):
+            self.assertTrue(any(x.startswith("  src/ui/jsx.tsx:%d " % n) for x in lines), n)
+
+    def test_a_consumer_holding_only_an_alias_of_a_re_export(self):
+        self.write("src/g.ts", "import { fp } from './lib/index';\n"
+                               "function g1() { return fp(5); }\n")
+        self.write("src/h.ts", "import * as B from './lib/index';\n"
+                               "function h1() { return B.fp(6); }\n")
+        self.write("src/ui/multi.ts", "import { formatPrice as\n  fp2,\n} from '../lib/price';\n"
+                                      "fp2(1);\n")
+        self.git("add", "-A")
+        bound = self.bound(self.calls("lib.price.formatPrice"))
+        for line in ("  src/g.ts:2 in g1", "  src/h.ts:2 in h1",
+                     "  src/ui/multi.ts:4 in (module level)"):
+            self.assertIn(line, bound)
+
     def test_explore_lists_the_callers(self):
         code, out = run("explore", "lib.price.formatPrice", "--root", self.root)
         self.assertEqual(code, 0)
         out = out.splitlines()
-        self.assertEqual(out[out.index("callers:"):out.index("callers:") + 2],
-                         ["callers:", "  src/lib/price.ts:7 in twice"])
-        self.assertTrue(any(x.startswith("possible: ") and x.endswith(
-            "(calls lib.price.formatPrice lists them)") for x in out), out)
+        start = out.index(codemap.JS_CALLERS)
+        self.assertTrue(out[start + 1].startswith("possible: "), out)
+        self.assertTrue(out[start + 1].endswith("(calls lib.price.formatPrice lists them); "
+                                                "bound by import:"), out)
+        self.assertEqual(out[start + 2], "  src/lib/price.ts:7 call (bound by import) in twice")
+        self.assertNotIn("callers:", out)
         self.assertFalse(any("not resolved for TypeScript" in x for x in out), out)
 
 

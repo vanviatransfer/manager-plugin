@@ -5387,12 +5387,13 @@ Built the four queued Watching entries:
 
 ### 135. JavaScript and TypeScript callers by import, plan consult, message parts (1.0.15)
 
-- Code map `calls` (from the Watching entry): JavaScript and TypeScript callers resolved at query
-  time by relative import binding (named, aliased, default and namespace imports, `require`,
+- Code map `calls` (from the Watching entry): JavaScript and TypeScript calls read at query
+  time by relative import binding and listed under `possible:` only, `call (bound by import)`
+  first, never as confident callers (named, aliased, default and namespace imports, `require`,
   same-file calls, re-exports up to 5 levels with cycles stopped); comments, strings and template
   text blanked first; shadowed names, members of unknown objects, JSX, dynamic imports, package
   and unresolved imports, template and regex-literal lines under `possible:` with a reason; no
-  stored map or format change. `explore` prints the Python-style callers block for them. The
+  stored map or format change. `explore` lists the bound ones under its `possible:` count. The
   coverage line is split: one for JavaScript and TypeScript, one for the other line-pattern
   languages.
 - living-plan step 4 offers a `second-opinion` consult once on a new or rebuilt plan, after its
