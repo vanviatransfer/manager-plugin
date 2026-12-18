@@ -168,6 +168,6 @@ A Claude Code plugin with nine skills:
   at once), reads what the project already answers, plays the goal back, asks at most two rounds
   of option questions (recommended option first), offers 2-3 approaches and up to 3 upgrades you
   pick from, and splits the work into 2-6 goals with a done check each. It ends with one question
-  on the finished brief (commit / change / add context) and, for a large brief, on your yes, a
-  fresh read-only agent that looks for gaps. It asks and writes the brief; it never does the task
-  itself.
+  on the finished brief (commit and start / check it first / change / add context); checking it
+  first runs a fresh read-only agent that looks for gaps. It asks and writes the brief; it never
+  does the task itself.

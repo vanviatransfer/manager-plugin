@@ -67,8 +67,8 @@ unchanged. Sections:
   `Dead ends:` line below, no second copy.
 - The exact next step, its done condition, and the first command the new session runs to check the
   state (e.g. `git status`, a test).
-- Manager run, whenever this conversation holds one not yet ended (no final report that left no
-  decision batch open, not ended by the owner): run id; the owner's model-strategy answer
+- Manager run, whenever this conversation holds a run still open (until a final report leaves
+  no decision batch open or the owner ends it): run id; the owner's model-strategy answer
   verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
   read this file by itself), or, with no id or no such file, as last stated in this conversation,

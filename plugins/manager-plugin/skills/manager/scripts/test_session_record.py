@@ -229,6 +229,11 @@ class SessionRecordTest(unittest.TestCase):
         self.assertEqual(session_record.last_handback(path), "")
         session_record.hook(self.stop("a7b8c9", message="", agent_transcript_path=path))
         self.assertEqual(self.lines()[-1], "task | a7b8c9 | reviewer | none | 0")
+        real = dict(notice, origin={"kind": "task-notification"})  # the shape Claude Code writes
+        path = self.handback("c9d0e1", more=[real])
+        self.assertEqual(session_record.last_handback(path), REVIEW)
+        session_record.hook(self.stop("c9d0e1", message="", agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | c9d0e1 | reviewer | CHANGES REQUIRED | 2")
         other = dict(notice, origin={"kind": "peer"})
         self.assertEqual(session_record.last_handback(self.handback("b8c9d0", more=[other])),
                          REVIEW)

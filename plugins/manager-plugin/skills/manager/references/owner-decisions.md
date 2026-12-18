@@ -124,7 +124,9 @@ brief for owner-level choices (design, scope, copy, spend) not yet decided, and 
 message, each with options and your recommendation. Answers go into the dispatch's `Rulings` in the
 owner's exact words. That question blocks only that phase or wave: other ready work continues, and
 the turn ends only as **Stop conditions** says. If it is the only ready work, dispatch it with the
-recommended reversible options as `Assumed:` items in `Rulings` and ask in the same message.
+recommended reversible options as `Assumed:` items in `Rulings` and ask in the same message;
+such an item only for an option that passes `brief-owner-choice.md`'s test (undone or narrowed
+scope never does).
 
 **During work.** An owner-level choice an implementer or worker meets that passes the reversibility
 test (`brief-owner-choice.md`, beside the briefs) doesn't stop it: it takes the recommended

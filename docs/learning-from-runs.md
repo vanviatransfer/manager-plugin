@@ -485,6 +485,12 @@ pick. The code-map rules block (`v9`) limits the small owner-feedback clause to 
 run, and living-plan takes a brief this session already confirmed for the request in place of a
 new `think-first` run.
 
+Since 1.0.14 a no-id run that takes a new run id after a compaction starts new run-record and
+review files and its final report says the record is split. The generic worker, and up-front
+`Assumed:` items in a dispatch's `Rulings`, treat scope left undone or narrowed as an owner
+decision. `think-first` also looks at what the task needs to run, shows the brief before its
+last question and offers the brief check there as "check it first".
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

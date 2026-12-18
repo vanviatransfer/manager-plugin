@@ -24,7 +24,9 @@ separated by `;` (`printf '%s\n' '<line>' >> <file>; <your command>`, with no `'
 so that command's exit status stays its own; an error from the append is not that command's failure
 (then follow the skip rule). Only the final `summary:` line may need a call of its own. If it can't
 be written, skip the record and say so in the final report; in a cloud session it may not outlive
-the session. After a compaction, find the file by this run's id. Append one line per phase outcome
+the session. After a compaction, find the file by this run's id; a no-id run that took a new run
+id (`establish-state.md`) starts a new file, leaves the old one as it is and reports the split
+record. Append one line per phase outcome
 (landed or blocked) with the next Bash command after it, so an interrupted run still leaves its
 data, and never repeat a phase-and-outcome already listed (a phase blocked and later landed gets
 both lines). Write a phase line in the same turn as its ledger comment, through

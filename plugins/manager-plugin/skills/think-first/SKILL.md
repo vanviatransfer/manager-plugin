@@ -26,8 +26,9 @@ Read the request once and sort it:
 ## 2. Look first
 
 Before any question, read what is already there: the project rules, the files or pages the user
-pointed at, the code they concern, and recent commits when it helps. Never ask what these answer;
-note the facts you found and use them as defaults.
+pointed at, the code they concern, and recent commits when it helps. Look too,
+read-only and starting nothing, at what the task needs to run (services, data, logins). Never ask
+what these answer; note the facts you found and use them as defaults.
 
 ## 3. Play back and reframe
 
@@ -62,19 +63,22 @@ Write the brief:
 - **Goals:** 2-6, each a deliverable with an observable done check (an action or input and the
   exact expected result).
 - **Not in scope:** rejected upgrades and anything the answers ruled out.
-- **Open:** what is still unknown, with the default it will take.
+- **Open:** what is still unknown, with the default it will take, and what is unchecked or the
+  user must provide or do.
 
 ## 7. Commit
 
-Ask one last question on the finished brief: commit it / change something / add context. Change
-or context: update the brief and ask again. Commit: the brief is the task's input; the session
-(or living-plan) goes on from it.
+Show in chat the brief's path, the goals with their done checks, Decided and Open; then ask one
+last question on it: commit and start / check it first / change something / add context. Commit
+and start: the brief is the task's input; the session (or living-plan) goes on from it. Start the
+task only on that option; after a change or added context, ask again. Check it first: step 8.
+Change or context: update the brief.
 
 ## 8. Brief check (optional)
 
-For a large brief, offer once: a fresh read-only agent (`manager-plugin:researcher`) reads the
-brief and the files it names and lists the gaps where a wrong guess would matter. Run it only on
-the user's yes; show its gaps and ask only about those.
+What step 7's "check it first" runs: a fresh read-only agent (`manager-plugin:researcher`) reads
+the brief and the files it names and lists the gaps where a wrong guess would matter. Run it only
+on the user's yes; show its gaps, ask only about those, then step 7's question again.
 
 ## Limits
 

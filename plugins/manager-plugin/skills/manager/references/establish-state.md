@@ -54,8 +54,11 @@ as `model-strategy.md` takes it), the PR bodies, the ledger comments and the com
 not the owner's words: recover it with the `recall.py` command the session-start line gives after
 a compaction (none given → ask again)), states the rebuilt lines once, and asks the owner
 again only for answers none of them holds; none of them holds the run id → the gate again
-(`model-strategy.md`), a new run id, said in one line. Otherwise it prints `start context | first
-<n> | latest <n> | growth <n> | over|under 40000`: the input tokens of this session's first request
+(`model-strategy.md`), a new run id, said in one line. The new id starts new run-record and
+review files; the old ones stay as they are, and the final report says the record is split. A
+compaction does not end the run, so the gate asks again (`model-strategy.md` rule 2). Otherwise
+it prints `start context | first <n> | latest <n> | growth <n> | over|under 40000`: the input
+tokens of this session's first request
 (its own floor: system prompt, tools, skills), of its latest, and the growth between them; the
 threshold is the script's `GROWTH` constant, 40,000 tokens. `over` → tell the owner once, in their
 language, in the gate's message (no gate asked → in the first message to the owner or before the
@@ -188,9 +191,9 @@ lines into its notes at once. `${CLAUDE_SESSION_ID}` in these paths is the liter
 SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in the
 `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
 the manager skill again for the substituted id, once per compaction (a run already known to have
-no id skips it); this is the same run (no context check, no new run id); still empty or still in
-`${...}` form → the session has no id: the no-id rules of **Run start: the context check**
-apply. Never a shell variable.
+no id skips it); an id found so: the same run (no context check; no new run id, unlike the
+no-id fallback); still empty or still in `${...}` form → the session has no id: the no-id
+rules of **Run start: the context check** apply. Never a shell variable.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

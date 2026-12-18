@@ -482,6 +482,12 @@ class Release0953Test(unittest.TestCase):
                 "`NEEDS_OWNER_DECISION`, not assumptions.")
         self.assertIn(test, self.texts["brief-owner-choice.md"])
         self.assertIn(test, self.worker)
+        self.assertIn("Scope the dispatch asks for that you leave undone or narrow is never an "
+                      "`Assumed:` pick: it stays `NEEDS_OWNER_DECISION`.",
+                      " ".join(self.worker.split()))
+        self.assertIn("such an item only for an option that passes `brief-owner-choice.md`'s "
+                      "test (undone or narrowed scope never does).",
+                      self.texts["owner-decisions.md"])
         brief = self.texts["implementer-brief.md"]
         self.assertIn("→ `brief-owner-choice.md`: an `Assumed:` pick or `NEEDS_OWNER_DECISION`",
                       brief)
@@ -524,6 +530,8 @@ class ReviewerShortReturnTest(unittest.TestCase):
         research = self.texts["research-brief.md"]
         self.assertIn("Write numbered points to the `Critique file` (with Write), the last line",
                       research)
+        self.assertIn("**Critic.** The `Report file` is only read; your file is the `Critique "
+                      "file`.", " ".join(research.split()))
         for name, text in self.texts.items():
             self.assertNotIn("<<'EOF'", text, name)
         short = brief[brief.index("**Answer**"):]
@@ -1780,7 +1788,8 @@ class Release0981Test(unittest.TestCase):
                       "in the `~/.claude/manager-runs/active/<id>` path the compaction hook "
                       "prints; neither available → invoke the manager skill again for the "
                       "substituted id, once per compaction (a run already known to have no id "
-                      "skips it); this is the same run (no context check, no new run id); still "
+                      "skips it); an id found so: the same run (no context check; no new run id, "
+                      "unlike the no-id fallback); still "
                       "empty or still in `${...}` form → the session has no id: the no-id rules "
                       "of **Run start: the context check** apply. Never a shell variable.", marker)
         self.assertNotIn("the session has no id (context check)", marker)
@@ -1805,9 +1814,10 @@ class Release0981Test(unittest.TestCase):
             handoff = " ".join(fh.read().split())
         self.assertIn("never commit it. The id empty or still `${...}` → the name ends at the "
                       "stamp.", handoff)
-        self.assertIn("- Manager run, whenever this conversation holds one not yet ended (no "
-                      "final report that left no decision batch open, not ended by the owner): "
-                      "run id;", handoff)
+        self.assertIn("- Manager run, whenever this conversation holds a run still open (until "
+                      "a final report leaves no decision batch open or the owner ends it): run "
+                      "id;", handoff)
+        self.assertNotIn("holds one not yet ended", handoff)
         self.assertNotIn("(neither empty nor still `${...}`) only if", handoff)
         self.assertNotIn("- Manager run, only if `~/.claude/manager-runs/active/", handoff)
 
@@ -1867,8 +1877,9 @@ class Release0983Test(unittest.TestCase):
     def test_invoking_again_is_once_and_the_same_run(self):
         marker = self.state.split("## Run marker")[1]
         self.assertIn("invoke the manager skill again for the substituted id, once per "
-                      "compaction (a run already known to have no id skips it); this is the same "
-                      "run (no context check, no new run id); still empty or still in `${...}` "
+                      "compaction (a run already known to have no id skips it); an id found so: "
+                      "the same run (no context check; no new run id, unlike the no-id "
+                      "fallback); still empty or still in `${...}` "
                       "form → the session has no id: the no-id rules of **Run start: the context "
                       "check** apply.", marker)
         self.assertNotIn("no id (context check).", marker)
@@ -1891,9 +1902,10 @@ class Release0983Test(unittest.TestCase):
 
 
 class Release0984Test(unittest.TestCase):
-    """0.9.84: a no-id run rebuilds its notes after a compaction also from the compaction summary, states the rebuilt lines once and takes a new run id when none is found;
-    an id still in `${...}` form counts as none; session-handoff writes the section of any run not
-    yet ended, from the conversation when the notes file is missing."""
+    """0.9.84: a no-id run rebuilds its notes after a compaction also from the compaction
+    summary, states the rebuilt lines once and takes a new run id when none is found; an id
+    still in `${...}` form counts as none; session-handoff writes the section of any run not yet
+    ended, from the conversation when the notes file is missing."""
 
     def setUp(self):
         self.state = manager_texts()["establish-state.md"]
@@ -1911,8 +1923,14 @@ class Release0984Test(unittest.TestCase):
                       "once, and "
                       "asks the owner again only for answers none of them holds; none of them "
                       "holds the run id → the gate again (`model-strategy.md`), a new run id, "
-                      "said in one line.", self.state)
+                      "said in one line. The new id starts new run-record and review files; the "
+                      "old ones stay as they are, and the final report says the record is split. "
+                      "A compaction does not end the run, so the gate asks again "
+                      "(`model-strategy.md` rule 2).", self.state)
         self.assertNotIn("the brief files' `Run:` field", self.state)
+        self.assertIn("a no-id run that took a new run id (`establish-state.md`) starts a new "
+                      "file, leaves the old one as it is and reports the split record.",
+                      manager_texts()["run-record.md"])
 
     def test_unsubstituted_id_is_no_id(self):
         marker = self.state.split("## Run marker")[1]
@@ -1920,9 +1938,9 @@ class Release0984Test(unittest.TestCase):
         self.assertNotIn("new run id); still empty → the session", marker)
 
     def test_handoff_covers_any_run_not_yet_ended(self):
-        self.assertIn("- Manager run, whenever this conversation holds one not yet ended (no "
-                      "final report that left no decision batch open, not ended by the owner): "
-                      "run id; the owner's model-strategy answer verbatim; the working-notes "
+        self.assertIn("- Manager run, whenever this conversation holds a run still open (until "
+                      "a final report leaves no decision batch open or the owner ends it): run "
+                      "id; the owner's model-strategy answer verbatim; the working-notes "
                       "lines verbatim from `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` "
                       "(the new session has another id and won't read this file by itself), or, "
                       "with no id or no such file, as last stated in this conversation, each of "
@@ -2709,9 +2727,10 @@ class Release0996Test(unittest.TestCase):
 
     def test_gate_shows_plan_marked_phases_as_on(self):
         gate = self.ref("model-strategy.md")
-        self.assertIn("[planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ]fazlar "
-                      "<id'ler> / seçtiğiniz fazlar / Hayır[ (planda işaretliler açık kalır)]]",
+        self.assertIn("[planda işaretli <id'ler> (açık; kapatmak için adlarını yazın); ][fazlar "
+                      "<id'ler> / ]seçtiğiniz fazlar / Hayır[ (planda işaretliler açık kalır)]]",
                       gate)
+        self.assertIn("`fazlar <id'ler>` only with ids proposed.", " ".join(gate.split()))
         self.assertIn("or whenever a remaining phase has a `Notes: research:` line: those ids "
                       "shown as on", gate)
         self.assertIn("`Hayır` is off for the proposed phases.", gate)
@@ -3692,7 +3711,9 @@ class Release1012Test(unittest.TestCase):
                        "subagents", "Never ask what these answer", "At most 2 rounds.",
                        "up to 4 questions per round", "up to 3 upgrades",
                        "a rejected upgrade goes under Not in scope", "**Goals:** 2-6",
-                       "commit it / change something / add context",
+                       "commit and start / check it first / change something / add context",
+                       "Start the task only on that option; after a change or added context, "
+                       "ask again.",
                        "Run it only on the user's yes"):
             self.assertIn(needle, skill)
         self.assertFalse(os.path.exists(os.path.join(folder, "references")))
@@ -3733,8 +3754,7 @@ class Release1013Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.13")
-        self.assertIn("version-1.0.13-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1014Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.12 "), notes.index("Since 1.0.13 "))
         self.assertIn("**1.0.13** changes the code-map rules block (`v9`:",
@@ -3756,10 +3776,50 @@ class Release1013Test(unittest.TestCase):
         skills = self.read("docs", "skills.md")
         self.assertIn("apart from link paths and the repository name; later versions add to it.",
                       skills)
-        self.assertIn("and, for a large brief, on your yes, a fresh read-only agent", skills)
+        self.assertIn("(commit and start / check it first / change / add context); checking it "
+                      "first runs a fresh read-only agent", " ".join(skills.split()))
         retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
         self.assertIn("(the header's id) if present;", retro)
         self.assertNotIn("while that transcript exists", retro)
+
+
+
+class Release1014Test(unittest.TestCase):
+    """1.0.14: the queued review notes (critic's files, optional gate option, split no-id record,
+    handoff wording, worker and up-front `Assumed:` scope) and think-first after its first use."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.14")
+        self.assertIn("version-1.0.14-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.13 "), notes.index("Since 1.0.14 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 134. Queued review notes, the split no-id record, think-first after "
+                      "its first use (1.0.14)", todo)
+        self.assertIn("### `isolation: worktree` for the reviewer — on evidence only", todo)
+        self.assertIn("- Trigger: a reviewer changed a working tree or the owner's checkout.", todo)
+        for gone in ("### 0.9.96 review notes", "### No-session-id path, 0.9.84",
+                     "### 1.0.13 review notes", "### think-first after its first use"):
+            self.assertNotIn(gone, todo)
+
+    def test_think_first_first_use(self):
+        think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
+        for words in ("Look too, read-only and starting nothing, at what the task needs to run "
+                      "(services, data, logins).", "and what is unchecked or the user must "
+                      "provide or do.", "Show in chat the brief's path, the goals with their "
+                      "done checks, Decided and Open;", "Check it first: step 8.",
+                      "What step 7's \"check it first\" runs:"):
+            self.assertIn(words, think)
+        self.assertNotIn("For a large brief, offer once", think)
 
 
 if __name__ == "__main__":
