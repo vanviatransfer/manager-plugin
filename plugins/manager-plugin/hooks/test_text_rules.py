@@ -670,8 +670,10 @@ class Release0960Test(unittest.TestCase):
             self.assertIn(needle, retro)
         # owner-approved raise (1.0.10): session records in 1. Collect and 2. Measure
         # (9538 -> 9776, the measured new length).
+        # owner-approved raise (1.0.12): Measure runs usage.py on the session's own transcript
+        # and costs resume rounds (9776 -> 9990, the measured new length after cuts).
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 9776)
+            self.assertLessEqual(len(fh.read()), 9990)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("check whether its expected effect showed or its trigger never occurred",
@@ -2166,7 +2168,7 @@ class Release0987Test(unittest.TestCase):
                       "ask the user.", line)
 
     def test_version_and_notes(self):
-        self.assertIn("A Claude Code plugin with eight skills:", self.readme)
+        self.assertIn("A Claude Code plugin with nine skills:", self.readme)  # 1.0.12
         self.assertIn("- **`second-opinion`** —", self.readme)
         self.assertIn("a settled decision, a repeat consult, every question round or inside a "
                       "manager phase)", self.readme)
@@ -3571,8 +3573,7 @@ class Release1011Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.11")
-        self.assertIn("version-1.0.11-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1012Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.10 "), notes.index("Since 1.0.11 "))
         self.assertIn("Plugin agents that a manager session dispatches before its run marker is "
@@ -3603,6 +3604,119 @@ class Release1011Test(unittest.TestCase):
                       "pending` when the user defers (a later choice is not rewritten), run",
                       skill)
         self.assertIn("`--agreed yes`: the consult's first answer matched the sealed view", skill)
+
+
+
+class Release1012Test(unittest.TestCase):
+    """1.0.12: plan tracking (scope left undone, Deviations in the short return, waiting scope in
+    the reviewer, out-of-scope owners, Done means, a D-entry for a phase waiting on the owner),
+    the think-first skill, session-record verdicts from a handback and the full session id, and
+    the rules block's small-change clause."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read("plugins", "manager-plugin", "skills", "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.12")
+        self.assertIn("version-1.0.12-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.11 "), notes.index("Since 1.0.12 "))
+        self.assertIn("The implementer brief's step 4 no longer tells a phase PR to update later "
+                      "phases", notes)
+        self.assertIn("**1.0.12** changes the code-map rules block (`v8`:",
+                      readme_doc("docs/usage.md"))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 132. Plan tracking, think-first, session-record verdicts, small-change "
+                      "clause (1.0.12)", todo)
+        watching = todo[:todo.index("## Done")]
+        for gone in ("`think-first` skill, and living-plan running it first",
+                     "Scope that leaves the plan's tracking", "reviewer verdicts and the "
+                     "session's own cost", "Small owner-feedback changes: session or worker"):
+            self.assertNotIn(gone, watching)
+
+    def test_plan_tracking(self):
+        brief = self.ref("implementer-brief.md")
+        self.assertIn("also undone or narrowed scope (a reference's, legacy system's or spec's; "
+                      "\"not sourceable\")) → `brief-owner-choice.md`", brief)
+        short = brief[brief.index("Short return:"):]
+        self.assertLess(short.index("Assumed: <choice"), short.index("Deviations: <one line"))
+        self.assertIn("A short return whose `Risks:` or `Deviations:` line is not `none`",
+                      self.ref("verify-candidate.md"))
+        final = self.ref("final-report.md")
+        self.assertIn("read the Risks or Deviations section", final)
+        self.assertIn("phases blocked and why, and whether **Done means** needs each blocked or "
+                      "deferred phase", final)
+        review = self.ref("reviewer-brief.md")
+        self.assertIn("new plan text leaving scope \"waiting\" or \"for other rows\" with no "
+                      "phase id (in the plan at the candidate) or Decided drop.", review)
+        self.assertIn("unmet acceptance criterion (undone scope too);", review)
+        self.assertIn("A phase whose status waits on the owner but cites no Open `D<n>`",
+                      self.ref("owner-decisions.md"))
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("each out-of-scope item names the phase that owns it or a Decided drop", plan)
+        self.assertIn("**Doc promises** (optional, offer it once; only when a plan is created or "
+                      "rebuilt, never per run or update)", plan)
+        template = self.read("plugins", "manager-plugin", "skills", "living-plan", "references",
+                             "plan-template.md")
+        for text in (plan, template):
+            self.assertNotIn("update those phases in the same PR", text)
+        self.assertIn("change only through the manager's Plan records", template)
+
+    def test_think_first(self):
+        folder = os.path.join(SKILLS, "think-first")
+        with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as fh:
+            raw = fh.read()
+        front = raw.split("\n---\n", 1)[0]
+        self.assertIn("\nname: think-first\n", front)
+        self.assertNotIn("disable-model-invocation", front, "model-invoked")
+        description = re.search(r"^description: (.*)$", front, re.M).group(1)
+        self.assertTrue(40 <= len(description.split()) <= 56, len(description.split()))
+        for words in ("offer once, in one line a yes accepts,",
+                      "Never for clear requests, small tasks, lookups, a repeat offer, or inside "
+                      "a manager phase."):
+            self.assertIn(words, description)
+        skill = " ".join(raw.split())
+        for needle in ("## 1. Triage", "## 2. Look first", "## 3. Play back and reframe",
+                       "## 4. Option questions", "## 5. Approaches and upgrades", "## 6. Split",
+                       "## 7. Commit", "## 8. Brief check (optional)",
+                       "it never does the task itself", "the question tool does not work in "
+                       "subagents", "Never ask what these answer", "At most 2 rounds.",
+                       "up to 4 questions per round", "up to 3 upgrades",
+                       "a rejected upgrade goes under Not in scope", "**Goals:** 2-6",
+                       "commit it / change something / add context",
+                       "Run it only on the user's yes"):
+            self.assertIn(needle, skill)
+        self.assertFalse(os.path.exists(os.path.join(folder, "references")))
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("First run the `think-first` skill", plan)
+        self.assertIn("its brief and the owner's answers count as this step's first round, so the "
+                      "rounds below ask only what is still open", plan)
+        self.assertLess(plan.index("First run the `think-first` skill"),
+                        plan.index("Ground yourself first, cheaply:"))
+        self.assertIn("| `think-first` |", self.read("README.md"))
+        self.assertIn("- **`think-first`** —", readme_doc("docs/skills.md"))
+
+    def test_session_record_and_retro(self):
+        script = self.read("plugins", "manager-plugin", "skills", "manager", "scripts",
+                           "session_record.py")
+        self.assertIn("the `message` input of the agent's last `SubagentHandback` tool call",
+                      script)
+        self.assertIn("`# <repo> S<id8> · session <full session id> · plugin <version> · session "
+                      "record`", script)
+        retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
+        self.assertIn("`python3 \"${CLAUDE_SKILL_DIR}/../manager/scripts/usage.py\" <session id> "
+                      "orchestrator`", retro)
+        self.assertIn("a resume round costs the difference of one agent's consecutive `usage` "
+                      "lines", retro)
 
 
 if __name__ == "__main__":

@@ -110,7 +110,10 @@ reverted PR's `review-ledger <run-id>` comment (none: not counted); count per ru
 
 Session records apart, never in phase averages: tasks per role (one per agent id, its last
 `task` line; a consult agent's `consult` and `reconcile` lines count apart),
-review verdicts, blockers per review, `outcome` lines, usage per role.
+review verdicts, blockers per review, `outcome` lines, usage per role. The session's own cost:
+`python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/usage.py" <session id> orchestrator` (the
+header's id) while that transcript exists; a resume round costs the difference of one agent's
+consecutive `usage` lines.
 
 ## 3. Propose (zero to three)
 
@@ -145,4 +148,4 @@ and end the turn.
 ## Report
 
 Short, in Turkish: what was measured (runs, phases), the changes made, PR and version, and how
-their effect will show (update the plugin, start a new session, compare the next records).
+their effect will show (update the plugin, a new session, the next records).

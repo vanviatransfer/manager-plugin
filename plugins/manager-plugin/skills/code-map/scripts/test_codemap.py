@@ -1217,8 +1217,11 @@ class HookTest(unittest.TestCase):
         output capped, edits by Edit or small patches.
         0.9.43 (v5): the worker also runs code to measure something (its description's scope).
         0.9.55 (v6): delegation chains send no interim messages, one report at the end.
-        0.9.56 (v7): a turn that ends while waiting gets at most one short line instead."""
-        self.assertEqual(codemap.RULES_VERSION, 7)
+        0.9.56 (v7): a turn that ends while waiting gets at most one short line instead.
+        1.0.12 (v8): a small owner-feedback change is made in the session, a resume only for a
+        running job, state the session lacks or a long run; the cut: the rebuild line's commit
+        hook clause."""
+        self.assertEqual(codemap.RULES_VERSION, 8)
         block = " ".join(" ".join(codemap.RULES_BLOCK).split())
         for needle in ("Its `explore` gives a file's or symbol's structure, `calls` a function's "
                        "callers.", "Read files by line range; never re-read a file that has not "
@@ -1235,15 +1238,24 @@ class HookTest(unittest.TestCase):
                        "A turn that ends while waiting on a subagent or job: at most one short "
                        "line (what finished, what started); no interim reports, summaries or "
                        "repeats. Full report when the chain ends or the owner must decide; "
-                       "answer the owner's own questions at once."):
+                       "answer the owner's own questions at once.",
+                       "rebuild the map with that skill's `build`.", "Make a small "
+                       "owner-feedback change (a parameter or a few lines) in the session; resume "
+                       "a worker for it only when the worker holds a running job or state the "
+                       "session lacks, or the change needs a long run."):
             self.assertIn(needle, block)
         self.assertNotIn("no interim messages between steps", block)
-        self.assertEqual(len(codemap.RULES_BLOCK), 20)  # 9 in v2, 13 in v3, 16 in v4, 17 in v5
+        self.assertNotIn("its git commit hook does it when installed", block)  # v8's cut
+        self.assertEqual(len(codemap.RULES_BLOCK), 21)  # 9 in v2, 13 in v3, 16 in v4, 17 in v5,
+        # 20 in v7
 
     def test_rules_hint_upgrades_a_v4_block(self):
         v4_begin = "<!-- manager-plugin:code-map:begin v4 (managed by the code-map skill) -->"
         v4_body = list(codemap.RULES_BLOCK[1:-4]) + [codemap.RULES_END]  # without v7's lines
+        r = [n for n, line in enumerate(v4_body) if line.startswith("- After changing")][0]
+        v4_body[r:r + 1] = [v4_body[r][:-1] + " (its", "  git commit hook does it when installed)."]
         i = [n for n, line in enumerate(v4_body) if line.startswith("- Instead of")][0]
+        v4_body[i + 4:i + 7] = ["  with that brief over resuming one whose context is large."]  # v8
         v4_body[i:i + 3] = [
             "- Instead of `general-purpose`, use `manager-plugin:worker` for work that changes "
             "files,", "  `manager-plugin:researcher` for read-only research, "
@@ -1259,7 +1271,7 @@ class HookTest(unittest.TestCase):
         self.assertIn("AGENTS.md: block written", out)
         self.assertEqual(self.read("AGENTS.md"),
                          "# Agents\n\n" + "\n".join(codemap.RULES_BLOCK) + "\n")
-        self.assertEqual(codemap.rules_block_version(self.read("AGENTS.md")), 7)
+        self.assertEqual(codemap.rules_block_version(self.read("AGENTS.md")), 8)
 
     def test_assume_unchanged_and_skip_worktree_never_hide_a_change(self):
         self.opt_in()
