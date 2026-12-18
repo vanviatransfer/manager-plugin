@@ -1005,8 +1005,8 @@ class Release0965Test(unittest.TestCase):
     def test_plan_check_fixes_every_other_warning(self):
         plan = self.read("living-plan", "SKILL.md")
         self.assertIn("- Any other `warning:` (a placeholder left in a required field, a "
-                      "`Validation` command piped so its exit code is hidden): fix it and check "
-                      "again.", plan)
+                      "`Validation` command piped so its exit code is hidden, a `Risk` that starts "
+                      "with neither `standard` nor `critical`): fix it and check again.", plan)
 
     def test_parallel_order_names_its_section(self):
         dispatch = self.read("manager", "references", "dispatch.md")
@@ -3893,8 +3893,7 @@ class Release1016Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.16")
-        self.assertIn("version-1.0.16-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1017Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.15 "), notes.index("Since 1.0.16 "))
         todo = self.read("docs", "TODO.md")
@@ -3949,6 +3948,95 @@ class Release1016Test(unittest.TestCase):
         template = self.read(".claude", "skills", "plugin-pipeline", "consult-template.md")
         self.assertIn("- Recommendation: what to do (a smaller change, or none, when that serves "
                       "better), and what not to do.", template)
+
+
+class Release1017Test(unittest.TestCase):
+    """1.0.17: the light gate's risk (plan check warning, copied record risk, owner-named
+    coverage), the approach check on a repeated blocker class, observed acceptance and its
+    record column, a follow-up phase for an unobservable one."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+        self.refs = os.path.join(SKILLS, "manager", "references")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(self.refs, name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.17")
+        self.assertIn("version-1.0.17-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.16 "), notes.index("Since 1.0.17 "))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 137. Light-check risk gate, approach check on a repeated blocker class, "
+                 "observed acceptance (1.0.17)")
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 136. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_light_gate_risk(self):
+        review = self.ref("review-round.md")
+        line = ("It covers a phase whose plan `Risk` is not `standard` only when the owner's "
+                "words name that phase; otherwise ask the owner once.")
+        self.assertIn(line, review)
+        self.assertLess(review.index("**Owner-ordered light checks.**"), review.index(line))
+        record = self.ref("run-record.md")
+        self.assertIn("`--risk` (the first word of the phase's plan `Risk` value, copied: never "
+                      "a default or your judgment; a light-checked row without it is refused)",
+                      record)
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        self.assertIn("a `Risk` that starts with neither `standard` nor `critical`): fix it and "
+                      "check again.", plan)
+
+    def test_blocker_class_runs_the_approach_check(self):
+        review = self.ref("review-round.md")
+        line = ("Blockers of one class (judged from their titles, as for a recurring blocker "
+                "class) in two rounds of a phase, even if not the same blockers → "
+                "`approach-check.md` before the next fix round.")
+        self.assertIn(line, review)
+        self.assertLess(review.index("**Same blockers twice** (the brake)"), review.index(line))
+        self.assertIn("with fix rounds left (**Brakes**); also when two rounds of a phase report "
+                      "blockers of one class (`review-round.md`).", self.ref("approach-check.md"))
+
+    def test_observed_acceptance(self):
+        impl = self.ref("implementer-brief.md")
+        self.assertIn("Acceptance: <criterion → met (observed: <command, test or action>) / not "
+                      "observed: <why> / not met>", impl)
+        self.assertIn("a person's action not run through its entry point is never `met`.", impl)
+        self.assertNotIn("Rerun the full set only after a relevant change.", impl)
+        form = self.ref("brief-review-format.md")
+        self.assertIn("A case that is a person's action and was not run through its entry point "
+                      "(by you, or by a command or test whose output you saw) is never `met`: "
+                      "list it under `Not checked`, judged on your own from the phase's "
+                      "acceptance and the diff.", form)
+        # the implementer's report never reaches the reviewer
+        for text in (form, self.ref("reviewer-brief.md")):
+            self.assertNotIn("not observed", text)
+        self.assertIn("the acceptance cases not observed (an implementer's `Acceptance` line `not "
+                      "observed`, a reviewer's `Not checked` person's action), each with its "
+                      "phase and why, left out when none;", self.ref("final-report.md"))
+
+    def test_record_column(self):
+        record = self.ref("run-record.md")
+        self.assertIn("| fallback | acceptance not observed", record)
+        self.assertIn("`acceptance not observed` (since 1.0.17) counts the phase's acceptance "
+                      "cases that the implementer's report line `Acceptance` (its Report file) "
+                      "gives as `not observed`, never your own reading;", record)
+
+    def test_unobservable_phase_names_its_observer(self):
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        line = ("A phase nobody can observe yet (built disabled, behind a gate) names in `Notes` "
+                "the phase that first observes it; none: add one.")
+        self.assertIn(line, plan)
+        self.assertLess(plan.index("- **Phases.**"), plan.index(line))
+        self.assertLess(plan.index(line), plan.index("- **Risk.**"))
+
 
 if __name__ == "__main__":
     unittest.main()

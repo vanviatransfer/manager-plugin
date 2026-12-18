@@ -5448,6 +5448,33 @@ Built the four queued Watching entries:
   failing reproduction first in bug-fix phases.
 - Tests: `Release1016Test`.
 
+### 137. Light-check risk gate, approach check on a repeated blocker class, observed acceptance (1.0.17)
+
+- Light gate: `plan.py check` warns on a `Risk` value that starts with neither `standard` nor
+  `critical`; `record_row.py` refuses a light-checked row without `--risk` (the first word of the
+  plan's value, copied; no default there); an owner's `Light checks:` line covers a phase whose
+  `Risk` is not `standard` only when the owner's words name it (ask once; review-round.md).
+- Blockers of one class in two rounds of a phase, even if not the same blockers, run
+  approach-check.md before the next fix round (review-round.md, after the brake's definition;
+  approach-check.md's opening line). The brake itself is unchanged.
+- Observed acceptance: the implementer's `Acceptance` line is `met (observed: <command, test or
+  action>)`, `not observed: <why>` or `not met`; a person's action not run through its entry
+  point is never `met`. The reviewer, on its own (the implementer's report never reaches it),
+  lists such cases under `Not checked` (brief-review-format.md); the final report names them. Driving a browser stays project rules
+  (a Validation command).
+- Run record: one integer column, `acceptance not observed`, at the end of the phase line,
+  written from the implementer's report line (`record_row.py --not-observed`); `record_check.py`
+  accepts 10-field rows and the old column line, as it does the older `usage` lines. The retro
+  skill's Measure step is unchanged: it sits at its 9,972-character ceiling, and the record's
+  column line names the field.
+- living-plan step 2: a phase nobody can observe yet (built disabled, behind a gate) names in
+  `Notes` the phase that first observes it; none: add one.
+- Implementer brief ceiling 1776 -> 1788 words (the measured new count): the observed-acceptance
+  line and sentence add 21 words; the cut of step 5's "Rerun the full set only after a relevant
+  change." (9 words; "run every required validation command once" on the final commit and the
+  fix round's full re-run already say it) is not enough.
+- Tests: `Release1017Test`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

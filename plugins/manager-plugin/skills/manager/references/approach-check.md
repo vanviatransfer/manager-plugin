@@ -1,7 +1,8 @@
 # Approach check
 
 Read by the manager skill at a phase's third fix round, and when the same-blockers brake trips
-with fix rounds left (**Brakes**).
+with fix rounds left (**Brakes**); also when two rounds of a phase report blockers of one class
+(`review-round.md`).
 
 Ask whether the **approach** is wrong rather than the last attempt: (1) same approach with a
 sharper brief, or (2) a materially different approach inside the approved design — each at most

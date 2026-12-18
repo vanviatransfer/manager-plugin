@@ -23,6 +23,7 @@ NO_PHASE = "error: no phase: no `### <id>. <title>` heading under `## Phases`\n"
 MISSING = "error: %s: no `%s:` line, or nothing after it\n"
 SAME = "warning: %s and %s name the same path in Scope and neither depends on the other: %s\n"
 LEFT = "warning: %s: %s: placeholder left in: %s\n"
+RISK = "warning: %s: Risk: starts with neither `standard` nor `critical`: %s\n"
 PIPED = ("warning: %s: Validation: `| %s` hides the exit code of the command before it "
          "(no `set -o pipefail` or `PIPESTATUS`)\n")
 NO_SECTION = "plan.py: no `### %s.` section in the plan on standard input\n"
@@ -77,7 +78,8 @@ class TemplateShapeTest(unittest.TestCase):
             self.assertEqual(self.template.count(placeholder), 1, placeholder)
         filled = self.template
         for label in ("Objective", "Scope", "Risk", "Acceptance", "Validation"):
-            filled = re.sub(r"(?m)^%s: <.*$" % label, "%s: filled in" % label, filled, count=1)
+            value = "standard (filled in)" if label == "Risk" else "filled in"
+            filled = re.sub(r"(?m)^%s: <.*$" % label, "%s: %s" % (label, value), filled, count=1)
         self.plan = (filled.replace(depends, "Depends on: none\n")
                      .replace(second, phase("P2", "P1") + phase("P10", "P1, P2").rstrip("\n")
                               + "\n"))
@@ -365,6 +367,20 @@ class LeftoverTest(unittest.TestCase):
                              (0, "ok: 1 phase\n"), command)
         scope = phase("P1", scope="src/a.py (`make x | tail`)")  # only Validation is read for it
         self.assertEqual(check(scope), (0, "ok: 1 phase\n"))
+
+    def test_risk_value(self):
+        """1.0.17: a `Risk` value that starts with neither `standard` nor `critical` is a
+        warning (the light gate and the run record copy it); a placeholder there is reported
+        once, as a placeholder."""
+        for value in ("standard", "Standard — copy only", "critical (locking)", "CRITICAL"):
+            one = phase("P1").replace("Risk: standard", "Risk: " + value, 1)
+            self.assertEqual(check(one), (0, "ok: 1 phase\n"), value)
+        for value in ("low", "medium — a reason", "high", "non-standard"):
+            one = phase("P1").replace("Risk: standard", "Risk: " + value, 1)
+            self.assertEqual(check(one), (0, RISK % ("P1", value) + "ok: 1 phase\n"), value)
+        one = phase("P1").replace("Risk: standard", "Risk: <standard | critical>", 1)
+        self.assertEqual(check(one), (0, LEFT % ("P1", "Risk", "<standard | critical>")
+                                      + "ok: 1 phase\n"))
 
     def test_after_the_other_warnings_and_errors_unchanged(self):
         code, out = check(phase("P1", scope="src/a.py <later>"), phase("P2", scope="src/a.py"),

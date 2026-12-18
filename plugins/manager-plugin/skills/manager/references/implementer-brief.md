@@ -127,13 +127,14 @@ their trigger holds (again after compaction):
    known flaky. Env-blocked (outside the phase's validation list, code and test file untouched by
    your diff, a stated host-environment cause) → `not run (env): <tests> — <reason>`, never a
    pass. Any other failure, or a listed test whose covered code your diff touches, is real: fix it.
-   Rerun the full set only after a relevant change. Never trigger or await CI.
+   Never trigger or await CI.
 6. **Leave** the shared checkout on your pushed head, tree clean (remove untracked files your
    validation created; commit or restore tracked ones it changed), after every round. Delete only
    paths this dispatch created, never recursively through a link.
 7. **Report** once, at the end; no interim messages. Unverified → `not run` / `unknown`, never
-   success. Write the full report to the `Report file` (replaced each round), return only the short
-   return; no file → the full report.
+   success; a person's action not run through its entry point is never `met`. Write the full
+   report to the `Report file` (replaced each round), return only the short return; no file →
+   the full report.
 
 Full report:
 
@@ -145,7 +146,8 @@ Branch: <name>
 Base SHA: <sha>
 Candidate SHA: <pushed head = remote branch head>
 Changes: <files/components and what>
-Acceptance: <criterion → met / not met>
+Acceptance: <criterion → met (observed: <command, test or action>) / not observed: <why> /
+  not met>
 Validation: <command → pass/fail (exit code); failing tests named>
 Deviations: <from plan/scope, with reason | none>
 Assumed: <choice — alternative — why, per line | none>

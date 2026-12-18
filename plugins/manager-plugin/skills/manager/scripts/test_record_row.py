@@ -64,7 +64,7 @@ class RecordRowTest(unittest.TestCase):
                                     "--blockers", "validation-gap")
         self.assertEqual(code, 0)
         row = ("1 | standard | sonnet/opus | 2 | 150000+90000 | 120000, 80000 | "
-               "CHANGES REQUIRED, PASS WITH NOTES | validation-gap | none | none")
+               "CHANGES REQUIRED, PASS WITH NOTES | validation-gap | none | none | unknown")
         self.assertEqual(out, "appended: %s\n" % row)
         self.assertEqual(self.lines(), [HEADER] + list(record_check.COLUMNS) + [row])
         self.clean()
@@ -124,13 +124,14 @@ class RecordRowTest(unittest.TestCase):
         self.run_row("plan-12", "--outcome", "landed", "--header", HEADER, "--line",
                      L + "round 1: PASS at 0123abc; blockers: none", "--models", "haiku/haiku")
         code, out, _ = self.run_row("3+4", "--outcome", "landed", "--models", "sonnet", "--line",
-                                    L + "round 1: PASS (light check) at 0123abc; blockers: none")
+                                    L + "round 1: PASS (light check) at 0123abc; blockers: none",
+                                    "--risk", "standard")
         self.assertEqual(code, 0)
         self.assertEqual(self.lines()[3:], [
             "plan-12 | standard | haiku/haiku | 1 | unknown | unknown | PASS | none | none | "
-            "none",
+            "none | unknown",
             "3+4 | standard | sonnet/none | 0 | unknown | 0 | PASS (light check) | none | none | "
-            "none"])
+            "none | unknown"])
         self.clean()
         code, _, err = self.run_row("5", "--outcome", "landed", "--models", "sonnet/opus",
                                     "--line", L + "round 1: PASS (light check) at 0123abc; "
@@ -143,14 +144,14 @@ class RecordRowTest(unittest.TestCase):
         note on stderr; a standard one gets no such note."""
         light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")
         code, _, err = self.run_row("plan-7", "--outcome", "landed", "--header", HEADER,
-                                    "--models", "sonnet", *light)
+                                    "--models", "sonnet", "--risk", "standard", *light)
         self.assertEqual(code, 0)
         self.assertNotIn("light gate:", err)
         code, _, err = self.run_row("8", "--outcome", "landed", "--risk", "critical",
                                     "--models", "sonnet", *light)
         self.assertEqual(code, 0)
         self.assertEqual(self.lines()[-1], "8 | critical | sonnet/none | 0 | unknown | 0 | "
-                                           "PASS (light check) | none | none | none")
+                                           "PASS (light check) | none | none | none | unknown")
         self.assertIn("light gate: phase 8 is Risk: critical; the gate needs standard", err)
         self.clean()
         found = record_check.check_light_risk(self.lines())
@@ -241,7 +242,7 @@ class RecordRowTest(unittest.TestCase):
             if os.path.exists(self.record):
                 os.remove(self.record)
             args = ["9", "--outcome", "landed", "--ledger", self.audit_ledger(verdict)]
-            code, out, err = self.run_row(*(args + ["--header", HEADER]))
+            code, out, err = self.run_row(*(args + ["--header", HEADER, "--risk", "standard"]))
             self.assertEqual(code, 0, err)
             self.assertIn("| 0 | unknown | 0 | PASS (light check) |", out)
             code, out, err = self.run_row(*args)  # the run-close reconcile
@@ -255,9 +256,12 @@ class RecordRowTest(unittest.TestCase):
         args = ["3", "--outcome", "landed", "--line",
                 L + "round 1: PASS (light check) at 0123abc; blockers: none"]
         code, out, err = self.run_row(*(args + ["--header", HEADER]))
+        self.assertEqual((code, os.path.exists(self.record)), (1, False))  # no --risk (1.0.17)
+        self.assertIn("a light-checked row needs --risk", err)
+        code, out, err = self.run_row(*(args + ["--header", HEADER, "--risk", "standard"]))
         self.assertEqual(code, 0, err)
         self.assertEqual(out, "appended: 3 | standard | unknown/none | 0 | unknown | 0 | "
-                              "PASS (light check) | none | none | none\n")
+                              "PASS (light check) | none | none | none | unknown\n")
         self.assertEqual(self.run_row(*args)[0], 0)
         self.assertEqual(len(self.lines()), 4)
         self.clean()
@@ -448,7 +452,7 @@ class RecordRowTest(unittest.TestCase):
                                     "--review-agent", "v1", bare=True)
         self.assertEqual((code, self.lines()), (1, before))
         code, _, _ = self.run_row("2", "--outcome", "landed", *light, "--impl-agent", "i1",
-                                  bare=True)  # a light row has no reviewer
+                                  "--risk", "standard", bare=True)  # a light row: no reviewer
         self.assertEqual(code, 0)
         code, _, _ = self.run_row("1", "--outcome", "landed", *one, "--no-agents", "compacted",
                                   bare=True)
@@ -606,7 +610,8 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(self.run_row("version", "--outcome", "landed", *row)[0], 1)
 
     def test_light_row_prints_the_open_range(self):
-        light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")
+        light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none",
+                 "--risk", "standard")
         full = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
         note = "open light range: phases %s; the next reviewer dispatch carries " \
                "Light-checked since last full review:"
@@ -637,9 +642,33 @@ class RecordRowTest(unittest.TestCase):
                      "Run-end audit of 0001111..0fedcba (PRs #8, #9; phases 8, 9); lands "
                      "nothing.\n" % (L, L))
         code, out, err = self.run_row("9", "--outcome", "landed", "--ledger", path, "--header",
-                                      HEADER)
+                                      HEADER, "--risk", "standard")
         self.assertEqual(code, 0, err)
         self.assertIn("| 0 | unknown | 0 | PASS (light check) |", out)
+
+    def test_risk_copied_and_acceptance_not_observed(self):
+        """1.0.17: a light-checked row is refused without `--risk` (the plan's value, copied;
+        no default); a reviewed row keeps the `standard` default. `--not-observed` fills the
+        last field, `acceptance not observed`, an integer or `unknown`."""
+        light = ("--line", L + "round 1: PASS (light check) at 0123abc; blockers: none")
+        code, _, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *light)
+        self.assertEqual((code, os.path.exists(self.record)), (1, False))
+        self.assertIn("refused: a light-checked row needs --risk: the first word of the "
+                      "phase's plan Risk value, copied", err)
+        code, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *light,
+                                      "--risk", "high", "--not-observed", "2")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.endswith("| PASS (light check) | none | none | none | 2\n"), out)
+        self.assertIn("light gate: phase 1 is Risk: high", err)
+        full = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+        code, out, _ = self.run_row("2", "--outcome", "landed", *full, "--not-observed", "0")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("appended: 2 | standard |"), out)
+        self.assertTrue(out.endswith("| none | 0\n"), out)
+        code, _, err = self.run_row("3", "--outcome", "landed", *full, "--not-observed", "two")
+        self.assertEqual(code, 1)
+        self.assertIn("record_check would flag the row: integer", err)
+        self.clean()
 
     def test_rules_text(self):
         here = os.path.dirname(os.path.abspath(__file__))

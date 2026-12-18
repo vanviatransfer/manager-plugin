@@ -12,7 +12,8 @@ record prints nothing and exits 0; a file that can't be read exits 2 with a mess
 
 The rules, by name:
 - free-text: a line that is none of the header (`# <repo> <run-id> · plugin <version> · model
-  strategy: <strategy>`), the two column lines, a phase line (10 fields between ` | `), a `usage`
+  strategy: <strategy>`), the two column lines, a phase line (11 fields between ` | `; 10,
+  without `acceptance not observed`, as before plugin 1.0.17; one record may mix them), a `usage`
   line (17 fields, as `usage.py` prints them; 16, without `compactions`, as before plugin
   0.9.59; 14, without `large results` and `bash 12k-30k` either, as before 0.9.57; one record
   may mix them), a `version` line or a `summary:` line. Blank lines are not counted.
@@ -20,12 +21,12 @@ The rules, by name:
   <v>`, `<v>` one token of digits and dots (`0.9.70`); `record_row.py` writes it when the
   running plugin differs from the record's, and the rows after it ran on that version. It is
   no phase line.
-- header, columns: the header missing from the first line; a column line missing (the `usage`
-  one in any of its three forms).
+- header, columns: the header missing from the first line; a column line missing (the phase one
+  in either of its two forms, the `usage` one in any of its three).
 - integer: a number field that is not an integer or `unknown` (`193k`, `~150000`, `?`, `1.5`):
   a phase line's `impl context` (parts joined by `+`) and `review context per round` (one
-  value per round; parts split at `+`, `,`, `/`, `;` or spaces); an empty part (`150000 +`,
-  `1++2`) too; a `usage` line's `requests`
+  value per round; parts split at `+`, `,`, `/`, `;` or spaces) and `acceptance not observed`
+  (since 1.0.17); an empty part (`150000 +`, `1++2`) too; a `usage` line's `requests`
   to `seconds`; a `summary:` line's counts and totals.
 - rounds: a phase line's `rounds` that is not one integer (or `unknown`).
 - blocker-tag: a `blocker classes` entry (entries split at `,`, `;`, `/` or `+`) that is not a
@@ -84,10 +85,12 @@ import sys
 
 COLUMNS = (
     "phase | risk | model impl/rev | rounds | impl context | review context per round | "
-    "verdicts | blocker classes | skipped (when:) | fallback",
+    "verdicts | blocker classes | skipped (when:) | fallback | acceptance not observed",
     "usage | agent | role | model | requests | input | cache read | cache write 5m | "
     "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
     "large results | bash 12k-30k | compactions")
+PHASE_COLUMNS = (  # the phase column lines a record may hold: now, before 1.0.17
+    COLUMNS[0], COLUMNS[0].rsplit(" | ", 1)[0])
 USAGE_COLUMNS = (  # the `usage` column lines a record may hold: now, before 0.9.59, before 0.9.57
     COLUMNS[1],
     "usage | agent | role | model | requests | input | cache read | cache write 5m | "
@@ -110,7 +113,7 @@ LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:(?:(?:PASS|PASS WITH NO
                     r"REQUIRED)(?: \(validation not run\))?|INTEGRATE|PASS \(light check\)) at "
                     r"[0-9a-f]{7,40}|PASS \(clean integration\) at [0-9a-f]{7,40}; reviewed "
                     r"[0-9a-f]{7,40}); blockers: \S.*?(?:; same)?|blocked: \S.*)$")
-PHASE_FIELDS, USAGE_FIELDS = 10, (17, 16, 14)
+PHASE_FIELDS, USAGE_FIELDS = (11, 10), (17, 16, 14)
 LIGHT = "PASS (light check)"
 CLEAN = "PASS (clean integration)"
 REVIEWED = ("PASS", "PASS WITH NOTES", "CHANGES REQUIRED")  # a full review's verdicts
@@ -134,12 +137,12 @@ def check_record(lines, no_marker=False):
     found, summaries, phases, agents = [], [], [], set()
     if not lines or not HEADER.match(lines[0]):
         found.append((1, "header", lines[0] if lines else ""))
-    if COLUMNS[0] not in lines:
+    if not any(column in lines for column in PHASE_COLUMNS):
         found.append((1, "columns", "missing: phase | ..."))
     if not any(column in lines for column in USAGE_COLUMNS):
         found.append((1, "columns", "missing: usage | ..."))
     for number, line in enumerate(lines, 1):
-        if not line.strip() or line in COLUMNS + USAGE_COLUMNS \
+        if not line.strip() or line in PHASE_COLUMNS + USAGE_COLUMNS \
                 or (number == 1 and HEADER.match(line)):
             continue
         parts = fields(line)
@@ -157,11 +160,12 @@ def check_record(lines, no_marker=False):
                 if not NUMBER.match(value):
                     found.append((number, "integer", line))
                     break
-        elif len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:", "version"):
+        elif len(parts) in PHASE_FIELDS and parts[0] not in ("usage", "summary:", "version"):
             phases.append(number)
             if not NUMBER.match(parts[3]):
                 found.append((number, "rounds", line))
-            if numbers(parts[4], r"\s*\+\s*") or numbers(parts[5], r"\s*[+,/;]\s*|\s+"):
+            if numbers(parts[4], r"\s*\+\s*") or numbers(parts[5], r"\s*[+,/;]\s*|\s+") \
+                    or not NUMBER.match(parts[10] if len(parts) > 10 else "0"):
                 found.append((number, "integer", line))
             tags = [tag.strip() for tag in re.split(r"[,;/+]", parts[7])]
             if parts[7] not in ("", "none") and not all(TAG.match(tag) for tag in tags):
@@ -195,8 +199,8 @@ def phase_lines(lines):
     found = []
     for number, line in enumerate(lines, 1):
         parts = fields(line)
-        if len(parts) == PHASE_FIELDS and parts[0] not in ("usage", "summary:", "version") \
-                and line not in COLUMNS and not (number == 1 and HEADER.match(line)):
+        if len(parts) in PHASE_FIELDS and parts[0] not in ("usage", "summary:", "version") \
+                and line not in PHASE_COLUMNS and not (number == 1 and HEADER.match(line)):
             found.append((number, parts))
     return found
 
