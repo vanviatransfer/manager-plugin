@@ -403,6 +403,28 @@ class RecordCheckTest(unittest.TestCase):
                          (1, ["columns"]))
         self.assertEqual(self.rules(mixed.replace(" | 1 | 3\n", " | 1 | x\n")), (1, ["integer"]))
 
+    def test_acceptance_not_observed_column(self):
+        """1.0.17: `acceptance not observed` ends the phase line, an integer or `unknown`;
+        11- and 10-field phase lines and both phase column lines pass, in one record too."""
+        self.assertEqual(record_check.COLUMNS[0].split(" | ")[-2:],
+                         ["fallback", "acceptance not observed"])
+        self.assertEqual(record_check.PHASE_FIELDS, (11, 10))
+        self.assertEqual([len(c.split(" | ")) for c in record_check.PHASE_COLUMNS], [11, 10])
+        mixed = GOOD.replace("validation-gap, plan-record | none | none\n",
+                             "validation-gap, plan-record | none | none | 2\n")
+        self.assertEqual(self.rules(mixed), (0, []))
+        self.assertEqual(self.rules(mixed.replace(" | none | none | 2\n",
+                                                  " | none | none | unknown\n")), (0, []))
+        for column in record_check.PHASE_COLUMNS:
+            self.assertEqual(self.rules(mixed.replace(record_check.COLUMNS[0], column)), (0, []))
+        self.assertEqual(self.rules(mixed.replace(record_check.COLUMNS[0] + "\n", "")),
+                         (1, ["columns"]))
+        for bad in ("two", "~2", "1.5", ""):
+            self.assertEqual(self.rules(mixed.replace(" | none | none | 2\n",
+                                                      " | none | none | %s\n" % bad)),
+                             (1, ["integer"]), bad)
+        self.assertEqual(len(record_check.phase_lines(mixed.splitlines())), 2)
+
     def test_clean_landings_join_the_light_range(self):
         """0.9.60: a trailing `PASS (clean integration)` landing joins the light range
         (`references/review-round.md`), so it needs the run-end audit too."""

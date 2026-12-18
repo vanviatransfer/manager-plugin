@@ -648,7 +648,10 @@ class SizeCeilingTest(unittest.TestCase):
         # return's Deviations line (1761 -> 1776, "= remote branch head" kept), the reviewer's
         # waiting-scope check and undone scope as unmet acceptance (1545 -> 1566), the measured
         # new counts after cuts
-        for name, words in (("implementer-brief.md", 1776), ("reviewer-brief.md", 1566)):
+        # owner-approved (1.0.17): the implementer's observed-acceptance report line and its
+        # person's-action sentence (+21), after cutting step 5's "Rerun the full set only after a
+        # relevant change." (-9): 1776 -> 1788, the measured new count
+        for name, words in (("implementer-brief.md", 1788), ("reviewer-brief.md", 1566)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

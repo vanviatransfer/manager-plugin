@@ -37,8 +37,10 @@ lines, below), `--impl-agent <id>[=<model>]` once per implementer of the phase a
 `--review-agent <id>[=<model>]` once per review round (ids as the Agent tool returned them;
 `=<model>` as for `usage.py`), `--research-agent` and `--critic-agent` (same form) once per
 researcher and critic of its research step (`references/research-step.md`; the critic's `usage`
-role is written `critic`), and `--risk`, `--models <impl>/<rev>`, `--blockers`, `--skipped`
-and `--fallback` for what the ledger lacks. Without ids it refuses, unless `--no-agents <why>`
+role is written `critic`), and `--risk` (the first word of the phase's plan `Risk` value,
+copied: never a default or your judgment; a light-checked row without it is refused), `--models
+<impl>/<rev>`, `--blockers`, `--skipped`, `--fallback` and `--not-observed <n>` for what the
+ledger lacks. Without ids it refuses, unless `--no-agents <why>`
 (an id lost to a compaction). It writes those agents' `usage` lines and the row in one append, and
 takes each context from `context at return`: never typed, never summed across rounds, never a size
 from before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
@@ -63,7 +65,7 @@ only when the title does not settle it). Format:
 
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>
-phase | risk | model impl/rev | rounds | impl context | review context per round | verdicts | blocker classes | skipped (when:) | fallback
+phase | risk | model impl/rev | rounds | impl context | review context per round | verdicts | blocker classes | skipped (when:) | fallback | acceptance not observed
 usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds | large results | bash 12k-30k | compactions
 <one line per phase; contexts from `usage.py` through `record_row.py`, else unknown>
 <`usage` lines, as `scripts/usage.py` prints them (Usage lines, below)>
@@ -82,7 +84,9 @@ reviews in `rounds` (the clean integration adds none) and gets `PASS (clean inte
 reviewers' verdicts (`PASS, PASS (clean integration)`); its review context lists only those
 reviews. A batched phase (`references/dispatch.md`) gets one line with id `<a>+<b>+<c>`,
 counted as 1 in `phases landed`. The run-end audit gets a `usage` line only: no phase line and no
-free-text row.
+free-text row. `acceptance not observed` (since 1.0.17) counts the phase's acceptance cases that
+the implementer's report line `Acceptance` (its Report file) gives as `not observed`, never your
+own reading; `unknown` when no report says. A row without it (before 1.0.17) still passes.
 
 In the `summary:` line, each context total is the sum of the known values in this file's phase
 lines (for review, every round's value, plus the run-end audit's `context at return` from its

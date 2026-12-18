@@ -35,7 +35,9 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
 Any miss, or any doubt → a normal review. You read the diff and the validation result yourself.
 **Owner-ordered light checks.** When the owner orders light checks for a set of phases or by a
 rule, keep a working-notes line `Light checks: <scope>; owner: "<words>"`; it applies to that
-scope only, as the owner worded it, never extended by you. A light check outside
+scope only, as the owner worded it, never extended by you. It covers a phase whose plan `Risk`
+is not `standard` only when the owner's words name that phase; otherwise ask the owner once.
+A light check outside
 that line and outside the light gate is an owner question, never your judgment call.
 A phase that passes: first post its ledger line (below) on its PR, with one more line in the
 same comment: `Light check: validation <implementer | implementer + CI>; light range base <sha>`
@@ -96,6 +98,8 @@ class.
 
 **Same blockers twice** (the brake) holds when a re-review's `Previous blockers` are all `still
 present as B<k>` and cover all its blockers (ledger: `same`); untagged → compare titles.
+Blockers of one class (judged from their titles, as for a recurring blocker class) in two rounds
+of a phase, even if not the same blockers → `approach-check.md` before the next fix round.
 
 `Not checked` never blocks by itself; anything listed there goes into the final report's unresolved
 risks.

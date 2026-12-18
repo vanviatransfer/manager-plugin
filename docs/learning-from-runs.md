@@ -502,6 +502,13 @@ result, Binding decisions also hold the product-wide rules no single phase would
 phase that changes what a person sees or does has one Acceptance case that is that person's
 action and what they then see, with the next action and one odd-data case.
 
+Since 1.0.17 the run record's phase line ends with `acceptance not observed`: how many of the
+phase's acceptance cases the implementer's `Acceptance` report line gives as `not observed`
+(`met` needs `observed: <command, test or action>`), so the retro can count them; a row from
+before 1.0.17 has no such field and still passes. A light-checked row takes `--risk` copied from
+the plan (no default), `plan.py check` warns on a `Risk` that starts with neither `standard` nor
+`critical`, and blockers of one class in two rounds of a phase run the approach check.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

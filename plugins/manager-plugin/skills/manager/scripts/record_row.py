@@ -7,7 +7,7 @@ Usage:
                 [--research-agent ID[=MODEL] ...] [--critic-agent ID[=MODEL] ...]
                 [--session SID] [--risk R] [--models IMPL/REV] [--impl-context N]
                 [--review-context N,...] [--blockers TAGS] [--skipped TEXT] [--fallback TEXT]
-                [--header LINE]
+                [--not-observed N] [--header LINE]
 
 The row is `references/run-record.md`'s phase line. From the ledger (`--ledger`: the phase PR's
 comment bodies, pasted, `-` for stdin; `--line`: one ledger line, repeatable) come `rounds` and
@@ -21,6 +21,11 @@ between the previous `blocked:` line (or the start) and its last one. A light-ch
 reviewer verdict) gets rounds `0`, review context `0` and model rev `none` (`--models` without
 a rev, or not given: impl `unknown`). A blocked row's verdicts end with `blocked`. The other
 fields come from the options; models and contexts default to `unknown`, the rest to `none`.
+Risk (since plugin 1.0.17): `--risk` is the first word of the phase's plan `Risk` value, copied;
+it defaults to `standard` except on a light-checked row, which is refused without it. Acceptance
+(since 1.0.17): `--not-observed N`, the last field, `acceptance not observed`: how many of the
+phase's acceptance cases the implementer's report line `Acceptance` gives as `not observed`
+(an integer, default `unknown`).
 
 Agent ids (since plugin 0.9.59): `--impl-agent` once per implementer of the phase, in order, and
 `--review-agent` once per review round (the last rounds, when fewer are given; a reviewer resumed
@@ -307,10 +312,15 @@ def build_row(args, rounds, verdicts):
         if rev not in ("", "none") or review not in (None, "0"):
             raise Refused("a light-checked row has model rev `none` and review context 0")
         models, review = impl + "/none", "0"
+    if args.risk is None:
+        if "PASS (light check)" in verdicts:
+            raise Refused("a light-checked row needs --risk: the first word of the phase's plan "
+                          "Risk value, copied")
+        args.risk = "standard"
     models = models or "unknown/unknown"
     fields = [args.phase, args.risk, models, str(rounds), args.impl_context,
               review if review is not None else "unknown", ", ".join(verdicts) or "none",
-              args.blockers, args.skipped, args.fallback]
+              args.blockers, args.skipped, args.fallback, args.not_observed]
     for field in fields:
         if not field.strip() or "|" in field or "\n" in field:
             raise Refused("a field is empty or holds `|` or a line break: %r" % field)
@@ -471,7 +481,8 @@ def main(argv=None):
     ap.add_argument("--outcome", choices=("landed", "blocked"), required=True)
     ap.add_argument("--ledger", metavar="FILE", help="the phase PR's comment bodies; - = stdin")
     ap.add_argument("--line", action="append", default=[], help="one ledger line (repeatable)")
-    ap.add_argument("--risk", default="standard")
+    ap.add_argument("--risk", default=None, help="the first word of the phase's plan Risk "
+                    "value, copied; default standard, none on a light-checked row")
     ap.add_argument("--models", default=None, help="<impl model>/<review model>; default "
                     "unknown/unknown (light check: unknown/none)")
     ap.add_argument("--impl-context", default="unknown")
@@ -479,6 +490,8 @@ def main(argv=None):
     ap.add_argument("--blockers", default="none", help="blocker classes, kebab-case tags")
     ap.add_argument("--skipped", default="none")
     ap.add_argument("--fallback", default="none")
+    ap.add_argument("--not-observed", default="unknown", metavar="N",
+                    help="acceptance cases the implementer reported `not observed`")
     ap.add_argument("--header", metavar="LINE", help="the record's header, if it has none yet")
     ap.add_argument("--impl-agent", metavar="ID[=MODEL]", action="append", default=[],
                     help="an implementer's agent id, one per implementer (repeatable); its "

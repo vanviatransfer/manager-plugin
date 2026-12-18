@@ -31,7 +31,10 @@ Every acceptance criterion gets its own `A<n>` line with `met` or `not met` and 
 saw yourself: a `file:line`, a test name, or a command and the line of its output that shows it.
 A criterion you could not check (no way to run it here, out of reach) is listed under `Not
 checked` with the reason, never silently marked met; `Not checked` alone never blocks. An unmet
-criterion is a blocker (its ground: unmet acceptance criterion).
+criterion is a blocker (its ground: unmet acceptance criterion). A case that is a person's action
+and was not run through its entry point (by you, or by a command or test whose output you saw) is
+never `met`: list it under `Not checked`, judged on your own from the phase's acceptance and the
+diff.
 
 A lean note (`reviewer-brief.md`, **Review for**) has this form:
 `N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what to remove>`.

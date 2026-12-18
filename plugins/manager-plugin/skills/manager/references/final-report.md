@@ -62,7 +62,9 @@ messages keep their one short line. The full report follows unchanged.
 Final report, compact: phases landed (PR, merged SHA; a batched PR names its merged phases, a
 plan-only split its new phases; a landed phase whose Acceptance case is an action a person
 performs gives that case as one line to try by hand, action → expected result, left out when no
-landed phase has one); phases blocked and why, and whether **Done means** needs each blocked
+landed phase has one); the acceptance cases not observed (an implementer's `Acceptance` line
+`not observed`, a reviewer's `Not checked` person's action), each with its phase and why, left
+out when none; phases blocked and why, and whether **Done means** needs each blocked
 or deferred phase; the model strategy used and any model
 concerns; the phases researched (`references/research-step.md`), if any; the plugin version (and
 its change during the run, if any); by the retro switch's line (step 0 item 1): `on` → the run
