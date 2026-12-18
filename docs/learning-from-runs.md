@@ -497,6 +497,11 @@ rebuilt plan, apart from the approval question. `think-first` keeps only the ask
 (feedback, constraints and background each under its own label), fixes the field at fault on a
 change, and never cuts a quote shown in chat to its first words.
 
+Since 1.0.16 living-plan's plan consult also reads the plan as each person who will use the
+result, Binding decisions also hold the product-wide rules no single phase would state, and a
+phase that changes what a person sees or does has one Acceptance case that is that person's
+action and what they then see, with the next action and one odd-data case.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

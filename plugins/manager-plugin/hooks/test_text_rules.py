@@ -3835,8 +3835,7 @@ class Release1015Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.15")
-        self.assertIn("version-1.0.15-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1016Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.14 "), notes.index("Since 1.0.15 "))
         todo = self.read("docs", "TODO.md")
@@ -3877,6 +3876,79 @@ class Release1015Test(unittest.TestCase):
                       "not adding a note under it"):
             self.assertIn(words, think)
         self.assertNotIn("say which words are feedback and which the ask", think)
+
+
+class Release1016Test(unittest.TestCase):
+    """1.0.16: the plan consult reads the plan as its users, product-wide rules in the binding
+    decisions, a person's action as acceptance; the pipeline's class check and consult
+    recommendation; three Watching entries."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.16")
+        self.assertIn("version-1.0.16-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.15 "), notes.index("Since 1.0.16 "))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 136. Plan consult reads as the users, product-wide rules, user-flow "
+                 "acceptance (1.0.16)")
+        self.assertIn(entry, todo)
+        for watching in ("### Split run record, ledger scope (1.0.14) — on evidence only",
+                         "### JavaScript and TypeScript callers, precision pass (1.0.15) — on "
+                         "evidence only",
+                         "### Failing reproduction first in a bug-fix phase — after the reviewer "
+                         "calibration case"):
+            self.assertLess(todo.index(watching), todo.index("## Done"))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_plan_reads_as_its_users(self):
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        question = ("\"Do the plan's phase split, dependency order, risk marks and acceptance "
+                    "serve its goal and done? What would you change or add? Read it too as each "
+                    "person who will use the result: which of them cannot finish, and which "
+                    "state, limit or product-wide rule has no acceptance?\"")
+        self.assertIn(question, plan)
+        self.assertLess(plan.index("**Plan consult**"), plan.index(question))
+        gaps = ("Typical gaps: the goal in one sentence, what \"done\" looks like, who uses it "
+                "and what each must be able to finish,")
+        self.assertIn(gaps, plan)
+        self.assertIn("the product-wide rules (step 2, **Binding decisions**)", plan)
+        self.assertLess(plan.index(gaps), plan.index("## 2. Shape the work"))
+
+    def test_product_wide_rules_and_user_acceptance(self):
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        rules = ("They also hold the product-wide rules no single phase would state (for screens: "
+                 "time zone and formats, language of visible text, a screen's states, viewports, "
+                 "accessibility level and its check), asked in step 1; a phase cites those that "
+                 "apply.")
+        self.assertIn(rules, plan)
+        self.assertLess(plan.index("- **Binding decisions.**"), plan.index(rules))
+        self.assertLess(plan.index(rules), plan.index("- **Phases.**"))
+        flow = ("A phase that changes what a person sees or does has one Acceptance case that is "
+                "that person's action and what they then see, with the next action and one "
+                "odd-data case.")
+        self.assertIn(flow, plan)
+        self.assertLess(plan.index("- **Every phase gets**"), plan.index(flow))
+        self.assertLess(plan.index(flow), plan.index("- **Owner decisions.**"))
+
+    def test_pipeline_class_check_and_consult(self):
+        stage = self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+        self.assertIn("After the 2nd failed fix round, or once two review rounds report blockers "
+                      "of one class, run `plugins/manager-plugin/skills/manager/references/"
+                      "approach-check.md` before the next fix round; the fix-round message asks "
+                      "the worker to fix the class, as `implementer-brief.md`'s **Fix round** "
+                      "does. The 3rd round is the last:", stage)
+        template = self.read(".claude", "skills", "plugin-pipeline", "consult-template.md")
+        self.assertIn("- Recommendation: what to do (a smaller change, or none, when that serves "
+                      "better), and what not to do.", template)
 
 if __name__ == "__main__":
     unittest.main()

@@ -118,6 +118,31 @@
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
 
+### Split run record, ledger scope (1.0.14) — on evidence only
+
+- After a no-id run's record splits (a new run id after a compaction), the `--ledger` file given
+  to the record check holds this run's PR comments, the old id's among them. Fix then, in
+  `final-report.md`: after a split, the record check reads the new id's ledger comments only.
+- Trigger: a split record whose check counted the old id's comments. The no-id path is rare.
+
+### JavaScript and TypeScript callers, precision pass (1.0.15) — on evidence only
+
+- Code map `calls`, all under `possible:` today: the shadow check skips only definition-bound
+  lines, so a name rebound by `require` or `import()` can still match; a call on an import
+  statement's own line is missed (scan after the statement's end); a duplicate `import` kind
+  shows (plain `import` only when bound); a namespace re-exported by name and a local export
+  list of an imported name (`export { f as g }`, `export default f;`) are not followed.
+- Trigger: a wrong or missing JavaScript or TypeScript caller seen in a run. One pass for all.
+
+### Failing reproduction first in a bug-fix phase — after the reviewer calibration case
+
+- Candidate for `implementer-brief.md` step 5: a phase fixing a reported bug first adds a test
+  that reproduces it, failing at the base (no seam: one line under Risks). The brief is at its
+  word ceiling, so it needs an owner-approved raise or a cut.
+- Decide after the calibration case with both shapes (a test calls the handler while the control
+  is hidden; a stub hides the other layer): the neighbouring test-evidence rule under Rejected
+  waits for a harder case, and this one does too.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -5403,6 +5428,25 @@ Built the four queued Watching entries:
   background goes under its own label, a question under Open; the play-back says which words are
   which; a quote shown in chat is whole or labelled; a change fixes the field at fault.
 - Tests: `JsImportTest`, `Release1015Test`, the explore golden output, updated needles.
+
+### 136. Plan consult reads as the users, product-wide rules, user-flow acceptance (1.0.16)
+
+- living-plan step 4: the plan consult question also reads the plan as each person who will use
+  the result (which of them cannot finish; which state, limit or product-wide rule has no
+  acceptance), beside the structural question. Step 1's typical gaps add who uses it and what
+  each must be able to finish, and the product-wide rules.
+- living-plan step 2: Binding decisions also hold the product-wide rules no single phase would
+  state (for screens: time zone and formats, language of visible text, a screen's states,
+  viewports, accessibility level and its check); a phase cites those that apply. A phase that
+  changes what a person sees or does has one Acceptance case that is that person's action and
+  what they then see, with the next action and one odd-data case. No new section, field or
+  `plan.py` check.
+- Repository pipeline (no plugin change): Stage 3 runs the approach check also once two review
+  rounds report blockers of one class, and the fix-round message asks for the class; the consult
+  template's Recommendation says when a smaller change, or none, serves better.
+- Watching: the split record's ledger scope, a JavaScript and TypeScript precision pass, and a
+  failing reproduction first in bug-fix phases.
+- Tests: `Release1016Test`.
 
 ## Rejected
 

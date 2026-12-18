@@ -19,7 +19,11 @@ A Claude Code plugin with nine skills:
   licence notes), and its summary shapes scope, decisions and phases; a new dependency stays the
   owner's choice. Since 1.0.15, on a new or rebuilt plan that passes its check, it offers once a
   `second-opinion` consult on the phase split, order, risk marks and acceptance, apart from the
-  approval question; a suggested change reaches the plan only on the owner's pick.
+  approval question; a suggested change reaches the plan only on the owner's pick. Since 1.0.16
+  that consult also reads the plan as each person who will use the result, the binding decisions
+  hold the product-wide rules (for screens: formats, language, states, viewports, accessibility),
+  and a phase that changes what a person sees or does has an Acceptance case for that person's
+  action.
 - **`manager`** — runs that plan to completion.
 - **`create-vault`** — creates a project vault in `docs/vault/`, or adopts or refreshes an existing
   one: short linked pages of durable facts about the code (index, glossary, decision records, topic
