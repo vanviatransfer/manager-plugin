@@ -151,7 +151,8 @@ class ExploreTest(unittest.TestCase):
             "1\texport function render(a) {",
             "2\t  return a;",
             "3\t}",
-            "callers: not resolved for TypeScript; grep -n -w render",
+            "callers: none resolved (not proof of none; run calls render)",
+            "possible: 0 (calls render lists them)",
             codemap.EXPLORE_CURRENT,
         ])
         self.assertEqual(self.explore("View")[1], "web/view.ts:5-7 class View (end approximate)")

@@ -35,7 +35,9 @@ what these answer; note the facts you found and use them as defaults.
 Say back, in 2-3 lines, the goal and why you think it matters, starting "I think". When the
 request could name two or three different problems, list them in one line each with the sign that
 tells them apart; that choice becomes the first question of step 4. When the why is unknown, ask
-one open question in plain text first and wait: options would steer the answer.
+one open question in plain text first and wait: options would steer the answer. When the message
+holds more than the ask (feedback on an earlier result, a constraint, background, a question), say
+which words are which, one line per part, before any question.
 
 ## 4. Option questions
 
@@ -57,7 +59,10 @@ what the user picks; a rejected upgrade goes under Not in scope.
 ## 6. Split
 
 Write the brief:
-- **Request:** the user's own words, verbatim.
+- **Request:** only the ask, in the user's own words, verbatim. Every other part of the message
+  goes before it, verbatim, under a label naming what it is (**Feedback on <result>:**,
+  **Constraint:**, **Background:**), never under Request; a question in it goes under Open. A
+  message that is only the ask needs no label.
 - **Goal and why:** 2-3 lines.
 - **Decided:** each answer and pick, one line each.
 - **Goals:** 2-6, each a deliverable with an observable done check (an action or input and the
@@ -69,10 +74,11 @@ Write the brief:
 ## 7. Commit
 
 Show in chat the brief's path, the goals with their done checks, Decided and Open; then ask one
-last question on it: commit and start / check it first / change something / add context. Commit
+last question on it: commit and start / check it first / change something / add context; a quote
+shown in chat is whole or labelled with what it is, never cut to its first words. Commit
 and start: the brief is the task's input; the session (or living-plan) goes on from it. Start the
 task only on that option; after a change or added context, ask again. Check it first: step 8.
-Change or context: update the brief.
+Change or context: update the brief, fixing the field at fault, not adding a note under it.
 
 ## 8. Brief check (optional)
 

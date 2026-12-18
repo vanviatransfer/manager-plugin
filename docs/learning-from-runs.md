@@ -491,6 +491,12 @@ review files and its final report says the record is split. The generic worker, 
 decision. `think-first` also looks at what the task needs to run, shows the brief before its
 last question and offers the brief check there as "check it first".
 
+Since 1.0.15 `calls` and `explore` resolve JavaScript and TypeScript callers by relative import
+binding. living-plan offers a `second-opinion` consult once on a new or rebuilt plan, apart from
+the approval question. `think-first` keeps only the ask under Request (feedback, constraints and
+background each under its own label), fixes the field at fault on a change, and never cuts a quote
+shown in chat to its first words.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

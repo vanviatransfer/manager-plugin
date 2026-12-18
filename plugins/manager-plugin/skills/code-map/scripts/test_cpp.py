@@ -883,7 +883,7 @@ GOLDEN = {  # a Python, JavaScript and TypeScript project; its output under 0.9.
     "tests/test_util.py": "from app.util import Helper\n\n\ndef test_go():\n"
                           "    assert Helper().go(1) == 1\n",
 }
-GOLDEN_SHA256 = "f1611c46ff58f81ddfe6dc531e534ba1bc8b63c3d2eb257858751f5f9247e647"
+GOLDEN_SHA256 = "ba4f96fb547d10fc0dba9d85bdc7c3d9c6a9f8981f78fccc6d2176069d1c8337"
 
 
 class IncludeRootsTest(unittest.TestCase):
@@ -1157,7 +1157,8 @@ class ScaleTest(unittest.TestCase):
 
 class UnchangedTest(unittest.TestCase):
     def test_python_js_ts_output_as_before(self):
-        """build, query, calls, explore and impact print what 0.9.26 printed, byte for byte."""
+        """build, query, calls, explore and impact print what 0.9.26 printed, byte for byte
+        (since 1.0.15 with explore's JavaScript and TypeScript callers block)."""
         import hashlib
         tmp = portability.temp_dir()
         self.addCleanup(tmp.cleanup)

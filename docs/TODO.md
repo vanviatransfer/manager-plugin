@@ -32,17 +32,6 @@
   add tool definitions). Measure the hook lines and per-request context (`usage.py --prefix`) at
   the next retro, then decide `GROWTH_RUN`.
 
-### Code map `calls` for JavaScript and TypeScript: import-based callers — after the retro
-
-- The small part is done (item 72): `calls` lists the map's definitions and the text occurrences
-  tagged by kind, and says `callers: not resolved for JavaScript`.
-- Main part (M-L, standard library only, line patterns, no parser): resolve callers through
-  `import { f } from './x'` (also `as`), default imports, `import * as m` then `m.f()`,
-  `require`, same-file calls and re-exports (`export { f } from`, `export *`), using the map's
-  existing JS/TS import resolution; everything else (dynamic imports, method calls on unknown
-  objects, JSX, template strings) under `possible:`. `explore` then shows those callers.
-- Not in scope: tree-sitter, the TypeScript compiler or any Node dependency.
-
 ### Self-training lessons that cite only a decision record — after the retro
 
 - The migration guard and the re-confirmation steps are done (item 72). Still open: whether a
@@ -5395,6 +5384,24 @@ Built the four queued Watching entries:
   only on the first; "check it first" runs the brief check (step 8).
 - `isolation: worktree` for the reviewer moved to "on evidence only".
 - Tests: `Release1014Test`, the session-record task-notification shape, updated needles.
+
+### 135. JavaScript and TypeScript callers by import, plan consult, message parts (1.0.15)
+
+- Code map `calls` (from the Watching entry): JavaScript and TypeScript callers resolved at query
+  time by relative import binding (named, aliased, default and namespace imports, `require`,
+  same-file calls, re-exports up to 5 levels with cycles stopped); comments, strings and template
+  text blanked first; shadowed names, members of unknown objects, JSX, dynamic imports, package
+  and unresolved imports, template and regex-literal lines under `possible:` with a reason; no
+  stored map or format change. `explore` prints the Python-style callers block for them. The
+  coverage line is split: one for JavaScript and TypeScript, one for the other line-pattern
+  languages.
+- living-plan step 4 offers a `second-opinion` consult once on a new or rebuilt plan, after its
+  check and before the summary, apart from the approval question; changes only on the owner's
+  pick, no second consult. second-opinion's When names it.
+- think-first: Request holds only the ask; feedback on an earlier result, a constraint or
+  background goes under its own label, a question under Open; the play-back says which words are
+  which; a quote shown in chat is whole or labelled; a change fixes the field at fault.
+- Tests: `JsImportTest`, `Release1015Test`, the explore golden output, updated needles.
 
 ## Rejected
 

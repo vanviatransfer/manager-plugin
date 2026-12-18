@@ -2727,13 +2727,25 @@ CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from l
                 "before changing this function's signature or behaviour, also grep for the "
                 "name.")
 
-PATTERN_COVERAGE = ("coverage: calls in JavaScript, TypeScript and the other line-pattern "
-                    "languages are not resolved: definitions are the map's line-pattern symbols "
-                    "and possible lists every whole-word occurrence in the files of their "
-                    "languages; not seen: code outside the repository (packages, frameworks), "
-                    "untracked files, and tracked files it skips or can't read (counted on the "
-                    "text line); before changing this function's signature or behaviour, also "
-                    "grep for the name.")
+JS_COVERAGE = ("coverage: JavaScript and TypeScript callers are lines whose name is bound to the "
+               "definition's file by a relative import, a require or re-exports (up to 5 levels), "
+               "and calls in that file; definitions are the map's export lines; a name declared "
+               "again in a file, or a parameter of a function or arrow, makes its calls there "
+               "possible (block scope not told apart, method and destructured parameters not "
+               "seen); lines with a regex literal or an open template are possible; not "
+               "followed: tsconfig paths, packages, CommonJS exports, methods on objects of "
+               "unknown type; comments and strings are not listed; not seen: code outside the "
+               "repository, untracked files, and tracked files it skips or can't read (counted on "
+               "the text line); before changing this function's signature or behaviour, also "
+               "grep for the name.")
+
+PATTERN_COVERAGE = ("coverage: calls in Go, Java, Kotlin, C#, Scala, Rust, PHP, Ruby, Swift and "
+                    "the other line-pattern languages are not resolved: definitions are the map's "
+                    "line-pattern symbols and possible lists every whole-word occurrence in the "
+                    "files of their languages; not seen: code outside the repository (packages, "
+                    "frameworks), untracked files, and tracked files it skips or can't read "
+                    "(counted on the text line); before changing this function's signature or "
+                    "behaviour, also grep for the name.")
 
 
 def module_name(path):
@@ -3358,6 +3370,8 @@ def pattern_calls(found, target, pfiles):
                                                      name)))
     defined = {(p, n) for p, n, _ in matches}
     for path in sorted(group):
+        if "js" in keys and pfiles[path][0] == "js":
+            continue  # `js_callers` reads these
         lines, symbols = pfiles[path][1], pfiles[path][2]
         other = {n for name, n in symbols if name == found.name}
         for n, raw in enumerate(lines, 1):
@@ -3377,10 +3391,424 @@ def pattern_calls(found, target, pfiles):
             else:
                 kind = "reference"
             found.possible.add((path, n, kind))
+    rest = sorted(langs - JS_LANGS)
     reasons = ["%s not resolved: kinds come from the line's text (comments and strings "
                "included), imports, re-exports and methods not followed"
-               % ", ".join(sorted(langs))]
+               % ", ".join(rest)] if rest else []
+    if langs & JS_LANGS:
+        reasons.append("%s: callers by relative import binding only"
+                       % ", ".join(sorted(langs & JS_LANGS)))
     return langs, group, reasons
+
+
+# `calls` for JavaScript and TypeScript (since 1.0.15): callers by relative import binding, at
+# query time, from line patterns (no parser). A caller is a line whose name is bound, through
+# `import`, `require` or re-exports (followed up to JS_REEXPORT_DEPTH levels), to the file of an
+# exported definition, or a call of that definition in its own file; ES imports are hoisted, so
+# line order does not matter. Everything doubtful goes under `possible:` with its reason.
+JS_LANGS = {"JavaScript", "TypeScript"}
+JS_REEXPORT_DEPTH = 5
+JS_REGEX_AFTER = set("(,=:[!&|?{};+-*%<>~^")  # a `/` after these starts a regex literal
+JS_REGEX_WORDS = {"return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void",
+                  "throw", "yield", "await", "instanceof"}
+JS_WORD = re.compile(r"[\w$]")
+JS_IMPORT_FROM = re.compile(r"(?m)^[ \t]*import\s+(?!\()([^;'\"`]*?)\s*\bfrom\s*(['\"])")
+JS_EXPORT_FROM = re.compile(r"(?m)^[ \t]*export\s+(type\s+)?(\*(?:\s*as\s+([\w$]+))?|"
+                            r"\{([^{}]*)\})\s*from\s*(['\"])")
+JS_EXPORT_LIST = re.compile(r"(?m)^[ \t]*export\s*\{([^{}]*)\}(?!\s*from\b)")
+JS_REQUIRE = re.compile(r"\b(?:const|let|var)\s+(\{[^{}]*\}|[\w$]+)\s*=\s*require\s*\(\s*(['\"])")
+JS_DYNAMIC = re.compile(r"(?<![\w$.])import\s*\(\s*(['\"])")
+JS_DEFAULT_DEF = re.compile(r"^export\s+default\s+(?:async\s+)?(?:function\b|class\b)")
+JS_COL0_DECL = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?"
+                          r"(?:async\s+)?(?:function\s*\*?\s*([\w$]+)|class\s+([\w$]+)|"
+                          r"(?:const|let|var)\s+([\w$]+))")
+JS_PARAMS = re.compile(r"\bfunction\b\s*\*?\s*[\w$]*\s*\(([^()]*)\)|\(([^()]*)\)\s*=>|"
+                       r"([\w$]+)\s*=>|\bcatch\s*\(([^()]*)\)")
+
+
+def js_views(text):
+    """(code, expr, doubtful) of a JavaScript or TypeScript file. code: per line, the text with
+    comments, string contents, template text and regex literals blanked to spaces (columns and
+    quotes kept); expr: the code inside template `${}` only, the rest blanked; doubtful: the
+    line numbers of regex literals and of a template left open."""
+    code, expr, doubtful = [], [], set()
+    stack, opened = [], []  # "`" (template text) or the brace depth inside a `${}`
+    state = {"line": 1, "last": "", "word": "", "prev": ""}
+
+    def put(ch, keep):
+        if ch == "\n":
+            code.append(ch)
+            expr.append(ch)
+            state["line"] += 1
+            state["word"] = ""
+            return
+        inner = bool(stack)
+        code.append(ch if keep and not inner else " ")
+        expr.append(ch if keep and inner else " ")
+        if keep and not ch.isspace():
+            state["word"] = state["word"] + ch if JS_WORD.match(ch) else ""
+            state["last"], state["prev"] = ch, state["word"]
+        else:
+            state["word"] = ""
+
+    def regex_ok():
+        last = state["last"]
+        return not last or last in JS_REGEX_AFTER or (
+            JS_WORD.match(last) is not None and state["prev"] in JS_REGEX_WORDS)
+
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        top = stack[-1] if stack else None
+        if top == "`":
+            if c == "\\" and i + 1 < n:
+                put(c, False)
+                put(text[i + 1], False)
+                i += 2
+            elif c == "`":
+                stack.pop()
+                opened.pop()
+                put(c, False)
+                state["last"], state["prev"] = "`", ""
+                i += 1
+            elif text.startswith("${", i):
+                put(c, False)
+                put("{", False)
+                stack.append(0)
+                opened.append(state["line"])
+                state["last"] = "{"
+                i += 2
+            else:
+                put(c, False)
+                i += 1
+            continue
+        if text.startswith("//", i) or text.startswith("/*", i):
+            if text[i + 1] == "/":
+                j = text.find("\n", i)
+                j = n if j < 0 else j
+            else:
+                j = text.find("*/", i + 2)
+                j = n if j < 0 else j + 2
+            for ch in text[i:j]:
+                put(ch, False)
+            i = j
+            continue
+        if c in "'\"":
+            put(c, True)
+            i += 1
+            while i < n and text[i] not in (c, "\n"):
+                if text[i] == "\\" and i + 1 < n:
+                    put(text[i], False)
+                    i += 1
+                put(text[i], False)
+                i += 1
+            if i < n and text[i] == c:
+                put(c, True)
+                i += 1
+            continue
+        if c == "`":
+            put(c, False)
+            stack.append("`")
+            opened.append(state["line"])
+            i += 1
+            continue
+        if c == "/" and regex_ok():
+            j, cls = i + 1, False
+            while j < n and text[j] != "\n":
+                ch = text[j]
+                if ch == "\\" and j + 1 < n and text[j + 1] != "\n":
+                    j += 2
+                    continue
+                if cls:
+                    cls = ch != "]"
+                elif ch == "[":
+                    cls = True
+                elif ch == "/":
+                    break
+                j += 1
+            if j < n and text[j] == "/":
+                j += 1
+                while j < n and text[j].isalpha():
+                    j += 1
+                doubtful.add(state["line"])
+                for ch in text[i:j]:
+                    put(ch, False)
+                state["last"], state["prev"] = ")", ""
+                i = j
+                continue
+        if c == "{" and top is not None:
+            stack[-1] += 1
+        elif c == "}" and top is not None:
+            if top == 0:
+                stack.pop()
+                opened.pop()
+                put(c, False)
+                i += 1
+                continue
+            stack[-1] -= 1
+        put(c, True)
+        i += 1
+    if opened:
+        doubtful.update(range(opened[0], state["line"] + 1))
+    return "".join(code), "".join(expr), doubtful
+
+
+def js_names(items, sep):
+    """[(imported, local)] of `{ a, b as c, type d }` (sep `as`) or `{ a, b: c }` (sep `:`)."""
+    out = []
+    for item in items.split(","):
+        item = item.strip()
+        if not item or item.startswith("type ") or item.startswith("..."):
+            continue
+        item = item.split("=")[0].strip()  # a default value in a destructuring
+        parts = [p.strip() for p in item.split(sep, 1)] if sep in item else [item, item]
+        if all(re.match(r"^[\w$]+$", p) for p in parts):
+            out.append((parts[0], parts[1]))
+    return out
+
+
+class JsFile:
+    """What `js_callers` reads of one JavaScript or TypeScript file, once per run."""
+
+    def __init__(self, path, lines, symbols):
+        self.path, self.raw = path, "\n".join(lines)
+        code, expr, self.doubtful = js_views(self.raw)
+        self.code, self.lines, self.expr = code, code.split("\n"), expr.split("\n")
+        self.starts = [0]
+        for line in self.lines:
+            self.starts.append(self.starts[-1] + len(line) + 1)
+        self.symbols = symbols
+        self.stmts = []  # (kind, spec, items, first line, last line)
+        for m in JS_IMPORT_FROM.finditer(code):
+            clause = m.group(1).strip()
+            if re.match(r"type(?:\s+(?!from\b)[\w${*]|(?=[{*]))", clause):
+                continue  # `import type`: no value is bound
+            c = re.match(r"^(?:([\w$]+)\s*(?:,\s*|$))?(?:\*\s*as\s+([\w$]+)|\{([^{}]*)\})?$",
+                         clause)
+            if not c:
+                continue
+            items = [("default", c.group(1))] if c.group(1) else []
+            items += [("*", c.group(2))] if c.group(2) else []
+            items += js_names(c.group(3), " as ") if c.group(3) else []
+            self.add("import", m, items)
+        for m in JS_EXPORT_FROM.finditer(code):
+            if m.group(1):
+                continue  # `export type`
+            if m.group(2).startswith("*"):
+                items = [("*", m.group(3))]  # the namespace's name, or None for `export *`
+            else:
+                items = js_names(m.group(4), " as ")
+            self.add("re-export", m, items)
+        for m in JS_REQUIRE.finditer(code):
+            bound = m.group(1)
+            items = js_names(bound[1:-1], ":") if bound.startswith("{") else [("*", bound)]
+            self.add("require", m, items)
+        for m in JS_DYNAMIC.finditer(code):
+            self.add("dynamic import", m, [])
+        self.stmt_lines = {}
+        for kind, _, _, first, last in self.stmts:
+            for n in range(first, last + 1):
+                self.stmt_lines.setdefault(n, "re-export" if kind == "re-export" else "import")
+        self.explicit = {name for name, _ in symbols}
+        for kind, _, items, _, _ in self.stmts:
+            if kind == "re-export":
+                self.explicit |= {e for s, e in items if s != "*"}
+        for m in JS_EXPORT_LIST.finditer(code):
+            self.explicit |= {e for _, e in js_names(m.group(1), " as ")}
+
+    def add(self, kind, m, items):
+        q = m.end() - 1  # the opening quote: the string's text is blank in `code`
+        end = self.code.find(self.code[q], q + 1)
+        if end < 0:
+            return
+        self.stmts.append((kind, self.raw[q + 1:end], items, self.line_of(m.start()),
+                           self.line_of(end)))
+
+    def line_of(self, offset):
+        return bisect.bisect_right(self.starts, offset)
+
+    def shadows(self, name, skip):
+        """Whether this file declares `name` itself, or takes it as a parameter, outside the
+        lines in `skip` (its import lines, the definition): its calls are then not confident.
+        Block scope is not told apart: a declaration anywhere in the file counts."""
+        word = r"(?<![\w$.])%s(?![\w$])" % re.escape(name)
+        decl = re.compile(r"(?<![\w$.])(?:function\s*\*?|class|const|let|var|enum)\s+%s|"
+                          r"(?:const|let|var)\s*[\[{][^=;]*%s[^=;]*[\]}]\s*=" % (word, word))
+        for m in decl.finditer(self.code):
+            if self.line_of(m.start()) not in skip:
+                return True
+        for m in JS_PARAMS.finditer(self.code):
+            params = next((g for g in m.groups() if g is not None), "")
+            if re.search(word, params) and self.line_of(m.start()) not in skip:
+                return True
+        return False
+
+    def symbol_at(self, n):
+        """The enclosing column-0 declaration of line n (approximate): the line's own, else the
+        nearest earlier column-0 line's (closing brackets skipped); else MODULE_LEVEL."""
+        for k in range(n, 0, -1):
+            line = self.lines[k - 1]
+            if not line[:1].strip() or k < n and re.match(r"^[})\];,]+\s*$", line):
+                continue
+            m = JS_COL0_DECL.match(line)
+            return next(g for g in m.groups() if g) if m else MODULE_LEVEL
+        return MODULE_LEVEL
+
+
+def js_exports(target, files, known):
+    """({path: names it exports bound to the definitions}, {path: {namespace: names}}, the
+    re-export lines that carry them, the definition lines) for a name's JS/TS definitions."""
+    name = target.split(".")[-1]
+    fnx, nsx, via, defs = {}, {}, set(), set()
+    for path in sorted(files):
+        f = files[path]
+        for sym, line in f.symbols:
+            if qualifies(target, path, sym):
+                default = JS_DEFAULT_DEF.match(f.lines[line - 1])
+                fnx.setdefault(path, set()).add("default" if default else name)
+                defs.add((path, line))
+    for _ in range(JS_REEXPORT_DEPTH):  # one level of re-exports per round; a cycle stops
+        changed = False
+        for path in sorted(files):
+            f = files[path]
+            for kind, spec, items, first, _ in f.stmts:
+                src = fnx.get(js_resolve(path, spec, known), set()) if kind == "re-export" \
+                    else set()
+                if not src:
+                    continue
+                named = src - {"default"}
+                if items == [("*", None)]:  # `export *`: never the default; explicit wins
+                    add = {e for e in named if e not in f.explicit}
+                elif items and items[0][0] == "*":  # `export * as ns`
+                    ns = nsx.setdefault(path, {}).setdefault(items[0][1], set())
+                    changed = changed or not named <= ns
+                    ns |= named
+                    via.add((path, first))
+                    continue
+                else:
+                    add = {e for s, e in items if s in src}
+                if add:
+                    via.add((path, first))
+                if add - fnx.get(path, set()):
+                    fnx.setdefault(path, set()).update(add)
+                    changed = True
+        if not changed:
+            break
+    return fnx, nsx, via, defs
+
+
+def js_resolve(path, spec, known):
+    """The file of a relative specifier, or None (a package, tsconfig paths, not found)."""
+    return resolve_js(path, spec, known) if spec.startswith(("./", "../")) or spec in (
+        ".", "..") else None
+
+
+def js_callers(found, target, pfiles, known, cache):
+    """Add the callers and possible lines of a name's JavaScript and TypeScript definitions to
+    a `Calls` result (see `references/calls.md`). `pfiles`: {path: (pattern key, lines,
+    symbols)}; `cache`: {path: JsFile}, kept across names. True when there were any."""
+    for path in pfiles:
+        if pfiles[path][0] == "js" and path not in cache:
+            cache[path] = JsFile(path, pfiles[path][1], pfiles[path][2])
+    files = {p: cache[p] for p in pfiles if pfiles[p][0] == "js"}
+    fnx, nsx, via, defs = js_exports(target, files, known)
+    if not defs:
+        return False
+    name = found.name
+    pat_name = re.compile(r"(?<![\w$])%s(?![\w$])" % re.escape(name))
+    found.possible = {i for i in found.possible if i[0] not in files}
+    for path, line in via:
+        found.possible.add((path, line, "re-export"))
+    for path in sorted(files):
+        f = files[path]
+        fn, ns, note = set(), {}, {}  # local names bound to a definition, namespaces, possible
+        if any(p == path for p, _ in defs):
+            fn.add(name)  # the definition's own file: its local name
+        for kind, spec, items, first, last in f.stmts:
+            dest = js_resolve(path, spec, known)
+            if kind == "dynamic import":
+                if dest in fnx or dest in nsx:
+                    found.possible.add((path, first, "dynamic import"))
+                continue
+            if kind == "re-export":
+                continue
+            if dest is None:
+                if any(s == name or e == name for s, e in items):
+                    found.possible.add((path, first, "import (%s, not followed)" % (
+                        "package" if not spec.startswith(".") else "not resolved")))
+                continue
+            src = fnx.get(dest, set())
+            if dest in fnx or dest in nsx:
+                found.possible.update((path, n, "import") for n in range(first, last + 1)
+                                      if pat_name.search(f.lines[n - 1]))
+            for s, local in items:
+                if s == "*" and src - {"default"}:
+                    ns[local] = src - {"default"}
+                elif s in src and (s != "default" or kind == "import"):
+                    fn.add(local)
+                elif s in nsx.get(dest, {}):
+                    ns[local] = nsx[dest][s]
+                else:
+                    if s == name:
+                        found.possible.add((path, first, "import (not bound to the definition)"))
+                    continue
+                found.possible.add((path, first, "import"))
+        skip = set(f.stmt_lines) | {line for p, line in defs if p == path}
+        shadowed = {b for b in fn | set(ns) if f.shadows(b, skip)}
+        js_scan(found, f, path, fn, ns, shadowed, {ln for p, ln in defs if p == path})
+    return True
+
+
+def js_scan(found, f, path, fn, ns, shadowed, defined):
+    """Classify the lines of one file holding the name or a name bound to it; import and
+    re-export lines are listed by `js_callers`, comments and strings are not read."""
+    name = found.name
+    members = set().union(*ns.values()) if ns else set()
+    pat = re.compile(r"(?<![\w$])(%s)(?![\w$])" % "|".join(
+        re.escape(w) for w in sorted({name} | fn | members, key=len, reverse=True)))
+    other = {n for sym, n in f.symbols if sym == name}  # a same-named export of this file
+    for n, line in enumerate(f.lines, 1):
+        if n in defined or n in f.stmt_lines:
+            continue
+        for m in pat.finditer(line):
+            kind = "other definition" if n in other and m.group(1) == name else \
+                js_kind(line, m, name, fn, ns, shadowed, n in f.doubtful)
+            if kind == "caller":
+                found.callers.add((path, n, f.symbol_at(n)))
+            elif kind:
+                found.possible.add((path, n, kind))
+        for m in pat.finditer(f.expr[n - 1]):
+            if m.group(1) in fn or m.group(1) == name:
+                found.possible.add((path, n, "call in a template" if
+                                    f.expr[n - 1][m.end():].lstrip().startswith("(")
+                                    else "reference in a template"))
+
+
+def js_kind(line, m, name, fn, ns, shadowed, doubtful):
+    """`caller`, a possible kind, or None (a word not naming the definition here)."""
+    w = m.group(1)
+    before, after = line[:m.start()].rstrip(), line[m.end():].lstrip()
+    called = after.startswith("(") or after.startswith("?.(")
+    obj = re.search(r"([\w$]+)\s*\??\.$", before)
+    if before.endswith("."):
+        if obj and obj.group(1) in ns and w in ns[obj.group(1)]:
+            if not called:
+                return "reference"
+            if obj.group(1) in shadowed:
+                return "member call (shadowed)"
+            return "call (line not read exactly)" if doubtful else "caller"
+        return ("member call" if called else "member reference") if w == name else None
+    if w in fn:
+        if before.endswith("<") and not called:
+            return "JSX"
+        if not called:
+            return "reference"
+        if w in shadowed:
+            return "call (shadowed)"
+        return "call (line not read exactly)" if doubtful else "caller"
+    if w == name:
+        return "call (not bound to the definition)" if called else None
+    return None
 
 
 def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
@@ -3401,6 +3829,7 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
     out, deep, bad = [], set(), dict(failed)  # bad: Python files, counted on their own
     cfiles = cpp_parse(root, files)[0] if any(f.lower().endswith(C_EXT) for f in files) else {}
     pfiles = {}  # path -> (pattern key, lines, symbols): JavaScript, TypeScript, Go, ...
+    jcache = {}  # path -> JsFile, read once for every name
     for path in texts:
         ext = posixpath.splitext(path)[1].lower()
         if ext in PATTERN_KEY:
@@ -3419,9 +3848,13 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         langs, group, more = pattern_calls(found, target, pfiles) \
             if pfiles and not found.definitions else (set(), (), [])
         pattern_only = bool(langs)
+        js_only = bool(langs) and langs <= JS_LANGS
+        if langs & JS_LANGS:
+            js_callers(found, target, pfiles, known, jcache)
         c_coverage = cpp_only and not pattern_only  # not for C/C++ call sites of a JS/TS name
         all_cpp = c_coverage if target == targets[0] else all_cpp and c_coverage
         all_pattern = pattern_only if target == targets[0] else all_pattern and pattern_only
+        all_js = js_only if target == targets[0] else all_js and js_only
         extra = list(extra) + more
         listed, capped = set(named), False
         out.append("calls %s" % typed(target))
@@ -3430,9 +3863,13 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 ("definitions", sorted(found.definitions), lambda i: "%s:%d %s" % i),
                 ("callers", sorted(found.callers), lambda i: "%s:%d in %s" % i),
                 ("possible", code_first, lambda i: "%s:%d %s" % i)):
+            if not items and head == "callers" and js_only:
+                out.append("callers: none resolved (not proof of none; %s)"
+                           % grep_hint(found.name))
+                continue
             if not items and head == "callers" and langs:
                 out.append("callers: not resolved for %s; %s"
-                           % (", ".join(sorted(langs)), grep_hint(found.name)))
+                           % (", ".join(sorted(langs - JS_LANGS)), grep_hint(found.name)))
                 continue
             if not items and head == "callers" and extra:
                 out.append("callers: not resolved for C/C++ (possible: lists its text "
@@ -3472,6 +3909,7 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
     if failed:
         out.append("not parsed: " + ", ".join("%s (%s)" % item for item in sorted(failed)))
     out.append(CPP_COVERAGE if targets and all_cpp else
+               JS_COVERAGE if targets and all_js else
                PATTERN_COVERAGE if targets and all_pattern else CALLS_COVERAGE)
     return out
 
@@ -3700,8 +4138,13 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
             split[path] = AST_LINES.split("\n".join(parsed[path].lines))
         return split[path]
     blocks = []  # per name: (lines before its definitions, definitions, headers only, after)
+    jfiles = {path: ("js", lines, symbols) for path, _, lines, symbols, note in others
+              if not note and PATTERN_KEY.get(posixpath.splitext(path)[1].lower()) == "js"}
+    jcache = {}
     for target in targets:
         found = Calls(parsed, known, target)
+        js = not found.definitions and bool(jfiles) and js_callers(found, target, jfiles, known,
+                                                                    jcache)
         entries = [python_entry(path, parsed[path], node, qual, ast_lines(path))
                    for path, _, qual in sorted(found.definitions)
                    for node in parsed[path].every[qual]]  # each of one name: overloads, ...
@@ -3728,7 +4171,7 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
             head[0] += ("; more than %d files: headers only, no source (qualify the name or "
                         "read a range)" % EXPLORE_FILES)
         after = []
-        if any(e["lang"] == "Python" and not e["note"] for e in entries):
+        if js or any(e["lang"] == "Python" and not e["note"] for e in entries):
             callers = sorted(found.callers)
             after.append("callers:" if callers else
                          "callers: none resolved (not proof of none; run calls %s)"
@@ -3739,7 +4182,7 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
                                                           shell_word(target)))
             after.append("possible: %d (calls %s lists them)" % (len(found.possible), target))
         for lang in sorted({e["lang"] for e in entries if e["lang"] != "Python"
-                            and e["lang"] not in C_LANGS}):
+                            and e["lang"] not in C_LANGS and not (js and e["lang"] in JS_LANGS)}):
             after.append("callers: not resolved for %s; %s" % (lang, grep_hint(target.split(
                 ".")[-1])))
         if any(e["lang"] in C_LANGS for e in entries):

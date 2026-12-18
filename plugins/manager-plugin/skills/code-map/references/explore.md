@@ -79,6 +79,8 @@ Then, once per name:
   resolves and what doesn't.
 - C and C++: `callers: not resolved for C/C++; run calls <name> (text occurrences) or grep -n -w
   <name>`;
+- JavaScript and TypeScript (since 1.0.15; a name with no Python definition): the same block as
+  Python, with the callers `calls` resolves by import (`calls.md`);
 - other languages: `callers: not resolved for <language>; grep -n -w <name>`; a Python file that
   does not parse: `callers: not resolved in Python files not parsed; grep -n -w <name>`.
 - a suggested name holding characters other than letters, digits, `_`, `.` and `:` (C++

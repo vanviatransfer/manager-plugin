@@ -93,19 +93,44 @@ never seen; when every name is defined only in C/C++, the `coverage:` line descr
 
 **JavaScript, TypeScript and the other line-pattern languages** (Go, Java, Kotlin, C#, Scala, Rust,
 PHP, Ruby, Swift; since 0.9.55), for a name with no Python or C/C++ definition (one with such a
-definition gets the sections above, unchanged). Nothing is resolved. `definitions:` adds each symbol
+definition gets the sections above, unchanged). Outside JavaScript and TypeScript nothing is
+resolved (JavaScript and TypeScript callers: the next paragraph). `definitions:` adds each symbol
 the map's line patterns find for the name (the ones `explore` finds; in JavaScript and TypeScript
 the `export` declarations), as `path:line <kind> <name>` (`src/price.js:2 function formatPrice`), so
-`calls` never says `none found` for a definition the map lists. `callers:` (when no Python caller is
-found) is `callers: not resolved for <languages>; grep -n -w <name>`. `possible:` lists each line
-holding the whole word in the files of the same pattern group (JavaScript and TypeScript together),
-tagged by its text: `import` (an `import`, `export {`, `export *` or `require(` line), `call`,
-`member call` (after `.`), `reference`, `other definition`; comments and strings are not told apart.
+`calls` never says `none found` for a definition the map lists. For the other languages,
+`callers:` (when no Python caller is found) is `callers: not resolved for <languages>; grep -n -w
+<name>`, and `possible:` lists each line holding the whole word in the files of the same pattern
+group, tagged by its text: `import` (an `import`, `export {`, `export *` or `require(` line),
+`call`, `member call` (after `.`), `reference`, `other definition`; comments and strings are not
+told apart.
 The `text:` line adds `<languages> not resolved: kinds come from the line's text (comments and
 strings included), imports, re-exports and methods not followed`, and counts the occurrences outside
 those files as `in other files`. When every name is defined only there, the `coverage:` line says
-those calls are not resolved. Import-based caller resolution for JavaScript and TypeScript is not
-built yet.
+those calls are not resolved.
+
+**JavaScript and TypeScript callers** (since 1.0.15), read at query time from line patterns (no
+parser, nothing stored). A caller is a line where the name, as a call, is bound to the defining
+file: by `import { f }` (also `f as g`, over several lines), a default import (only when the
+definition is `export default function|class <name>`), `import * as m` then `m.f(`, `const { f,
+f: g } = require(...)`, `const m = require(...)` then `m.f(`, or in the defining file itself.
+Re-exports are followed outward from the defining file, at most 5 levels, cycles stopped:
+`export { f } from`, `{ f as g }`, `{ default as g }`, `export *` (never the default; an explicit
+export of the name wins) and `export * as ns` (then `ns.f(`). Only relative specifiers resolve;
+ES imports are hoisted, so line order does not matter; `import type` binds nothing. `callers:`
+lists them as `path:line in <symbol>` (the nearest earlier column-0 declaration, approximate, or
+`(module level)`), or says `callers: none resolved (not proof of none; grep -n -w <name>)`.
+`possible:` holds, never as callers: `import` and `re-export` lines (a re-export line is never a
+caller), `reference` (named, not called), `member call` / `member reference` (on an object not
+known as the module), `JSX` (`<Name`), `dynamic import`, `import (package, not followed)`, `import
+(not resolved, not followed)`, `import (not bound to the definition)`, `call (shadowed)` (the file
+declares the name again anywhere, or a function or arrow takes it as a parameter: block scope is
+not told apart), `call in a template` / `reference in a template` (inside `${}`), `call (line not
+read exactly)` (a regex literal on the line, or a template left open), `call (not bound to the
+definition)` (the same name called without a binding to this file, never a caller) and `other
+definition`. Comments and strings are blanked first and not listed. The `text:` line says
+`<languages>: callers by relative import binding only`; when every name is defined only in
+JavaScript or TypeScript, the `coverage:` line names what is not followed (tsconfig paths,
+packages, CommonJS exports, methods on objects of unknown type) and the shadowing limits.
 
 **Cap.** Each section of a name shows at most 40 lines, then `… <k> more (rerun with --all)`.
 The `text:`, `not parsed:` and `coverage:` lines are never cut. `calls` takes no `--budget`.
