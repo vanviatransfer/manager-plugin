@@ -208,6 +208,39 @@ their own. Fix them together with the next change to these files.
 - Not adopted: marking unbuilt contract entries in project docs (a project rule).
 - With it: update the `hooks/test_text_rules.py` needles; keep every size ceiling.
 
+### Session records: reviewer verdicts and the session's own cost (retro 2026-12-18) — next plugin change
+
+- Source: a retro over 1 run record and 2 session records (plugin 1.0.11), then a second opinion
+  with one reconcile. Owner asked to queue the agreed result here.
+- Evidence: all 20 reviewer `task` lines in the two session records read verdict `none`,
+  blockers 0, and consult-style researchers too. On a checked transcript the final report was the
+  input of a `SubagentHandback` call (no final assistant text), and its verdict line was
+  markdown-wrapped. `last_text` in `session_record.py` reads only text parts.
+- a. `session_record.py`: when the last assistant message is empty or has no verdict line, read
+  the `message` input of the agent's last `SubagentHandback` call; let `REVIEW` and `CONSULT`
+  accept markdown-wrapped forms (`**VERDICT:**`, `**Verdict**:`). Tests for both.
+- b. Session records get the full session id in their header; manager-retro **Measure** (the
+  session-records paragraph) runs `usage.py <session id> orchestrator` on that transcript when
+  it exists, and costs each resume round from consecutive usage lines of one agent. Today a
+  session record has no main-session line, so delegation cost cannot be set against the
+  session's own. The hook does not write that line (hook timeout, lock).
+- Not adopted: plugin text on doing small changes in the session (see the Watching item below);
+  changing second-opinion. Hand-made blind consults still write no `outcome` line: the next
+  retro states it as "can't be told".
+
+### Small owner-feedback changes: session or worker resume (retro 2026-12-18) — on evidence only
+
+- Evidence (one session, one project): small owner-feedback changes went as resume rounds to 4
+  long-lived workers (22 stop lines, at most about 18 resume rounds, about 0.3-0.5
+  input-equivalent Mtok each; these workers were 43% of worker cost). Done in the session they
+  would cost an estimated 0.1-0.2 each, before the render or measurement a round usually needs:
+  a saving of about 3-9% of the session's total. Fresh workers were long runs, not small edits.
+  The main session was itself about 39% of the total, with 29 compactions.
+- For now: a rule in that project's own rules file (the owner adds it).
+- Trigger: a second project shows the pattern in records that carry item b's main-session line.
+- Fix then: one clause in the code-map managed rules block (`code-map/references/setup.md`, the
+  delegation lines), with a named cut; not in the always-loaded agent descriptions.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
