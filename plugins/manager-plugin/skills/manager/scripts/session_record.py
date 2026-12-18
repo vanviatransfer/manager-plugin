@@ -34,8 +34,9 @@ agent is just appended: the retro takes an agent's last line) and
 (`last_assistant_message`; when it has no verdict line, the `message` input of the agent's last
 `SubagentHandback` tool call. With no `last_assistant_message`, the newest assistant text or
 `SubagentHandback` message in `agent_transcript_path` that has a verdict line wins. The
-transcript is read back only to the agent's latest prompt, so a resumed agent never re-records
-an earlier round's verdict): the first line `VERDICT: <v>` (PASS, PASS WITH NOTES or
+transcript is read back only to the agent's latest prompt (a coordinator's resume message is
+one, a system notification such as a task notification is not), so a resumed agent never
+re-records an earlier round's verdict): the first line `VERDICT: <v>` (PASS, PASS WITH NOTES or
 CHANGES REQUIRED; label and value in any case), else `Reconcile verdict: ...` (`reconcile`:
 second-opinion step 4 asks for it) or `Verdict: ...` (`consult`; `verdict:` too; an all-caps
 label with another value is a malformed review's: `none`; a consult whose verdict starts with
@@ -136,8 +137,8 @@ def verdict_of(text):
 
 
 def contents(path):
-    """(type, content) of each user or assistant record in a transcript file's last bytes,
-    newest first."""
+    """(type, content, record) of each user or assistant record in a transcript file's last
+    bytes, newest first."""
     try:
         with open(path, "rb") as fh:
             fh.seek(0, os.SEEK_END)
@@ -155,11 +156,17 @@ def contents(path):
             content = record["message"]["content"]
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
-        yield kind, content
+        yield kind, content, record
 
 
-def prompt(content):
-    """True for a user record that starts a round (a prompt, not only tool results)."""
+def prompt(content, record=None):
+    """True for a user record that starts a round: one with text (not only tool results) that is
+    not a system notification, an `isMeta` record (a task notification) whose `origin.kind` is
+    not `coordinator` (a coordinator's resume message is `isMeta` too and starts a round)."""
+    if isinstance(record, dict) and record.get("isMeta"):
+        origin = record.get("origin")
+        if not (isinstance(origin, dict) and origin.get("kind") == "coordinator"):
+            return False
     if isinstance(content, str):
         return True
     return isinstance(content, list) and any(
@@ -169,9 +176,9 @@ def prompt(content):
 def round_parts(path):
     """("text", <text>) and ("handback", <SubagentHandback message>) of the agent's latest round
     (the records after its latest prompt) in a transcript file, newest first."""
-    for kind, content in contents(path):
+    for kind, content, record in contents(path):
         if kind == "user":
-            if prompt(content):
+            if prompt(content, record):
                 return
             continue
         if isinstance(content, str):

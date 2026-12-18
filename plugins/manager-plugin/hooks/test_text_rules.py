@@ -672,8 +672,9 @@ class Release0960Test(unittest.TestCase):
         # (9538 -> 9776, the measured new length).
         # owner-approved raise (1.0.12): Measure runs usage.py on the session's own transcript
         # and costs resume rounds (9776 -> 9990, the measured new length after cuts).
+        # 1.0.13: lowered to the measured length after a wording cut (9990 -> 9972).
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 9990)
+            self.assertLessEqual(len(fh.read()), 9972)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("check whether its expected effect showed or its trigger never occurred",
@@ -3626,8 +3627,7 @@ class Release1012Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.12")
-        self.assertIn("version-1.0.12-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1013Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.11 "), notes.index("Since 1.0.12 "))
         self.assertIn("The implementer brief's step 4 no longer tells a phase PR to update later "
@@ -3681,8 +3681,8 @@ class Release1012Test(unittest.TestCase):
         description = re.search(r"^description: (.*)$", front, re.M).group(1)
         self.assertTrue(40 <= len(description.split()) <= 56, len(description.split()))
         for words in ("offer once, in one line a yes accepts,",
-                      "Never for clear requests, small tasks, lookups, a repeat offer, or inside "
-                      "a manager phase."):
+                      "Never for clear requests, small tasks, lookups, a repeat offer, or during "
+                      "a manager run."):
             self.assertIn(words, description)
         skill = " ".join(raw.split())
         for needle in ("## 1. Triage", "## 2. Look first", "## 3. Play back and reframe",
@@ -3717,6 +3717,49 @@ class Release1012Test(unittest.TestCase):
                       "orchestrator`", retro)
         self.assertIn("a resume round costs the difference of one agent's consecutive `usage` "
                       "lines", retro)
+
+
+class Release1013Test(unittest.TestCase):
+    """1.0.13: fixes from the 1.0.12 audit (undone scope never an `Assumed:` pick, rules block v9,
+    a confirmed brief stands in for think-first, wording fixes)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.13")
+        self.assertIn("version-1.0.13-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.12 "), notes.index("Since 1.0.13 "))
+        self.assertIn("**1.0.13** changes the code-map rules block (`v9`:",
+                      readme_doc("docs/usage.md"))
+        self.assertIn("### 133. Fixes from the 1.0.12 audit (1.0.13)", self.read("docs", "TODO.md"))
+
+    def test_audit_fixes(self):
+        self.assertIn("Scope left undone or narrowed (implementer step 2) is never an `Assumed:` "
+                      "pick: it stays `NEEDS_OWNER_DECISION`.",
+                      manager_texts()["brief-owner-choice.md"])
+        plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
+        self.assertIn("First run the `think-first` skill (its triage ends it at once for a clear "
+                      "request; a brief this session already confirmed for the request stands in "
+                      "for it)", plan)
+        think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
+        self.assertNotIn("manager phase", think)
+        self.assertIn("(a plan written before the template's `blocked (Dn)` status)",
+                      manager_texts()["owner-decisions.md"])
+        skills = self.read("docs", "skills.md")
+        self.assertIn("apart from link paths and the repository name; later versions add to it.",
+                      skills)
+        self.assertIn("and, for a large brief, on your yes, a fresh read-only agent", skills)
+        retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
+        self.assertIn("(the header's id) if present;", retro)
+        self.assertNotIn("while that transcript exists", retro)
 
 
 if __name__ == "__main__":

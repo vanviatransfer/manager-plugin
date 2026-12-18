@@ -111,7 +111,8 @@ Triggers:
 - before a series of releases is declared done.
 
 Audits:
-- `claude plugin details`, `/skill-doctor`, and `/doctor` on a `git archive` copy of the plugin
+- `claude plugin details`, `/skill-doctor`, and `/doctor` (in Git Bash with `MSYS_NO_PATHCONV=1`,
+  so `claude -p "/doctor"` is not rewritten into a path) on a `git archive` copy of the plugin
   loaded with `--plugin-dir`;
 - a prompt-audit: a reviewer text audit of the plugin prose changed since the last-audit SHA
   (`git diff <sha>..`).

@@ -1,6 +1,6 @@
 ---
 name: think-first
-description: Use when the user asks for hard or open-ended work they cannot fully state (a vague goal, a fuzzy feature, "help me figure out what I want"); offer once, in one line a yes accepts, to think it through first. Never for clear requests, small tasks, lookups, a repeat offer, or inside a manager phase.
+description: Use when the user asks for hard or open-ended work they cannot fully state (a vague goal, a fuzzy feature, "help me figure out what I want"); offer once, in one line a yes accepts, to think it through first. Never for clear requests, small tasks, lookups, a repeat offer, or during a manager run.
 ---
 
 # Think first
@@ -80,6 +80,6 @@ the user's yes; show its gaps and ask only about those.
 
 - At most 2 option rounds plus step 5 and step 7; stop early when nothing that matters is open.
 - Never for a clear request, a small task or a lookup, never offered twice for the same request,
-  and never inside a manager phase.
+  and never during a manager run.
 - If the brief still holds a costly or hard-to-reverse decision, the `second-opinion` skill may
   offer itself as usual; this skill does not offer it per round.
