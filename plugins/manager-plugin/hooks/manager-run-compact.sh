@@ -144,8 +144,8 @@ it was last written, including:
 - each `D<n> → <answer>: "<owner's words>"` line (an owner answer not yet persisted) and the plan
   records still to be written;
 - each `<phase>: rotated at round <k>` line and the series' PRs;
-- the phases whose short return's `Risks:` line is not `none`, the blocked phases with their
-  one-line reasons, the non-blocking notes carried forward;
+- the phases whose short return's `Risks:` or `Deviations:` line is not `none`, the blocked
+  phases with their one-line reasons, the non-blocking notes carried forward;
 - for the phase in flight: its id, PR number, branch, base SHA and candidate SHA; the
   implementer's agent id, its last `subagent_tokens` and return time; the checkout values noted
   before the review; the last ignored-data measurement; the report file's path.

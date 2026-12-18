@@ -5381,7 +5381,7 @@ records, each with a second opinion and one reconcile):
   for a running job, state the session lacks or a long run. Cut: the rebuild line's commit-hook
   clause.
 - Ceilings: implementer brief 1761 -> 1776 words, reviewer brief 1545 -> 1566, manager-retro
-  9776 -> 10033 characters (owner-approved raises, 1.0.12).
+  9776 -> 9990 characters (owner-approved raises, 1.0.12).
 - Tests: `Release1012Test`, session-record handback and markdown cases, rules block v8.
 - Check in the next retro: resume rounds per worker and the session's share of cost.
 
