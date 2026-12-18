@@ -153,6 +153,21 @@ their own. Fix them together with the next change to these files.
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
 
+### 1.0.13 review notes — bundle with the next plugin change
+
+- Test shape: `test_session_record.py` checks the system-notification rule with an `isMeta`
+  record that has no `origin` (and a `peer` variant). A real task notification carries
+  `origin.kind` "task-notification" (see `test_usage.py`). The code handles it, but a regression
+  keyed on a missing origin would still pass: add the real shape to the test.
+- Generic worker: `agents/worker.md` has no undone- or narrowed-scope exception, so outside
+  manager phases the worker may still take any reversible scope choice as an `Assumed:` pick.
+  The phase path is closed since 1.0.13 (brief-owner-choice.md). Fix then: one clause in
+  worker.md, keeping the test sentence that test_text_rules.py pins in both files identical.
+- Up-front `Assumed:` items: owner-decisions.md (**Rulings**) lets the manager dispatch
+  recommended reversible options as `Assumed:` items without citing brief-owner-choice.md's test,
+  so a narrowed-scope pick there is caught only by the reviewer. Fix then: tie that line to the
+  test.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
