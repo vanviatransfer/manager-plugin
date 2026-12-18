@@ -70,10 +70,11 @@ verdict lines, the details stay in their files.
   description's claims or earlier reviews (as in step **3. Independent review** of
   `plugins/manager-plugin/skills/manager/SKILL.md`).
 - Fix rounds go back to the same worker. Brakes: at most 3 fix rounds. After the 2nd failed fix
-  round, before the 3rd, run
-  `plugins/manager-plugin/skills/manager/references/approach-check.md`. The 3rd round is the last:
-  blockers left after it, stop and report. The manager's same-blockers brake (**Brakes** in the
-  manager SKILL.md) also applies as written there.
+  round, or once two review rounds report blockers of one class, run
+  `plugins/manager-plugin/skills/manager/references/approach-check.md` before the next fix round;
+  the fix-round message asks the worker to fix the class, as `implementer-brief.md`'s **Fix round**
+  does. The 3rd round is the last: blockers left after it, stop and report. The manager's
+  same-blockers brake (**Brakes** in the manager SKILL.md) also applies as written there.
 
 ## Stage 4: New items
 

@@ -38,11 +38,12 @@ Then ask the owner what you couldn't find — **in batches**, one per round, num
 guess for each, worded so a yes confirms it. A question whose answer depends on another one still
 open in the batch waits for the next round, or is asked as conditional on your guess; a fact you are
 still looking up holds only the questions that need it, so ask the rest now. Typical gaps: the goal
-in one sentence, what "done" looks like, hard constraints (deadline, budget, stack, compatibility),
-what is explicitly out of scope, who decides what. Don't ask what the repo already answers. If the
-owner gave a detailed brief, you may need no other question; still ask, in the first batch: "Is
-there a trap, constraint, invariant or known failure mode in this work you already know of?"; its
-answers go into the affected phases' acceptance criteria or into the binding decisions.
+in one sentence, what "done" looks like, who uses it and what each must be able to finish, hard
+constraints (deadline, budget, stack, compatibility), the product-wide rules (step 2, **Binding
+decisions**), what is explicitly out of scope, who decides what. Don't ask what the repo already
+answers. If the owner gave a detailed brief, you may need no other question; still ask, in the first
+batch: "Is there a trap, constraint, invariant or known failure mode in this work you already know
+of?"; its answers go into the affected phases' acceptance criteria or into the binding decisions.
 Auto mode never replaces these questions: ask them and wait for the answers.
 When the `AskUserQuestion` tool is available, ask a round with it: at most 4 questions per call,
 2-4 options each, your best guess first with `(önerim)` in its label; a question without fitting
@@ -66,7 +67,10 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
 
 - **Goal and done.** One or two sentences each. "Done" must be observable.
 - **Binding decisions.** Choices already made (by the owner or the project) that phases must not
-  re-open. Number them so phases can cite them.
+  re-open. Number them so phases can cite them. They also hold the product-wide rules no single
+  phase would state (for screens: time zone and formats, language of visible text, a screen's
+  states, viewports, accessibility level and its check), asked in step 1; a phase cites those that
+  apply.
 - **Phases.** A phase is one coherent deliverable worth one branch, one PR and one independent
   review — not the smallest possible unit. Every phase pays a fixed cost: two fresh subagents load
   the rules, the plan and the code, and the full validation runs twice. So batch same-shape work
@@ -102,7 +106,9 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   Acceptance names at least one concrete case (an input or action and the exact expected result)
   and, where known, the file or test that shows it; a bare user story is not acceptance. Green
   validation is not acceptance; write both. When Acceptance names a test, `Notes` may name the
-  module interface that test drives. A phase whose approach the plan leaves open may carry
+  module interface that test drives. A phase that changes what a person sees or does has one
+  Acceptance case that is that person's action and what they then see, with the next action and
+  one odd-data case. A phase whose approach the plan leaves open may carry
   `Notes: research: <question>`: the manager researches that phase before implementing it when
   the line was in the plan as the run started and the owner did not turn it off; a line added
   later waits for the owner's yes.
@@ -163,13 +169,14 @@ Then check it, before the owner review and before the plan's PR:
 in-place update, a status line, a Plan records edit or a plan-only PR; also after a no-plan
 handover from the manager). Once `plan.py check` prints `ok:` and before the summary, offer the
 `second-opinion` skill once, in a line of its own, apart from the approval question (a yes to it
-approves nothing). No: go on. Yes: run its procedure with the question "Do the plan's phase
-split, dependency order, risk marks and acceptance serve its goal and done? What would you change
-or add?"; inputs saved outside the repository as produced: a copy of the plan file, the
-think-first brief if any, the owner's answers verbatim, the prior-art report if any; sealed
-view: the session's reasons for the split and the alternatives it rejected. Each suggested
-change goes to the owner as an item; the plan changes only on the owner's pick, then the check
-runs again and this step goes on; no second consult.
+approves nothing). No: go on. Yes: run its procedure with the question "Do the plan's phase split,
+dependency order, risk marks and acceptance serve its goal and done? What would you change or add?
+Read it too as each person who will use the result: which of them cannot finish, and which state,
+limit or product-wide rule has no acceptance?"; inputs saved outside the repository as produced: a
+copy of the plan file, the think-first brief if any, the owner's answers verbatim, the prior-art
+report if any; sealed view: the session's reasons for the split and the alternatives it rejected.
+Each suggested change goes to the owner as an item; the plan changes only on the owner's pick, then
+the check runs again and this step goes on; no second consult.
 
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
 or three in a line each, and the open decisions with your recommendations (a hard-to-reverse

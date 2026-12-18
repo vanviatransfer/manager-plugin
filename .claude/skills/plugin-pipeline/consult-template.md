@@ -27,7 +27,8 @@ working tree.
 
 Within <word limit> words:
 - Verdict: one line.
-- Recommendation: what to do, and what not to do.
+- Recommendation: what to do (a smaller change, or none, when that serves better), and what not
+  to do.
 - Risks.
 - Checked facts, each with `file:line` at the SHA above or a source URL, kept apart from opinion.
 - Final line: `Strongest objection: <the strongest case against your recommendation>`, or
