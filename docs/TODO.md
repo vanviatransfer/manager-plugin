@@ -153,101 +153,6 @@ their own. Fix them together with the next change to these files.
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
 
-### `think-first` skill, and living-plan running it first — owner-approved, not built yet
-
-- Source: a research report on prompt-clarifying skills (pstack `sharpen` and `reframe`,
-  superpowers `brainstorming`, spec-kit `/clarify`, gstack `plan-ceo-review`, mattpocock
-  `grilling`), then a second opinion with one reconcile. The owner chose the name and asked to
-  queue it here.
-- One new skill, `think-first`, for a hard request the user cannot fully state. It runs in the
-  main session (AskUserQuestion does not work in subagents) and does not do the task itself.
-  Steps, each borrowed as an idea, not as copied text:
-  1. Triage (brainstorming): a clear request stops here; a small gap states defaults and goes on.
-  2. Look first (grilling, brainstorming): never ask what the repo or pointed files answer.
-  3. Play back and reframe (reframe): goal and why in 2-3 lines; one open question only if the
-     why is unknown.
-  4. Option questions through AskUserQuestion (spec-kit `/clarify` ranking by impact x
-     uncertainty, grilling's recommended answer): up to 4 questions per round, the recommended
-     option first, at most 2 rounds.
-  5. Approaches and upgrades (brainstorming, plan-ceo-review, sharpen): pick one of 2-3
-     approaches; up to 3 "much better" upgrades in one multiSelect question; a rejected upgrade
-     goes to Not in scope; scope grows only on the user's pick.
-  6. Split (sharpen): 2-6 goals, each with an observable done check, in a brief.
-  7. Commit: one last question on the finished brief (commit / change / add context).
-  8. Optional brief check (brainstorming's builder check): a fresh read-only agent finds gaps
-     where a wrong guess would matter; only on the user's yes.
-- Trigger: model-invoked like second-opinion, a short description (about 40-56 words) that only
-  offers it in one line a yes accepts, with a "never for" list (clear requests, small tasks,
-  inside a manager phase). The description is the always-loaded cost: name it in the release.
-- living-plan: when living-plan runs, `think-first` runs first and living-plan builds on its
-  result: its brief and answers count as step 1's first round, and step 1 asks only what is
-  still open. Keep step 1's pinned wording or update its text test in the same change.
-- With it: list the skill in plugin.json and marketplace.json (a text test checks this), add
-  text tests, keep every size ceiling, and a version bump.
-
-### Scope that leaves the plan's tracking — next manager change
-
-- Source: one project's root-cause report on phases left partly built (one sampled audit; the
-  mechanisms are generic), then a second opinion with one reconcile. Owner-approved queue.
-- First, two doc fixes left from the 1.0.11 review: the 1.0.11 note in `learning-from-runs.md`
-  also names the implementer-brief step 4 change; `plan-template.md` (around line 85) stops
-  telling a phase to update later phases (align with implementer-brief steps 4-5).
-- a. Implementer brief: the short return gets a `Deviations:` line (today only the full report
-  has one, and the orchestrator reads only the short return's `Risks:`). Scope a phase leaves
-  undone or narrows (dropping what the reference, legacy system or spec has; "not sourceable")
-  goes the `Assumed:` / `NEEDS_OWNER_DECISION` way: one clause in step 2.
-- b. Reviewer brief: new plan text that leaves scope "waiting" or "for other rows" names a phase
-  id (checked in the plan at the candidate) or a Decided drop; undone scope is unmet acceptance.
-- c. living-plan: an out-of-scope item names the phase that owns it or a Decided drop; an
-  optional doc-promise coverage step (binding statements in the project's docs mapped to phases)
-  only when a plan is created or rebuilt, never per run.
-- d. `final-report.md`: one clause asking whether **Done means** needs each blocked or deferred
-  phase.
-- e. `owner-decisions.md`: when a batch is built, a phase whose status waits on the owner but has
-  no Open D-entry gets one and joins the batch (older plans that predate the D-entry rule).
-- Not adopted: marking unbuilt contract entries in project docs (a project rule).
-- With it: update the `hooks/test_text_rules.py` needles; keep every size ceiling.
-
-### Session records: reviewer verdicts and the session's own cost (retro 2026-12-18) — next plugin change
-
-- Source: a retro over 1 run record and 2 session records (plugin 1.0.11), then a second opinion
-  with one reconcile. Owner asked to queue the agreed result here.
-- Evidence: all 20 reviewer `task` lines in the two session records read verdict `none`,
-  blockers 0, and consult-style researchers too. On a checked transcript the final report was the
-  input of a `SubagentHandback` call (no final assistant text), and its verdict line was
-  markdown-wrapped. `last_text` in `session_record.py` reads only text parts.
-- a. `session_record.py`: when the last assistant message is empty or has no verdict line, read
-  the `message` input of the agent's last `SubagentHandback` call; let `REVIEW` and `CONSULT`
-  accept markdown-wrapped forms (`**VERDICT:**`, `**Verdict**:`). Tests for both.
-- b. Session records get the full session id in their header; manager-retro **Measure** (the
-  session-records paragraph) runs `usage.py <session id> orchestrator` on that transcript when
-  it exists, and costs each resume round from consecutive usage lines of one agent. Today a
-  session record has no main-session line, so delegation cost cannot be set against the
-  session's own. The hook does not write that line (hook timeout, lock).
-- Not adopted: changing second-opinion (the small-change clause is the next entry). Hand-made
-  blind consults still write no `outcome` line: the next
-  retro states it as "can't be told".
-
-### Small owner-feedback changes: session or worker resume (retro 2026-12-18) — owner-approved, next plugin change
-
-- Evidence (one session, one project): small owner-feedback changes went as resume rounds to 4
-  long-lived workers (22 stop lines, at most about 18 resume rounds, about 0.3-0.5
-  input-equivalent Mtok each; these workers were 43% of worker cost). Done in the session they
-  would cost an estimated 0.1-0.2 each, before the render or measurement a round usually needs:
-  a saving of about 3-9% of the session's total. Fresh workers were long runs, not small edits.
-  The main session was itself about 39% of the total, with 29 compactions.
-- Until then: a rule in that project's own rules file (the owner adds it).
-- The owner chose to put it in the plugin too, since any session that iterates on owner
-  feedback can do the same (the consult's strongest objection said as much). The second opinion
-  had advised waiting for a second project.
-- Change: one clause in the code-map managed rules block (`code-map/references/setup.md`, the
-  delegation lines, and the block version bump): a small owner-feedback change (a parameter or a
-  few lines) is made in the session; a resume goes to a worker only when it holds a running job
-  or state the session lacks, or the change needs a long run. Name a cut in the same block; not
-  in the always-loaded agent descriptions.
-- Check in the next retro, with item b's main-session line: resume rounds per worker and the
-  session's share of cost.
-
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -5446,6 +5351,39 @@ Landed:
 
 Unproven: why the account copy stopped syncing; whether every desktop-app session prefers the
 account copy over a CLI install; that removing and re-adding the marketplace fixes it every time.
+
+### 132. Plan tracking, think-first, session-record verdicts, small-change clause (1.0.12)
+
+Built the four queued entries (owner-approved; sources: a root-cause report on phases left partly
+built, a research report on prompt-clarifying skills and a retro over 1 run record and 2 session
+records, each with a second opinion and one reconcile):
+- Doc fixes from the 1.0.11 review: the 1.0.11 note names the implementer step 4 change; the plan
+  template and living-plan's keep-alive rules no longer tell a phase to update later phases (their
+  lines change through the Plan records, as implementer steps 4-5 say).
+- Plan tracking: the implementer's step 2 counts scope left undone or narrowed (what the
+  reference, legacy system or spec has; "not sourceable") as an owner-level choice, and its short
+  return has a `Deviations:` line that verify-candidate and the final report read like `Risks:`;
+  the reviewer looks for new plan text leaving scope "waiting" or "for other rows" with no phase id
+  or Decided drop, and counts undone scope as unmet acceptance; living-plan's out-of-scope items
+  name their owning phase or a Decided drop, with an optional doc-promise mapping only when a plan
+  is created or rebuilt; the final report says whether **Done means** needs each blocked or
+  deferred phase; the decision batch opens a decision for a phase waiting on the owner with no Open
+  D-entry. Not adopted: marking unbuilt contract entries in project docs (a project rule).
+- `think-first`: a new model-invoked skill (triage, look first, play back and reframe, at most two
+  option rounds, approaches and upgrades, a split into 2-6 goals, a commit question, an optional
+  brief check); living-plan step 1 runs it first and asks only what is still open. Always-loaded
+  cost: its 55-word description. Credits in the README.
+- Session records: `session_record.py` reads the verdict from the agent's last `SubagentHandback`
+  `message` when the final text is empty or has no verdict line, and accepts markdown-wrapped
+  labels; the header holds the full session id; manager-retro **Measure** runs `usage.py <session
+  id> orchestrator` and costs resume rounds from consecutive usage lines.
+- Code-map rules block `v8`: a small owner-feedback change is made in the session; a resume only
+  for a running job, state the session lacks or a long run. Cut: the rebuild line's commit-hook
+  clause.
+- Ceilings: implementer brief 1761 -> 1776 words, reviewer brief 1545 -> 1566, manager-retro
+  9776 -> 10033 characters (owner-approved raises, 1.0.12).
+- Tests: `Release1012Test`, session-record handback and markdown cases, rules block v8.
+- Check in the next retro: resume rounds per worker and the session's share of cost.
 
 ## Rejected
 

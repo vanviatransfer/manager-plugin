@@ -5,8 +5,8 @@ Read by the manager skill at loop step 2, every time a report or a candidate is 
 The return must have every field of the brief's short return (the full report when `Report file`
 was `none`); if any is missing or inconsistent, ask the same implementer once for exactly those
 fields. From the report file, read only the part a decision needs. A short return whose `Risks:`
-line is not `none`: keep those phases as one working-notes line (the final report reads their
-Risks sections).
+or `Deviations:` line is not `none`: keep those phases as one working-notes line (the final
+report reads those sections).
 
 Fetch as `references/github-backends.md`, **Fetching a branch**, says, and run step 2's checks
 all in one Bash call (the fetch, the PR read and the git checks; on MCP the PR read is its own

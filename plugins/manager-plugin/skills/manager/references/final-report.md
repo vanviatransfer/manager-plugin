@@ -24,8 +24,8 @@ the end-of-run steps that skipped with it (the self-training grep, `due` and `ch
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report, after the run-end audit, any fix phase it creates and the plan records PR.
 
-Before the final report, read the Risks section of a phase's report file only when its short
-return's `Risks:` line is not `none` (the working-notes line step 2 keeps).
+Before the final report, read the Risks or Deviations section of a phase's report file only when
+its short return's line of that name is not `none` (the working-notes line step 2 keeps).
 
 Retro switch `on` and a run record written: first reconcile it with the review ledger, before
 the last `summary:` line: for every phase PR this run landed or blocked (its ledger comments), run
@@ -62,7 +62,8 @@ messages keep their one short line. The full report follows unchanged.
 Final report, compact: phases landed (PR, merged SHA; a batched PR names its merged phases, a
 plan-only split its new phases; a landed phase whose Acceptance case is an action a person
 performs gives that case as one line to try by hand, action → expected result, left out when no
-landed phase has one); phases blocked and why; the model strategy used and any model
+landed phase has one); phases blocked and why, and whether **Done means** needs each blocked
+or deferred phase; the model strategy used and any model
 concerns; the phases researched (`references/research-step.md`), if any; the plugin version (and
 its change during the run, if any); by the retro switch's line (step 0 item 1): `on` → the run
 record path, or that no record was written and why; `off` → nothing about a record; a switch

@@ -3,7 +3,7 @@
 Back to the [README](../README.md). Moved from the README; the text is unchanged
 apart from link paths and the repository name.
 
-A Claude Code plugin with eight skills:
+A Claude Code plugin with nine skills:
 
 - **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
   for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
@@ -162,3 +162,11 @@ A Claude Code plugin with eight skills:
   Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
   resume. With the retro switch on and no manager run, the outcome (agreement, reconcile, your
   choice; research ideas adopted) goes into the session record for `manager-retro`.
+- **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
+  session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
+  inside a manager phase); `living-plan` runs it first. It triages the request (a clear one stops
+  at once), reads what the project already answers, plays the goal back, asks at most two rounds
+  of option questions (recommended option first), offers 2-3 approaches and up to 3 upgrades you
+  pick from, and splits the work into 2-6 goals with a done check each. It ends with one question
+  on the finished brief (commit / change / add context) and, on your yes, a fresh read-only agent
+  that looks for gaps. It asks and writes the brief; it never does the task itself.

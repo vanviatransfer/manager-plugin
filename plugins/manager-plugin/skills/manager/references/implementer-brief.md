@@ -59,8 +59,9 @@ their trigger holds (again after compaction):
    tool calls; cap output (`head`, `cut`, line ranges). Edit with Edit or small patches, not
    whole-file rewrites through inline scripts.
 2. **Scope.** Don't expand it or guess. An owner-level choice (design, scope, copy, spend,
-   credentials, anything the project reserves) → `brief-owner-choice.md`: an `Assumed:` pick or
-   `NEEDS_OWNER_DECISION` with options.
+   credentials, anything the project reserves; also scope left undone or narrowed, e.g. what the
+   reference, legacy system or spec has, "not sourceable") → `brief-owner-choice.md`: an
+   `Assumed:` pick or `NEEDS_OWNER_DECISION` with options.
    Write the least that meets acceptance: reuse existing code, the standard library or
    native features first; duplicate no project script or test; no abstraction, option or
    scaffolding the plan doesn't need.
@@ -142,7 +143,7 @@ Phase: <id>
 PR: #<n> | none
 Branch: <name>
 Base SHA: <sha>
-Candidate SHA: <pushed head = remote branch head>
+Candidate SHA: <pushed head>
 Changes: <files/components and what>
 Acceptance: <criterion → met / not met>
 Validation: <command → pass/fail (exit code); failing tests named>
@@ -165,6 +166,7 @@ Base SHA: <sha>
 Candidate SHA: <pushed head>
 Validation: <one line; failing commands and tests named>
 Assumed: <choice — alternative, per line | none>
+Deviations: <one line | none>
 Risks: <one line | none>
 Blocker / decision needed: <one line | none>
 Report: <Report file path>

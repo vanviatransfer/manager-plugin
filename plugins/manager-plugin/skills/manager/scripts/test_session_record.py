@@ -124,7 +124,8 @@ class SessionRecordTest(unittest.TestCase):
         lines = self.lines()
         name = os.path.basename(self.files()[0])
         self.assertRegex(name, r"^\d{4}-\d{2}-\d{2}-shop-S5e55a1d0\.md$")
-        self.assertRegex(lines[0], r"^# shop S5e55a1d0 · plugin \S+ · session record$")
+        self.assertRegex(lines[0], r"^# shop S5e55a1d0 · session %s · plugin \S+ · session "
+                                   r"record$" % SID)
         self.assertEqual(lines[1:3], [session_record.TASK_COLUMNS, record_check.COLUMNS[1]])
         self.assertTrue(lines[3].startswith("usage | a1b2c3 | manager-plugin:reviewer | sonnet"),
                         lines[3])
@@ -151,6 +152,63 @@ class SessionRecordTest(unittest.TestCase):
         session_record.hook(self.stop(message=None, agent_transcript_path=path))
         self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
 
+    def handback(self, agent, text="", report=REVIEW, more=None):
+        """A transcript whose last assistant record holds `text` and a SubagentHandback call
+        with `report` as its message (1.0.12); `more` records come after it."""
+        folder = os.path.join(self.config, "projects", "p", SID, "subagents")
+        os.makedirs(folder, exist_ok=True)
+        content = ([{"type": "text", "text": text}] if text else []) + [
+            {"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "x"}},
+            {"type": "tool_use", "id": "t2", "name": "SubagentHandback",
+             "input": {"message": report}}]
+        records = [{"type": "assistant", "message": {"id": "m0", "content": [
+                       {"type": "tool_use", "id": "t0", "name": "SubagentHandback",
+                        "input": {"message": "VERDICT: PASS"}}]}},
+                   {"type": "user", "message": {"content": "go on"}},
+                   {"type": "assistant", "message": {"id": "m1", "content": content}}]
+        path = os.path.join(folder, "agent-%s.jsonl" % agent)
+        with open(path, "w", encoding="utf-8") as fh:
+            for record in records + list(more or ()):
+                fh.write(json.dumps(record) + "\n")
+        return path
+
+    def test_verdict_from_a_handback_call(self):
+        """1.0.12: a report handed back as a SubagentHandback input, with no final text or no
+        verdict line in it, gives the verdict and blockers; the agent's last such call counts."""
+        wrapped = REVIEW.replace("VERDICT:", "**VERDICT:**")
+        path = self.handback("a1b2c3", report=wrapped)
+        self.assertEqual(session_record.last_handback(path), wrapped)
+        session_record.hook(self.stop(message="", agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
+        path = self.handback("d4e5f6", text="Handing back now.")
+        session_record.hook(self.stop("d4e5f6", message="Handing back now.",
+                                      agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | d4e5f6 | reviewer | CHANGES REQUIRED | 2")
+        path = self.handback("e5f6a7", report="**Verdict**: adopt it")
+        session_record.hook(self.stop("e5f6a7", "researcher", message=None,
+                                      agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | e5f6a7 | researcher | consult | 0")
+
+    def test_handback_never_overrides_a_verdict_line(self):
+        path = self.handback("a1b2c3", report="VERDICT: PASS")
+        session_record.hook(self.stop(message=REVIEW, agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
+
+    def test_handback_without_a_verdict_keeps_the_message_blockers(self):
+        path = self.handback("a1b2c3", report="All done, see the file.")
+        session_record.hook(self.stop(message="B1. x\nB2. y", agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | none | 2")
+
+    def test_handback_reads_degrade(self):
+        self.assertEqual(session_record.last_handback(None), "")
+        self.assertEqual(session_record.last_handback(os.path.join(self.tmp, "none")), "")
+        bad = os.path.join(self.tmp, "bad.jsonl")
+        with open(bad, "w", encoding="utf-8") as fh:
+            fh.write("not json\n" + json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "SubagentHandback", "input": {"message": 5}},
+                {"type": "tool_use", "name": "SubagentHandback", "input": "x"}]}}) + "\n")
+        self.assertEqual(session_record.last_handback(bad), "")
+
     def test_verdict_parsing(self):
         cases = (("VERDICT: PASS WITH NOTES\nBlockers: none", ("PASS WITH NOTES", 0)),
                  ("**VERDICT: PASS**", ("PASS", 0)),
@@ -158,6 +216,12 @@ class SessionRecordTest(unittest.TestCase):
                  ("Reconcile verdict: unchanged, because ...", ("reconcile", 0)),
                  ("Verdict: x\nVERDICT: PASS", ("consult", 0)),
                  ("VERDICT: maybe\nB1. x\n  B12. y\nB3 no dot", ("none", 2)),
+                 ("**VERDICT:** CHANGES REQUIRED\n**B1.** x", ("CHANGES REQUIRED", 1)),
+                 ("**VERDICT**: PASS WITH NOTES", ("PASS WITH NOTES", 0)),
+                 ("**Verdict**: adopt it narrowed", ("consult", 0)),
+                 ("**Verdict:** keep the cron job", ("consult", 0)),
+                 ("**Reconcile verdict**: changed", ("reconcile", 0)),
+                 ("The verdict: later", ("none", 0)),
                  ("", ("none", 0)), (None, ("none", 0)))
         for text, expected in cases:
             self.assertEqual(session_record.verdict_of(text), expected, text)

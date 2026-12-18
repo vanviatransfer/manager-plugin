@@ -64,6 +64,11 @@ project and commit the change, as for `v5`.
 job carries at most one short line, no interim reports, summaries or repeats; it replaces `v6`'s
 no-interim-messages line): run `codemap.py rules-hint` once in each project and commit the change.
 
+**1.0.12** changes the code-map rules block (`v8`: a small owner-feedback change, a parameter or a
+few lines, is made in the session; a worker is resumed for it only when it holds a running job or
+state the session lacks, or the change needs a long run; to make room, the rebuild line drops its
+commit-hook clause): run `codemap.py rules-hint` once in each project and commit the change.
+
 <a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it

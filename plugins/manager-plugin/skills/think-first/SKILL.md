@@ -1,0 +1,85 @@
+---
+name: think-first
+description: Use when the user asks for hard or open-ended work they cannot fully state (a vague goal, a fuzzy feature, "help me figure out what I want"); offer once, in one line a yes accepts, to think it through first. Never for clear requests, small tasks, lookups, a repeat offer, or inside a manager phase.
+---
+
+# Think first
+
+Turn a request the user cannot fully state into a short brief they confirm: the goal and why,
+the choices made, 2-6 goals with a done check each, and what is not in scope. This skill asks and
+writes; it never does the task itself. It runs in the main session: the question tool does not
+work in subagents. Talk to the user in their language; write the brief in it too.
+
+When the `living-plan` skill runs it first, stop after step 7 and hand the brief back: living-plan
+builds on it and asks only what is still open.
+
+## 1. Triage
+
+Read the request once and sort it:
+- **Clear** (the goal, the result and the limits are stated, or the task is small): say so in one
+  line and stop; the session goes on with the task.
+- **A small gap** (one or two details with an obvious default): state those defaults in one line
+  and stop, unless the user objects.
+- **Open** (the goal, the result or the approach is unclear, or several problems hide in one
+  request): go on.
+
+## 2. Look first
+
+Before any question, read what is already there: the project rules, the files or pages the user
+pointed at, the code they concern, and recent commits when it helps. Never ask what these answer;
+note the facts you found and use them as defaults.
+
+## 3. Play back and reframe
+
+Say back, in 2-3 lines, the goal and why you think it matters, starting "I think". When the
+request could name two or three different problems, list them in one line each with the sign that
+tells them apart; that choice becomes the first question of step 4. When the why is unknown, ask
+one open question in plain text first and wait: options would steer the answer.
+
+## 4. Option questions
+
+Rank what is still open by impact times uncertainty and ask the top ones: up to 4 questions per
+round through `AskUserQuestion` when it is available (else numbered text), 2-4 options each, your
+recommended option first, marked as recommended in the user's language (`(önerim)` in Turkish),
+so a yes accepts it. A question whose answer depends on another one still open waits for the next
+round. At most 2 rounds. A hard-to-reverse question (a migration, a public URL, API or stored
+format, anything published or deleted) stays numbered text: the user's own view first, no
+recommendation in it. An answer submitted by a timeout is not the user's answer: ask again.
+
+## 5. Approaches and upgrades
+
+In one call: 2-3 approaches as one single-choice question (each with its cost and main risk, the
+recommended one first), and up to 3 upgrades that would make the result much better (deeper
+before bigger; each with its effort and risk) as one multi-select question. Scope grows only by
+what the user picks; a rejected upgrade goes under Not in scope.
+
+## 6. Split
+
+Write the brief:
+- **Request:** the user's own words, verbatim.
+- **Goal and why:** 2-3 lines.
+- **Decided:** each answer and pick, one line each.
+- **Goals:** 2-6, each a deliverable with an observable done check (an action or input and the
+  exact expected result).
+- **Not in scope:** rejected upgrades and anything the answers ruled out.
+- **Open:** what is still unknown, with the default it will take.
+
+## 7. Commit
+
+Ask one last question on the finished brief: commit it / change something / add context. Change
+or context: update the brief and ask again. Commit: the brief is the task's input; the session
+(or living-plan) goes on from it.
+
+## 8. Brief check (optional)
+
+For a large brief, offer once: a fresh read-only agent (`manager-plugin:researcher`) reads the
+brief and the files it names and lists the gaps where a wrong guess would matter. Run it only on
+the user's yes; show its gaps and ask only about those.
+
+## Limits
+
+- At most 2 option rounds plus step 5 and step 7; stop early when nothing that matters is open.
+- Never for a clear request, a small task or a lookup, never offered twice for the same request,
+  and never inside a manager phase.
+- If the brief still holds a costly or hard-to-reverse decision, the `second-opinion` skill may
+  offer itself as usual; this skill does not offer it per round.

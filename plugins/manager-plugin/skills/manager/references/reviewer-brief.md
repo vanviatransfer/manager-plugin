@@ -74,8 +74,9 @@ plus grep.
 edge cases, broken invariants in touched code and its callers; security and data safety; project
 rules; tests covering the risky parts; check constants the change reaches against their meaning;
 a test's expected value from the tested code proves nothing; out-of-scope changes; plan updates
-that misstate reality.
-A **blocker** (shouldn't merge as is) cites its ground, one of: unmet acceptance criterion;
+that misstate reality; new plan text leaving scope "waiting" or "for other rows" with no phase id
+(in the plan at the candidate) or Decided drop.
+A **blocker** cites its ground, one of: unmet acceptance criterion (undone scope too);
 reproducible bug (give the reproduction or the failing path; a real validation failure counts);
 security or data-safety issue; project-rule breach; missing required test; out-of-scope change;
 plan or record misstatement; or one that "Always blockers" below or a `brief-*.md` file names.

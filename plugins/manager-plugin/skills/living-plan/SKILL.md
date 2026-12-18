@@ -19,6 +19,10 @@ owner's standing policy and wins over that rule (owner quotes stay verbatim).
 
 ## 1. Understand before writing
 
+First run the `think-first` skill (its triage ends it at once for a clear request) and build on
+its result: its brief and the owner's answers count as this step's first round, so the rounds
+below ask only what is still open (the trap question too, unless its answers cover it).
+
 Ground yourself first, cheaply:
 - Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),
   `.claude/rules/*.md`, the files they import with `@path`, `CONTRIBUTING`), the README, the
@@ -90,7 +94,8 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   batches, each a phase sized for one reviewer pass and depending on expand → contract (remove the
   old form), which depends on every migrate phase and has an observable acceptance (no caller of the
   old form left).
-- **Every phase gets** an objective, scope (and out-of-scope when it matters), `Depends on`
+- **Every phase gets** an objective, scope (and out-of-scope when it matters; each out-of-scope
+  item names the phase that owns it or a Decided drop), `Depends on`
   (phase ids, or `none`; the manager schedules by it and keeps running independent phases while
   others are blocked), an observable acceptance criterion, and the exact validation commands.
   Acceptance names at least one concrete case (an input or action and the exact expected result)
@@ -126,6 +131,10 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   - record the answer like any owner decision.
 
   The `self-training-skills` skill writes the skills in that phase.
+- **Doc promises** (optional, offer it once; only when a plan is created or rebuilt, never per
+  run or update): map each binding statement in the project's docs (a contract, a spec, a
+  documented endpoint or behaviour) to the phase that builds it; one with none gets a phase, an
+  Out line or an open decision.
 - **Right-size the plan.** A two-day job may be three phases and a page. A migration may be thirty
   phases in groups. Depth follows risk, not habit.
 
@@ -169,8 +178,8 @@ from the default branch.
 These rules go into the plan itself so every implementer follows them:
 - Each phase's PR updates that phase's status line and links the PR; other status lines change
   only to correct a fact (e.g. a phase merged but not marked done).
-- New facts that change remaining phases → update those phases in the same PR, and note it in the
-  change log.
+- New facts that change remaining phases → a change-log line; those phases' status, scope and
+  acceptance lines change only through the manager's `Plan records` (a phase reports a stale one).
 - A newly found owner decision → add it to the open decisions, mark the blocked phases. An answer
   moves it to "Decided" with the owner's exact words and date, and unblocks those phases. Decision,
   binding-decision and model-strategy records change only as the manager's `Plan records` say.

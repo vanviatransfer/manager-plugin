@@ -48,7 +48,7 @@ Fix-round limit per phase: 5
 ### P1. <title>
 Status: todo
 Objective: <one deliverable>
-Scope: <files / areas>. Out of scope: <if it matters>
+Scope: <files / areas>. Out of scope: <if it matters; each: its owning phase or a Decided drop>
 Depends on: <phase ids or "none" — required; the manager schedules by it>
 Risk: <standard | critical — reason>
 Acceptance: <a concrete case: input or action → exact expected result; file or test showing it>
@@ -82,7 +82,8 @@ Raised: <date>
 
 ## How to keep this plan alive
 - A phase PR updates its own status line and links itself; other status lines only to correct facts.
-- Facts that change later phases → update those phases in the same PR and add a change-log line.
+- Facts that change later phases → a change-log line; those phases' status, scope and acceptance
+  lines change only through the manager's Plan records (a phase PR reports a stale one).
 - A new owner decision → add it under Open owner decisions and mark blocked phases; an answer moves
   it to Decided (owner's exact words, date) and unblocks them. Decision, binding-decision and
   model-strategy records change only through the manager's Plan records.

@@ -31,7 +31,7 @@ Nothing else changes (line endings kept). Both files are checked before either i
 rules file that is a symlink is refused. When `CLAUDE.md` already imports `AGENTS.md` (a line
 `@AGENTS.md`), it gets only one marker line saying the block comes through the import. It names
 the skill, never a path to the script (that differs per machine). The begin marker carries the
-template's version (`v7`); a block with a lower one is outdated, and so is one with none (plugin
+template's version (`v8`); a block with a lower one is outdated, and so is one with none (plugin
 0.8.2 and earlier) whose text differs from this template: run `rules-hint` again and commit the
 change (a block with a higher version, from a newer plugin, is left as it is). An unversioned
 block with this template's text counts as current; the next `rules-hint` run writes the
@@ -44,7 +44,7 @@ files only, writes nothing, and stays silent everywhere else and on any error. W
 write the same block by hand:
 
 ```
-<!-- manager-plugin:code-map:begin v7 (managed by the code-map skill) -->
+<!-- manager-plugin:code-map:begin v8 (managed by the code-map skill) -->
 - Before searching the code or the vault, read the vault index and the code map (paths in
   `.codemap.json`) and use the `manager-plugin:code-map` skill's `query`, not broad grep/glob;
   without the Skill tool, run the exact `query` command the plugin's search hook prints.
@@ -53,13 +53,14 @@ write the same block by hand:
   (again after a compaction). Plan reads first; batch independent reads and searches into
   one command or one turn of parallel tool calls; cap output (`head`, `cut`, line ranges).
   Edit with Edit or small patches, not whole-file rewrites through inline scripts.
-- After changing source files or vault pages, rebuild the map with that skill's `build` (its
-  git commit hook does it when installed).
+- After changing source files or vault pages, rebuild the map with that skill's `build`.
 - Instead of `general-purpose`, use `manager-plugin:worker` for work that changes files or
   runs code to measure something, `manager-plugin:researcher` for read-only research,
   `manager-plugin:reviewer` for a review.
   For long or costly work, write the brief to a file and send its path; prefer a fresh agent
-  with that brief over resuming one whose context is large.
+  with that brief over resuming one whose context is large. Make a small owner-feedback
+  change (a parameter or a few lines) in the session; resume a worker for it only when the
+  worker holds a running job or state the session lacks, or the change needs a long run.
   A turn that ends while waiting on a subagent or job: at most one short line (what
   finished, what started); no interim reports, summaries or repeats. Full report when the
   chain ends or the owner must decide; answer the owner's own questions at once.

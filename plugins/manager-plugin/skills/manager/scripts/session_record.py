@@ -16,7 +16,8 @@ run records and run markers use; `<repo>`: the folder name of the git top level 
 later appends go to the existing file of that S-id; the retro counts one task per agent id, its
 last `task` line, except a consult agent, whose `consult` and `reconcile` lines count apart).
 A new file starts with
-`# <repo> S<id8> · plugin <version> · session record` and two column lines:
+`# <repo> S<id8> · session <full session id> · plugin <version> · session record` (the full id
+since 1.0.12, for `usage.py <session id> orchestrator`) and two column lines:
 `task | agent | role | verdict | blockers` and the run record's `usage` column line.
 
 `hook` (`hooks/session-record.sh`, a SubagentStop hook) acts only when all hold: the retro switch
@@ -30,9 +31,12 @@ writes the lines). Then it appends, in one locked write, the
 agent's `usage` line (`usage.py` in-process for session_id and agent_id; a later line of the same
 agent is just appended: the retro takes an agent's last line) and
 `task | <agent_id> | <role> | <verdict> | <n>`. The verdict comes from the agent's final message
-(`last_assistant_message`, else the last assistant text in `agent_transcript_path`): the first
-line `VERDICT: <v>` (PASS, PASS WITH NOTES or CHANGES REQUIRED), else `Reconcile verdict: ...`
-(`reconcile`: second-opinion step 4 asks for it) or `Verdict: ...` (`consult`), else `none`;
+(`last_assistant_message`, else the last assistant text in `agent_transcript_path`; when that is
+empty or has no verdict line, the `message` input of the agent's last `SubagentHandback` tool
+call in that transcript): the first line `VERDICT: <v>` (PASS, PASS WITH NOTES or CHANGES
+REQUIRED), else `Reconcile verdict: ...` (`reconcile`: second-opinion step 4 asks for it) or
+`Verdict: ...` (`consult`), else `none`; markdown around the label counts too (`**VERDICT:**`,
+`**Verdict**:`);
 `<n>` counts the `B<digits>.` blocker lines. Nothing else of the message is stored. A missing
 field reads `unknown`. It prints nothing and exits 0 on any input or error.
 
@@ -60,9 +64,11 @@ import usage  # noqa: E402
 AGENTS = {"manager-plugin:" + name: name
           for name in ("worker", "reviewer", "researcher", "fallback")}
 TASK_COLUMNS = "task | agent | role | verdict | blockers"
-REVIEW = re.compile(r"^[\s>*_`#-]*VERDICT:[\s*_`]*(PASS WITH NOTES|CHANGES REQUIRED|PASS)\b")
-RECONCILE = re.compile(r"^[\s>*_`#-]*Reconcile verdict:", re.I)
-CONSULT = re.compile(r"^[\s>*_`#-]*Verdict:")
+REVIEW = re.compile(
+    r"^[\s>*_`#-]*VERDICT[*_`]*:[\s*_`]*(PASS WITH NOTES|CHANGES REQUIRED|PASS)\b")
+RECONCILE = re.compile(r"^[\s>*_`#-]*Reconcile verdict[*_`]*:", re.I)
+CONSULT = re.compile(r"^[\s>*_`#-]*Verdict[*_`]*:")
+HANDBACK = "SubagentHandback"
 BLOCKER = re.compile(r"^[\s>*_`#-]*B\d+\.")
 TAIL = 4 * 1024 * 1024  # the transcript's last bytes read for its final message
 
@@ -125,8 +131,8 @@ def verdict_of(text):
     return verdict, blockers
 
 
-def last_text(path):
-    """The last assistant text in a transcript file, or ''."""
+def assistant_contents(path):
+    """The content of each assistant record in a transcript file's last bytes, newest first."""
     try:
         with open(path, "rb") as fh:
             fh.seek(0, os.SEEK_END)
@@ -134,7 +140,7 @@ def last_text(path):
             fh.seek(max(0, size - TAIL))
             data = fh.read().decode("utf-8", "replace")
     except (OSError, TypeError, ValueError):
-        return ""
+        return
     for line in reversed(data.splitlines()):
         try:
             record = json.loads(line)
@@ -143,12 +149,30 @@ def last_text(path):
             content = record["message"]["content"]
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
+        yield content
+
+
+def last_text(path):
+    """The last assistant text in a transcript file, or ''."""
+    for content in assistant_contents(path):
         if isinstance(content, str):
             return content
         texts = [part.get("text", "") for part in content if isinstance(part, dict)
                  and part.get("type") == "text"] if isinstance(content, list) else []
         if any(texts):
             return "\n".join(texts)
+    return ""
+
+
+def last_handback(path):
+    """The `message` input of the agent's last `SubagentHandback` tool call, or ''."""
+    for content in assistant_contents(path):
+        for part in reversed(content) if isinstance(content, list) else ():
+            if isinstance(part, dict) and part.get("type") == "tool_use" \
+                    and part.get("name") == HANDBACK and isinstance(part.get("input"), dict):
+                message = part["input"].get("message")
+                if isinstance(message, str):
+                    return message
     return ""
 
 
@@ -160,8 +184,9 @@ def record_path(folder, session, cwd):
         return found[0], None
     repo = repo_name(cwd)
     name = "%s-%s-S%s.md" % (datetime.date.today().isoformat(), repo, sid)
-    header = "# %s S%s · plugin %s · session record" % (
-        repo, sid, record_row.running_version() or "unknown")
+    full = session if sid != "unknown" else "unknown"
+    header = "# %s S%s · session %s · plugin %s · session record" % (
+        repo, sid, full, record_row.running_version() or "unknown")
     return os.path.join(folder, name), header
 
 
@@ -217,6 +242,11 @@ def hook(data):
     if not isinstance(message, str) or not message.strip():
         message = last_text(data.get("agent_transcript_path"))
     verdict, blockers = verdict_of(message)
+    if verdict == "none":  # a report handed back as the input of a SubagentHandback call
+        handback = last_handback(data.get("agent_transcript_path"))
+        found = verdict_of(handback)
+        if found[0] != "none" or not message.strip():
+            verdict, blockers = found
     lines = [usage_line(session, agent, kind) if agent != "unknown" else None,
              "task | %s | %s | %s | %d" % (agent, kind, verdict, blockers)]
     write(session, data.get("cwd"), [line for line in lines if line])

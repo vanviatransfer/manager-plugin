@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.11" src="https://img.shields.io/badge/version-1.0.11-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.12" src="https://img.shields.io/badge/version-1.0.12-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -56,6 +56,7 @@
 | `manager-retro` | Improves the plugin from opt-in run records, through a reviewed PR. |
 | `second-opinion` | An opt-in, blind consult before a costly or hard-to-reverse decision. |
 | `session-handoff` | Writes a handoff note and a ready prompt for a new session. |
+| `think-first` | Turns a request you can't fully state into a short brief you confirm, before the work starts. |
 | Agents | `implementer`, `reviewer`, `worker` and `researcher` agents to delegate to instead of `general-purpose`, plus a lean `fallback`. |
 | Hooks | Steer spawns away from `general-purpose`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction. |
 
@@ -206,6 +207,14 @@ list, [affaan-m/ECC](https://github.com/affaan-m/ECC),
 [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills),
 [mattpocock/skills](https://github.com/mattpocock/skills) and
 [bmad-code-org/BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD).
+
+Version 1.0.12's `think-first` skill took ideas from a research round on prompt-clarifying
+skills (ideas only; no code or text was copied):
+[obra/superpowers](https://github.com/obra/superpowers) (`brainstorming`),
+[cursor/plugins](https://github.com/cursor/plugins) (pstack's `sharpen` and `reframe`),
+[github/spec-kit](https://github.com/github/spec-kit) (`/clarify`),
+[garrytan/gstack](https://github.com/garrytan/gstack) (`plan-ceo-review`) and
+[mattpocock/skills](https://github.com/mattpocock/skills) (`grilling`).
 
 ## Licence
 

@@ -458,7 +458,24 @@ record apart (other agents: one task per agent id, its last `task` line), and re
 `orchestrator` usage line as counting from the run marker. Plugin agents a manager session
 dispatches before its run marker is written, or after a handoff removes it, land in that
 session's session record. `/second-opinion` records a deferred choice as `--owner pending` and
-defines `--agreed` (the consult's first answer against the sealed view).
+defines `--agreed` (the consult's first answer against the sealed view). The implementer brief's
+step 4 no longer tells a phase PR to update later phases: step 5 leaves their lines to the Plan
+records and reports a stale one under Deviations.
+
+Since 1.0.12 the session-record hook also reads a verdict an agent handed back as the `message`
+of its last `SubagentHandback` call (when its final text is empty or has no verdict line), and a
+verdict label wrapped in markdown (`**VERDICT:**`, `**Verdict**:`): every reviewer `task` line in
+the two session records a retro read on 1.0.11 said `none`. A session record's header now holds
+the full session id, so the retro can run `usage.py <session id> orchestrator` for the session's
+own cost (the hook writes no such line) and cost each resume round from one agent's consecutive
+`usage` lines. The implementer treats scope it leaves undone or narrows as an owner-level choice
+and its short return has a `Deviations:` line, which the orchestrator keeps like `Risks:`; the
+reviewer checks that new plan text leaving scope waiting names a phase or a Decided drop;
+living-plan names the owning phase of each out-of-scope item, offers an optional doc-promise
+mapping for a new or rebuilt plan and runs the new `think-first` skill first; the final report
+says whether **Done means** needs each blocked or deferred phase; and a phase waiting on the
+owner with no open decision gets one in the next batch. The code-map rules block (`v8`) keeps
+small owner-feedback changes in the session.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
