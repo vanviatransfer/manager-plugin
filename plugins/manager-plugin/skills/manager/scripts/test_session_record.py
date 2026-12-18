@@ -213,6 +213,26 @@ class SessionRecordTest(unittest.TestCase):
             {"type": "tool_result", "tool_use_id": "t2", "content": "ok"}]}}])
         self.assertEqual(session_record.last_handback(path), REVIEW)  # tool results: same round
 
+    def test_notification_keeps_the_round_and_a_coordinator_resume_starts_one(self):
+        """1.0.13: a task notification after the handback (an `isMeta` user record) keeps the
+        handback's verdict; a coordinator's resume message (`isMeta` with `origin.kind`
+        `coordinator`) still starts a new round."""
+        notice = {"type": "user", "isMeta": True, "message": {"content": [
+            {"type": "text", "text": "<task-notification>job done</task-notification>"}]}}
+        path = self.handback("f6a7b8", more=[notice])
+        self.assertEqual(session_record.last_handback(path), REVIEW)
+        session_record.hook(self.stop("f6a7b8", message="", agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | f6a7b8 | reviewer | CHANGES REQUIRED | 2")
+        resume = {"type": "user", "isMeta": True, "origin": {"kind": "coordinator"},
+                  "message": {"content": [{"type": "text", "text": "go on with step 2"}]}}
+        path = self.handback("a7b8c9", more=[resume])
+        self.assertEqual(session_record.last_handback(path), "")
+        session_record.hook(self.stop("a7b8c9", message="", agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | a7b8c9 | reviewer | none | 0")
+        other = dict(notice, origin={"kind": "peer"})
+        self.assertEqual(session_record.last_handback(self.handback("b8c9d0", more=[other])),
+                         REVIEW)
+
     def rounds(self, agent, first, second):
         """A transcript of two rounds; each part is ("text" | "handback", report)."""
         folder = os.path.join(self.config, "projects", "p", SID, "subagents")

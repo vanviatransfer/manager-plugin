@@ -477,6 +477,14 @@ says whether **Done means** needs each blocked or deferred phase; and a phase wa
 owner with no open decision gets one in the next batch. The code-map rules block (`v8`) keeps
 small owner-feedback changes in the session.
 
+Since 1.0.13 a system notification (an `isMeta` user record such as a task notification) no
+longer starts a new round when the session-record hook reads an agent's transcript, so a
+notification after a handback keeps the handback's verdict; a coordinator's resume message still
+starts one. An owner-level choice that leaves scope undone or narrowed is never an `Assumed:`
+pick. The code-map rules block (`v9`) limits the small owner-feedback clause to outside a manager
+run, and living-plan takes a brief this session already confirmed for the request in place of a
+new `think-first` run.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

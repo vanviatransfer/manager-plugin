@@ -1,7 +1,7 @@
 # Skills in detail
 
 Back to the [README](../README.md). Moved from the README; the text is unchanged
-apart from link paths and the repository name.
+apart from link paths and the repository name; later versions add to it.
 
 A Claude Code plugin with nine skills:
 
@@ -164,9 +164,10 @@ A Claude Code plugin with nine skills:
   choice; research ideas adopted) goes into the session record for `manager-retro`.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
-  inside a manager phase); `living-plan` runs it first. It triages the request (a clear one stops
+  during a manager run); `living-plan` runs it first. It triages the request (a clear one stops
   at once), reads what the project already answers, plays the goal back, asks at most two rounds
   of option questions (recommended option first), offers 2-3 approaches and up to 3 upgrades you
   pick from, and splits the work into 2-6 goals with a done check each. It ends with one question
-  on the finished brief (commit / change / add context) and, on your yes, a fresh read-only agent
-  that looks for gaps. It asks and writes the brief; it never does the task itself.
+  on the finished brief (commit / change / add context) and, for a large brief, on your yes, a
+  fresh read-only agent that looks for gaps. It asks and writes the brief; it never does the task
+  itself.

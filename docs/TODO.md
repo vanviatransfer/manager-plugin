@@ -5385,6 +5385,21 @@ records, each with a second opinion and one reconcile):
 - Tests: `Release1012Test`, session-record handback and markdown cases, rules block v8.
 - Check in the next retro: resume rounds per worker and the session's share of cost.
 
+### 133. Fixes from the 1.0.12 audit (1.0.13)
+
+- Owner choices: scope left undone or narrowed is never an `Assumed:` pick; it stays
+  `NEEDS_OWNER_DECISION`.
+- Code-map rules block `v9`: the small owner-feedback clause holds outside a manager run.
+- living-plan step 1: a brief this session already confirmed for the request stands in for a new
+  `think-first` run; think-first says "during a manager run".
+- Session records: a system notification (`isMeta`, not from the coordinator) does not start a
+  new round, so it keeps the handback's verdict; a coordinator's resume message still does.
+- Wording: owner-decisions names the template's `blocked (Dn)` status, docs/skills.md says later
+  versions add to it and that the gap check is offered for a large brief, manager-retro says "if
+  present"; the pipeline's Stage 7 runs `/doctor` with `MSYS_NO_PATHCONV=1` in Git Bash.
+- Ceilings: manager-retro 9990 -> 9972 characters (lowered to the measured length).
+- Tests: `Release1013Test`, the session-record notification and resume case, rules block v9.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

@@ -79,9 +79,10 @@ unpushed work), the final report is the record instead; say so.
 
 One batch per round, when no ready phase is left (a decision deferred below comes in the next
 round); only unresolved decisions. A phase whose status waits on the owner but cites no Open
-`D<n>` (a plan older than that rule) gets one first, a new open decision under **Plan records**,
-and it joins the batch. In the owner's language (Turkish by default), numbered so the
-owner can answer in one message; an answer may use the item number or the D id (`1A` or `D3A`).
+`D<n>` (a plan written before the template's `blocked (Dn)` status) gets one first, a new open
+decision under **Plan records**, and it joins the batch. In the owner's language (Turkish by
+default), numbered so the owner can answer in one message; an answer may use the item number or
+the D id (`1A` or `D3A`).
 A decision whose options depend on another one still open in
 this batch waits for the next batch, or is asked as conditional on your recommendation
 (`D3 = A ise: ...`). A deferred decision stays visible in the batch as a line of its own

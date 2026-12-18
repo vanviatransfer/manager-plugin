@@ -9,7 +9,8 @@ schema or data migration, no change to a public URL, API or stored format, nothi
 published. Plan-consistent = contradicts no binding decision and is not an Open decision already
 in the plan. An Open decision always stays `NEEDS_OWNER_DECISION`. In a project whose default
 branch deploys to production (the rules or CI say so), user-visible design and copy choices are
-`NEEDS_OWNER_DECISION`, not assumptions.
+`NEEDS_OWNER_DECISION`, not assumptions. Scope left undone or narrowed (implementer step 2) is
+never an `Assumed:` pick: it stays `NEEDS_OWNER_DECISION`.
 
 **Implementer.** A choice that is reversible and plan-consistent: don't stop. Take the recommended
 reversible option, go on, and list it under `Assumed:` in the report (choice, alternative, why).

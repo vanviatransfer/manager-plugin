@@ -69,6 +69,9 @@ few lines, is made in the session; a worker is resumed for it only when it holds
 state the session lacks, or the change needs a long run; to make room, the rebuild line drops its
 commit-hook clause): run `codemap.py rules-hint` once in each project and commit the change.
 
+**1.0.13** changes the code-map rules block (`v9`: the small owner-feedback clause holds outside
+a manager run): run `codemap.py rules-hint` once in each project and commit the change.
+
 <a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
