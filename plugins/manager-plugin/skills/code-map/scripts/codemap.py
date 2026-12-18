@@ -2727,17 +2727,22 @@ CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from l
                 "before changing this function's signature or behaviour, also grep for the "
                 "name.")
 
-JS_COVERAGE = ("coverage: JavaScript and TypeScript callers are lines whose name is bound to the "
-               "definition's file by a relative import, a require or re-exports (up to 5 levels), "
-               "and calls in that file; definitions are the map's export lines; a name declared "
-               "again in a file, or a parameter of a function or arrow, makes its calls there "
-               "possible (block scope not told apart; not seen: method parameters and those of "
-               "an arrow with a return type); lines with a regex literal or an open template are "
-               "possible; not followed: tsconfig paths, packages, CommonJS exports, methods on "
-               "objects of unknown type; comments and strings are not listed; not seen: code "
-               "outside the repository, untracked files, and tracked files it skips or can't read "
-               "(counted on the text line); before changing this function's signature or "
-               "behaviour, also grep for the name.")
+JS_COVERAGE = ("coverage: JavaScript and TypeScript callers are lines whose name is bound to the"
+               " definition's file by a relative import, a require or re-exports (up to 5 "
+               "levels), and calls in that file; a caller is a call after an operator, a "
+               "bracket, a keyword or at a statement's start (`f<T>(` in TypeScript only); a "
+               "function, method, getter, setter or signature declared with the name is an other"
+               " definition, and a call opening a line in a class, interface or object body "
+               "(told from the text before its `{`) or after other text is possible; tagged "
+               "templates and `f.call(` are references; definitions are the map's export lines; "
+               "a name declared again in a file, or a parameter of a function or arrow, makes "
+               "its calls there possible (block scope not told apart; not seen: method "
+               "parameters and those of an arrow with a return type); lines with a regex literal"
+               " or an open template are possible; not followed: tsconfig paths, packages, "
+               "CommonJS exports, methods on objects of unknown type; comments and strings are "
+               "not listed; not seen: code outside the repository, untracked files, and tracked "
+               "files it skips or can't read (counted on the text line); before changing this "
+               "function's signature or behaviour, also grep for the name.")
 
 PATTERN_COVERAGE = ("coverage: calls in Go, Java, Kotlin, C#, Scala, Rust, PHP, Ruby, Swift and "
                     "the other line-pattern languages are not resolved: definitions are the map's "
@@ -3424,6 +3429,15 @@ JS_COL0_DECL = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:abst
                           r"(?:const|let|var)\s+([\w$]+))")
 JS_PARAMS = re.compile(r"\bfunction\b\s*\*?\s*[\w$]*\s*\(([^()]*)\)|\(([^()]*)\)\s*=>|"
                        r"([\w$]+)\s*=>|\bcatch\s*\(([^()]*)\)")
+# a call position: what may stand right before a called name (empty: the line's start)
+JS_CALL_BEFORE = re.compile(r"(?:^|[(\[{,;=!?:&|+\-*/%<>~^)@]|\.\.\.|(?<![\w$.])(?:return|await|"
+                            r"yield|throw|case|default|else|do|in|of|typeof|void|new|delete|"
+                            r"instanceof))$")
+# only these before a name and its `(`: a method, getter, setter or signature is declared
+JS_MODIFIERS = re.compile(r"(?:(?:async|static|get|set|public|private|protected|readonly|"
+                          r"override|abstract|declare|accessor)\s+|\*\s*)+")
+JS_TYPE_ARGS = re.compile(r"<[\w$\s,.|&\[\]]*>\s*")  # `f<T>(` in TypeScript, not nested
+JS_TS = (".ts", ".tsx", ".mts", ".cts")
 
 
 def js_views(text):
@@ -3577,7 +3591,7 @@ class JsFile:
         self.starts = [0]
         for line in self.lines:
             self.starts.append(self.starts[-1] + len(line) + 1)
-        self.symbols = symbols
+        self.symbols, self.ts, self._members = symbols, path.endswith(JS_TS), None
         self.stmts = []  # (kind, spec, items, first line, last line)
         for m in JS_IMPORT_FROM.finditer(code):
             clause = m.group(1).strip()
@@ -3665,6 +3679,35 @@ class JsFile:
             out.append((j + 1, code[j + 2:m.start()]))
         return [(start, params) for start, params in out if "(" in params]
 
+    def member_lines(self):
+        """The lines that start directly inside a class, interface, enum, object literal or
+        type body (a name opening such a line is a member declared, never a statement)."""
+        if self._members is None:
+            code, stack, n, self._members = self.code, [], 1, set()
+            for i, ch in enumerate(code):
+                if ch == "\n":
+                    n += 1
+                    if stack and stack[-1] == "member":
+                        self._members.add(n)
+                elif ch in "([":
+                    stack.append(ch)
+                elif ch == "{":
+                    stack.append(js_brace(code[max(0, i - 400):i]))
+                elif ch in ")]}" and stack:
+                    stack.pop()
+        return self._members
+
+    def after_close(self, n, col):
+        """The code after the parenthesis that closes the one at line n, column col (up to
+        4000 characters on), left-stripped; "" when it is not closed there."""
+        code, depth = self.code, 0
+        start = self.starts[n - 1] + col
+        for j in range(start, min(len(code), start + 4000)):
+            depth += {"(": 1, ")": -1}.get(code[j], 0)
+            if not depth:
+                return code[j + 1:j + 200].lstrip()
+        return ""
+
     def symbol_at(self, n):
         """The enclosing column-0 declaration of line n (approximate): the line's own, else the
         nearest earlier column-0 line's (closing brackets skipped); else MODULE_LEVEL."""
@@ -3675,6 +3718,22 @@ class JsFile:
             m = JS_COL0_DECL.match(line)
             return next(g for g in m.groups() if g) if m else MODULE_LEVEL
         return MODULE_LEVEL
+
+
+def js_brace(prev):
+    """"member" when the `{` after `prev` opens a class, interface or enum body, an object
+    literal or an object type; else "block" (a statement block, a function or method body,
+    a JSX expression)."""
+    p = prev.rstrip()
+    seg = re.split(r"[;{}]", prev)[-1]
+    if re.search(r"(?<![\w$.])(?:class|interface|enum)(?![\w$])", seg):
+        return "member"
+    if re.match(r"\s*(?:case\b[^:]*|default\s*):$", seg.rstrip()):
+        return "block"
+    if re.search(r"(?:[=(,:\[?!|&<+\-*/%^~]|\.\.\.|(?<![\w$.])(?:return|yield|await|default|"
+                 r"throw))$", p) and not p.endswith("=>"):  # `): void {` is a body
+        return "member"
+    return "block"
 
 
 def js_exports(target, files, known):
@@ -3795,7 +3854,7 @@ def js_scan(found, f, path, fn, ns, shadowed, defined):
             continue
         for m in pat.finditer(line):
             kind = "other definition" if n in other and m.group(1) == name else \
-                js_kind(line, m, name, fn, ns, shadowed, n in f.doubtful)
+                js_kind(f, n, m, name, fn, ns, shadowed)
             if kind == "caller":
                 found.callers.add((path, n, f.symbol_at(n)))
             elif kind:
@@ -3807,31 +3866,43 @@ def js_scan(found, f, path, fn, ns, shadowed, defined):
                                     else "reference in a template"))
 
 
-def js_kind(line, m, name, fn, ns, shadowed, doubtful):
-    """`caller`, a possible kind, or None (a word not naming the definition here)."""
-    w = m.group(1)
+def js_kind(f, n, m, name, fn, ns, shadowed):
+    """`caller`, a possible kind, or None (a word not naming the definition here). A caller
+    needs the name called in a call position: after an operator, a bracket, a keyword or a
+    line start in a statement; never a declared method, getter, setter or signature."""
+    line, w = f.lines[n - 1], m.group(1)
     before, after = line[:m.start()].rstrip(), line[m.end():].lstrip()
-    called = after.startswith("(") or after.startswith("?.(")
-    obj = re.search(r"(?<![\w$.])([\w$]+)\s*\??\.$", before)  # not `x.ns.f(`
-    if before.endswith("."):
-        if obj and obj.group(1) in ns and w in ns[obj.group(1)]:
-            if not called:
-                return "reference"
-            if obj.group(1) in shadowed:
-                return "member call (shadowed)"
-            return "call (line not read exactly)" if doubtful else "caller"
-        return ("member call" if called else "member reference") if w == name else None
-    if w in fn:
-        if before.endswith("<") and not called:
-            return "JSX"
+    targs = JS_TYPE_ARGS.match(after) if f.ts else None
+    rest = after[targs.end():] if targs else after
+    called = rest.startswith("(") or rest.startswith("?.(")
+    if before.endswith(".") and not before.endswith("..."):
+        obj = re.search(r"(?<![\w$.])([\w$]+)\s*\??\.$", before)  # not `x.ns.f(`
+        if not (obj and obj.group(1) in ns and w in ns[obj.group(1)]):
+            return ("member call" if called else "member reference") if w == name else None
         if not called:
             return "reference"
-        if w in shadowed:
-            return "call (shadowed)"
-        return "call (line not read exactly)" if doubtful else "caller"
-    if w == name:
-        return "call (not bound to the definition)" if called else None
-    return None
+        if obj.group(1) in shadowed:
+            return "member call (shadowed)"
+        return "call (line not read exactly)" if n in f.doubtful else "caller"
+    if w not in fn:
+        return "call (not bound to the definition)" if w == name and called else None
+    if before.endswith("<") and not called:
+        return "JSX"
+    if not called:
+        return "reference"
+    lead = line[:m.start()].strip()
+    declared = bool(lead) and JS_MODIFIERS.fullmatch(lead + " ")
+    closed = f.after_close(n, len(line) - len(rest) + rest.index("("))
+    if re.search(r"(?<![\w$.])function\s*\*?$", before) or declared or \
+            closed.startswith("{") or \
+            closed.startswith(":") and re.search(r"(?:^|[{,;])$", before):
+        return "other definition"  # a function, method, getter, setter or signature
+    if w in shadowed:
+        return "call (shadowed)"
+    if n in f.doubtful or not JS_CALL_BEFORE.search(before) or \
+            not lead and n in f.member_lines():  # in a body of members: a signature?
+        return "call (line not read exactly)"
+    return "caller"
 
 
 def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
@@ -3910,6 +3981,9 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
             if len(keep) < len(items):
                 capped = True
                 out.append("  … %d more (rerun with --all)" % (len(items) - len(keep)))
+            if head == "callers" and langs - JS_LANGS and langs & JS_LANGS:
+                out.append("callers: not resolved for %s; %s"  # the list is JS/TS only
+                           % (", ".join(sorted(langs - JS_LANGS)), grep_hint(found.name)))
         total = shown = other = 0
         for path in sorted(texts):
             python = path in parsed or path in bad

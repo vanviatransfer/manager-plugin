@@ -109,28 +109,35 @@ those files as `in other files`. When every name is defined only there, the `cov
 those calls are not resolved.
 
 **JavaScript and TypeScript callers** (since 1.0.15), read at query time from line patterns (no
-parser, nothing stored). A caller is a line where the name, as a call, is bound to the defining
-file: by `import { f }` (also `f as g`, over several lines), a default import (only when the
-definition is `export default function|class <name>`), `import * as m` then `m.f(`, `const { f,
-f: g } = require(...)`, `const m = require(...)` then `m.f(`, or in the defining file itself.
-Re-exports are followed outward from the defining file, at most 5 levels, cycles stopped:
-`export { f } from`, `{ f as g }`, `{ default as g }`, `export *` (never the default; an explicit
-export of the name wins) and `export * as ns` (then `ns.f(`). Only relative specifiers resolve;
-ES imports are hoisted, so line order does not matter; `import type` binds nothing. `callers:`
-lists them as `path:line in <symbol>` (the nearest earlier column-0 declaration, approximate, or
-`(module level)`), or says `callers: none resolved (not proof of none; grep -n -w <name>)`.
-`possible:` holds, never as callers: `import` and `re-export` lines (a re-export line is never a
-caller), `reference` (named, not called), `member call` / `member reference` (on an object not
-known as the module), `JSX` (`<Name`), `dynamic import`, `import (package, not followed)`, `import
-(not resolved, not followed)`, `import (not bound to the definition)`, `call (shadowed)` (the file
-declares the name again anywhere, or a function or arrow takes it as a parameter: block scope is
-not told apart), `call in a template` / `reference in a template` (inside `${}`), `call (line not
-read exactly)` (a regex literal on the line, or a template left open), `call (not bound to the
+parser, nothing stored). A caller is a line where the name, called in a call position (after an
+operator, a bracket, a keyword or at a statement's start; `f<T>(` in TypeScript only), is bound to
+the defining file: by `import { f }` (also `f as g`, over several lines), a default import (only
+when the definition is `export default function|class <name>`), `import * as m` then `m.f(`, `const
+{ f, f: g } = require(...)`, `const m = require(...)` then `m.f(`, or in the defining file itself.
+Re-exports are followed outward from the defining file, at most 5 levels, cycles stopped: `export {
+f } from`, `{ f as g }`, `{ default as g }`, `export *` (never the default; an explicit export of
+the name wins) and `export * as ns` (then `ns.f(`). Only relative specifiers resolve; ES imports are
+hoisted, so line order does not matter; `import type` binds nothing. `callers:` lists them as
+`path:line in <symbol>` (the nearest earlier column-0 declaration, approximate, or `(module
+level)`), or says `callers: none resolved (not proof of none; grep -n -w <name>)`. `possible:`
+holds, never as callers: `import` and `re-export` lines (a re-export line is never a caller),
+`reference` (named, not called), `member call` / `member reference` (on an object not known as the
+module), `JSX` (`<Name`), `dynamic import`, `import (package, not followed)`, `import (not resolved,
+not followed)`, `import (not bound to the definition)`, `call (shadowed)` (the file declares the
+name again anywhere, or a function or arrow takes it as a parameter: block scope is not told apart),
+`call in a template` / `reference in a template` (inside `${}`), `call (line not read exactly)` (a
+regex literal on the line, a template left open, a call after other text, or a call opening a line
+in a class, interface or object body, told from the text before its `{`), `call (not bound to the
 definition)` (the same name called without a binding to this file, never a caller) and `other
-definition`. Comments and strings are blanked first and not listed. The `text:` line says
-`<languages>: callers by relative import binding only`; when every name is defined only in
-JavaScript or TypeScript, the `coverage:` line names what is not followed (tsconfig paths,
-packages, CommonJS exports, methods on objects of unknown type) and the shadowing limits.
+definition` (also a function, method, getter, setter, overload or abstract signature declared with
+the name: `function f(`, `f(...) {`, `f(...): T` at a line's start or after `{`, `,` or `;`, or
+after modifiers such as `static`, `async`, `get`, `*`). Tagged templates and `f.call(` are
+references. When a Go (or other line-pattern) definition shares the name, a `callers: not resolved
+for <languages>` line follows the JavaScript and TypeScript list. Comments and strings are blanked
+first and not listed. The `text:` line says `<languages>: callers by relative import binding only`;
+when every name is defined only in JavaScript or TypeScript, the `coverage:` line names what is not
+followed (tsconfig paths, packages, CommonJS exports, methods on objects of unknown type) and the
+shadowing limits.
 
 **Cap.** Each section of a name shows at most 40 lines, then `… <k> more (rerun with --all)`.
 The `text:`, `not parsed:` and `coverage:` lines are never cut. `calls` takes no `--budget`.

@@ -615,6 +615,17 @@ class LinePatternTest(Fixture):
         self.assertIn("Go not resolved", lines[-2])
         self.assertEqual(lines[-1], codemap.PATTERN_COVERAGE)
 
+    def test_a_go_definition_beside_javascript_callers_says_go_is_not_resolved(self):
+        self.write("srv/main.go", "package main\n\nfunc Serve() {}\n")
+        self.write("src/srv.js", "export function Serve() {}\n")
+        self.write("src/up.js", "import { Serve } from './srv';\nServe();\n")
+        self.git("add", "-A")
+        lines = self.calls("Serve")
+        start = lines.index("callers:")
+        self.assertEqual(lines[start:start + 3], [
+            "callers:", "  src/up.js:2 in (module level)",
+            "callers: not resolved for Go; grep -n -w Serve"])
+
     def test_a_python_name_keeps_the_python_coverage(self):
         self.write("core.py", "def helper():\n    pass\n")
         self.git("add", "-A")
@@ -765,6 +776,53 @@ class JsImportTest(Fixture):
         for line in ("  src/ui/s2.ts:2 call (shadowed)", "  src/ui/s5.ts:3 call (shadowed)",
                      "  src/ui/s5.ts:5 call (shadowed)"):
             self.assertIn(line, lines)
+
+    def test_a_declared_member_or_signature_is_no_caller(self):
+        self.write("src/ui/decl.ts", "import { twice, twice as tw } from '../lib/price';\n"
+                   "export class Box {\n  twice() {\n    return 1;\n  }\n"  # 2-5
+                   "  static twice(n: number): number;\n"  # 6: overload signature
+                   "  async twice(n) { return n; }\n  get twice() { return 1; }\n"  # 7-8
+                   "  set twice(v) { }\n  *twice() { yield 1; }\n"  # 9-10
+                   "  @dec() twice() { }\n  abstract twice(n: number): void;\n}\n"  # 11-13
+                   "export interface Renderer {\n  twice(node: number): number;\n"  # 14-15
+                   "  twice(node: string);\n}\n"  # 16-17
+                   "export const helpers = {\n  twice(x) { return x; },\n"  # 18-19
+                   "  tw(y) {\n    return y;\n  },\n};\n"  # 20-23: an alias
+                   "type T = { twice(x: number): number };\n"  # 24
+                   "const inline = { twice(x) { return x; } };\n"  # 25
+                   "export class Pane extends Base<number> {\n  @dec()\n"  # 26-27
+                   "  twice<U>(x: U): U { return x; }\n}\n")  # 28-29
+        self.write("src/ui/decl2.ts", "import { twice } from '../lib/price';\n"
+                   "declare function twice(n: number): number;\n"
+                   "function twice(a: string): string;\n"
+                   "const g = function twice(n) { return n; };\n")
+        self.git("add", "-A")
+        lines = self.calls("twice")
+        self.assertFalse(any(x.startswith(("  src/ui/decl.ts", "  src/ui/decl2.ts"))
+                             and " in " in x for x in lines), lines)
+        for n in (3, 6, 7, 8, 9, 10, 11, 12, 15, 19, 20, 24, 25, 28):
+            self.assertIn("  src/ui/decl.ts:%d other definition" % n, lines)
+        self.assertIn("  src/ui/decl.ts:16 call (line not read exactly)", lines)  # no type
+        for n in (2, 3, 4):
+            self.assertIn("  src/ui/decl2.ts:%d other definition" % n, lines)
+
+    def test_calls_in_every_call_position_stay_callers(self):
+        self.write("src/ui/call.ts", "import { twice } from '../lib/price';\n"
+                   "export function run(x?: (n: number) => number) {\n"
+                   "  twice(1);\n  twice?.(2);\n  if (x) twice(3);\n"  # 3-5
+                   "  const a = [...twice(4)];\n  const b = cond ? twice(5) : 0;\n"  # 6-7
+                   "  const o = {\n    a: twice(6),\n  };\n"  # 8-10
+                   "  return twice<number>(7);\n}\n"  # 11-12: type arguments
+                   "export class K {\n  @twice() m() {}\n  run(): void {\n"  # 13-15
+                   "    twice(8);\n  }\n  field = () => twice(9);\n}\n"  # 16-19
+                   "export default twice(10);\nconst v = await twice(\n  11,\n);\n")  # 20-23
+        self.write("src/ui/call.js", "import { twice } from '../lib/price';\n"
+                   "const w = twice<number>(1);\n")  # JavaScript: a comparison, not a call
+        self.git("add", "-A")
+        callers = [x.split(" in ")[0] for x in self.section(self.calls("twice"), "callers:")
+                   if x.startswith("  src/ui/call.")]
+        self.assertEqual(callers, ["  src/ui/call.ts:%d" % n
+                                   for n in (3, 4, 5, 6, 7, 9, 11, 14, 16, 18, 20, 21)])
 
     def test_explore_lists_the_callers(self):
         code, out = run("explore", "lib.price.formatPrice", "--root", self.root)
