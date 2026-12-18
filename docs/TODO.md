@@ -2,16 +2,6 @@
 
 ## Watching
 
-### 0.9.96 review notes — bundle with the next change to the research step
-
-- `agents/researcher.md` tells a researcher to create the dispatch's report file and end with its
-  path and a short summary; the critic (a researcher-type agent) gets `Report file:` pointing at
-  the existing v1 and must return only its critique path and `Strongest objection:`. The brief's
-  role text should win; add one clause, e.g. "As critic, the `Report file` is only read; your
-  file is the `Critique file`."
-- `model-strategy.md` research gate line: when phases are plan-marked but none is proposed, the
-  `fazlar <id'ler>` option is empty; make it optional.
-
 ### Claude Code Code Mode (experimental) — not adopted yet
 
 - What it is: an opt-in Claude Code feature (2.1.323+, `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`)
@@ -84,21 +74,6 @@
 - Unverified: that a session resumed with `--resume` keeps the same session id (and so the same
   marker and notes file).
 
-### No-session-id path, 0.9.84 prompt-audit notes — bundle with the next manager change
-
-Low severity, rare path (a session whose id is empty or still `${...}`); not worth a release of
-their own. Fix them together with the next change to these files.
-- New run id after a compaction (`establish-state.md`'s no-id rebuild sentence, with
-  `model-strategy.md` and `run-record.md`): files keyed by run id split (the run record, review
-  files, the ignored-data lists of a dispatch in flight), and the strategy rules do not say
-  whether the new gate may take a standing policy for a run already under way.
-  Decide which wins, or accept the split record.
-- Triple negation in the handoff's "not yet ended" test (`skills/session-handoff/SKILL.md`):
-  reword positively, mirroring the manager SKILL.md's end-of-run wording.
-- Also carried: one `Release0984Test` line in `hooks/test_text_rules.py` runs past 100 columns;
-  the `establish-state.md` "no new run id" of the re-invocation sits next to the no-id
-  new-run-id fallback (not a contradiction, could be clearer).
-
 ### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
 
 - Source: the "advisor strategy" article (claude.com/resources/articles/the-advisor-strategy)
@@ -134,13 +109,14 @@ their own. Fix them together with the next change to these files.
   The spread is too wide for an estimate worth showing, so none was built (1.0.0).
 - Revisit when records from 0.9.80 on reach about 10; re-measure both roles with the same rule.
 
-### `isolation: worktree` for the reviewer — probe after 1.0.0
+### `isolation: worktree` for the reviewer — on evidence only
 
 - A live probe on this CLI and Windows: does a plugin agent with `isolation: worktree` in its
   frontmatter start, from which commit is its worktree made, is it cleaned up, and what does it
   cost (time, tokens).
 - If it works, add it to the reviewer as a second layer beside the scan guard's read-only check.
   Both are accident guards for a cooperative agent; neither is a security boundary.
+- Trigger: a reviewer changed a working tree or the owner's checkout.
 - Source: owner approval in session; design notes from the 1.0.0 research round.
 
 ### Session-record lock under the hook timeout (1.0.10) — on evidence only
@@ -152,40 +128,6 @@ their own. Fix them together with the next change to these files.
 - Trigger: a stale `S<id8>` record lock or missing session lines seen.
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
-
-### 1.0.13 review notes — bundle with the next plugin change
-
-- Test shape: `test_session_record.py` checks the system-notification rule with an `isMeta`
-  record that has no `origin` (and a `peer` variant). A real task notification carries
-  `origin.kind` "task-notification" (see `test_usage.py`). The code handles it, but a regression
-  keyed on a missing origin would still pass: add the real shape to the test.
-- Generic worker: `agents/worker.md` has no undone- or narrowed-scope exception, so outside
-  manager phases the worker may still take any reversible scope choice as an `Assumed:` pick.
-  The phase path is closed since 1.0.13 (brief-owner-choice.md). Fix then: one clause in
-  worker.md, keeping the test sentence that test_text_rules.py pins in both files identical.
-- Up-front `Assumed:` items: owner-decisions.md (**Rulings**) lets the manager dispatch
-  recommended reversible options as `Assumed:` items without citing brief-owner-choice.md's test,
-  so a narrowed-scope pick there is caught only by the reviewer. Fix then: tie that line to the
-  test.
-
-### think-first after its first use — bundle with the next plugin change
-
-Source: one real run, reported by the using session itself (not verified); a second opinion
-agreed on all three after one reconcile.
-
-- Step 7 shows nothing: the brief goes to a file and the user confirms it unseen. Fix: before the
-  commit question, show its path, the goals with their done checks, the decisions and what is
-  Open.
-- Look first misses run prerequisites: an empty database and a login with two-factor auth were
-  found only after commit. Fix: step 2 also checks, read-only and starting nothing, what the task
-  needs to run (services, data, logins); Open lists what is unchecked and who resolves it.
-- Step 8 was skipped ("a large brief" is undefined, and it comes after commit). Fix: "check it
-  first" becomes a 4th option of the step 7 question, every brief. Keep or update the pinned
-  heading and "Run it only on the user's yes" (test_text_rules.py).
-- Not changed: the "why" taken from the request (by design); starting work after added context
-  without asking again (step 7 already forbids it).
-- Objection: one self-reported run; the step 2 slip may be project-specific, and every clause
-  costs every run. Recheck at the next use.
 
 ## Done
 
@@ -5433,6 +5375,26 @@ records, each with a second opinion and one reconcile):
   present"; the pipeline's Stage 7 runs `/doctor` with `MSYS_NO_PATHCONV=1` in Git Bash.
 - Ceilings: manager-retro 9990 -> 9972 characters (lowered to the measured length).
 - Tests: `Release1013Test`, the session-record notification and resume case, rules block v9.
+
+### 134. Queued review notes, the split no-id record, think-first after its first use (1.0.14)
+
+Built the four queued Watching entries:
+- Research brief: as critic, the `Report file` is only read; the critic's file is the `Critique
+  file`. The research gate line shows `fazlar <id'ler>` only when phases are proposed.
+- No-id path (owner decision: accept the split record): a new run id after a compaction starts
+  new run-record and review files, the old ones stay, and the final report says the record is
+  split; the gate asks again (no standing policy for a run under way). The re-invocation's "no
+  new run id" reads as an exception to the no-id fallback. session-handoff's run test is worded
+  positively, as the manager's end-of-run rule.
+- Owner choices: the generic worker treats scope left undone or narrowed as
+  `NEEDS_OWNER_DECISION`, and up-front `Assumed:` items in `Rulings` pass
+  `brief-owner-choice.md`'s test.
+- think-first: step 2 also looks, read-only, at what the task needs to run; Open lists what is
+  unchecked or the user must provide; step 7 shows the brief's path, goals, Decided and Open and
+  asks commit and start / check it first / change something / add context, starting the task
+  only on the first; "check it first" runs the brief check (step 8).
+- `isolation: worktree` for the reviewer moved to "on evidence only".
+- Tests: `Release1014Test`, the session-record task-notification shape, updated needles.
 
 ## Rejected
 

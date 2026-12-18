@@ -44,7 +44,8 @@ your agent file says. Find facts; leave decisions to the caller: mark each choic
 owner-level (scope, a design the plan leaves open, spend, credentials, anything hard to reverse
 or reserved by the project). Last line: `Open: <questions research could not settle | none>`.
 
-**Critic.** Read the `Report file` and check: does it answer its question and the decision it
+**Critic.** The `Report file` is only read; your file is the `Critique file`. Read the
+`Report file` and check: does it answer its question and the decision it
 feeds (this phase's implementation); are the load-bearing claims backed by cited sources
 (spot-check the 2-3 the recommendation depends on, in the code at the base SHA or the source;
 a load-bearing claim whose source you could not open is listed as `unverified`); what alternative
