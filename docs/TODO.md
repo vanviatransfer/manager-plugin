@@ -224,11 +224,11 @@ their own. Fix them together with the next change to these files.
   it exists, and costs each resume round from consecutive usage lines of one agent. Today a
   session record has no main-session line, so delegation cost cannot be set against the
   session's own. The hook does not write that line (hook timeout, lock).
-- Not adopted: plugin text on doing small changes in the session (see the Watching item below);
-  changing second-opinion. Hand-made blind consults still write no `outcome` line: the next
+- Not adopted: changing second-opinion (the small-change clause is the next entry). Hand-made
+  blind consults still write no `outcome` line: the next
   retro states it as "can't be told".
 
-### Small owner-feedback changes: session or worker resume (retro 2026-12-18) — on evidence only
+### Small owner-feedback changes: session or worker resume (retro 2026-12-18) — owner-approved, next plugin change
 
 - Evidence (one session, one project): small owner-feedback changes went as resume rounds to 4
   long-lived workers (22 stop lines, at most about 18 resume rounds, about 0.3-0.5
@@ -236,10 +236,17 @@ their own. Fix them together with the next change to these files.
   would cost an estimated 0.1-0.2 each, before the render or measurement a round usually needs:
   a saving of about 3-9% of the session's total. Fresh workers were long runs, not small edits.
   The main session was itself about 39% of the total, with 29 compactions.
-- For now: a rule in that project's own rules file (the owner adds it).
-- Trigger: a second project shows the pattern in records that carry item b's main-session line.
-- Fix then: one clause in the code-map managed rules block (`code-map/references/setup.md`, the
-  delegation lines), with a named cut; not in the always-loaded agent descriptions.
+- Until then: a rule in that project's own rules file (the owner adds it).
+- The owner chose to put it in the plugin too, since any session that iterates on owner
+  feedback can do the same (the consult's strongest objection said as much). The second opinion
+  had advised waiting for a second project.
+- Change: one clause in the code-map managed rules block (`code-map/references/setup.md`, the
+  delegation lines, and the block version bump): a small owner-feedback change (a parameter or a
+  few lines) is made in the session; a resume goes to a worker only when it holds a running job
+  or state the session lacks, or the change needs a long run. Name a cut in the same block; not
+  in the always-loaded agent descriptions.
+- Check in the next retro, with item b's main-session line: resume rounds per worker and the
+  session's share of cost.
 
 ## Done
 
