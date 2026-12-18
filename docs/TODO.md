@@ -153,6 +153,38 @@ their own. Fix them together with the next change to these files.
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
 
+### `think-first` skill, and living-plan running it first — owner-approved, not built yet
+
+- Source: a research report on prompt-clarifying skills (pstack `sharpen` and `reframe`,
+  superpowers `brainstorming`, spec-kit `/clarify`, gstack `plan-ceo-review`, mattpocock
+  `grilling`), then a second opinion with one reconcile. The owner chose the name and asked to
+  queue it here.
+- One new skill, `think-first`, for a hard request the user cannot fully state. It runs in the
+  main session (AskUserQuestion does not work in subagents) and does not do the task itself.
+  Steps, each borrowed as an idea, not as copied text:
+  1. Triage (brainstorming): a clear request stops here; a small gap states defaults and goes on.
+  2. Look first (grilling, brainstorming): never ask what the repo or pointed files answer.
+  3. Play back and reframe (reframe): goal and why in 2-3 lines; one open question only if the
+     why is unknown.
+  4. Option questions through AskUserQuestion (spec-kit `/clarify` ranking by impact x
+     uncertainty, grilling's recommended answer): up to 4 questions per round, the recommended
+     option first, at most 2 rounds.
+  5. Approaches and upgrades (brainstorming, plan-ceo-review, sharpen): pick one of 2-3
+     approaches; up to 3 "much better" upgrades in one multiSelect question; a rejected upgrade
+     goes to Not in scope; scope grows only on the user's pick.
+  6. Split (sharpen): 2-6 goals, each with an observable done check, in a brief.
+  7. Commit: one last question on the finished brief (commit / change / add context).
+  8. Optional brief check (brainstorming's builder check): a fresh read-only agent finds gaps
+     where a wrong guess would matter; only on the user's yes.
+- Trigger: model-invoked like second-opinion, a short description (about 40-56 words) that only
+  offers it in one line a yes accepts, with a "never for" list (clear requests, small tasks,
+  inside a manager phase). The description is the always-loaded cost: name it in the release.
+- living-plan: when living-plan runs, `think-first` runs first and living-plan builds on its
+  result: its brief and answers count as step 1's first round, and step 1 asks only what is
+  still open. Keep step 1's pinned wording or update its text test in the same change.
+- With it: list the skill in plugin.json and marketplace.json (a text test checks this), add
+  text tests, keep every size ceiling, and a version bump.
+
 ### Scope that leaves the plan's tracking — next manager change
 
 - Source: one project's root-cause report on phases left partly built (one sampled audit; the
