@@ -164,7 +164,7 @@ A Claude Code plugin with nine skills:
   choice; research ideas adopted) goes into the session record for `manager-retro`.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
-  inside a manager phase); `living-plan` runs it first. It triages the request (a clear one stops
+  during a manager run); `living-plan` runs it first. It triages the request (a clear one stops
   at once), reads what the project already answers, plays the goal back, asks at most two rounds
   of option questions (recommended option first), offers 2-3 approaches and up to 3 upgrades you
   pick from, and splits the work into 2-6 goals with a done check each. It ends with one question
