@@ -33,10 +33,12 @@ agent is just appended: the retro takes an agent's last line) and
 `task | <agent_id> | <role> | <verdict> | <n>`. The verdict comes from the agent's final message
 (`last_assistant_message`, else the last assistant text in `agent_transcript_path`; when that is
 empty or has no verdict line, the `message` input of the agent's last `SubagentHandback` tool
-call in that transcript): the first line `VERDICT: <v>` (PASS, PASS WITH NOTES or CHANGES
-REQUIRED), else `Reconcile verdict: ...` (`reconcile`: second-opinion step 4 asks for it) or
-`Verdict: ...` (`consult`), else `none`; markdown around the label counts too (`**VERDICT:**`,
-`**Verdict**:`);
+call in that transcript, read back only to the agent's latest prompt, so a resumed agent never
+re-records an earlier round's verdict): the first line `VERDICT: <v>` (PASS, PASS WITH NOTES or
+CHANGES REQUIRED; label and value in any case), else `Reconcile verdict: ...` (`reconcile`:
+second-opinion step 4 asks for it) or `Verdict: ...` (`consult`; `verdict:` too; an all-caps
+label with another value is a malformed review's: `none`), else `none`; markdown around
+the label counts too (`**VERDICT:**`, `**Verdict: PASS**`, `**Verdict**:`);
 `<n>` counts the `B<digits>.` blocker lines. Nothing else of the message is stored. A missing
 field reads `unknown`. It prints nothing and exits 0 on any input or error.
 
@@ -65,9 +67,9 @@ AGENTS = {"manager-plugin:" + name: name
           for name in ("worker", "reviewer", "researcher", "fallback")}
 TASK_COLUMNS = "task | agent | role | verdict | blockers"
 REVIEW = re.compile(
-    r"^[\s>*_`#-]*VERDICT[*_`]*:[\s*_`]*(PASS WITH NOTES|CHANGES REQUIRED|PASS)\b")
+    r"^[\s>*_`#-]*VERDICT[*_`]*:[\s*_`]*(PASS WITH NOTES|CHANGES REQUIRED|PASS)\b", re.I)
 RECONCILE = re.compile(r"^[\s>*_`#-]*Reconcile verdict[*_`]*:", re.I)
-CONSULT = re.compile(r"^[\s>*_`#-]*Verdict[*_`]*:")
+CONSULT = re.compile(r"^[\s>*_`#-]*[Vv]erdict[*_`]*:")  # an all-caps label is a review's
 HANDBACK = "SubagentHandback"
 BLOCKER = re.compile(r"^[\s>*_`#-]*B\d+\.")
 TAIL = 4 * 1024 * 1024  # the transcript's last bytes read for its final message
@@ -121,7 +123,7 @@ def verdict_of(text):
         if verdict == "none":
             found = REVIEW.match(line)
             if found:
-                verdict = found.group(1)
+                verdict = " ".join(found.group(1).upper().split())
             elif RECONCILE.match(line):
                 verdict = "reconcile"
             elif CONSULT.match(line):
@@ -131,8 +133,9 @@ def verdict_of(text):
     return verdict, blockers
 
 
-def assistant_contents(path):
-    """The content of each assistant record in a transcript file's last bytes, newest first."""
+def contents(path):
+    """(type, content) of each user or assistant record in a transcript file's last bytes,
+    newest first."""
     try:
         with open(path, "rb") as fh:
             fh.seek(0, os.SEEK_END)
@@ -144,12 +147,28 @@ def assistant_contents(path):
     for line in reversed(data.splitlines()):
         try:
             record = json.loads(line)
-            if record.get("type") != "assistant":
+            kind = record.get("type")
+            if kind not in ("user", "assistant"):
                 continue
             content = record["message"]["content"]
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
-        yield content
+        yield kind, content
+
+
+def assistant_contents(path):
+    """The content of each assistant record in a transcript file's last bytes, newest first."""
+    for kind, content in contents(path):
+        if kind == "assistant":
+            yield content
+
+
+def prompt(content):
+    """True for a user record that starts a round (a prompt, not only tool results)."""
+    if isinstance(content, str):
+        return True
+    return isinstance(content, list) and any(
+        isinstance(part, dict) and part.get("type") == "text" for part in content)
 
 
 def last_text(path):
@@ -165,8 +184,13 @@ def last_text(path):
 
 
 def last_handback(path):
-    """The `message` input of the agent's last `SubagentHandback` tool call, or ''."""
-    for content in assistant_contents(path):
+    """The `message` input of the agent's last `SubagentHandback` tool call in its latest round
+    (after its latest prompt), or ''."""
+    for kind, content in contents(path):
+        if kind == "user":
+            if prompt(content):
+                return ""
+            continue
         for part in reversed(content) if isinstance(content, list) else ():
             if isinstance(part, dict) and part.get("type") == "tool_use" \
                     and part.get("name") == HANDBACK and isinstance(part.get("input"), dict):

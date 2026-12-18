@@ -671,9 +671,9 @@ class Release0960Test(unittest.TestCase):
         # owner-approved raise (1.0.10): session records in 1. Collect and 2. Measure
         # (9538 -> 9776, the measured new length).
         # owner-approved raise (1.0.12): Measure runs usage.py on the session's own transcript
-        # and costs resume rounds (9776 -> 10033, the measured new length after a cut).
+        # and costs resume rounds (9776 -> 9990, the measured new length after cuts).
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 10033)
+            self.assertLessEqual(len(fh.read()), 9990)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("check whether its expected effect showed or its trigger never occurred",
@@ -3645,8 +3645,8 @@ class Release1012Test(unittest.TestCase):
 
     def test_plan_tracking(self):
         brief = self.ref("implementer-brief.md")
-        self.assertIn("also scope left undone or narrowed, e.g. what the reference, legacy system "
-                      "or spec has, \"not sourceable\") → `brief-owner-choice.md`", brief)
+        self.assertIn("also undone or narrowed scope (a reference's, legacy system's or spec's; "
+                      "\"not sourceable\")) → `brief-owner-choice.md`", brief)
         short = brief[brief.index("Short return:"):]
         self.assertLess(short.index("Assumed: <choice"), short.index("Deviations: <one line"))
         self.assertIn("A short return whose `Risks:` or `Deviations:` line is not `none`",

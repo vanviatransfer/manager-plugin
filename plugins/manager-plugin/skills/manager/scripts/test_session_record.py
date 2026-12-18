@@ -189,6 +189,30 @@ class SessionRecordTest(unittest.TestCase):
                                       agent_transcript_path=path))
         self.assertEqual(self.lines()[-1], "task | e5f6a7 | researcher | consult | 0")
 
+    def test_mixed_case_verdict_from_a_handback_only(self):
+        """Fix round 1: a reviewer whose only report is a handback starting `**Verdict: PASS**`
+        records PASS, not consult."""
+        path = self.handback("b2c3d4", report="**Verdict: PASS**\nBlockers: none")
+        session_record.hook(self.stop("b2c3d4", message="", agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | b2c3d4 | reviewer | PASS | 0")
+
+    def test_handback_from_an_earlier_round_is_not_read(self):
+        """Fix round 1: a resumed agent whose latest round ends in text without a verdict does
+        not re-record the previous round's handback verdict."""
+        path = self.handback("c3d4e5", more=[
+            {"type": "user", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "t2", "content": "ok"}]}},
+            {"type": "user", "message": {"content": [{"type": "text", "text": "a question"}]}},
+            {"type": "assistant", "message": {"id": "m2", "content": [
+                {"type": "text", "text": "The answer is yes."}]}}])
+        self.assertEqual(session_record.last_handback(path), "")
+        session_record.hook(self.stop("c3d4e5", message="The answer is yes.",
+                                      agent_transcript_path=path))
+        self.assertEqual(self.lines()[-1], "task | c3d4e5 | reviewer | none | 0")
+        path = self.handback("d4e5f6", more=[{"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t2", "content": "ok"}]}}])
+        self.assertEqual(session_record.last_handback(path), REVIEW)  # tool results: same round
+
     def test_handback_never_overrides_a_verdict_line(self):
         path = self.handback("a1b2c3", report="VERDICT: PASS")
         session_record.hook(self.stop(message=REVIEW, agent_transcript_path=path))
@@ -222,6 +246,11 @@ class SessionRecordTest(unittest.TestCase):
                  ("**Verdict:** keep the cron job", ("consult", 0)),
                  ("**Reconcile verdict**: changed", ("reconcile", 0)),
                  ("The verdict: later", ("none", 0)),
+                 ("**Verdict: PASS**", ("PASS", 0)),  # fix round 1: any case
+                 ("Verdict: CHANGES REQUIRED\nB1. x", ("CHANGES REQUIRED", 1)),
+                 ("verdict: pass with notes", ("PASS WITH NOTES", 0)),
+                 ("## Verdict: Pass", ("PASS", 0)),
+                 ("verdict: keep the cron job", ("consult", 0)),
                  ("", ("none", 0)), (None, ("none", 0)))
         for text, expected in cases:
             self.assertEqual(session_record.verdict_of(text), expected, text)

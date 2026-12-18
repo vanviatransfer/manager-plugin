@@ -645,8 +645,9 @@ class SizeCeilingTest(unittest.TestCase):
         # owner-approved raise (1.0.10): step 5's exception for plan decisions and other phases'
         # lines, reported under Deviations (1733 -> 1761, the measured new count)
         # owner-approved raise (1.0.12): the implementer's scope-left-undone clause and its short
-        # return's Deviations line (1761 -> 1776), the reviewer's waiting-scope check and undone
-        # scope as unmet acceptance (1545 -> 1566), the measured new counts after cuts
+        # return's Deviations line (1761 -> 1776, "= remote branch head" kept), the reviewer's
+        # waiting-scope check and undone scope as unmet acceptance (1545 -> 1566), the measured
+        # new counts after cuts
         for name, words in (("implementer-brief.md", 1776), ("reviewer-brief.md", 1566)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
