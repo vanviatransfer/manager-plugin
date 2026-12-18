@@ -168,6 +168,25 @@ their own. Fix them together with the next change to these files.
   so a narrowed-scope pick there is caught only by the reviewer. Fix then: tie that line to the
   test.
 
+### think-first after its first use — bundle with the next plugin change
+
+Source: one real run, reported by the using session itself (not verified); a second opinion
+agreed on all three after one reconcile.
+
+- Step 7 shows nothing: the brief goes to a file and the user confirms it unseen. Fix: before the
+  commit question, show its path, the goals with their done checks, the decisions and what is
+  Open.
+- Look first misses run prerequisites: an empty database and a login with two-factor auth were
+  found only after commit. Fix: step 2 also checks, read-only and starting nothing, what the task
+  needs to run (services, data, logins); Open lists what is unchecked and who resolves it.
+- Step 8 was skipped ("a large brief" is undefined, and it comes after commit). Fix: "check it
+  first" becomes a 4th option of the step 7 question, every brief. Keep or update the pinned
+  heading and "Run it only on the user's yes" (test_text_rules.py).
+- Not changed: the "why" taken from the request (by design); starting work after added context
+  without asking again (step 7 already forbids it).
+- Objection: one self-reported run; the step 2 slip may be project-specific, and every clause
+  costs every run. Recheck at the next use.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
