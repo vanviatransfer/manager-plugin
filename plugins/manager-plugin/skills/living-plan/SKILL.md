@@ -159,6 +159,18 @@ Then check it, before the owner review and before the plan's PR:
 
 ## 4. Review with the owner
 
+**Plan consult** (only when a plan is created or rebuilt, never per run or update: not for an
+in-place update, a status line, a Plan records edit or a plan-only PR; also after a no-plan
+handover from the manager). Once `plan.py check` prints `ok:` and before the summary, offer the
+`second-opinion` skill once, in a line of its own, apart from the approval question (a yes to it
+approves nothing). No: go on. Yes: run its procedure with the question "Do the plan's phase
+split, dependency order, risk marks and acceptance serve its goal and done? What would you change
+or add?"; inputs saved outside the repository as produced: a copy of the plan file, the
+think-first brief if any, the owner's answers verbatim, the prior-art report if any; sealed
+view: the session's reasons for the split and the alternatives it rejected. Each suggested
+change goes to the owner as an item; the plan changes only on the owner's pick, then the check
+runs again and this step goes on; no second consult.
+
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
 or three in a line each, and the open decisions with your recommendations (a hard-to-reverse
 one: its question only, no bracketed recommendation; a bare `evet` does not answer it).

@@ -17,7 +17,9 @@ A Claude Code plugin with nine skills:
   new plan it offers once an optional prior-art step: a researcher looks for open-source projects,
   products or reference UIs solving the same goal (what to reuse, copy as a reference or avoid,
   licence notes), and its summary shapes scope, decisions and phases; a new dependency stays the
-  owner's choice.
+  owner's choice. Since 1.0.15, on a new or rebuilt plan that passes its check, it offers once a
+  `second-opinion` consult on the phase split, order, risk marks and acceptance, apart from the
+  approval question; a suggested change reaches the plan only on the owner's pick.
 - **`manager`** — runs that plan to completion.
 - **`create-vault`** — creates a project vault in `docs/vault/`, or adopts or refreshes an existing
   one: short linked pages of durable facts about the code (index, glossary, decision records, topic
@@ -59,7 +61,9 @@ A Claude Code plugin with nine skills:
     Since 0.9.55, for JavaScript, TypeScript and the other line-pattern languages it lists the
     map's definitions (`path:line kind name`) and each whole-word line of those files tagged
     `import`, `call`, `member call`, `reference` or `other definition`, with
-    `callers: not resolved for <languages>`; import-based callers are not resolved yet.
+    `callers: not resolved for <languages>`. Since 1.0.15 JavaScript and TypeScript callers are
+    read by relative import binding (named, default and namespace imports, `require`,
+    re-exports up to 5 levels) and listed under `possible:` only, never as confident callers.
   - **`explore <name>`.** A definition's line-numbered source (exact `ast` range for Python,
     brace-matched for C/C++; marked approximate for other languages and for Python files that
     fail to parse) and its callers, within a character budget; what is cut is listed with ranges
@@ -165,7 +169,8 @@ A Claude Code plugin with nine skills:
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
   during a manager run); `living-plan` runs it first. It triages the request (a clear one stops
-  at once), reads what the project already answers, plays the goal back, asks at most two rounds
+  at once), reads what the project already answers, plays the goal back and names which parts of
+  the message are which, asks at most two rounds
   of option questions (recommended option first), offers 2-3 approaches and up to 3 upgrades you
   pick from, and splits the work into 2-6 goals with a done check each. It ends with one question
   on the finished brief (commit and start / check it first / change / add context); checking it

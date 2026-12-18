@@ -2143,7 +2143,7 @@ class Release0987Test(unittest.TestCase):
         plan = self.read("living-plan", "SKILL.md")
         line = ("After it, before a step-1 round that holds a hard-to-reverse choice, you may "
                 "offer the `second-opinion` skill.")
-        self.assertEqual(plan.count("second-opinion"), 1)
+        self.assertEqual(plan.count("second-opinion"), 2)  # 1.0.15: the plan consult
         self.assertLess(plan.index("**Prior art.**"), plan.index(line))
         self.assertLess(plan.index(line), plan.index("## 2. Shape the work"))
         batch = self.read("manager", "references", "owner-decisions.md")
@@ -3798,8 +3798,7 @@ class Release1014Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.14")
-        self.assertIn("version-1.0.14-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1015Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.13 "), notes.index("Since 1.0.14 "))
         todo = self.read("docs", "TODO.md")
@@ -3821,6 +3820,63 @@ class Release1014Test(unittest.TestCase):
             self.assertIn(words, think)
         self.assertNotIn("For a large brief, offer once", think)
 
+
+class Release1015Test(unittest.TestCase):
+    """1.0.15: JavaScript and TypeScript callers by import (code map), the plan consult in
+    living-plan step 4, think-first's message parts."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.15")
+        self.assertIn("version-1.0.15-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.14 "), notes.index("Since 1.0.15 "))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("### 135. JavaScript and TypeScript callers by import, plan consult, "
+                      "message parts (1.0.15)", todo)
+        self.assertNotIn("import-based callers — after the retro", todo)
+
+    def test_code_map_docs(self):
+        calls = self.read(SKILLS, "code-map", "references", "calls.md")
+        self.assertIn("**JavaScript and TypeScript callers** (since 1.0.15)", calls)
+        self.assertNotIn("is not built yet", calls)
+        skill = self.read(SKILLS, "code-map", "SKILL.md")
+        self.assertIn("(JavaScript and TypeScript: callers by relative import, under possible: "
+                      "only;", skill)
+        self.assertIn("are listed under possible: only (read from imports, not proof)", calls)
+
+    def test_plan_consult(self):
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        line = ("**Plan consult** (only when a plan is created or rebuilt, never per run or "
+                "update: not for an in-place update, a status line, a Plan records edit or a "
+                "plan-only PR; also after a no-plan handover from the manager). Once `plan.py "
+                "check` prints `ok:` and before the summary, offer the `second-opinion` skill "
+                "once, in a line of its own, apart from the approval question (a yes to it "
+                "approves nothing).")
+        self.assertIn(line, plan)
+        self.assertLess(plan.index("## 4. Review with the owner"), plan.index(line))
+        self.assertLess(plan.index(line), plan.index("Show a short summary"))
+        self.assertIn("the plan changes only on the owner's pick, then the check runs again and "
+                      "this step goes on; no second consult.", plan)
+        second = self.read(SKILLS, "second-opinion", "SKILL.md")
+        self.assertIn("(living-plan offers it once on each new or rebuilt plan, before the "
+                      "owner's review.)", second)
+
+    def test_think_first_message_parts(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        for words in ("only the ask, in the user's own words, verbatim", "never under Request",
+                      "say which words are which", "never cut to its first words",
+                      "not adding a note under it"):
+            self.assertIn(words, think)
+        self.assertNotIn("say which words are feedback and which the ask", think)
 
 if __name__ == "__main__":
     unittest.main()
