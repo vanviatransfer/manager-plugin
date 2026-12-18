@@ -724,6 +724,48 @@ class JsImportTest(Fixture):
         self.assertEqual(self.section(lines, "callers:"), ["  src/ui/re.js:3 in (module level)"])
         self.assertIn("  src/ui/re.js:2 call (line not read exactly)", lines)
 
+    def test_re_exports_stop_at_five_levels_whatever_the_file_names(self):
+        for prefix, order in (("l", range(1, 9)), ("z", range(8, 0, -1))):
+            # `l`: names sort in chain order; `z`: the deepest level sorts first
+            names = ["%s%d" % (prefix, k) for k in order]
+            self.write("chain/%s.ts" % names[0], "export * from '../src/lib/price';\n")
+            for up, down in zip(names, names[1:]):
+                self.write("chain/%s.ts" % down, "export * from './%s';\n" % up)
+            for level in (5, 6):
+                self.write("chain/use_%s%d.ts" % (prefix, level),
+                           "import { twice } from './%s';\ntwice(%d);\n"
+                           % (names[level - 1], level))
+        self.git("add", "-A")
+        callers = self.section(self.calls("twice"), "callers:")
+        for prefix in "lz":
+            self.assertIn("  chain/use_%s5.ts:2 in (module level)" % prefix, callers)
+            self.assertFalse(any("use_%s6" % prefix in x for x in callers), callers)
+
+    def test_a_namespace_behind_another_object_is_no_caller(self):
+        self.write("src/ui/deep.ts", "import * as ns from '../lib/price';\n\n"
+                                     "export function two() {\n"
+                                     "  return obj.ns.formatPrice(3) + this.ns.formatPrice(4);\n"
+                                     "}\n")
+        self.git("add", "-A")
+        lines = self.calls("lib.price.formatPrice")
+        self.assertFalse(any("deep.ts" in x for x in self.section(lines, "callers:")), lines)
+        self.assertIn("  src/ui/deep.ts:4 member call", lines)
+
+    def test_parameter_lists_holding_parentheses_shadow(self):
+        self.write("src/ui/s2.ts", "import { twice } from '../lib/price';\n"
+                                   "function d(a = b(), twice) { return twice(2); }\n")
+        self.write("src/ui/s5.ts", "import { twice } from '../lib/price';\n"
+                                   "function q(n: (x: number) => void, twice: any) {\n"
+                                   "  return twice(5);\n}\n"
+                                   "const r = (a = b(), twice) => twice(6);\n")
+        self.git("add", "-A")
+        lines = self.calls("twice")
+        self.assertFalse(any(x.startswith(("  src/ui/s2.ts", "  src/ui/s5.ts")) and " in " in x
+                             for x in lines), lines)
+        for line in ("  src/ui/s2.ts:2 call (shadowed)", "  src/ui/s5.ts:3 call (shadowed)",
+                     "  src/ui/s5.ts:5 call (shadowed)"):
+            self.assertIn(line, lines)
+
     def test_explore_lists_the_callers(self):
         code, out = run("explore", "lib.price.formatPrice", "--root", self.root)
         self.assertEqual(code, 0)

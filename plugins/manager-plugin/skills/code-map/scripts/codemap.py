@@ -2731,13 +2731,13 @@ JS_COVERAGE = ("coverage: JavaScript and TypeScript callers are lines whose name
                "definition's file by a relative import, a require or re-exports (up to 5 levels), "
                "and calls in that file; definitions are the map's export lines; a name declared "
                "again in a file, or a parameter of a function or arrow, makes its calls there "
-               "possible (block scope not told apart, method and destructured parameters not "
-               "seen); lines with a regex literal or an open template are possible; not "
-               "followed: tsconfig paths, packages, CommonJS exports, methods on objects of "
-               "unknown type; comments and strings are not listed; not seen: code outside the "
-               "repository, untracked files, and tracked files it skips or can't read (counted on "
-               "the text line); before changing this function's signature or behaviour, also "
-               "grep for the name.")
+               "possible (block scope not told apart; not seen: method parameters and those of "
+               "an arrow with a return type); lines with a regex literal or an open template are "
+               "possible; not followed: tsconfig paths, packages, CommonJS exports, methods on "
+               "objects of unknown type; comments and strings are not listed; not seen: code "
+               "outside the repository, untracked files, and tracked files it skips or can't read "
+               "(counted on the text line); before changing this function's signature or "
+               "behaviour, also grep for the name.")
 
 PATTERN_COVERAGE = ("coverage: calls in Go, Java, Kotlin, C#, Scala, Rust, PHP, Ruby, Swift and "
                     "the other line-pattern languages are not resolved: definitions are the map's "
@@ -3641,7 +3641,29 @@ class JsFile:
             params = next((g for g in m.groups() if g is not None), "")
             if re.search(word, params) and self.line_of(m.start()) not in skip:
                 return True
+        for start, params in self.nested_params():
+            if re.search(word, params) and self.line_of(start) not in skip:
+                return True
         return False
+
+    def nested_params(self):
+        """(offset, text) of the parameter lists holding parentheses (`a = b()`, a TypeScript
+        function type), which JS_PARAMS can't read: after `function [name]`, or closed right
+        before `=>`; matched by depth."""
+        code, out = self.code, []
+        for m in re.finditer(r"\bfunction\b\s*\*?\s*[\w$]*\s*\(", code):
+            depth, j = 1, m.end()
+            while j < len(code) and depth:
+                depth += {"(": 1, ")": -1}.get(code[j], 0)
+                j += 1
+            out.append((m.start(), code[m.end():j - 1]))
+        for m in re.finditer(r"\)\s*=>", code):
+            depth, j = 1, m.start() - 1
+            while j >= 0 and depth:
+                depth += {")": 1, "(": -1}.get(code[j], 0)
+                j -= 1
+            out.append((j + 1, code[j + 2:m.start()]))
+        return [(start, params) for start, params in out if "(" in params]
 
     def symbol_at(self, n):
         """The enclosing column-0 declaration of line n (approximate): the line's own, else the
@@ -3669,10 +3691,11 @@ def js_exports(target, files, known):
                 defs.add((path, line))
     for _ in range(JS_REEXPORT_DEPTH):  # one level of re-exports per round; a cycle stops
         changed = False
+        before = {p: set(names) for p, names in fnx.items()}  # this round reads only these
         for path in sorted(files):
             f = files[path]
             for kind, spec, items, first, _ in f.stmts:
-                src = fnx.get(js_resolve(path, spec, known), set()) if kind == "re-export" \
+                src = before.get(js_resolve(path, spec, known), set()) if kind == "re-export" \
                     else set()
                 if not src:
                     continue
@@ -3789,7 +3812,7 @@ def js_kind(line, m, name, fn, ns, shadowed, doubtful):
     w = m.group(1)
     before, after = line[:m.start()].rstrip(), line[m.end():].lstrip()
     called = after.startswith("(") or after.startswith("?.(")
-    obj = re.search(r"([\w$]+)\s*\??\.$", before)
+    obj = re.search(r"(?<![\w$.])([\w$]+)\s*\??\.$", before)  # not `x.ns.f(`
     if before.endswith("."):
         if obj and obj.group(1) in ns and w in ns[obj.group(1)]:
             if not called:
