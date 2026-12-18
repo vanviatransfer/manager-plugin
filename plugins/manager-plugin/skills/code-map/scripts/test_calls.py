@@ -802,7 +802,7 @@ class JsImportTest(Fixture):
                              and " in " in x for x in lines), lines)
         for n in (3, 6, 7, 8, 9, 10, 11, 12, 15, 19, 20, 24, 25, 28):
             self.assertIn("  src/ui/decl.ts:%d other definition" % n, lines)
-        self.assertIn("  src/ui/decl.ts:16 call (line not read exactly)", lines)  # no type
+        self.assertIn("  src/ui/decl.ts:16 call (shadowed or redeclared)", lines)  # no type
         for n in (2, 3, 4):
             self.assertIn("  src/ui/decl2.ts:%d other definition" % n, lines)
 
@@ -823,6 +823,35 @@ class JsImportTest(Fixture):
                    if x.startswith("  src/ui/call.")]
         self.assertEqual(callers, ["  src/ui/call.ts:%d" % n
                                    for n in (3, 4, 5, 6, 7, 9, 11, 14, 16, 18, 20, 21)])
+
+    def test_a_name_used_otherwise_in_the_file_makes_its_calls_possible(self):
+        imp = "import { twice } from '../lib/price';\n"
+        self.write("src/ui/r1.js", imp + "export function p() {\n  let a = 1, twice = () => 0;\n"
+                   "  return twice(2);\n}\n")  # a second declarator
+        self.write("src/ui/r2.js", imp + "export function p(xs) {\n"
+                   "  for (const { twice } of xs) twice(1);\n}\n")  # destructured before `of`
+        self.write("src/ui/r3.js", imp + "class K { run(twice) { return twice(1); } }\n"
+                   "const o = { go(twice) { return twice(2); } };\n")  # method parameters
+        self.write("src/ui/r4.ts", imp + "export class Q {\n  run<T>(\n    twice: T,\n  ) {\n"
+                   "    return twice(3);\n  }\n}\n")  # over several lines
+        self.write("src/ui/r5.jsx", imp + "export const Doc = () => (\n  <div>\n"
+                   "    <code>twice(x)</code>\n    Use twice() for this.\n  </div>\n);\n")
+        self.write("src/ui/r6.jsx", imp + "export const C = () => <p>twice()</p>;\n")
+        self.write("src/ui/r7.js", imp + "export const p = <p>\n  twice()\n</p>;\n")
+        self.write("src/ui/r8.ts", imp + "const g = twice;\nexport const h = twice(1);\n")
+        self.git("add", "-A")
+        lines = self.calls("twice")
+        callers = self.section(lines, "callers:")
+        for n in range(1, 8):
+            self.assertFalse(any(x.startswith("  src/ui/r%d." % n) for x in callers), lines)
+        for line in ("  src/ui/r1.js:4 call (shadowed or redeclared)",
+                     "  src/ui/r2.js:3 call (shadowed or redeclared)",
+                     "  src/ui/r3.js:2 call (shadowed or redeclared)",
+                     "  src/ui/r4.ts:6 call (shadowed or redeclared)"):
+            self.assertIn(line, lines)
+        for jsx in ("r5.jsx:4", "r5.jsx:5", "r6.jsx:2", "r7.js:3"):  # JSX text, never a caller
+            self.assertTrue(any(x.startswith("  src/ui/%s call (" % jsx) for x in lines), jsx)
+        self.assertIn("  src/ui/r8.ts:3 in h", callers)  # a value read stays understood
 
     def test_explore_lists_the_callers(self):
         code, out = run("explore", "lib.price.formatPrice", "--root", self.root)

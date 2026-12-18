@@ -2733,16 +2733,17 @@ JS_COVERAGE = ("coverage: JavaScript and TypeScript callers are lines whose name
                "bracket, a keyword or at a statement's start (`f<T>(` in TypeScript only); a "
                "function, method, getter, setter or signature declared with the name is an other"
                " definition, and a call opening a line in a class, interface or object body "
-               "(told from the text before its `{`) or after other text is possible; tagged "
-               "templates and `f.call(` are references; definitions are the map's export lines; "
-               "a name declared again in a file, or a parameter of a function or arrow, makes "
-               "its calls there possible (block scope not told apart; not seen: method "
-               "parameters and those of an arrow with a return type); lines with a regex literal"
-               " or an open template are possible; not followed: tsconfig paths, packages, "
-               "CommonJS exports, methods on objects of unknown type; comments and strings are "
-               "not listed; not seen: code outside the repository, untracked files, and tracked "
-               "files it skips or can't read (counted on the text line); before changing this "
-               "function's signature or behaviour, also grep for the name.")
+               "(told from the text before its `{`), after other text or in JSX text is "
+               "possible; tagged templates and `f.call(` are references; definitions are the "
+               "map's export lines; a file where a bound name stands anywhere else than in its "
+               "import, a confident call, a namespace's member or a value read after `=`, `?`, "
+               "`&&`, `||` or `return` (a declaration, a parameter, a key, a use not read) has "
+               "none of its calls of that name confident (block scope not told apart); lines "
+               "with a regex literal or an open template are possible; not followed: tsconfig "
+               "paths, packages, CommonJS exports, methods on objects of unknown type; comments "
+               "and strings are not listed; not seen: code outside the repository, untracked "
+               "files, and tracked files it skips or can't read (counted on the text line); "
+               "before changing this function's signature or behaviour, also grep for the name.")
 
 PATTERN_COVERAGE = ("coverage: calls in Go, Java, Kotlin, C#, Scala, Rust, PHP, Ruby, Swift and "
                     "the other line-pattern languages are not resolved: definitions are the map's "
@@ -3699,13 +3700,13 @@ class JsFile:
 
     def after_close(self, n, col):
         """The code after the parenthesis that closes the one at line n, column col (up to
-        4000 characters on), left-stripped; "" when it is not closed there."""
+        4000 characters on); "" when it is not closed there."""
         code, depth = self.code, 0
         start = self.starts[n - 1] + col
         for j in range(start, min(len(code), start + 4000)):
             depth += {"(": 1, ")": -1}.get(code[j], 0)
             if not depth:
-                return code[j + 1:j + 200].lstrip()
+                return code[j + 1:j + 200]
         return ""
 
     def symbol_at(self, n):
@@ -3788,15 +3789,24 @@ def js_resolve(path, spec, known):
 def js_callers(found, target, pfiles, known, cache):
     """Add the callers and possible lines of a name's JavaScript and TypeScript definitions to
     a `Calls` result (see `references/calls.md`). `pfiles`: {path: (pattern key, lines,
-    symbols)}; `cache`: {path: JsFile}, kept across names. True when there were any."""
-    for path in pfiles:
-        if pfiles[path][0] == "js" and path not in cache:
-            cache[path] = JsFile(path, pfiles[path][1], pfiles[path][2])
-    files = {p: cache[p] for p in pfiles if pfiles[p][0] == "js"}
+    symbols)}; `cache`: {path: JsFile}, kept across names. True when there were any. Only
+    the files that may bind the name are read: those holding it, or a re-export; with a
+    default export, also every file that imports or requires."""
+    name = found.name
+    texts = {p: "\n".join(pfiles[p][1]) for p in pfiles if pfiles[p][0] == "js"}
+
+    def read(test):
+        for path in texts:
+            if path not in cache and test(texts[path]):
+                cache[path] = JsFile(path, pfiles[path][1], pfiles[path][2])
+        return {p: cache[p] for p in texts if p in cache}
+
+    files = read(lambda t: name in t or "export" in t and "from" in t)
     fnx, nsx, via, defs = js_exports(target, files, known)
     if not defs:
         return False
-    name = found.name
+    if any("default" in names for names in fnx.values()):
+        files = read(lambda t: "import" in t or "require" in t)
     pat_name = re.compile(r"(?<![\w$])%s(?![\w$])" % re.escape(name))
     found.possible = {i for i in found.possible if i[0] not in files}
     for path, line in via:
@@ -3836,9 +3846,38 @@ def js_callers(found, target, pfiles, known, cache):
                     continue
                 found.possible.add((path, first, "import"))
         skip = set(f.stmt_lines) | {line for p, line in defs if p == path}
-        shadowed = {b for b in fn | set(ns) if f.shadows(b, skip)}
+        shadowed = {b: "shadowed" for b in fn | set(ns) if f.shadows(b, skip)}
+        for b in js_unexplained(f, name, fn, ns, skip) - set(shadowed):
+            shadowed[b] = "shadowed or redeclared"
         js_scan(found, f, path, fn, ns, shadowed, {ln for p, ln in defs if p == path})
     return True
+
+
+def js_unexplained(f, name, fn, ns, skip):
+    """The bound names (in `fn` or `ns`) with an occurrence outside the lines in `skip` that
+    is neither a confident call, a namespace's member, nor a value read after `=`, `?`, `&&`,
+    `||` or `return`: a declaration, parameter, key or use not read. Their calls in this
+    file are then never confident (a form not foreseen fails safe)."""
+    out = set()
+    for b in sorted(fn | set(ns)):
+        word = re.compile(r"(?<![\w$])(%s)(?![\w$])" % re.escape(b))
+        for n, line in enumerate(f.lines, 1):
+            if n in skip or b in out:
+                continue
+            for m in word.finditer(line):
+                before = line[:m.start()].rstrip()
+                if before.endswith(".") and not before.endswith("..."):
+                    continue  # a member of another object
+                if b in ns:
+                    ok = re.match(r"\s*\??\.\s*[\w$]", line[m.end():])
+                elif re.search(r"(?:[=?]|&&|\|\||(?<![\w$.])return)$", before):
+                    ok = not re.match(r"\s*=(?![=>])", line[m.end():])  # read, not assigned
+                else:
+                    ok = js_kind(f, n, m, name, fn, ns, {}, audit=True) == "caller"
+                if not ok:
+                    out.add(b)
+                    break
+    return out
 
 
 def js_scan(found, f, path, fn, ns, shadowed, defined):
@@ -3866,10 +3905,12 @@ def js_scan(found, f, path, fn, ns, shadowed, defined):
                                     else "reference in a template"))
 
 
-def js_kind(f, n, m, name, fn, ns, shadowed):
+def js_kind(f, n, m, name, fn, ns, shadowed, audit=False):
     """`caller`, a possible kind, or None (a word not naming the definition here). A caller
     needs the name called in a call position: after an operator, a bracket, a keyword or a
-    line start in a statement; never a declared method, getter, setter or signature."""
+    line start in a statement; never a declared method, getter, setter or signature, nor JSX
+    text. `shadowed`: {name: why its calls are not confident}; `audit`: a doubtful line's
+    call (a regex literal, an open template) still counts as a caller."""
     line, w = f.lines[n - 1], m.group(1)
     before, after = line[:m.start()].rstrip(), line[m.end():].lstrip()
     targs = JS_TYPE_ARGS.match(after) if f.ts else None
@@ -3882,7 +3923,7 @@ def js_kind(f, n, m, name, fn, ns, shadowed):
         if not called:
             return "reference"
         if obj.group(1) in shadowed:
-            return "member call (shadowed)"
+            return "member call (%s)" % shadowed[obj.group(1)]
         return "call (line not read exactly)" if n in f.doubtful else "caller"
     if w not in fn:
         return "call (not bound to the definition)" if w == name and called else None
@@ -3892,17 +3933,35 @@ def js_kind(f, n, m, name, fn, ns, shadowed):
         return "reference"
     lead = line[:m.start()].strip()
     declared = bool(lead) and JS_MODIFIERS.fullmatch(lead + " ")
-    closed = f.after_close(n, len(line) - len(rest) + rest.index("("))
+    tail = f.after_close(n, len(line) - len(rest) + rest.index("("))
+    closed, same = tail.lstrip(), tail.split("\n", 1)[0].strip()
     if re.search(r"(?<![\w$.])function\s*\*?$", before) or declared or \
             closed.startswith("{") or \
             closed.startswith(":") and re.search(r"(?:^|[{,;])$", before):
         return "other definition"  # a function, method, getter, setter or signature
     if w in shadowed:
-        return "call (shadowed)"
-    if n in f.doubtful or not JS_CALL_BEFORE.search(before) or \
-            not lead and n in f.member_lines():  # in a body of members: a signature?
-        return "call (line not read exactly)"
+        return "call (%s)" % shadowed[w]
+    jsx = f.path.endswith((".jsx", ".tsx")) or re.search(r"</?[A-Za-z]", line)
+    if n in f.doubtful and not audit or not JS_CALL_BEFORE.search(before) or \
+            not lead and n in f.member_lines() or \
+            jsx and before.endswith(">") and not before.endswith("=>") or \
+            not lead and js_after_tag(f, n) or \
+            re.match(r"[\w$]", same) and not before.endswith("@") and \
+            not re.match(r"(?:in|instanceof|as|satisfies)\b", same):
+        return "call (line not read exactly)"  # a signature in a body of members? JSX text?
     return "caller"
+
+
+def js_after_tag(f, n):
+    """Whether the code line before line n (blank lines skipped) ends with a JSX tag's `>`
+    (in a .jsx or .tsx file, or on a line holding `<word` or `</word`): line n may then be
+    JSX text."""
+    for k in range(n - 1, 0, -1):
+        prev = f.lines[k - 1].rstrip()
+        if prev:
+            return prev.endswith(">") and not prev.endswith("=>") and (
+                f.path.endswith((".jsx", ".tsx")) or bool(re.search(r"</?[A-Za-z]", prev)))
+    return False
 
 
 def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):

@@ -125,19 +125,25 @@ holds, never as callers: `import` and `re-export` lines (a re-export line is nev
 module), `JSX` (`<Name`), `dynamic import`, `import (package, not followed)`, `import (not resolved,
 not followed)`, `import (not bound to the definition)`, `call (shadowed)` (the file declares the
 name again anywhere, or a function or arrow takes it as a parameter: block scope is not told apart),
-`call in a template` / `reference in a template` (inside `${}`), `call (line not read exactly)` (a
-regex literal on the line, a template left open, a call after other text, or a call opening a line
-in a class, interface or object body, told from the text before its `{`), `call (not bound to the
-definition)` (the same name called without a binding to this file, never a caller) and `other
-definition` (also a function, method, getter, setter, overload or abstract signature declared with
-the name: `function f(`, `f(...) {`, `f(...): T` at a line's start or after `{`, `,` or `;`, or
-after modifiers such as `static`, `async`, `get`, `*`). Tagged templates and `f.call(` are
-references. When a Go (or other line-pattern) definition shares the name, a `callers: not resolved
-for <languages>` line follows the JavaScript and TypeScript list. Comments and strings are blanked
-first and not listed. The `text:` line says `<languages>: callers by relative import binding only`;
-when every name is defined only in JavaScript or TypeScript, the `coverage:` line names what is not
-followed (tsconfig paths, packages, CommonJS exports, methods on objects of unknown type) and the
-shadowing limits.
+`call (shadowed or redeclared)` (a file gate: the bound name stands somewhere else than in its
+import, a confident call, a namespace's member or a value read after `=`, `?`, `&&`, `||` or
+`return`, so a declaration form not foreseen fails safe; none of that file's calls of the name is
+then confident), `call in a template` / `reference in a template` (inside `${}`), `call (line not
+read exactly)` (a regex literal on the line, a template left open, a call after other text, a call
+opening a line in a class, interface or object body, told from the text before its `{`, or JSX text:
+after a tag's `>` in a .jsx or .tsx file or on a line with `<word`, or on the line after one), `call
+(not bound to the definition)` (the same name called without a binding to this file, never a caller)
+and `other definition` (also a function, method, getter, setter, overload or abstract signature
+declared with the name: `function f(`, `f(...) {`, `f(...): T` at a line's start or after `{`, `,`
+or `;`, or after modifiers such as `static`, `async`, `get`, `*`). Tagged templates and `f.call(`
+are references. When a Go (or other line-pattern) definition shares the name, a `callers: not
+resolved for <languages>` line follows the JavaScript and TypeScript list. Comments and strings are
+blanked first and not listed. The `text:` line says `<languages>: callers by relative import binding
+only`; when every name is defined only in JavaScript or TypeScript, the `coverage:` line names what
+is not followed (tsconfig paths, packages, CommonJS exports, methods on objects of unknown type) and
+the shadowing limits. Cost: only files holding the name, or a re-export, are read (comments and
+strings blanked by a per-character pass); when a definition is a default export, every file that
+imports or requires is read too, about 0.5 s per MB of JavaScript.
 
 **Cap.** Each section of a name shows at most 40 lines, then `… <k> more (rerun with --all)`.
 The `text:`, `not parsed:` and `coverage:` lines are never cut. `calls` takes no `--budget`.
