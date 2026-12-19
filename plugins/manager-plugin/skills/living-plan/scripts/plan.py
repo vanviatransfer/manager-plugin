@@ -52,8 +52,8 @@ Also as warnings, one line per hit with the phase id and the field, after the on
   `NEEDS CLARIFICATION`;
 - a `Validation` command piped into `tail`, `head`, `grep`, `less` or `tee`, which hides its exit
   code, unless the field names `pipefail` or `PIPESTATUS`;
-- (since plugin 1.0.17) a `Risk` value that starts with neither `standard` nor `critical` (any
-  case), unless a placeholder in it is already reported: the light gate and the run record read
+- (since plugin 1.0.17) a `Risk` value whose first word is neither `standard` nor `critical`
+  (any case), unless a placeholder in it is already reported: the light gate and the run record read
   the plan's value as written.
 
 Only the Python standard library is used (Python 3.8+). Nothing is written, executed or sent
@@ -249,7 +249,7 @@ def leftovers(name, values):
     first = re.match(r"[A-Za-z]*", risk).group(0).lower()  # as record_check.risk_word
     if risk and first not in ("standard", "critical") \
             and not any(text.startswith("%s: Risk: placeholder" % name) for text in found):
-        found.append("%s: Risk: starts with neither `standard` nor `critical`: %s"
+        found.append("%s: Risk: first word is neither `standard` nor `critical`: %s"
                      % (name, risk[:40]))
     return found
 
