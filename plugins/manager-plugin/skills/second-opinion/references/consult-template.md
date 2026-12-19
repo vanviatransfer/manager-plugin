@@ -38,7 +38,8 @@ last line and the path; the write fails → return the full answer.
 
 Within <word limit, about 600> words:
 - Verdict: one line.
-- Recommendation: what to do, and what not to do.
+- Recommendation: what to do (a smaller change, or none, when that serves better), and what not
+  to do.
 - Risks.
 - Checked facts, each with its `file:line` or source, kept apart from opinion.
 - Final line: `Strongest objection: <the strongest case against your recommendation>`, or

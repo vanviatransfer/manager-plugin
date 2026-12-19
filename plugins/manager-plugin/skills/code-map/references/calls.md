@@ -119,21 +119,22 @@ when the definition is `export default function|class <name>`), `import * as m` 
 { f, f: g } = require(...)`, `const m = require(...)` then `m.f(`, or in the defining file itself.
 Re-exports are followed outward from the defining file, at most 5 levels, cycles stopped: `export {
 f } from`, `{ f as g }`, `{ default as g }`, `export *` (never the default; an explicit export of
-the name wins) and `export * as ns` (then `ns.f(`). Only relative specifiers resolve; ES imports are
-hoisted, so line order does not matter; `import type` binds nothing. Then, in path order: `import`
-and `re-export` lines, `reference` (named, not called), `member call` / `member reference` (on an
-object not known as the module), `JSX` (`<Name`), `dynamic import`, `import (package, not
-followed)`, `import (not resolved, not followed)`, `import (not bound to the definition)`, `call
-(shadowed)` (the file declares the name again anywhere, or a function or arrow takes it as a
-parameter: block scope is not told apart), `call (shadowed or redeclared)` (the bound name stands
-somewhere else than in its import, a bound call, a namespace's member or a value read after `=`,
-`?`, `&&`, `||` or `return`), `call in a template` / `reference in a template` (inside `${}`),
-`call (line not read exactly)` (a regex literal on the line, a template left open, a call after
-other text, a call opening a line in a class, interface or object body, or JSX text after a tag's
-`>` or on the line after one), `call (not bound to the definition)` and `other definition` (also a
-function, method, getter, setter, overload or abstract signature declared with the name). Tagged
-templates and `f.call(` are references. These kinds come from text heuristics and can be wrong
-(a rebinding by `require` or `import()` in a block, JSX text further from a tag), which is why
+the name wins) and `export * as ns` (then `ns.f(`). Not followed: a namespace re-exported by name,
+and a local export list of an imported name (`export { f as g }`, `export default f;`). Only
+relative specifiers resolve; ES imports are hoisted, so line order does not matter; `import type`
+binds nothing. Then, in path order: `import` and `re-export` lines, `reference` (named, not called),
+`member call` / `member reference` (on an object not known as the module), `JSX` (`<Name`), `dynamic
+import`, `import (package, not followed)`, `import (not resolved, not followed)`, `import (not bound
+to the definition)`, `call (shadowed)` (the file declares the name again anywhere, or a function or
+arrow takes it as a parameter: block scope is not told apart), `call (shadowed or redeclared)` (the
+bound name stands somewhere else than in its import, a bound call, a namespace's member or a value
+read after `=`, `?`, `&&`, `||` or `return`), `call in a template` / `reference in a template`
+(inside `${}`), `call (line not read exactly)` (a regex literal on the line, a template left open, a
+call after other text, a call opening a line in a class, interface or object body, or JSX text after
+a tag's `>` or on the line after one), `call (not bound to the definition)` and `other definition`
+(also a function, method, getter, setter, overload or abstract signature declared with the name).
+Tagged templates and `f.call(` are references. These kinds come from text heuristics and can be
+wrong (a rebinding by `require` or `import()` in a block, JSX text further from a tag), which is why
 none is a caller. When a Go (or other line-pattern) definition shares the name, a `callers: not
 resolved for <languages>` line follows. Comments and strings are blanked first and not listed. The
 `text:` line says `<languages>: callers by relative import binding only`; when every name is

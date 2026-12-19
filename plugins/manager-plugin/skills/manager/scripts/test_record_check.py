@@ -278,6 +278,14 @@ class RecordCheckTest(unittest.TestCase):
                                     "7, 8,9"), (0, []))
         self.assertEqual(record_check.check_record(record.splitlines())[0], [],
                          "the row stays recordable")
+        # 1.0.18: the first word, case-insensitively, as plan.py check reads the plan's Risk
+        for risk in ("Standard", "standard,", "STANDARD:"):
+            row = rows[0].replace("| high |", "| %s |" % risk)
+            self.assertEqual(record_check.check_light_risk([row]), [], risk)
+        self.assertEqual([rule for _, rule, _ in record_check.check_light_risk(
+            [rows[0].replace("| high |", "| standardised |")])], ["light-risk"])
+        self.assertEqual(record_check.risk_word(" Critical: locking"), "critical")
+        self.assertEqual(record_check.risk_word("—"), "—")
         with open(os.path.join(REFS, "review-round.md"), encoding="utf-8") as fh:
             gate = " ".join(fh.read().split())
         self.assertIn("- the phase is `Risk: standard`.", gate)

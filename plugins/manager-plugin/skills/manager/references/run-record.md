@@ -38,7 +38,8 @@ lines, below), `--impl-agent <id>[=<model>]` once per implementer of the phase a
 `=<model>` as for `usage.py`), `--research-agent` and `--critic-agent` (same form) once per
 researcher and critic of its research step (`references/research-step.md`; the critic's `usage`
 role is written `critic`), and `--risk` (the first word of the phase's plan `Risk` value,
-copied: never a default or your judgment; a light-checked row without it is refused), `--models
+copied, never your judgment, written lower-cased; a light-checked row without it is refused, a
+reviewed row without it gets `standard`), `--models
 <impl>/<rev>`, `--blockers`, `--skipped`, `--fallback` and `--not-observed <n>` for what the
 ledger lacks. Without ids it refuses, unless `--no-agents <why>`
 (an id lost to a compaction). It writes those agents' `usage` lines and the row in one append, and

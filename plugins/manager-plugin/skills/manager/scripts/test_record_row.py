@@ -665,6 +665,12 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertTrue(out.startswith("appended: 2 | standard |"), out)
         self.assertTrue(out.endswith("| none | 0\n"), out)
+        # 1.0.18: written lower-cased, without punctuation: no false light-gate note
+        code, out, err = self.run_row("4", "--outcome", "landed", "--header", HEADER, *light,
+                                      "--risk", "Standard,")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.startswith("appended: 4 | standard |"), out)
+        self.assertNotIn("light gate:", err)
         code, _, err = self.run_row("3", "--outcome", "landed", *full, "--not-observed", "two")
         self.assertEqual(code, 1)
         self.assertIn("record_check would flag the row: integer", err)

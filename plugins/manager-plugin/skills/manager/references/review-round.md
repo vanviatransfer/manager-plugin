@@ -102,7 +102,7 @@ Blockers of one class (judged from their titles, as for a recurring blocker clas
 of a phase, even if not the same blockers → `approach-check.md` before the next fix round.
 
 `Not checked` never blocks by itself; anything listed there goes into the final report's unresolved
-risks.
+risks, except a person's action, which goes among its acceptance cases not observed (once).
 
 Clean-tree route only: if the reviewer reports tracked files changed by its validation, the result
 is invalid (`not run`). Restore them from the repo root with `git restore --staged --worktree :/`,

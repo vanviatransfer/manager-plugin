@@ -3712,8 +3712,7 @@ class Release1012Test(unittest.TestCase):
                        "up to 4 questions per round", "up to 3 upgrades",
                        "a rejected upgrade goes under Not in scope", "**Goals:** 2-6",
                        "commit and start / check it first / change something / add context",
-                       "Start the task only on that option; after a change or added context, "
-                       "ask again.",
+                       "Start the task only on that option.",  # its "ask again": step 7, 1.0.18
                        "Run it only on the user's yes"):
             self.assertIn(needle, skill)
         self.assertFalse(os.path.exists(os.path.join(folder, "references")))
@@ -3781,7 +3780,6 @@ class Release1013Test(unittest.TestCase):
         retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
         self.assertIn("(the header's id) if present;", retro)
         self.assertNotIn("while that transcript exists", retro)
-
 
 
 class Release1014Test(unittest.TestCase):
@@ -3969,8 +3967,7 @@ class Release1017Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.17")
-        self.assertIn("version-1.0.17-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1018Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.16 "), notes.index("Since 1.0.17 "))
         todo = self.read("docs", "TODO.md")
@@ -3987,9 +3984,8 @@ class Release1017Test(unittest.TestCase):
         self.assertIn(line, review)
         self.assertLess(review.index("**Owner-ordered light checks.**"), review.index(line))
         record = self.ref("run-record.md")
-        self.assertIn("`--risk` (the first word of the phase's plan `Risk` value, copied: never "
-                      "a default or your judgment; a light-checked row without it is refused)",
-                      record)
+        self.assertIn("`--risk` (the first word of the phase's plan `Risk` value, copied, never "
+                      "your judgment,", record)  # the default's wording: Release1018Test
         plan = self.read(SKILLS, "living-plan", "SKILL.md")
         self.assertIn("a `Risk` that starts with neither `standard` nor `critical`): fix it and "
                       "check again.", plan)
@@ -4036,6 +4032,100 @@ class Release1017Test(unittest.TestCase):
         self.assertIn(line, plan)
         self.assertLess(plan.index("- **Phases.**"), plan.index(line))
         self.assertLess(plan.index(line), plan.index("- **Risk.**"))
+
+
+class Release1018Test(unittest.TestCase):
+    """1.0.18: a reviewer calibration case for an unreached handler (evals suite), think-first's
+    smaller-change flag, upgrades and brief update, the consult's smaller change, and the queued
+    review notes (calls.md, skills.md, Risk by its first word, the --risk default, one listing of
+    a not-observed case)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+        self.refs = os.path.join(SKILLS, "manager", "references")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(self.refs, name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.18")
+        self.assertIn("version-1.0.18-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.17 "), notes.index("Since 1.0.18 "))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 138. Reviewer calibration case for an unreached handler, think-first and "
+                 "consult wording, review notes (1.0.18)")
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 137. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertIn("### Failing reproduction first in a bug-fix phase — after the reviewer "
+                      "calibration case runs", todo)
+
+    def test_think_first(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        step3 = ("When the ask would miss that why, or a much smaller change (or none) would "
+                 "meet it, say so in one line.")
+        step5 = ("When the task finds faults or judges quality, the upgrades offered include "
+                 "using the thing (not only reading it) and a second pass by another agent, each "
+                 "with its cost.")
+        step7 = ("Change or context: update the brief, fixing the field at fault, not adding a "
+                 "note under it; show that field and ask again.")
+        for line, before, after in ((step3, "## 3. ", "## 4. "), (step5, "## 5. ", "## 6. "),
+                                    (step7, "## 7. ", "## 8. ")):
+            self.assertIn(line, think)
+            self.assertLess(think.index(before), think.index(line))
+            self.assertLess(think.index(line), think.index(after))
+        self.assertNotIn("after a change or added context, ask again", think)
+        self.assertEqual(think.count("ask again"), 2, "step 4's timeout and step 7")
+
+    def test_consult_recommendation(self):
+        template = self.read(SKILLS, "second-opinion", "references", "consult-template.md")
+        self.assertIn("- Recommendation: what to do (a smaller change, or none, when that serves "
+                      "better), and what not to do.", template)
+
+    def test_text_fixes(self):
+        calls = self.read(SKILLS, "code-map", "references", "calls.md")
+        self.assertIn("Not followed: a namespace re-exported by name, and a local export list of "
+                      "an imported name (`export { f as g }`, `export default f;`).", calls)
+        self.assertLess(calls.index("`export * as ns` (then `ns.f(`)."),
+                        calls.index("Not followed: a namespace re-exported by name"))
+        skills = readme_doc("docs/skills.md")
+        self.assertIn("(for screens: time zone and formats, language, states, viewports, "
+                      "accessibility)", skills)
+        self.assertIn("at a phase's third fix round, and when the same-blockers brake trips with "
+                      "fix rounds left (**Brakes**); also when two rounds of a phase report "
+                      "blockers of one class", self.ref("approach-check.md"))
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "test_text_rules.py"), encoding="utf-8") as fh:
+            self.assertNotIn("\n\n\n\n", fh.read().replace("\r\n", "\n").split(
+                "class Release1013Test", 1)[1])
+
+    def test_risk_default_described_alike(self):
+        record = self.ref("run-record.md")
+        self.assertIn("`--risk` (the first word of the phase's plan `Risk` value, copied, never "
+                      "your judgment, written lower-cased; a light-checked row without it is "
+                      "refused, a reviewed row without it gets `standard`)", record)
+        self.assertNotIn("never a default or your judgment", record)
+        script = self.read(SKILLS, "manager", "scripts", "record_row.py")
+        self.assertIn("a light-checked row is refused without it, a reviewed row without it "
+                      "gets `standard`.", script)
+        self.assertIn("without it a reviewed row gets \" \"standard, a light-checked row is "
+                      "refused", script)
+        self.assertNotIn("it defaults to `standard` except on a light-checked row", script)
+
+    def test_not_observed_listed_once(self):
+        review = self.ref("review-round.md")
+        self.assertIn("anything listed there goes into the final report's unresolved risks, "
+                      "except a person's action, which goes among its acceptance cases not "
+                      "observed (once).", review)
+        self.assertIn("a case already named among the acceptance cases not observed is not "
+                      "listed again);", self.ref("final-report.md"))
 
 
 if __name__ == "__main__":

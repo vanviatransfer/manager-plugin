@@ -371,11 +371,13 @@ class LeftoverTest(unittest.TestCase):
     def test_risk_value(self):
         """1.0.17: a `Risk` value that starts with neither `standard` nor `critical` is a
         warning (the light gate and the run record copy it); a placeholder there is reported
-        once, as a placeholder."""
-        for value in ("standard", "Standard — copy only", "critical (locking)", "CRITICAL"):
+        once, as a placeholder. 1.0.18: read by its first word, as record_check.py does
+        (case and trailing punctuation aside), so `standardised` warns."""
+        for value in ("standard", "Standard — copy only", "critical (locking)", "CRITICAL",
+                      "Standard, copy only", "critical: locking"):
             one = phase("P1").replace("Risk: standard", "Risk: " + value, 1)
             self.assertEqual(check(one), (0, "ok: 1 phase\n"), value)
-        for value in ("low", "medium — a reason", "high", "non-standard"):
+        for value in ("low", "medium — a reason", "high", "non-standard", "standardised"):
             one = phase("P1").replace("Risk: standard", "Risk: " + value, 1)
             self.assertEqual(check(one), (0, RISK % ("P1", value) + "ok: 1 phase\n"), value)
         one = phase("P1").replace("Risk: standard", "Risk: <standard | critical>", 1)
