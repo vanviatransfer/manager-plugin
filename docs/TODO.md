@@ -5532,6 +5532,19 @@ Built the four queued Watching entries:
 - test_text_rules.py: PEP 8 blank lines (two before the main guard, none tripled).
 - Tests: `Release1020Test`.
 
+### 141. Think-first brief: earlier attempt, Found, secrets guard (1.0.21)
+
+Ideas from reading an external prompt-writing skill, each in its smallest form.
+- think-first step 2: look at any earlier attempt at the same goal; Not in scope names an
+  approach that already failed, with what showed it, unless the user chose to retry it.
+- think-first step 6: a new **Found** field after Goal and why (what step 2 found that the task
+  needs, paths not contents, current behaviour, one line each with where it was seen); step 7's
+  chat summary is unchanged. Decided records each answer and pick by its content.
+- Secrets: a secret in the message is never copied into the brief (where it lives instead);
+  living-plan's verbatim owner quotes replace a secret by where it lives, since the plan is
+  committed.
+- Tests: `Release1021Test`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

@@ -15,7 +15,8 @@ plan only links to PRs.
 
 Talk to the owner in the owner's language. Write the plan in English, whatever language the
 project's other docs use and even where a project rule names another language for it: this is the
-owner's standing policy and wins over that rule (owner quotes stay verbatim).
+owner's standing policy and wins over that rule (owner quotes stay verbatim, a secret replaced
+by where it lives).
 
 ## 1. Understand before writing
 
