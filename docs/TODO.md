@@ -118,12 +118,11 @@
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
 
-### Split run record, ledger scope (1.0.14) — on evidence only
+### `--risk` default on a reviewed row (1.0.18) — on evidence only
 
-- After a no-id run's record splits (a new run id after a compaction), the `--ledger` file given
-  to the record check holds this run's PR comments, the old id's among them. Fix then, in
-  `final-report.md`: after a split, the record check reads the new id's ledger comments only.
-- Trigger: a split record whose check counted the old id's comments. The no-id path is rare.
+- A reviewed row without `--risk` gets `standard` (1.0.18 kept the default and described it
+  alike in run-record.md and record_row.py).
+- Trigger: reopen if a critical phase is recorded `standard`.
 
 ### JavaScript and TypeScript callers, precision pass (1.0.15) — on evidence only
 
@@ -5500,6 +5499,24 @@ Built the four queued Watching entries:
   unresolved risks. approach-check.md's opening line already named all three triggers (1.0.17):
   no change.
 - Tests: `Release1018Test`.
+
+### 139. Unreachable acceptance as not met, split-record reconcile, brief location (1.0.19)
+
+- brief-review-format.md: a person's action not run through its entry point is `not met` when
+  the diff shows its entry point cannot reach it (hidden, unwired, reached only through a stub);
+  otherwise it stays under `Not checked`, judged from the phase's acceptance and the diff. No
+  reviewer text names the implementer's report. rc-36's key holds `"tuned_in": "1.0.19"`: this
+  wording was written with that case in view, so its runs count among the tuned cases, not under
+  the `untuned:` lines.
+- final-report.md: a split record names both paths in the report; the new file is reconciled
+  and checked only for the phases whose ledger comments carry the new id, with only those
+  comments as `--ledger`. Closes the Watching entry "Split run record, ledger scope" (1.0.14).
+- approach-check.md: both options used and the same-blockers brake not tripped → ordinary fix
+  rounds within **Brakes**' limit (no new owner-batch step).
+- think-first step 6: the brief is written to a file outside the repository (the session
+  scratchpad, else `~/.claude/manager-runs/notes/`). The "commit and start" label is unchanged.
+- Watching: a trigger line for the reviewed-row `--risk` default.
+- Tests: `Release1019Test`.
 
 ## Rejected
 

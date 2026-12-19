@@ -513,6 +513,11 @@ Since 1.0.18 the record's risk is the plan's first word lower-cased (`Standard,`
 `standard`), and the `light-risk` check reads it case-insensitively, so a row copied from a
 capitalised `Risk` no longer gets a false flag.
 
+Since 1.0.19 a split record (a new run id after a compaction) is reconciled and checked in its
+new file only for the phases whose ledger comments carry the new id, with only those comments as
+`--ledger`, so the retro, which reads every dated record, does not count the old file's phases
+twice; the final report names both paths.
+
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600
 all sessions | days 30 | sessions <n> | subagents <n> | unreadable <n> | out of range <n>

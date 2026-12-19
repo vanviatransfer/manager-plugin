@@ -3898,8 +3898,8 @@ class Release1016Test(unittest.TestCase):
         entry = ("### 136. Plan consult reads as the users, product-wide rules, user-flow "
                  "acceptance (1.0.16)")
         self.assertIn(entry, todo)
-        for watching in ("### Split run record, ledger scope (1.0.14) — on evidence only",
-                         "### JavaScript and TypeScript callers, precision pass (1.0.15) — on "
+        # "Split run record, ledger scope" was closed in 1.0.19 (Release1019Test)
+        for watching in ("### JavaScript and TypeScript callers, precision pass (1.0.15) — on "
                          "evidence only",
                          "### Failing reproduction first in a bug-fix phase — after the reviewer "
                          "calibration case"):
@@ -4009,8 +4009,10 @@ class Release1017Test(unittest.TestCase):
         form = self.ref("brief-review-format.md")
         self.assertIn("A case that is a person's action and was not run through its entry point "
                       "(by you, or by a command or test whose output you saw) is never `met`: "
-                      "list it under `Not checked`, judged on your own from the phase's "
-                      "acceptance and the diff.", form)
+                      "`not met` when the diff shows its entry point cannot reach it (hidden, "
+                      "unwired, reached only through a stub); otherwise list it under `Not "
+                      "checked`, judged from the phase's acceptance and the diff.", form)
+        self.assertNotIn("judged on your own", form)  # reworded in 1.0.19
         # the implementer's report never reaches the reviewer
         for text in (form, self.ref("reviewer-brief.md")):
             self.assertNotIn("not observed", text)
@@ -4054,8 +4056,7 @@ class Release1018Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.18")
-        self.assertIn("version-1.0.18-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1019Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.17 "), notes.index("Since 1.0.18 "))
         todo = self.read("docs", "TODO.md")
@@ -4127,6 +4128,80 @@ class Release1018Test(unittest.TestCase):
         self.assertIn("a case already named among the acceptance cases not observed is not "
                       "listed again);", self.ref("final-report.md"))
 
+
+class Release1019Test(unittest.TestCase):
+    """1.0.19: an unreachable person's action is not met, the split record's reconcile, both
+    approaches used without the brake, think-first's brief location, the --risk trigger line."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+        self.refs = os.path.join(SKILLS, "manager", "references")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(self.refs, name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.19")
+        self.assertIn("version-1.0.19-blue", self.read("README.md"))
+        notes = readme_doc("docs/learning-from-runs.md")
+        self.assertLess(notes.index("Since 1.0.18 "), notes.index("Since 1.0.19 "))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 139. Unreachable acceptance as not met, split-record reconcile, brief "
+                 "location (1.0.19)")
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 138. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertNotIn("### Split run record, ledger scope", todo)
+        trigger = "### `--risk` default on a reviewed row (1.0.18) — on evidence only"
+        self.assertLess(todo.index(trigger), todo.index("## Done"))
+        self.assertIn("Trigger: reopen if a critical phase is recorded `standard`.", todo)
+        with open(os.path.join(self.root, "evals-keys", "reviewer-calibration", "rc-36.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["tuned_in"], "1.0.19")
+
+    def test_unreachable_action_is_not_met(self):
+        form = self.ref("brief-review-format.md")
+        self.assertIn("`not met` when the diff shows its entry point cannot reach it (hidden, "
+                      "unwired, reached only through a stub); otherwise list it under `Not "
+                      "checked`", form)
+        # the reviewer never sees the implementer's report
+        for text in (form, self.ref("reviewer-brief.md")):
+            self.assertNotIn("implementer's report", text)
+
+    def test_split_record_reconcile(self):
+        final = self.ref("final-report.md")
+        line = ("A split record (`establish-state.md`): name both paths in the report; reconcile "
+                "and check the new file only for the phases whose ledger comments carry the new "
+                "id, with only those comments as `--ledger`.")
+        self.assertIn(line, final)
+        self.assertLess(final.index("appends a missing row."), final.index(line))
+        self.assertLess(final.index(line), final.index("scripts/record_check.py"))
+
+    def test_both_approaches_used_without_the_brake(self):
+        check = self.ref("approach-check.md")
+        line = ("Both used and the brake not tripped → ordinary fix rounds within **Brakes**' "
+                "limit.")
+        self.assertIn(line, check)
+        self.assertLess(check.index("Both used and the same-blockers brake trips again"),
+                        check.index(line))
+        self.assertNotIn("next batch", check)
+
+    def test_think_first_brief_location(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        line = ("Write the brief to a file outside the repository (the session scratchpad, else "
+                "`~/.claude/manager-runs/notes/`):")
+        self.assertIn(line, think)
+        self.assertLess(think.index("## 6. "), think.index(line))
+        self.assertLess(think.index(line), think.index("- **Request:**"))
+        self.assertIn("commit and start / check it first / change something / add context", think)
+        self.assertIn("Commit and start: the brief is the task's input; the session (or "
+                      "living-plan) goes on from it.", think)
 
 if __name__ == "__main__":
     unittest.main()
