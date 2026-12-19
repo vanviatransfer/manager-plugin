@@ -4214,8 +4214,7 @@ class Release1020Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.20")
-        self.assertIn("version-1.0.20-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1021Test
         todo = self.read("docs", "TODO.md")
         entry = "### 140. Small review notes (1.0.20)"
         self.assertIn(entry, todo)
@@ -4252,6 +4251,60 @@ class Release1020Test(unittest.TestCase):
             text = fh.read()
         self.assertNotIn("\n\n\n\n", text)
         self.assertIn("\n\n\nif __name__ == \"__main__\":", text)
+
+
+class Release1021Test(unittest.TestCase):
+    """1.0.21: think-first's brief names an earlier attempt, a Found field, Decided by content,
+    and keeps a secret out (in living-plan's verbatim quotes too)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.21")
+        self.assertIn("version-1.0.21-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 141. Think-first brief: earlier attempt, Found, secrets guard (1.0.21)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 140. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_earlier_attempt(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        look = think[think.index("## 2. "):think.index("## 3. ")]
+        self.assertIn("and recent commits, and any earlier attempt at the same goal, when it "
+                      "helps.", look)
+        self.assertIn("note the facts you found (for Found in step 6) and use them as defaults.",
+                      look)
+        self.assertIn("- **Not in scope:** rejected upgrades and anything the answers ruled out, "
+                      "and an approach that already failed, with what showed it.", think)
+
+    def test_found_and_decided_fields(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        found = ("- **Found:** what step 2 found that the task needs (paths, not contents; "
+                 "current behaviour), one line each with where it was seen.")
+        self.assertIn(found, think)
+        self.assertLess(think.index("- **Goal and why:**"), think.index(found))
+        self.assertLess(think.index(found), think.index("- **Decided:**"))
+        self.assertIn("- **Decided:** each answer and pick by its content, one line each.", think)
+        commit = think[think.index("## 7. "):think.index("## 8. ")]
+        self.assertNotIn("Found", commit)
+
+    def test_secret_never_copied(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        line = ("A secret in the message (key, token, password) is never copied into the brief; "
+                "write where it lives instead.")
+        self.assertIn(line, think)
+        self.assertLess(think.index("- **Request:**"), think.index(line))
+        self.assertLess(think.index(line), think.index("- **Goal and why:**"))
+        self.assertIn("(owner quotes stay verbatim, a secret replaced by where it lives).",
+                      self.read(SKILLS, "living-plan", "SKILL.md"))
 
 
 if __name__ == "__main__":
