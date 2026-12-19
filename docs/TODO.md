@@ -5536,7 +5536,7 @@ Built the four queued Watching entries:
 
 Ideas from reading an external prompt-writing skill, each in its smallest form.
 - think-first step 2: look at any earlier attempt at the same goal; Not in scope names an
-  approach that already failed, with what showed it.
+  approach that already failed, with what showed it, unless the user chose to retry it.
 - think-first step 6: a new **Found** field after Goal and why (what step 2 found that the task
   needs, paths not contents, current behaviour, one line each with where it was seen); step 7's
   chat summary is unchanged. Decided records each answer and pick by its content.
