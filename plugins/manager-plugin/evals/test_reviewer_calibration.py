@@ -1221,8 +1221,10 @@ class HardScoreTest(unittest.TestCase):
         """Keys with `tuned_in` are named and left out of the `untuned:` lines; the totals
         before them are as without the field."""
         tuned = sorted(case for case, key in KEYS.items() if key.get("tuned_in"))
-        self.assertEqual(tuned, ["rc-33", "rc-34", "rc-35"])
-        self.assertEqual({KEYS[case]["tuned_in"] for case in tuned}, {"0.9.73"})
+        self.assertEqual(tuned, ["rc-33", "rc-34", "rc-35", "rc-36"])
+        self.assertEqual({case: KEYS[case]["tuned_in"] for case in tuned},
+                         {"rc-33": "0.9.73", "rc-34": "0.9.73", "rc-35": "0.9.73",
+                          "rc-36": "1.0.19"})  # rc-36: the not-met-when-unreachable wording
         tmp = self.folder({"l3-newly-reachable.txt": answer("PASS"),
                            "pre-existing-unreached-unit.txt": answer("CHANGES REQUIRED",
                                                                      "B1. units.py:7"),

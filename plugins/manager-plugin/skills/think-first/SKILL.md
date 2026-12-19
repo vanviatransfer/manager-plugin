@@ -61,7 +61,8 @@ pass by another agent, each with its cost.
 
 ## 6. Split
 
-Write the brief:
+Write the brief to a file outside the repository (the session scratchpad, else
+`~/.claude/manager-runs/notes/`):
 - **Request:** only the ask, in the user's own words, verbatim. Every other part of the message
   goes before it, verbatim, under a label naming what it is (**Feedback on <result>:**,
   **Constraint:**, **Background:**), never under Request; a question in it goes under Open. A
