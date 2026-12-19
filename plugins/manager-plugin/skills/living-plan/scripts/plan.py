@@ -246,7 +246,8 @@ def leftovers(name, values):
             found.append("%s: Validation: `| %s` hides the exit code of the command before it "
                          "(no `set -o pipefail` or `PIPESTATUS`)" % (name, hit.group(1)))
     risk = values.get("Risk", "")
-    if risk and not risk.lower().startswith(("standard", "critical")) \
+    first = re.match(r"[A-Za-z]*", risk).group(0).lower()  # as record_check.risk_word
+    if risk and first not in ("standard", "critical") \
             and not any(text.startswith("%s: Risk: placeholder" % name) for text in found):
         found.append("%s: Risk: starts with neither `standard` nor `critical`: %s"
                      % (name, risk[:40]))

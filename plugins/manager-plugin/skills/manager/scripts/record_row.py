@@ -21,8 +21,9 @@ between the previous `blocked:` line (or the start) and its last one. A light-ch
 reviewer verdict) gets rounds `0`, review context `0` and model rev `none` (`--models` without
 a rev, or not given: impl `unknown`). A blocked row's verdicts end with `blocked`. The other
 fields come from the options; models and contexts default to `unknown`, the rest to `none`.
-Risk (since plugin 1.0.17): `--risk` is the first word of the phase's plan `Risk` value, copied;
-it defaults to `standard` except on a light-checked row, which is refused without it. Acceptance
+Risk (since plugin 1.0.17): `--risk` is the first word of the phase's plan `Risk` value, copied
+(since 1.0.18 written lower-cased, without punctuation: `Standard,` -> `standard`); a
+light-checked row is refused without it, a reviewed row without it gets `standard`. Acceptance
 (since 1.0.17): `--not-observed N`, the last field, `acceptance not observed`: how many of the
 phase's acceptance cases the implementer's report line `Acceptance` gives as `not observed`
 (an integer, default `unknown`).
@@ -312,6 +313,8 @@ def build_row(args, rounds, verdicts):
         if rev not in ("", "none") or review not in (None, "0"):
             raise Refused("a light-checked row has model rev `none` and review context 0")
         models, review = impl + "/none", "0"
+    if args.risk is not None:
+        args.risk = record_check.risk_word(args.risk)  # `Standard,` -> `standard`
     if args.risk is None:
         if "PASS (light check)" in verdicts:
             raise Refused("a light-checked row needs --risk: the first word of the phase's plan "
@@ -482,7 +485,8 @@ def main(argv=None):
     ap.add_argument("--ledger", metavar="FILE", help="the phase PR's comment bodies; - = stdin")
     ap.add_argument("--line", action="append", default=[], help="one ledger line (repeatable)")
     ap.add_argument("--risk", default=None, help="the first word of the phase's plan Risk "
-                    "value, copied; default standard, none on a light-checked row")
+                    "value, copied (written lower-cased); without it a reviewed row gets "
+                    "standard, a light-checked row is refused")
     ap.add_argument("--models", default=None, help="<impl model>/<review model>; default "
                     "unknown/unknown (light check: unknown/none)")
     ap.add_argument("--impl-context", default="unknown")

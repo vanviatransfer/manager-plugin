@@ -274,13 +274,20 @@ def check_light(lines, ledger, open_range=None):
     return [(tail[0][0], "open-light-range", "no run-end audit names phases " + ", ".join(phases))]
 
 
+def risk_word(value):
+    """The first word of a risk value, lower-cased and without punctuation (`Standard,` ->
+    `standard`); the value itself, stripped, when it starts with no letter."""
+    word = re.match(r"\s*([A-Za-z]+)", value)
+    return word.group(1).lower() if word else value.strip()
+
+
 def check_light_risk(lines, owner_light=()):
     """[(line number, rule, text)]: light-checked phase lines whose risk is not `standard`
     (`light-risk`), except those whose every phase is in `owner_light`."""
     found = []
     for number, parts in phase_lines(lines):
         verdicts = [verdict.strip() for verdict in parts[6].split(",")]
-        if verdicts[-1] != LIGHT or parts[1] == "standard":
+        if verdicts[-1] != LIGHT or risk_word(parts[1]) == "standard":
             continue
         if all(phase in owner_light for phase in parts[0].split("+")):
             continue

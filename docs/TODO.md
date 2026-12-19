@@ -134,14 +134,15 @@
   list of an imported name (`export { f as g }`, `export default f;`) are not followed.
 - Trigger: a wrong or missing JavaScript or TypeScript caller seen in a run. One pass for all.
 
-### Failing reproduction first in a bug-fix phase — after the reviewer calibration case
+### Failing reproduction first in a bug-fix phase — after the reviewer calibration case runs
 
 - Candidate for `implementer-brief.md` step 5: a phase fixing a reported bug first adds a test
   that reproduces it, failing at the base (no seam: one line under Risks). The brief is at its
   word ceiling, so it needs an owner-approved raise or a cut.
 - Decide after the calibration case with both shapes (a test calls the handler while the control
-  is hidden; a stub hides the other layer): the neighbouring test-evidence rule under Rejected
-  waits for a harder case, and this one does too.
+  is hidden; a stub hides the other layer) has run: it is built since 1.0.18 (hard tier), not run.
+  The neighbouring test-evidence rule under Rejected waits for a harder case, and this one does
+  too.
 
 ## Done
 
@@ -5474,6 +5475,31 @@ Built the four queued Watching entries:
   change." (9 words; "run every required validation command once" on the final commit and the
   fix round's full re-run already say it) is not enough.
 - Tests: `Release1017Test`.
+
+### 138. Reviewer calibration case for an unreached handler, think-first and consult wording, review notes (1.0.18)
+
+- Reviewer calibration, hard tier: one more planted L3 case, appended after the shuffled order,
+  with two findings: the page's new button that should reach a new handler is hidden, and the
+  handler's test calls it directly through a stub that has a store method the real store lacks,
+  so validation passes while the flow is broken. Expected verdict: CHANGES REQUIRED. No
+  reviewer-brief clause; built and tested, not run (no paid run).
+- think-first: step 3 says in one line when the ask would miss the why, or a much smaller change
+  (or none) would meet it; step 5's upgrades for a task that finds faults or judges quality
+  include using the thing (not only reading it) and a second pass by another agent, each with
+  its cost; step 7 updates the brief by fixing the field at fault, shows that field and asks
+  again (one sentence; the earlier separate "ask again" is gone).
+- second-opinion consult template: the Recommendation names a smaller change, or none, when that
+  serves better (the repository pipeline's template has said so since 1.0.16).
+- Queued review notes, done: calls.md says a namespace re-exported by name and a local export
+  list of an imported name are not followed (the code stays under Watching); docs/skills.md says
+  "time zone and formats"; one blank line fewer in test_text_rules.py; `plan.py check` and
+  `record_check.py`'s `light-risk` read a `Risk` by its first word, case-insensitively, and
+  `record_row.py` writes `--risk` lower-cased without punctuation; run-record.md and
+  record_row.py describe the `--risk` default alike (light-checked row: none, refused; reviewed
+  row: `standard`); the final report lists a not-observed acceptance case once, not again under
+  unresolved risks. approach-check.md's opening line already named all three triggers (1.0.17):
+  no change.
+- Tests: `Release1018Test`.
 
 ## Rejected
 

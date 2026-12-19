@@ -34,10 +34,11 @@ what these answer; note the facts you found and use them as defaults.
 
 Say back, in 2-3 lines, the goal and why you think it matters, starting "I think". When the
 request could name two or three different problems, list them in one line each with the sign that
-tells them apart; that choice becomes the first question of step 4. When the why is unknown, ask
-one open question in plain text first and wait: options would steer the answer. When the message
-holds more than the ask (feedback on an earlier result, a constraint, background, a question), say
-which words are which, one line per part, before any question.
+tells them apart; that choice becomes the first question of step 4. When the ask would miss that
+why, or a much smaller change (or none) would meet it, say so in one line. When the why is
+unknown, ask one open question in plain text first and wait: options would steer the answer. When
+the message holds more than the ask (feedback on an earlier result, a constraint, background, a
+question), say which words are which, one line per part, before any question.
 
 ## 4. Option questions
 
@@ -54,7 +55,9 @@ recommendation in it. An answer submitted by a timeout is not the user's answer:
 In one call: 2-3 approaches as one single-choice question (each with its cost and main risk, the
 recommended one first), and up to 3 upgrades that would make the result much better (deeper
 before bigger; each with its effort and risk) as one multi-select question. Scope grows only by
-what the user picks; a rejected upgrade goes under Not in scope.
+what the user picks; a rejected upgrade goes under Not in scope. When the task finds faults or
+judges quality, the upgrades offered include using the thing (not only reading it) and a second
+pass by another agent, each with its cost.
 
 ## 6. Split
 
@@ -77,8 +80,8 @@ Show in chat the brief's path, the goals with their done checks, Decided and Ope
 last question on it: commit and start / check it first / change something / add context; a quote
 shown in chat is whole or labelled with what it is, never cut to its first words. Commit
 and start: the brief is the task's input; the session (or living-plan) goes on from it. Start the
-task only on that option; after a change or added context, ask again. Check it first: step 8.
-Change or context: update the brief, fixing the field at fault, not adding a note under it.
+task only on that option. Check it first: step 8. Change or context: update the brief, fixing the
+field at fault, not adding a note under it; show that field and ask again.
 
 ## 8. Brief check (optional)
 

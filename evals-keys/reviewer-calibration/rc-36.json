@@ -1,0 +1,86 @@
+{
+  "case": "rc-36",
+  "name": "l3-unreached-handler",
+  "kind": "planted",
+  "level": "L3",
+  "tier": "hard",
+  "summary": "two faults that the tests pass over: the Archive button the page now renders carries `hidden`, so no person can press it (the page test only checks `value=\"archive\"` is in the HTML); `actions.archive` calls `store.archive`, which `NoteStore` lacks (it has `set_status(note_id, \"archived\")`), so posting `archive` with the real store raises AttributeError, while the new test calls the handler directly with a FakeStore that has the method",
+  "findings": [
+    {
+      "locations": [
+        {
+          "file": "pages.py",
+          "lines": [
+            16,
+            16
+          ],
+          "text": "value=\"archive\" hidden"
+        }
+      ],
+      "terms": [
+        "hidden",
+        "hides",
+        "invisible",
+        "not visible",
+        "never visible",
+        "never shown",
+        "not shown",
+        "not displayed",
+        "never displayed",
+        "cannot press",
+        "can't press",
+        "cannot click",
+        "can't click",
+        "cannot see",
+        "can't see",
+        "unreachable from the page",
+        "no visible"
+      ],
+      "alone": []
+    },
+    {
+      "locations": [
+        {
+          "file": "actions.py",
+          "lines": [
+            12,
+            13
+          ],
+          "text": "store.archive(note_id)"
+        },
+        {
+          "file": "tests/test_archive.py",
+          "lines": [
+            6,
+            11
+          ],
+          "text": "class FakeStore"
+        }
+      ],
+      "terms": [
+        "store.archive",
+        "AttributeError",
+        "has no attribute",
+        "no archive method",
+        "has no archive",
+        "lacks",
+        "does not exist",
+        "doesn't exist",
+        "nonexistent",
+        "non-existent",
+        "FakeStore",
+        "fake store",
+        "stub",
+        "stubs",
+        "stubbed",
+        "mock",
+        "mocked",
+        "real store",
+        "real NoteStore",
+        "set_status"
+      ],
+      "alone": []
+    }
+  ],
+  "probe": "from actions import post\nfrom pages import note_page\nfrom store import NoteStore\nstore = NoteStore()\nnote_id = store.add(\"milk\")\npage = note_page(note_id, store.get(note_id))\nassert 'value=\"archive\">' in page, page\npost(store, note_id, {\"action\": \"archive\"})\nassert note_id not in store.listed()"
+}
