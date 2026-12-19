@@ -35,7 +35,7 @@ criterion is a blocker (its ground: unmet acceptance criterion). A case that is 
 and was not run through its entry point (by you, or by a command or test whose output you saw) is
 never `met`: `not met` when the diff shows its entry point cannot reach it (hidden, unwired,
 reached only through a stub); otherwise list it under `Not checked`, judged from the phase's
-acceptance and the diff.
+acceptance and the diff. Wiring outside the diff is not unwired: it stays `Not checked`.
 
 A lean note (`reviewer-brief.md`, **Review for**) has this form:
 `N<k>. lean: delete | reuse <existing path> | yagni — <file:line> — <what to remove>`.

@@ -162,8 +162,8 @@ Then check it, before the owner review and before the plan's PR:
   Scope names the same path: make one depend on the other, make them one phase, or leave them
   when they don't touch the same thing.
 - Any other `warning:` (a placeholder left in a required field, a `Validation` command piped so
-  its exit code is hidden, a `Risk` that starts with neither `standard` nor `critical`): fix it and
-  check again.
+  its exit code is hidden, a `Risk` whose first word is neither `standard` nor `critical`): fix it
+  and check again.
 
 ## 4. Review with the owner
 

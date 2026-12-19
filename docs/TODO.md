@@ -142,6 +142,9 @@
   is hidden; a stub hides the other layer) has run: it is built since 1.0.18 (hard tier), not run.
   The neighbouring test-evidence rule under Rejected waits for a harder case, and this one does
   too.
+- rc-36 is a tuned case since 1.0.19 (the unreachable-action wording was written with it in
+  view), so its first run is no longer a blind signal for the earlier wording. A blind signal
+  would be an untuned case with the same shapes, written apart from the rule.
 
 ## Done
 
@@ -5517,6 +5520,17 @@ Built the four queued Watching entries:
   scratchpad, else `~/.claude/manager-runs/notes/`). The "commit and start" label is unchanged.
 - Watching: a trigger line for the reviewed-row `--risk` default.
 - Tests: `Release1019Test`.
+
+### 140. Small review notes (1.0.20)
+
+- brief-review-format.md: wiring outside the diff is not unwired; it stays `Not checked`.
+- Watching "Failing reproduction first": rc-36 is tuned since 1.0.19, so its first run is no
+  longer a blind signal; an untuned case written apart from the rule would be.
+- `plan.py check`'s light-risk warning, living-plan SKILL.md and learning-from-runs.md: a `Risk`
+  whose first word is neither `standard` nor `critical` (was "starts with neither", off for a
+  value such as `standardised`).
+- test_text_rules.py: PEP 8 blank lines (two before the main guard, none tripled).
+- Tests: `Release1020Test`.
 
 ## Rejected
 

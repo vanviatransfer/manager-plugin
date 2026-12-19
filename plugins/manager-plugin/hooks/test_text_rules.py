@@ -1005,8 +1005,8 @@ class Release0965Test(unittest.TestCase):
     def test_plan_check_fixes_every_other_warning(self):
         plan = self.read("living-plan", "SKILL.md")
         self.assertIn("- Any other `warning:` (a placeholder left in a required field, a "
-                      "`Validation` command piped so its exit code is hidden, a `Risk` that starts "
-                      "with neither `standard` nor `critical`): fix it and check again.", plan)
+                      "`Validation` command piped so its exit code is hidden, a `Risk` whose first "
+                      "word is neither `standard` nor `critical`): fix it and check again.", plan)
 
     def test_parallel_order_names_its_section(self):
         dispatch = self.read("manager", "references", "dispatch.md")
@@ -2872,7 +2872,6 @@ class Release0998Test(unittest.TestCase):
                       "run.", plan)
 
 
-
 class Release0999Test(unittest.TestCase):
     """0.9.99: the run-close check names a light-checked phase whose risk is not standard; the
     session check recommends a 200k window and the compaction hook names a compaction under 3
@@ -3159,7 +3158,6 @@ class Release102Test(unittest.TestCase):
                 with open(os.path.join(agents, name), encoding="utf-8") as fh:
                     front = fh.read().split("---")[1]
                 self.assertNotRegex(front, r"(?m)^model:", name)
-
 
 
 class Release103Test(unittest.TestCase):
@@ -3626,7 +3624,6 @@ class Release1011Test(unittest.TestCase):
         self.assertIn("`--agreed yes`: the consult's first answer matched the sealed view", skill)
 
 
-
 class Release1012Test(unittest.TestCase):
     """1.0.12: plan tracking (scope left undone, Deviations in the short return, waiting scope in
     the reviewer, out-of-scope owners, Done means, a D-entry for a phase waiting on the owner),
@@ -3987,8 +3984,8 @@ class Release1017Test(unittest.TestCase):
         self.assertIn("`--risk` (the first word of the phase's plan `Risk` value, copied, never "
                       "your judgment,", record)  # the default's wording: Release1018Test
         plan = self.read(SKILLS, "living-plan", "SKILL.md")
-        self.assertIn("a `Risk` that starts with neither `standard` nor `critical`): fix it and "
-                      "check again.", plan)
+        self.assertIn("a `Risk` whose first word is neither `standard` nor `critical`): fix it "
+                      "and check again.", plan)  # reworded in 1.0.20
 
     def test_blocker_class_runs_the_approach_check(self):
         review = self.ref("review-round.md")
@@ -4147,8 +4144,7 @@ class Release1019Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.19")
-        self.assertIn("version-1.0.19-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1020Test
         notes = readme_doc("docs/learning-from-runs.md")
         self.assertLess(notes.index("Since 1.0.18 "), notes.index("Since 1.0.19 "))
         todo = self.read("docs", "TODO.md")
@@ -4202,6 +4198,61 @@ class Release1019Test(unittest.TestCase):
         self.assertIn("commit and start / check it first / change something / add context", think)
         self.assertIn("Commit and start: the brief is the task's input; the session (or "
                       "living-plan) goes on from it.", think)
+
+
+class Release1020Test(unittest.TestCase):
+    """1.0.20: wiring outside the diff stays Not checked, rc-36 no longer a blind signal, the
+    light-risk warning reads by the first word, PEP 8 spacing in this file."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.20")
+        self.assertIn("version-1.0.20-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 140. Small review notes (1.0.20)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 139. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_wiring_outside_the_diff_is_not_checked(self):
+        form = self.read(SKILLS, "manager", "references", "brief-review-format.md")
+        self.assertIn("judged from the phase's acceptance and the diff. Wiring outside the diff "
+                      "is not unwired: it stays `Not checked`.", form)
+        self.assertNotIn("implementer's report", form)
+
+    def test_rc36_is_no_blind_signal(self):
+        todo = self.read("docs", "TODO.md")
+        line = ("rc-36 is a tuned case since 1.0.19 (the unreachable-action wording was written "
+                "with it in view), so its first run is no longer a blind signal for the earlier "
+                "wording. A blind signal would be an untuned case with the same shapes, written "
+                "apart from the rule.")
+        self.assertIn(line, todo)
+        self.assertLess(todo.index(line), todo.index("## Done"))
+
+    def test_risk_warning_reads_the_first_word(self):
+        phrase = "whose first word is neither `standard` nor `critical`"
+        self.assertIn(phrase, self.read(SKILLS, "living-plan", "SKILL.md"))
+        self.assertIn(phrase, readme_doc("docs/learning-from-runs.md"))
+        plan = self.read(SKILLS, "living-plan", "scripts", "plan.py")
+        self.assertIn(phrase, plan)
+        self.assertIn('"%s: Risk: first word is neither `standard` nor `critical`: %s"', plan)
+        for text in (plan, self.read(SKILLS, "living-plan", "SKILL.md")):
+            self.assertNotIn("starts with neither", text)
+
+    def test_pep8_spacing(self):
+        with open(__file__, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertNotIn("\n\n\n\n", text)
+        self.assertIn("\n\n\nif __name__ == \"__main__\":", text)
+
 
 if __name__ == "__main__":
     unittest.main()

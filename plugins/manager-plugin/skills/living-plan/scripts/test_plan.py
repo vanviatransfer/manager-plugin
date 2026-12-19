@@ -23,7 +23,7 @@ NO_PHASE = "error: no phase: no `### <id>. <title>` heading under `## Phases`\n"
 MISSING = "error: %s: no `%s:` line, or nothing after it\n"
 SAME = "warning: %s and %s name the same path in Scope and neither depends on the other: %s\n"
 LEFT = "warning: %s: %s: placeholder left in: %s\n"
-RISK = "warning: %s: Risk: starts with neither `standard` nor `critical`: %s\n"
+RISK = "warning: %s: Risk: first word is neither `standard` nor `critical`: %s\n"
 PIPED = ("warning: %s: Validation: `| %s` hides the exit code of the command before it "
          "(no `set -o pipefail` or `PIPESTATUS`)\n")
 NO_SECTION = "plan.py: no `### %s.` section in the plan on standard input\n"
