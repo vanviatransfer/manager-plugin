@@ -5545,6 +5545,23 @@ Ideas from reading an external prompt-writing skill, each in its smallest form.
   committed.
 - Tests: `Release1021Test`.
 
+### 142. Audit: earning its place, archive retire path, declined proposals (1.0.22)
+
+Ideas from an external post on keeping a lean skill setup and an external skill-optimizer
+project, each in its smallest form, all in reference files.
+- Audit step 4, **Earning its place**: for each marked worker skill its uses, last use and last
+  change, and a bucket (keep, train, merge, retire candidate, unknown) with its evidence, the
+  record window and how often the job is expected to recur; unmarked skills get "no records". The
+  owner is asked to run `/doctor prompt-audit .claude/` and paste its output; `/skill-doctor`
+  does not see skills with `disable-model-invocation: true`. Report and Apply move to 5 and 6.
+- Audit Apply, **Retire**: on the owner's yes per item, `git mv` to `.claude/skills-archive/<name>/`,
+  a changelog line with the evidence and the restore command, through the reviewed PR; offer
+  `rules-hint --remove` after the last marked skill. Never delete. `due` and `marked_skills` scan
+  only `.claude/skills/` (a test pins that an archived skill is not listed).
+- Evidence rules, **Declined**: a proposal the owner did not choose becomes an `owner-reported`
+  lesson, and is offered again only on new records.
+- Tests: `Release1022Test`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

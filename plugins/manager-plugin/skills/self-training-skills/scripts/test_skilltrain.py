@@ -479,6 +479,20 @@ class SkilltrainTest(Fixture):
         os.makedirs(empty)
         self.assertEqual(run("due", empty), (0, "no self-training skills\n"))
 
+    def test_archived_skill_is_not_listed(self):
+        # Audit's retire path moves a skill to .claude/skills-archive/<name>/; due, the
+        # marked-skill list and so rules-hint scan only .claude/skills/.
+        self.write(".claude/skills-archive/old-notes/SKILL.md", SKILL.replace(
+            "name: release-notes", "name: old-notes"))
+        self.write(".claude/skills-archive/old-notes/lessons.md", LESSONS)
+        code, out = run("due", self.root)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out, "release-notes: not due (0 records since v1)\n")
+        self.assertEqual([n for n, _ in skilltrain.marked_skills(self.root)], ["release-notes"])
+        os.remove(os.path.join(self.dir, "SKILL.md"))
+        self.assertEqual(skilltrain.marked_skills(self.root), [])
+        self.assertEqual(run("due", self.root), (0, "no self-training skills\n"))
+
     def test_old_trainer_is_retired(self):
         retired = ("retired trainer (self-training-skills 0.9.3 dropped trainers): delete this "
                    "folder; its worker's Record section now holds its rules")

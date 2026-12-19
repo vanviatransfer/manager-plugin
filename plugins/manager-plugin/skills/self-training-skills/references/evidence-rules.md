@@ -22,6 +22,11 @@ Apply these to every proposed change in Train mode.
   is a revert candidate; one whose `revert if` signal showed is proposed for revert.
 - **Not exercised.** An entry whose trigger never occurred in the records since is not exercised:
   no revert candidate on that evidence; recheck it at the next training.
+- **Declined.** For each proposal the owner did not choose, Train appends one `owner-reported`
+  lesson in step 7: "Don't propose <the change> again; offer it only with records since
+  <YYYY-MM-DD> that support it", with the owner's words as evidence (`owner: "<words>",
+  <YYYY-MM-DD>`). Step 6 offers a declined proposal again only on such new records, and says
+  that it was declined and which records are new.
 - **Sources.** A `sourced` lesson may seed a rule at creation (until the first training; after
   it, the rule needs a verifier outcome); training promotes it to `observed` only on records as
   above.

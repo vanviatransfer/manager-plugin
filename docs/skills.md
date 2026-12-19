@@ -132,7 +132,9 @@ A Claude Code plugin with nine skills:
   become records too. On request it trains a skill from that evidence: it measures the records,
   proposes at most three changes, and lands the owner's choice through a reviewed PR. Its Audit
   mode (0.9.68, only when you ask) reports oversized project skills, rules that live only in a
-  skill's `references/`, and duplicate or conflicting rule lines, and changes only what you approve.
+  skill's `references/`, and duplicate or conflicting rule lines, and changes only what you approve;
+  since 1.0.22 it also buckets each marked skill by its records (keep, train, merge, retire
+  candidate, unknown), and a retired skill is moved to `.claude/skills-archive/`, never deleted.
   A skill can never override the project rules, the plan or the manager's review and owner-authority
   rules. Its `skilltrain.py` (standard-library Python) checks the files (shape, routing of every
   `references/` file from `## Knowledge`, cited lesson ids and their verifier outcomes, and with
