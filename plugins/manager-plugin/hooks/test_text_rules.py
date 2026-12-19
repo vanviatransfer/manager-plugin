@@ -4283,7 +4283,8 @@ class Release1021Test(unittest.TestCase):
         self.assertIn("note the facts you found (for Found in step 6) and use them as defaults.",
                       look)
         self.assertIn("- **Not in scope:** rejected upgrades and anything the answers ruled out, "
-                      "and an approach that already failed, with what showed it.", think)
+                      "and an approach that already failed, with what showed it, unless the user chose "
+                      "to retry it.", think)
 
     def test_found_and_decided_fields(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")

@@ -76,7 +76,7 @@ Write the brief to a file outside the repository (the session scratchpad, else
 - **Goals:** 2-6, each a deliverable with an observable done check (an action or input and the
   exact expected result).
 - **Not in scope:** rejected upgrades and anything the answers ruled out, and an approach that
-  already failed, with what showed it.
+  already failed, with what showed it, unless the user chose to retry it.
 - **Open:** what is still unknown, with the default it will take, and what is unchecked or the
   user must provide or do.
 
