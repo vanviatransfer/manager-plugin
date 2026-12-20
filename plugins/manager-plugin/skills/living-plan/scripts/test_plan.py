@@ -21,6 +21,7 @@ OWN_PLAN = os.path.join(HERE, "..", "..", "..", "..", "..", "docs", "LIVING_PLAN
 ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 NO_PHASE = "error: no phase: no `### <id>. <title>` heading under `## Phases`\n"
 MISSING = "error: %s: no `%s:` line, or nothing after it\n"
+INVARIANT = "An acknowledged write is still there after a restart."
 SAME = "warning: %s and %s name the same path in Scope and neither depends on the other: %s\n"
 LEFT = "warning: %s: %s: placeholder left in: %s\n"
 RISK = "warning: %s: Risk: first word is neither `standard` nor `critical`: %s\n"
@@ -80,6 +81,11 @@ class TemplateShapeTest(unittest.TestCase):
         for label in ("Objective", "Scope", "Risk", "Acceptance", "Validation"):
             value = "standard (filled in)" if label == "Risk" else "filled in"
             filled = re.sub(r"(?m)^%s: <.*$" % label, "%s: %s" % (label, value), filled, count=1)
+        slots = ("<Properties every phase must keep, verbatim and short; none → delete this "
+                 "section.>\n")
+        self.assertEqual(filled.count(slots), 1)
+        filled = re.sub(r"(?m)^- I1\. <.*$", "- I1. " + INVARIANT, filled.replace(slots, ""),
+                        count=1)
         self.plan = (filled.replace(depends, "Depends on: none\n")
                      .replace(second, phase("P2", "P1") + phase("P10", "P1, P2").rstrip("\n")
                               + "\n"))
@@ -106,8 +112,10 @@ class TemplateShapeTest(unittest.TestCase):
         self.assertIn('warning: P1: Validation: placeholder left in: <commands, or "standard">',
                       left)
         self.assertNotIn("warning: P1: Validation: placeholder left in: <expensive cmd>", left)
+        self.assertIn("warning: Invariants: placeholder left in: <Properties every phase must "
+                      "keep, verbatim and short; none → delete this section.>", left)
         for line in left:
-            self.assertTrue(line.startswith("warning: P1: "), line)
+            self.assertTrue(line.startswith(("warning: P1: ", "warning: Invariants: ")), line)
 
     def test_phase_prints_the_section_and_what_binds_it(self):
         head = self.part("## Constraints", "### P1.")
@@ -147,6 +155,27 @@ class TemplateShapeTest(unittest.TestCase):
                 code, out, err = run("phase", "P1", text=plan)
                 self.assertEqual((code, err), (0, ""))
                 self.assertIn("\n## Model strategy\n%s\n\n" % line, out)
+
+    def test_phase_prints_the_invariants_only_when_the_plan_has_them(self):
+        """1.0.28: the briefs' plan read carries the plan's `## Invariants` section verbatim;
+        a plan without one prints nothing in its place."""
+        section = self.part("## Invariants", "## Phases")
+        self.assertEqual(section, "## Invariants\n- I1. %s\n\n" % INVARIANT)
+        code, out, err = run("phase", "P1", text=self.plan)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("\n" + section + "## Phases\n", out)
+        code, out, err = run("phase", "P1", text=self.plan.replace(section, ""))
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("Invariants", out)
+        self.assertNotIn(INVARIANT, out)
+
+    def test_check_warns_on_a_placeholder_left_in_the_invariants(self):
+        plan = self.plan.replace(INVARIANT, "<a property>")
+        self.assertEqual(run("check", text=plan),
+                         (0, "warning: Invariants: placeholder left in: <a property>\n"
+                             "ok: 3 phases\n", ""))
+        quoted = self.plan.replace(INVARIANT, "`make check <target>` stays green")
+        self.assertEqual(run("check", text=quoted), (0, "ok: 3 phases\n", ""))
 
     def test_phase_without_a_section_for_the_id(self):
         """A plan-only PR's phase id, a phase the plan doesn't have, another id's prefix: the rest

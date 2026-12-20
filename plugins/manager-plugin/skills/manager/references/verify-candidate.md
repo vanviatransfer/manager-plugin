@@ -29,3 +29,11 @@ it (`references/establish-state.md`, item 3).
 or tooling problem you can repair: repair once and resume the same implementer; otherwise mark
 the phase `blocked (<reason>)`, one line (kept for the final report and the plan's next PR). A
 fixable verification problem → send the implementer back once with the exact problem.
+
+`BLOCKED` whose only reason is that the phase is too big for one PR → re-dispatch once with a
+Ruling that splits that same phase into sequential steps within its existing acceptance, never a
+wider scope or changed acceptance, delivered as commits on the same phase branch and PR; a step
+boundary is a round boundary for `references/dispatch.md` **Rotation**, so a step whose
+implementer runs low on context goes to a fresh one on that branch. The PR is reviewed once, on
+the phase's full acceptance, as usual. Keep `<phase>: re-split once` as a working-notes line. A
+second size-only `BLOCKED` → mark the phase `blocked (<reason>)` as above.

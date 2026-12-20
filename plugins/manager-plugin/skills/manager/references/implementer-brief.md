@@ -45,7 +45,7 @@ their trigger holds (again after compaction):
 
 1. **Read** only the `Project rules` files (no such field: `CLAUDE.md`, `AGENTS.md`), any
    `Handoff` note and, of the plan, only this phase's section, the constraints, the binding
-   decisions and the `## Phases` preamble (no base SHA: step 3's fetch first):
+   decisions, any invariants and the `## Phases` preamble (no base SHA: step 3's fetch first):
    ```
    git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>
    ```
@@ -70,8 +70,8 @@ their trigger holds (again after compaction):
    `NEEDS_OWNER_DECISION`). Code you move or merge keeps its
    error handling and validation. Match the existing style; don't reformat lines you don't
    change; remove only what your own change left unused; report unrelated dead code, don't
-   delete it. Acceptance, project rules, required tests,
-   validation, error handling and security always win.
+   delete it. Acceptance, the plan's `Invariants` (a `<...>` slot binds nothing), project rules,
+   required tests, validation, error handling and security always win.
 3. **Git.** Fetch each branch by refspec (shallow clone: bounded `--depth`):
    `git fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`.
    Remote `<branch>` exists → `git checkout -B <branch> origin/<branch>`; if it lacks the base SHA

@@ -57,6 +57,11 @@ against run records, not measurements):
   implementer one after another, each from the default head on its own branch and PR. Every PR
   still gets its own fresh reviewer, exact-SHA verdict and landing, never one verdict for several.
   The series stops at a rotation, a blocked phase or an owner decision.
+- **Size-only re-split (1.0.28):** an implementer that returns `BLOCKED` only because its phase is
+  too big for one PR gets one re-dispatch that splits the same phase into sequential steps within
+  its existing acceptance, as commits on the same branch and PR (a fresh implementer per step when
+  context runs low); the PR is reviewed once on the full acceptance, and a second such `BLOCKED`
+  marks the phase blocked.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
   During a run the manager may merge up to 3 not-started, ready, consecutive, independent phases of
@@ -135,7 +140,9 @@ against run records, not measurements):
   and model rev `none`; the audit gets a `usage` line only, and its context counts in the review
   total. Since 0.9.53, light checks the owner orders for a set of phases or by a rule
   are kept as a `Light checks: <scope>` working-notes line with the owner's words; a light check
-  outside that scope and outside the gate is an owner question.
+  outside that scope and outside the gate is an owner question. Since 1.0.28 the retro counts
+  revert escapes per gate (the reverted PR's last `PASS`: light check, clean integration apart, or
+  full review) as well as per run.
 - **Short returns and split briefs:** the implementer writes its full report to a file outside the
   repository and returns only what the manager checks (result, PR, branch, base and candidate SHA,
   a one-line validation summary, one line of risks, any blocker, the report path); the manager
@@ -147,8 +154,9 @@ against run records, not measurements):
   model-strategy record, not the phases' text. A phase's section is read when the phase is
   scheduled, by the command the implementer and the reviewer use too:
   `git show <base-sha>:<plan> | plan.py phase <id>` prints that section with the constraints, the
-  binding decisions, the `## Phases` preamble, the open owner decisions and the model-strategy
-  record. `plan.py` reads the plan from standard input and takes no path, so a phase is always
+  binding decisions, any `## Invariants` (1.0.28: properties every phase must keep; a broken one
+  is an unmet acceptance criterion), the `## Phases` preamble, the open owner decisions and the
+  model-strategy record. `plan.py` reads the plan from standard input and takes no path, so a phase is always
   read from the plan as the base commit has it, never from a working tree. Without Python the
   briefs' `awk` command does the same read without the last two.
 - **A skill that fits after a compaction:** after a compaction Claude Code re-attaches only the

@@ -50,7 +50,7 @@ say so. GitHub backend read-only: no comments, reviews or merges.
 
 **Read at the base SHA**: the `Project rules` files (`git
 show <base-sha>:<path>`) and, of the plan, only this phase's section, the constraints, the binding
-decisions and the `## Phases` preamble (status values, fix-round limit):
+decisions, any invariants and the `## Phases` preamble (status values, fix-round limit):
 
 ```
 git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>
@@ -78,10 +78,11 @@ that misstate reality; new plan text leaving scope "waiting" or "for other rows"
 (in the plan at the candidate) or Decided drop. Project rules (e.g. `REVIEW.md`) that define
 failure here or name "when <area> changes, check <what broke there before>": check those for the
 changed areas, reporting each as checked or not.
-A **blocker** cites its ground, one of: unmet acceptance criterion (undone scope too);
-reproducible bug (give the reproduction or the failing path; a real validation failure counts);
-security or data-safety issue; project-rule breach; missing required test; out-of-scope change;
-plan or record misstatement; or one that "Always blockers" below or a `brief-*.md` file names.
+A **blocker** cites its ground, one of: unmet acceptance criterion (undone scope or a broken
+plan `Invariants` item too; a `<...>` slot there binds nothing); reproducible bug (give the
+reproduction or the failing path; a real validation failure counts); security or data-safety
+issue; project-rule breach; missing required test; out-of-scope change; plan or record
+misstatement; or one that "Always blockers" below or a `brief-*.md` file names.
 `Blockers: none` is a normal result; never invent a blocker to justify the review.
 A pattern blocker names the pattern and every instance in lines the diff adds or changes
 (file:line). In a phase PR, bugs whose failing paths exist unchanged at the base SHA (the diff

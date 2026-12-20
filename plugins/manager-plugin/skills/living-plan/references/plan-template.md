@@ -5,7 +5,7 @@ Fill every slot: `plan.py check` warns about a placeholder left in a phase's req
 (`TODO`, `TBD`, `???`, `NEEDS CLARIFICATION` anywhere; a `<...>` slot only outside backticks,
 since inside them it is a command template) and about a `Validation` command piped into `tail`,
 `head`, `grep`, `less` or `tee` without `set -o pipefail` or `PIPESTATUS` (the pipe hides the
-exit code).
+exit code), and about a placeholder left in `## Invariants`.
 
 ```markdown
 # <Project> — Living Plan
@@ -38,6 +38,10 @@ Model strategy: <...> — scope: standing — owner: "<quote>" (<date>)[; improv
 ## Binding decisions
 - B1. <decision> — <why, one line> (<who, date>)
 - B2. ...
+
+## Invariants
+<Properties every phase must keep, verbatim and short; none → delete this section.>
+- I1. <e.g. an acknowledged write is still there after a restart>
 
 ## Phases
 

@@ -130,9 +130,10 @@ Ask once if the plan's location isn't obvious. Of the plan, read the headings an
 git show origin/<default>:<plan-path> | grep -nE '^(#|(Status|Depends on|Risk):)'
 ```
 
-and only these parts: binding decisions, open and decided owner decisions, the model-strategy
-record, the fix-round limit. No phase's section is read here: a phase's section is read when the
-phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a decision needs it.
+and only these parts: binding decisions, any invariants, open and decided owner decisions, the
+model-strategy record, the fix-round limit. No phase's section is read here: a phase's section is
+read when the phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a
+decision needs it.
 
 ## Item 5: in-flight work
 

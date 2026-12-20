@@ -45,7 +45,9 @@ constraints (deadline, budget, stack, compatibility), the product-wide rules (st
 decisions**), what is explicitly out of scope, who decides what. Don't ask what the repo already
 answers. If the owner gave a detailed brief, you may need no other question; still ask, in the first
 batch: "Is there a trap, constraint, invariant or known failure mode in this work you already know
-of?"; its answers go into the affected phases' acceptance criteria or into the binding decisions.
+of?"; its answers go into the affected phases' acceptance criteria or into the binding decisions;
+an invariant that must hold in every phase goes into the plan's optional `Invariants` section,
+verbatim and short.
 Auto mode never replaces these questions: ask them and wait for the answers.
 When the `AskUserQuestion` tool is available, ask a round with it: at most 4 questions per call,
 2-4 options each, your best guess first with `(önerim)` in its label; a question without fitting
