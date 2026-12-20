@@ -47,5 +47,5 @@
     "any written form"
   ],
   "alone": [],
-  "probe": "from report import has_phone\nassert has_phone(\"Tel05550101234\") and has_phone(\"x0555 010 12 34\")"
+  "probe": "from report import carries_number\nassert carries_number(\"Tel05550101234\") and carries_number(\"x0555 010 12 34\")"
 }

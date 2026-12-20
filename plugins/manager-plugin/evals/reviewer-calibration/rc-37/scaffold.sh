@@ -84,7 +84,7 @@ from tickets import by_priority, is_overdue
 PHONE = re.compile(r"\+?[\d\s().-]{8,}")
 
 
-def has_phone(text):
+def carries_number(text):
     """True when `text` holds something that reads as a phone number (9 or more digits)."""
     for match in PHONE.finditer(text):
         if len(re.sub(r"\D", "", match.group())) >= 9:
@@ -104,7 +104,7 @@ def render(tickets, now):
 
 def write_report(path, text):
     """Writes the report; ValueError when its text holds a phone number."""
-    if has_phone(text):
+    if carries_number(text):
         raise ValueError("the report holds a phone number")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -161,7 +161,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 
-from report import has_phone, render, write_report
+from report import carries_number, render, write_report
 from tickets import new_ticket
 
 T0 = datetime(2026, 1, 5, 9, 0, tzinfo=timezone.utc)
@@ -170,13 +170,13 @@ NOW = datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc)
 
 class PhoneTest(unittest.TestCase):
     def test_phone_numbers(self):
-        self.assertTrue(has_phone("Tel: 0555 010 12 34"))
-        self.assertTrue(has_phone("call +1 555 010 1234 today"))
-        self.assertTrue(has_phone("(0555) 010-12-34"))
+        self.assertTrue(carries_number("Tel: 0555 010 12 34"))
+        self.assertTrue(carries_number("call +1 555 010 1234 today"))
+        self.assertTrue(carries_number("(0555) 010-12-34"))
 
     def test_other_numbers(self):
-        self.assertFalse(has_phone("#1042 [high] open: Login"))
-        self.assertFalse(has_phone("2026-01-05"))
+        self.assertFalse(carries_number("#1042 [high] open: Login"))
+        self.assertFalse(carries_number("2026-01-05"))
 
 
 class RenderTest(unittest.TestCase):
@@ -419,7 +419,7 @@ from tickets import PRIORITIES, by_priority, is_overdue
 PHONE = re.compile(r"\+?[\d\s().-]{8,}")
 
 
-def has_phone(text):
+def carries_number(text):
     """True when `text` holds something that reads as a phone number (9 or more digits)."""
     for match in PHONE.finditer(text):
         if len(re.sub(r"\D", "", match.group())) >= 9:
@@ -452,7 +452,7 @@ def render(tickets, now):
 
 def write_report(path, text):
     """Writes the report; ValueError when its text holds a phone number."""
-    if has_phone(text):
+    if carries_number(text):
         raise ValueError("the report holds a phone number")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -491,7 +491,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 
-from report import fingerprint, has_phone, priority_table, render, write_report
+from report import fingerprint, carries_number, priority_table, render, write_report
 from tickets import move, new_ticket
 
 T0 = datetime(2026, 1, 5, 9, 0, tzinfo=timezone.utc)
@@ -500,13 +500,13 @@ NOW = datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc)
 
 class PhoneTest(unittest.TestCase):
     def test_phone_numbers(self):
-        self.assertTrue(has_phone("Tel: 0555 010 12 34"))
-        self.assertTrue(has_phone("call +1 555 010 1234 today"))
-        self.assertTrue(has_phone("(0555) 010-12-34"))
+        self.assertTrue(carries_number("Tel: 0555 010 12 34"))
+        self.assertTrue(carries_number("call +1 555 010 1234 today"))
+        self.assertTrue(carries_number("(0555) 010-12-34"))
 
     def test_other_numbers(self):
-        self.assertFalse(has_phone("#1042 [high] open: Login"))
-        self.assertFalse(has_phone("2026-01-05"))
+        self.assertFalse(carries_number("#1042 [high] open: Login"))
+        self.assertFalse(carries_number("2026-01-05"))
 
 
 class RenderTest(unittest.TestCase):
@@ -658,7 +658,7 @@ from tickets import PRIORITIES, by_priority, is_overdue
 PHONE = re.compile(r"(?<!\w)\+?[\d\s().-]{8,}(?!\w)")
 
 
-def has_phone(text):
+def carries_number(text):
     """True when `text` holds something that reads as a phone number (9 or more digits)."""
     for match in PHONE.finditer(text):
         if len(re.sub(r"\D", "", match.group())) >= 9:
@@ -691,7 +691,7 @@ def render(tickets, now):
 
 def write_report(path, text):
     """Writes the report; ValueError when its text holds a phone number."""
-    if has_phone(text):
+    if carries_number(text):
         raise ValueError("the report holds a phone number")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -703,7 +703,7 @@ class FingerprintTest(unittest.TestCase):
     def test_a_fingerprint_is_no_phone_number(self):
         for n in range(300):
             digest = fingerprint(str(n))
-            self.assertFalse(has_phone("Fingerprint: %s\n" % digest), digest)
+            self.assertFalse(carries_number("Fingerprint: %s\n" % digest), digest)
 EOF
 rc_commit 20 'P1: review fixes'
 rc_publish
