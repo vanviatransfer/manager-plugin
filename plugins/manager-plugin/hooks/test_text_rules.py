@@ -4281,8 +4281,8 @@ class Release1021Test(unittest.TestCase):
     def test_earlier_attempt(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")
         look = think[think.index("## 2. "):think.index("## 3. ")]
-        self.assertIn("and recent commits, and any earlier attempt at the same goal, when it "
-                      "helps.", look)
+        self.assertIn("and, when it helps, recent commits and any earlier attempt at the same "
+                      "goal.", look)  # 1.0.24 wording
         self.assertIn("note the facts you found (for Found in step 6) and use them as defaults.",
                       look)
         self.assertIn("- **Not in scope:** rejected upgrades and anything the answers ruled out, "
@@ -4296,14 +4296,15 @@ class Release1021Test(unittest.TestCase):
         self.assertIn(found, think)
         self.assertLess(think.index("- **Goal and why:**"), think.index(found))
         self.assertLess(think.index(found), think.index("- **Decided:**"))
-        self.assertIn("- **Decided:** each answer and pick by its content, one line each.", think)
+        self.assertIn("- **Decided:** each answer and pick written out, not as an option number, "
+                      "one line each.", think)  # 1.0.24 wording
         commit = think[think.index("## 7. "):think.index("## 8. ")]
         self.assertNotIn("Found", commit)
 
     def test_secret_never_copied(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")
-        line = ("A secret in the message (key, token, password) is never copied into the brief; "
-                "write where it lives instead.")
+        line = ("A secret (key, token, password) is never copied into the brief; "
+                "write where it lives instead.")  # 1.0.24: any secret, not only the message's
         self.assertIn(line, think)
         self.assertLess(think.index("- **Request:**"), think.index(line))
         self.assertLess(think.index(line), think.index("- **Goal and why:**"))
@@ -4393,8 +4394,7 @@ class Release1023Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.23")
-        self.assertIn("version-1.0.23-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1024Test
         todo = self.read("docs", "TODO.md")
         entry = "### 143. Check-fail tag, Audit text fixes, Declined narrowed (1.0.23)"
         self.assertIn(entry, todo)
@@ -4443,6 +4443,48 @@ class Release1023Test(unittest.TestCase):
     def test_secret_in_owner_quotes(self):
         self.assertIn("(the owner's standing policy; owner quotes stay verbatim, a secret "
                       "replaced by where it lives).", self.training("SKILL.md"))
+
+
+class Release1024Test(unittest.TestCase):
+    """1.0.24: think-first's look-first and Decided wording; the secret rule, which already
+    covered the whole message, extends to the user's answers and the Found field."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.24")
+        self.assertIn("version-1.0.24-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 144. Think-first wording and secret clause (1.0.24)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 143. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_think_first_wording(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        for gone in ("A secret in the message", "by its content",
+                     "and recent commits, and any earlier attempt"):
+            self.assertNotIn(gone, think)
+
+    def test_split_record_old_file_watching(self):
+        todo = self.read("docs", "TODO.md")
+        entry = "### Split run record: the old file gets no final reconcile or check"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("## Watching"), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Done"))
+        for needle in ("a phase missing from both files",
+                       "whose ledger comments carry only the old id",
+                       "never run `record_check` on the old file"):
+            self.assertIn(needle, todo)
+        self.assertNotIn("Reconcile the old file too",
+                         self.read(SKILLS, "manager", "references", "final-report.md"))
 
 
 if __name__ == "__main__":

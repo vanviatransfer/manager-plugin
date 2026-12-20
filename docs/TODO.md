@@ -146,6 +146,16 @@
   view), so its first run is no longer a blind signal for the earlier wording. A blind signal
   would be an untuned case with the same shapes, written apart from the rule.
 
+### Split run record: the old file gets no final reconcile or check
+
+- On a split record (a new run id after a compaction), the final report reconciles and checks only
+  the new file; the old file gets no final reconcile or check, so a row it lacks stays missing.
+- Trigger: a retro finds a split record with a phase missing from both files.
+- Pitfall for the fix: a phase in flight at the split has ledger rounds of both ids, and
+  `record_row.py` keeps only the record header's run id. So reconcile the old file only for the
+  phases whose ledger comments carry only the old id, and never run `record_check` on the old file
+  (its `--usage` and `orchestrator` checks cover the whole run).
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -5584,6 +5594,15 @@ Follow-ups to 1.0.22 from a consult and its reconcile, each in its smallest form
   holds it), the `note:` line for a new skill under `--triggers-from` (the script prints it) and
   two examples in Propose.
 - Tests: `Release1023Test`; `test_stats_counts_check_fail` in `test_skilltrain.py`.
+
+### 144. Think-first wording and secret clause (1.0.24)
+
+Follow-ups from a consult and its reconcile, each in its smallest form.
+- Think-first: step 2 reads recent commits and an earlier attempt "when it helps", now placed so it
+  qualifies both; **Decided** writes each answer and pick out, not as an option number; the secret
+  rule, which already covered the whole message, now covers the user's answers and the Found
+  field too ("A secret (key, token, password) is never copied into the brief").
+- Tests: `Release1024Test`; the 1.0.21 pins moved to the new wording.
 
 ## Rejected
 
