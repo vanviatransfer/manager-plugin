@@ -1,7 +1,6 @@
 # Install and use
 
-Back to the [README](../README.md). Moved from the README; the text is unchanged
-apart from link paths and the repository name.
+Back to the [README](../README.md). Moved from the README, and updated since.
 
 ## Install
 
@@ -11,7 +10,9 @@ The easiest way: give Claude Code this repo's link and say "install this plugin 
 > "What the per-repo install writes" into the repo's `.claude/settings.json` (create the file if
 > missing, keep every existing key), or run the two `--scope project` commands below if the
 > `claude` CLI is available. Commit it on its own branch, open a PR, and merge it following the
-> repo's rules. Tell the user the plugin loads in sessions started after the merge.
+> repo's rules. Tell the user the plugin loads in your sessions started after the merge;
+> teammates install once per clone; Anthropic-hosted cloud sessions use
+> claude.ai/customize/plugins.
 
 Or do it yourself. Pick one.
 

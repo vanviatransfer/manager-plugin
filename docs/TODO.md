@@ -5630,8 +5630,8 @@ Items checked against Claude Code's docs, each in its smallest form.
   through a Workflow; session check (g) names an `"ultracode": true` setting at the gate.
 - Model menu: the gate offers Fable (`fable`) beside Sonnet and Opus, models named by alias; in
   **Not enough model**, one effort level up is the cheaper first option before a stronger model,
-  and after a model change the next round is a fresh dispatch (a resumed subagent keeps its model
-  alias).
+  and after a model or effort change the next round is a fresh dispatch (a resumed subagent keeps
+  the model and effort it was spawned with); the gate template carries (f) and (g).
 - Repo only: the install text no longer says cloud sessions and teammates get the plugin from the
   committed entry; a mods note in docs/usage.md; the pipeline's Stage 7 runs
   `/doctor prompt-audit` on the archive copy.

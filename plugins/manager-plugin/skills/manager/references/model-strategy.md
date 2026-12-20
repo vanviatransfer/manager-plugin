@@ -35,6 +35,8 @@ Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi 
 [Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna
 `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan itibaren)]
 [`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı kapalı tutuyor]
+[`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` / `CLAUDE_CODE_EFFORT_LEVEL` ayarlı: onaylanan model/efor uygulanmaz]
+[`ultracode` açık: fazlar yine Agent aracıyla yürür]
 [Bu projede kullanılmayacak görünen sunucular: <adlar>. Kapatmak için (yalnız bu projede, sonraki oturumdan itibaren): `/mcp disable <ad>` · geri açmak: `/mcp enable <ad>`]
 [Bu repoda vault yok. Bu repoda sürekli çalışacaksanız kurmanızı öneririm: projenin mimarisi, modülleri, işletimi, entegrasyonları, terimleri ve alınmış kararlar ile gerekçeleri kalıcı sayfalara yazılır, kod haritası kurulur; oturumlar (ajanlar dahil) her seferinde baştan aramak yerine bunları okur. Kısa süreli bir repoysa gerek yok. Kurayım mı? Evet / Bu sefer hayır / Hayır, bu repoda bir daha sorma]
 [Haritayı commit'te güncel tutayım mı? (Claude Code commit kontrolü; git kancası için komut veririm) Evet / Hayır]
@@ -103,11 +105,11 @@ Opus category, or a brake tripped and a stronger model is the remedy), don't esc
 the strategy if that is still sound and list the concern as a risk; otherwise mark it blocked on a
 model decision (an ordinary owner decision, `D<n>`, asked in the final batch) and continue other
 work. Its first, cheaper option is one effort level up on the same model, before a stronger model.
-After a model change, the phase's next round is a fresh dispatch, never a resume: a resumed
-subagent keeps its model alias. The owner's answer to such a decision amends the strategy for
-that phase only, and only in the run where it was asked (its Decided entry carries
-`scope: run <id>`; a later run ignores it in favour of its own gate), unless the owner says it
-holds for later runs; a new run's approved strategy doesn't silently settle an open model
-decision. A mixed strategy's condition that the plan and the owner's words don't settle for a
-phase (e.g. "Opus if it handles CSP input") is such a model decision too: block that phase
-on it, picking neither model.
+After a model or effort change, the phase's next round is a fresh dispatch, never a resume: a
+resumed subagent keeps the model and effort it was spawned with. The owner's answer to such a
+decision amends the strategy for that phase only, and only in the run where it was asked (its
+Decided entry carries `scope: run <id>`; a later run ignores it in favour of its own gate),
+unless the owner says it holds for later runs; a new run's approved strategy doesn't silently
+settle an open model decision. A mixed strategy's condition that the plan and the owner's words
+don't settle for a phase (e.g. "Opus if it handles CSP input") is such a model decision too:
+block that phase on it, picking neither model.

@@ -72,7 +72,9 @@ local settings files. If either is set, say at the model-strategy gate that the 
 strategy's model or effort won't apply: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` beats the per-call
 `model` and the agent's frontmatter, and `CLAUDE_CODE_EFFORT_LEVEL` beats the per-call and
 frontmatter effort. Never flag `CLAUDE_CODE_SUBAGENT_MODEL` alone: the per-call `model` every
-dispatch passes beats it. A mod's `agent.spawn` model swap is not visible to this check.
+dispatch passes beats it. A mod's `agent.spawn` model swap is not visible to this check. Tell
+the owner before the first dispatch even when no gate question is asked (a standing or already
+settled strategy).
 (g) Ultracode. If one of those settings files sets `"ultracode": true`, say at the gate that the
 run still dispatches its phases, reviews and fix rounds with the Agent tool.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final

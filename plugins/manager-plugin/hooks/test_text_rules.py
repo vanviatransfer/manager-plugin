@@ -4578,6 +4578,10 @@ class Release1026Test(unittest.TestCase):
         self.assertIn("Never flag `CLAUDE_CODE_SUBAGENT_MODEL` alone: the per-call `model` every "
                       "dispatch passes beats it.", check)
         self.assertIn("A mod's `agent.spawn` model swap is not visible to this check.", check)
+        self.assertIn("Tell the owner before the first dispatch even when no gate question is "
+                      "asked (a standing or already settled strategy).", check)
+        self.assertIn("[`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` / `CLAUDE_CODE_EFFORT_LEVEL` ayarlı: "
+                      "onaylanan model/efor uygulanmaz]", self.ref("model-strategy.md"))
 
     def test_workflow_guard(self):
         self.assertIn("Phases, reviews and fix rounds are dispatched with the Agent tool, never "
@@ -4586,6 +4590,8 @@ class Release1026Test(unittest.TestCase):
         self.assertIn("(g) Ultracode. If one of those settings files sets `\"ultracode\": true`, "
                       "say at the gate that the run still dispatches its phases, reviews and fix "
                       "rounds with the Agent tool.", self.ref("session-check.md"))
+        self.assertIn("[`ultracode` açık: fazlar yine Agent aracıyla yürür]",
+                      self.ref("model-strategy.md"))
 
     def test_model_menu(self):
         strategy = self.ref("model-strategy.md")
@@ -4597,8 +4603,9 @@ class Release1026Test(unittest.TestCase):
                       strategy)
         self.assertIn("Its first, cheaper option is one effort level up on the same model, "
                       "before a stronger model.", strategy)
-        self.assertIn("After a model change, the phase's next round is a fresh dispatch, never a "
-                      "resume: a resumed subagent keeps its model alias.", strategy)
+        self.assertIn("After a model or effort change, the phase's next round is a fresh "
+                      "dispatch, never a resume: a resumed subagent keeps the model and effort it "
+                      "was spawned with.", strategy)
 
     def test_install_wording(self):
         readme = self.read("README.md")
@@ -4617,6 +4624,10 @@ class Release1026Test(unittest.TestCase):
                       "plugins from claude.ai/customize/plugins;", usage)
         self.assertIn("cloud Projects threads also skip the repo's settings hooks and permission "
                       "rules.", usage)
+        self.assertIn("Tell the user the plugin loads in your sessions started after the merge; "
+                      "teammates install once per clone; Anthropic-hosted cloud sessions use "
+                      "claude.ai/customize/plugins.", usage.replace(" > ", " "))  # blockquote
+        self.assertNotIn("the text is unchanged apart from link paths", usage)
 
     def test_mods_note(self):
         self.assertIn("**Mods.** Mods are on by default in recent Claude Code, and they run ahead "
