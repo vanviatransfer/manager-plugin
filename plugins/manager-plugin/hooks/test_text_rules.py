@@ -4993,7 +4993,6 @@ class Release1030Test(unittest.TestCase):
                       self.ref("dispatch.md"))
 
 
-
 class Release1031Test(unittest.TestCase):
     """1.0.31: the `usage` line's gap fields (`gaps 5-60m`, `gap read`, `gap write`), judged in
     run-record.md and named in manager-retro step 2; rc-37's key terms widened (item 150)."""
