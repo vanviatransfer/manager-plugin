@@ -5680,23 +5680,25 @@ Each item in its smallest form.
 
 Each item in its smallest form.
 - Revert escapes per gate: manager-retro counts each traced revert escape per run and per gate,
-  light (the reverted PR's ledger comment has `Light check:`) or full exact-SHA review, numbers
-  only, as evidence whether the light gate is safe. Its character ceiling rose by the exact
-  overflow (9972 -> 10053).
+  from the reverted PR's last `PASS` ledger line: `(light check)` light, `(clean integration)`
+  apart (it posts a `Light check:` line too), else full review; numbers only, as evidence whether
+  the light gate is safe. Its character ceiling rose by the exact overflow (9972 -> 10073).
 - Invariants: the plan template has an optional `## Invariants` section after the binding
   decisions (none: delete it), and living-plan's trap question sends an invariant that spans
   phases there, verbatim and short. `plan.py phase` and the briefs' `awk` fallback print it, so
   the implementer's and reviewer's own base-SHA plan read carries it, after a compaction or resume
   too; establish-state item 4 reads it. The implementer keeps them with acceptance; the reviewer
   blocks on a broken one as an unmet acceptance criterion. `plan.py check` warns on a placeholder
-  left in the section. The briefs' word ceilings rose by the exact overflow (1788 -> 1793,
-  1585 -> 1593).
+  left in the section, and both briefs say a `<...>` slot there binds nothing. The briefs' word
+  ceilings rose by the exact overflow (1788 -> 1798, 1585 -> 1599).
 - Size-only BLOCKED (verify-candidate.md): an implementer's `BLOCKED` whose only reason is that
   the phase is too big for one PR gets one re-dispatch with a Ruling splitting that same phase into
-  smaller sequential PRs within its existing acceptance, never a wider scope or changed
-  acceptance, naming each PR's share; each PR's reviewer judges its share, only the last PR marks
-  the phase done, fix-round brakes count per phase, and a `<phase>: re-split once` working-notes
-  line keeps "once" across a compaction; a second one marks the phase blocked as before.
+  sequential steps within its existing acceptance, never a wider scope or changed acceptance,
+  delivered as commits on the same phase branch and PR; a step boundary is a round boundary for
+  **Rotation**, so a fresh implementer takes the next step when context runs low. The PR is
+  reviewed once on the full acceptance, so the reviewer, establish-state item 5, SKILL.md step 5
+  and the brakes are unchanged. A `<phase>: re-split once` working-notes line keeps "once" across
+  a compaction; a second one marks the phase blocked as before.
 - docs/how-manager-works.md: one line each for the three items.
 - Tests: `Release1028Test`.
 

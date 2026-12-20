@@ -58,8 +58,9 @@ against run records, not measurements):
   still gets its own fresh reviewer, exact-SHA verdict and landing, never one verdict for several.
   The series stops at a rotation, a blocked phase or an owner decision.
 - **Size-only re-split (1.0.28):** an implementer that returns `BLOCKED` only because its phase is
-  too big for one PR gets one re-dispatch that splits the same phase into smaller sequential PRs
-  within its existing acceptance, each PR's share named and reviewed; a second such `BLOCKED`
+  too big for one PR gets one re-dispatch that splits the same phase into sequential steps within
+  its existing acceptance, as commits on the same branch and PR (a fresh implementer per step when
+  context runs low); the PR is reviewed once on the full acceptance, and a second such `BLOCKED`
   marks the phase blocked.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
@@ -140,7 +141,8 @@ against run records, not measurements):
   total. Since 0.9.53, light checks the owner orders for a set of phases or by a rule
   are kept as a `Light checks: <scope>` working-notes line with the owner's words; a light check
   outside that scope and outside the gate is an owner question. Since 1.0.28 the retro counts
-  revert escapes per gate (light check or full exact-SHA review) as well as per run.
+  revert escapes per gate (the reverted PR's last `PASS`: light check, clean integration apart, or
+  full review) as well as per run.
 - **Short returns and split briefs:** the implementer writes its full report to a file outside the
   repository and returns only what the manager checks (result, PR, branch, base and candidate SHA,
   a one-line validation summary, one line of risks, any blocker, the report path); the manager

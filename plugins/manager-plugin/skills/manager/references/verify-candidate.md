@@ -31,8 +31,9 @@ the phase `blocked (<reason>)`, one line (kept for the final report and the plan
 fixable verification problem → send the implementer back once with the exact problem.
 
 `BLOCKED` whose only reason is that the phase is too big for one PR → re-dispatch once with a
-Ruling that splits that same phase into smaller sequential PRs within its existing acceptance,
-never a wider scope or changed acceptance, and names each PR's share of that acceptance; each
-PR's reviewer judges its share, only the last PR marks the phase done, and fix-round brakes count
-per phase. Keep `<phase>: re-split once` as a working-notes line. A second size-only `BLOCKED` →
-mark the phase `blocked (<reason>)` as above.
+Ruling that splits that same phase into sequential steps within its existing acceptance, never a
+wider scope or changed acceptance, delivered as commits on the same phase branch and PR; a step
+boundary is a round boundary for `references/dispatch.md` **Rotation**, so a step whose
+implementer runs low on context goes to a fresh one on that branch. The PR is reviewed once, on
+the phase's full acceptance, as usual. Keep `<phase>: re-split once` as a working-notes line. A
+second size-only `BLOCKED` → mark the phase `blocked (<reason>)` as above.

@@ -681,10 +681,11 @@ class Release0960Test(unittest.TestCase):
         # owner-approved raise (1.0.12): Measure runs usage.py on the session's own transcript
         # and costs resume rounds (9776 -> 9990, the measured new length after cuts).
         # 1.0.13: lowered to the measured length after a wording cut (9990 -> 9972).
-        # 1.0.28, raised by the exact overflow: revert escapes counted per gate as well as per
-        # run (+81, no safe cut nearby): 9972 -> 10053, the measured new length.
+        # 1.0.28, raised by the exact overflow: revert escapes counted per gate (light check,
+        # clean integration apart, full review) as well as per run (+101, no safe cut nearby):
+        # 9972 -> 10073, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 10053)
+            self.assertLessEqual(len(fh.read()), 10073)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -4745,8 +4746,8 @@ class Release1027Test(unittest.TestCase):
 class Release1028Test(unittest.TestCase):
     """1.0.28: the retro counts revert escapes per gate too; an optional plan `Invariants` section
     the briefs' plan read prints (plan.py and the awk fallback), a broken one an unmet acceptance
-    criterion; a size-only BLOCKED gets one re-dispatch with the same phase split into smaller
-    sequential PRs, each PR's share of the acceptance named."""
+    criterion; a size-only BLOCKED gets one re-dispatch with the same phase split into sequential
+    steps on its one branch and PR."""
 
     def setUp(self):
         self.root = os.path.join(SKILLS, "..", "..", "..")
@@ -4771,8 +4772,9 @@ class Release1028Test(unittest.TestCase):
 
     def test_revert_escapes_per_gate(self):
         self.assertIn("trace each merged Revert PR to the reverted PR's `review-ledger <run-id>` "
-                      "comment (none: not counted); count per run and per gate (`Light check:` "
-                      "in that comment: light; else full exact-SHA review), numbers only.",
+                      "comment (none: not counted); count per run and per gate (its last `PASS`: "
+                      "`(light check)` light, `(clean integration)` apart, else full review), "
+                      "numbers only.",
                       self.read(SKILLS, "manager-retro", "SKILL.md"))
 
     def test_invariants(self):
@@ -4788,10 +4790,13 @@ class Release1028Test(unittest.TestCase):
             self.assertIn("of the plan, only this phase's section, the constraints, the binding "
                           "decisions, any invariants and the `## Phases` preamble", brief)
             self.assertNotIn("Invariants: <", brief)  # the plan read carries them, no field
-        self.assertIn("Acceptance, the plan's `Invariants`, project rules, required tests, "
-                      "validation, error handling and security always win.", implementer)
+        self.assertIn("Acceptance, the plan's `Invariants` (a `<...>` slot binds nothing), "
+                      "project rules, required tests, validation, error handling and security "
+                      "always win.", implementer)
         self.assertIn("unmet acceptance criterion (undone scope or a broken plan `Invariants` "
-                      "item too);", reviewer)
+                      "item too; a `<...>` slot there binds nothing);", reviewer)
+        self.assertIn("and about a placeholder left in `## Invariants`.",
+                      self.read(SKILLS, "living-plan", "references", "plan-template.md"))
         self.assertNotIn("Invariants", self.ref("dispatch.md"))
         self.assertIn("and only these parts: binding decisions, any invariants, open and decided "
                       "owner decisions,", self.ref("establish-state.md"))
@@ -4806,20 +4811,28 @@ class Release1028Test(unittest.TestCase):
                      "keep; a broken one is an unmet acceptance criterion), the `## Phases` "
                      "preamble,",
                      "**Size-only re-split (1.0.28):** an implementer that returns `BLOCKED` only "
-                     "because its phase is too big for one PR gets one re-dispatch",
-                     "Since 1.0.28 the retro counts revert escapes per gate (light check or full "
-                     "exact-SHA review) as well as per run."):
+                     "because its phase is too big for one PR gets one re-dispatch that splits "
+                     "the same phase into sequential steps within its existing acceptance, as "
+                     "commits on the same branch and PR (a fresh implementer per step when "
+                     "context runs low); the PR is reviewed once on the full acceptance, and a "
+                     "second such `BLOCKED` marks the phase blocked.",
+                     "Since 1.0.28 the retro counts revert escapes per gate (the reverted PR's "
+                     "last `PASS`: light check, clean integration apart, or full review) as well "
+                     "as per run."):
             self.assertIn(line, doc)
 
     def test_size_only_blocked(self):
         self.assertIn("`BLOCKED` whose only reason is that the phase is too big for one PR → "
-                      "re-dispatch once with a Ruling that splits that same phase into smaller "
-                      "sequential PRs within its existing acceptance, never a wider scope or "
-                      "changed acceptance, and names each PR's share of that acceptance; each PR's "
-                      "reviewer judges its share, only the last PR marks the phase done, and "
-                      "fix-round brakes count per phase. Keep `<phase>: re-split once` as a "
-                      "working-notes line. A second size-only `BLOCKED` → mark the phase "
-                      "`blocked (<reason>)` as above.", self.ref("verify-candidate.md"))
+                      "re-dispatch once with a Ruling that splits that same phase into sequential "
+                      "steps within its existing acceptance, never a wider scope or changed "
+                      "acceptance, delivered as commits on the same phase branch and PR; a step "
+                      "boundary is a round boundary for `references/dispatch.md` **Rotation**, so "
+                      "a step whose implementer runs low on context goes to a fresh one on that "
+                      "branch. The PR is reviewed once, on the phase's full acceptance, as usual. "
+                      "Keep `<phase>: re-split once` as a working-notes line. A second size-only "
+                      "`BLOCKED` → mark the phase `blocked (<reason>)` as above.",
+                      self.ref("verify-candidate.md"))
+        self.assertNotIn("share", self.ref("verify-candidate.md"))
 
 
 if __name__ == "__main__":

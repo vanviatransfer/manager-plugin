@@ -107,7 +107,8 @@ Re-tune those thresholds from these figures, not context sizes alone. Sum `large
 `bash 12k-30k` (0.9.57 on) per role and run.
 Revert escapes: where `gh` reaches a run's repository, trace each merged Revert PR to the
 reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run and per gate
-(`Light check:` in that comment: light; else full exact-SHA review), numbers only.
+(its last `PASS`: `(light check)` light, `(clean integration)` apart, else full review), numbers
+only.
 
 Session records apart, never in phase averages: tasks per role (one per agent id, its last
 `task` line; a consult agent's `consult` and `reconcile` lines count apart),
