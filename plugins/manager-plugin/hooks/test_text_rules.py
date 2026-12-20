@@ -4688,13 +4688,27 @@ class Release1027Test(unittest.TestCase):
                       "root, read as on the base).",
                       self.read("plugins", "manager-plugin", "agents", "reviewer.md"))
         self.assertIn("Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored "
-                      "dirs aside), `REVIEW.md` at the root, `.claude/rules/*.md` and the files "
-                      "they import with `@path`, of the repository you work in)",
+                      "dirs aside), `REVIEW.md` at the root (read as on the base), "
+                      "`.claude/rules/*.md` and the files they import with `@path`, of the "
+                      "repository you work in)",
                       self.read("plugins", "manager-plugin", "agents", "worker.md"))
         self.assertIn("Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored "
-                      "dirs aside), `REVIEW.md` at the root, `.claude/rules/*.md`, the files they "
-                      "import with `@path`, `CONTRIBUTING`)",
+                      "dirs aside), `REVIEW.md` at the root (read as on the default branch), "
+                      "`.claude/rules/*.md`, the files they import with `@path`, `CONTRIBUTING`)",
                       self.read(SKILLS, "living-plan", "SKILL.md"))
+        self.assertIn("(a manual review: before anything else, the working repository's "
+                      "`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside), "
+                      "`.claude/rules/*.md` and the files they import with `@path`, and "
+                      "`REVIEW.md` at the repository root, read as on the base).",
+                      self.read("plugins", "manager-plugin", "agents", "fallback.md"))
+        self.assertIn("read its rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs "
+                      "aside), `REVIEW.md` at the root (read as on the base), `.claude/rules/*.md` "
+                      "and the files they import with `@path`) first:",
+                      self.read("plugins", "manager-plugin", "agents", "researcher.md"))
+        self.assertIn("(`CLAUDE.md` and `AGENTS.md` at any depth, vendored dirs aside, "
+                      "`.claude/rules/*.md` and the files they import with `@path`, and "
+                      "`REVIEW.md` at the root, read as on the base):",
+                      self.read("docs", "how-manager-works.md"))
 
     def test_last_failure_slot(self):
         self.assertIn("Project rules (e.g. `REVIEW.md`) that define failure here or name \"when "

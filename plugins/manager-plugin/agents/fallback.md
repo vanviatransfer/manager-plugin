@@ -19,7 +19,8 @@ available here.
 The project's rules aren't loaded for you: read the rules files the dispatch's `Project rules`
 field lists first, as the brief says (a manual review: before anything else, the working
 repository's `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside), `.claude/rules/*.md`
-and the files they import with `@path`).
+and the files they import with `@path`, and `REVIEW.md` at the repository root, read as on the
+base).
 
 The absolute `codemap.py` and `skilltrain.py` commands come in your start context and in hook
 messages; run a hook's command before searching again. Never search the disk for plugin scripts.

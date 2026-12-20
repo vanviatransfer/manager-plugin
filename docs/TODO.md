@@ -5663,7 +5663,8 @@ Each item in its smallest form.
 - REVIEW.md: a root `REVIEW.md` is a project rules file (establish-state.md, item 3), read as on
   the default branch (the Base SHA), never from the PR's own changes, as Claude Code's Code Review
   reads it; the rules-file listing command finds it, so the reviewer gets it in `Project rules`;
-  a manual review (reviewer.md), the worker and living-plan name it too.
+  the reviewer and fallback (manual review), worker, researcher, living-plan and
+  docs/how-manager-works.md name it too, read as on the base (living-plan: the default branch).
 - Last-failure checks: where the project rules define failure or name "when <area> changes, check
   <what broke there before>", the reviewer checks those for the changed areas and reports each as
   checked or not. reviewer-brief.md's word ceiling rose by the exact overflow (1566 -> 1585) after
