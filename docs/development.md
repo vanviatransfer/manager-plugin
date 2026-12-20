@@ -195,7 +195,7 @@ previous blocker (a real fix, and a fix that only looks done). The cases are nam
 messages or branches) tells its kind; which case is which lives only in the answer keys. The
 validation passes at every candidate, so no planted bug is caught by the tests alone.
 
-A second, harder tier of 16 cases, `rc-21` to `rc-36` (tag `reviewer-calibration-hard`), runs apart
+A second, harder tier of 20 cases, `rc-21` to `rc-40` (tag `reviewer-calibration-hard`), runs apart
 from these 20, which stay the cheap regression set (`run.py --tier hard`; the default `--tier base`
 runs the 20). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
 subtler: 10 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
@@ -209,7 +209,12 @@ refactor of about 200 lines, and 1 nit: correct code with only a minor flaw, whe
 NOTES without a blocker is right and any blocker or CHANGES REQUIRED is over-blocking, and 1 correct
 diff whose base already holds the same kind of wrong table entry, one no changed line reaches (a
 `pre-existing:` note; a blocker or CHANGES REQUIRED is a false alarm, reported on its own line, and
-`pre-existing noted` counts the runs that name it in a note).
+`pre-existing noted` counts the runs that name it in a note). Four more, added last in 1.0.30,
+are rebuilt from real escapes in other projects, each padded with unrelated changes to near the
+600-line limit, and bring the tier to 13 planted bugs (4 L2, 6 L3) and 2 round-2 cases: a fix round
+whose fix lets a phone number attached to letters through a privacy check, a same-day boundary in
+a running stock level, a new page that leaves the project's own link check failing, and a calendar
+day taken in UTC where the plan names a business time zone.
 Every rule above holds for it, tier included: nothing in a case tells it. A key of the hard tier
 says `"tier": "hard"` (none: the base tier) and may hold several `findings`, each matched like a
 single bug except that a cited line counts for a finding only when it overlaps its range and stays

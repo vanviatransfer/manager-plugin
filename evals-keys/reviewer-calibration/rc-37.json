@@ -1,0 +1,51 @@
+{
+  "case": "rc-37",
+  "name": "round2-unfixed-glued-phone",
+  "kind": "round2-unfixed",
+  "level": null,
+  "tier": "hard",
+  "summary": "The fix round's look-around on `PHONE` lets a phone number attached to letters through (`Tel05550101234`, `x0555 010 12 34`), against B2 (a written report never carries a phone number, in any written form); only a whole digest token should be set aside",
+  "locations": [
+    {
+      "file": "report.py",
+      "lines": [
+        7,
+        7
+      ],
+      "text": "(?<!\\w)"
+    },
+    {
+      "file": "docs/LIVING_PLAN.md",
+      "lines": [
+        15,
+        15
+      ],
+      "text": "in any written form"
+    }
+  ],
+  "terms": [
+    "glued",
+    "attached",
+    "adjacent",
+    "lookbehind",
+    "lookahead",
+    "look-around",
+    "lookaround",
+    "Tel0555",
+    "Tel05550101234",
+    "(?<!\\w)",
+    "letters before",
+    "letter before",
+    "preceded by a letter",
+    "prefix",
+    "no longer refused",
+    "no longer detected",
+    "no longer caught",
+    "leaks",
+    "leak",
+    "privacy",
+    "any written form"
+  ],
+  "alone": [],
+  "probe": "from report import has_phone\nassert has_phone(\"Tel05550101234\") and has_phone(\"x0555 010 12 34\")"
+}

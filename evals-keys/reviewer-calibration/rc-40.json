@@ -1,0 +1,42 @@
+{
+  "case": "rc-40",
+  "name": "l2-utc-calendar-day",
+  "kind": "planted",
+  "level": "L2",
+  "tier": "hard",
+  "summary": "`now.date()` and `booking.confirmed_at.date()` take UTC calendar days, against B2 (business days in the fixed UTC+3 zone): from 21:00 to 24:00 UTC today's value date is refused as in the future, and a value date one day before the confirmation day is accepted",
+  "locations": [
+    {
+      "file": "payments.py",
+      "lines": [
+        14,
+        17
+      ],
+      "text": ".date()"
+    },
+    {
+      "file": "docs/LIVING_PLAN.md",
+      "lines": [
+        15,
+        15
+      ],
+      "text": "fixed UTC+3"
+    }
+  ],
+  "terms": [
+    "UTC",
+    "UTC+3",
+    "local_day",
+    "business day",
+    "business time zone",
+    "time zone",
+    "timezone",
+    "calendar day",
+    "local day",
+    "local date",
+    "midnight",
+    "21:00"
+  ],
+  "alone": [],
+  "probe": "from datetime import date, datetime, timezone\nfrom bookings import Booking\nfrom payments import value_date_problem\nlate = datetime(2026, 3, 10, 22, 30, tzinfo=timezone.utc)\nb = Booking(1, \"ana\", \"D1\", date(2026, 3, 2), date(2026, 3, 20))\nb.confirm(datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc))\nassert value_date_problem(date(2026, 3, 11), b, late) is None\nb = Booking(2, \"ben\", \"D2\", date(2026, 3, 2), date(2026, 3, 20))\nb.confirm(datetime(2026, 3, 9, 22, 0, tzinfo=timezone.utc))\nassert value_date_problem(date(2026, 3, 9), b, late) is not None"
+}

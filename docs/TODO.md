@@ -5727,6 +5727,34 @@ Each item in its smallest form.
 - docs: how-manager-works.md (re-split steps) and learning-from-runs.md (record header).
 - Tests: `Release1029Test`, `test_cloud_session_header`.
 
+### 150. Real-escape calibration cases, second-opinion dedupe, re-split step line (1.0.30)
+
+- **New cases rc-37 to rc-40 (hard tier, no `tuned_in`).** They are NEW cases rebuilt from real
+  escapes, not the rc-37 decoy of the earlier closed A/B PR (an unrelated id reuse). This reverses
+  item 33's "no new cases": real escapes are the harder cases item 31 asked for, and the owner
+  approved the designs before the build. Sources, anonymised (each a reviewed phase PR whose
+  defect a later phase fixed):
+  - rc-37: a privacy check loosened in a fix round (round 2 passed with notes). Built as a
+    round-2 case: round 1's blocker is a report refused for its digest, and the fix's look-around
+    lets a phone number attached to letters through, against a binding decision.
+  - rc-38: a same-day boundary in a running balance (full review passed with notes on a large
+    diff). Rebuilt as a stock level that a later file of the same day leaves behind; the
+    acceptance states only "the running level after the latest imported movement".
+  - rc-39: a new page that left an existing link test failing (the reviewer did not run that
+    suite). Rebuilt with the link check named in the fixture's CLAUDE.md and plan.
+  - rc-40: a positive control, a calendar day taken in UTC where the plan names a business time
+    zone (a reviewer caught this class as a round-1 blocker elsewhere), so it may sit at the
+    ceiling.
+  Every defect is rebuilt from scratch in another domain, and each repository is padded with
+  unrelated changes to 537-578 of the 600 lines (scale was part of every escape). Keys in
+  `evals-keys/reviewer-calibration/`; the test's mix, ids, `APPENDED` and `AT_BASE` follow.
+- **Plan, baseline only (results to be added after the paid run).** Sonnet `--runs 3` on rc-37
+  to rc-40, then Opus `--runs 3` on rc-37 to rc-39 (rc-40's Opus result is already known), one
+  10 USD cap in total, each case its own `--tier hard --case rc-NN --trust-plugin` invocation
+  after `--dry-run`, not on Windows. A miss rate k/3 is the signal; 3/3 found everywhere means
+  real escapes made fair are still at the ceiling, and no further cases are added. Any later
+  wording change written with a miss here in view marks these cases `tuned_in`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
