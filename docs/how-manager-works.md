@@ -63,7 +63,9 @@ against run records, not measurements):
   context runs low); the PR is reviewed once on the full acceptance, and a second such `BLOCKED`
   marks the phase blocked. Since 1.0.29 a step's return goes to the next step without review, and
   a fresh step implementer gets no `Fix round` field, the same Ruling, and `Handoff` per the
-  rotation's cache rule.
+  rotation's cache rule. Since 1.0.32 the working-notes line `<phase>: re-split step <k> of <n>`
+  is updated at each step's return, so an open PR found before the last step resumes with the
+  next step instead of a review.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
   During a run the manager may merge up to 3 not-started, ready, consecutive, independent phases of

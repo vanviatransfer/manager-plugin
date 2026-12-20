@@ -78,4 +78,5 @@ settled strategy).
 (g) Ultracode. If one of those settings files sets `"ultracode": true`, say at the gate that the
 run still dispatches its phases, reviews and fix rounds with the Agent tool.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final
-report, once per run, none that the `/session-handoff` file records as applied or declined.
+report ((f): before the first dispatch), once per run, none that the `/session-handoff` file records
+as applied or declined.

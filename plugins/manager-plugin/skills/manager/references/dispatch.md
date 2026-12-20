@@ -122,12 +122,10 @@ cache expired: a resume re-writes it all). The lifetime is 5 minutes, or 1 hour 
 request wrote a 1-hour cache (the worker and implementer ask for one; it may be ignored).
 Mid-phase it gets the `Fix round` field (an integration: `blockers: none (integration)`, Base
 SHA = the default head to integrate), never a transcript; its `earlier:` part: this phase's
-earlier rounds, from the review ledger and the PR's commits. A size-only re-split's next step,
-when it goes to a fresh implementer (`verify-candidate.md`), gets no `Fix round` field, the same
-Ruling with `Step <k> of <n>` in Rulings, and `Handoff` per **Rotation**'s cache rule. Within
-that lifetime, first ask the current one for the brief's note (`Handoff: write the note to
-<path>.`, outside every repository) and send `Handoff: <path>`; later, skip that: the field,
-the PR and git are the state.
+earlier rounds, from the review ledger and the PR's commits. A size-only re-split's fresh step
+implementer: `verify-candidate.md`. Within that lifetime, first ask the current one for the
+brief's note (`Handoff: write the note to <path>.`, outside every repository) and send
+`Handoff: <path>`; later, skip that: the field, the PR and git are the state.
 Keep `<phase>: rotated at round <k>` as a working-notes line.
 
 **Series mode.** Up to 3 ready, independent, same-shape `standard` phases may run on one
@@ -212,9 +210,10 @@ range** (`references/review-round.md`), so the next full review or the run-end a
 
 **Thin coordinator.** You run the loop's own checks yourself: verify-candidate, the light gate, the
 clean-integration check, the ignored-data guard, landing, the ledger, notes and records, with
-targeted reads. Validation, test runs, integrations, debugging and investigation always go to an
-agent, whatever their length: in a phase its implementer; outside one a `manager-plugin:worker` for
-validation or integration, a `manager-plugin:researcher` for questions (**Dispatch fit check**).
+targeted reads. Validation, test runs, integrations and debugging always go to an agent, whatever
+their length: in a phase its implementer; outside one a `manager-plugin:worker` for validation or
+integration, a `manager-plugin:researcher` for questions (**Dispatch fit check**). An investigation
+that a few targeted reads or one short read-only command (output capped) answers you do inline.
 Never print whole files or long logs: read exit codes, and reports and logs with targeted `grep`,
 `head` or `tail` and a line cap; git with `--stat`, `--name-only`, `--oneline`, `-n`. Owner side
 questions mid-run: answer short ones directly; one that needs research goes to a researcher, and you
