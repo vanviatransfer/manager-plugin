@@ -75,7 +75,9 @@ edge cases, broken invariants in touched code and its callers; security and data
 rules; tests covering the risky parts; check constants the change reaches against their meaning;
 a test's expected value from the tested code proves nothing; out-of-scope changes; plan updates
 that misstate reality; new plan text leaving scope "waiting" or "for other rows" with no phase id
-(in the plan at the candidate) or Decided drop.
+(in the plan at the candidate) or Decided drop. Project rules (e.g. `REVIEW.md`) that define
+failure here or name "when <area> changes, check <what broke there before>": check those for the
+changed areas, reporting each as checked or not.
 A **blocker** cites its ground, one of: unmet acceptance criterion (undone scope too);
 reproducible bug (give the reproduction or the failing path; a real validation failure counts);
 security or data-safety issue; project-rule breach; missing required test; out-of-scope change;
@@ -87,7 +89,7 @@ neither adds, moves, copies nor newly reaches them) go in one note `N<k>. pre-ex
 <file:line> — <what is wrong>; <title> — … — fix phase`, never a blocker; in doubt, a blocker.
 Anything else is a note. **Notes:** at most 3 (lean ones included; `pre-existing:`, `light
 range:` first), each with a concrete consequence and a suggested action; none that is
-cosmetic, needs no action or is "for awareness", and never this phase's own `done (PR #n)` status
+cosmetic or "for awareness", and never this phase's own `done (PR #n)` status
 line.
 English plan, vault, project-skill or skill-record text is never a blocker or a note, whatever
 language a project rule names.
@@ -112,7 +114,7 @@ required only if the phase's diff matches the trigger, judged by you against the
 then); report a skipped one as `not required: <reason from the diff>`.
 Known-flaky list = the project's documented list **at the base SHA** (entries the diff adds or
 changes don't count). A failed command is acceptable only if its summary names failing tests, each
-listed (record those as known flaky, don't chase them) or env-blocked: outside the phase's
+listed (record those as known flaky) or env-blocked: outside the phase's
 validation list, code and test file untouched by the diff, failing for a stated host-environment
 reason: `not run (env)`, never a pass. Any other failure, or a listed test whose covered code the
 diff touches, is a real failure. Run validation only through the project's documented commands,
@@ -131,7 +133,7 @@ wait. First place that works:
 2. given a Worktree dir: `git worktree add --detach <worktree-dir> <candidate>`, validate there,
    then remove it as `brief-worktrees.md` says;
 3. otherwise `not run: <reason>` (e.g. HEAD ≠ candidate, dirty tree, command unavailable,
-   `Validation env`: not here). Never move the checkout or imply a pass.
+   `Validation env`: not here). Never imply a pass.
 
 **Validation-only resume:** same Candidate SHA; redo these checks, run only the missing
 validation, answer again (**Answer**). **Previous blockers:** only after your own review, check

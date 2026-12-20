@@ -156,6 +156,24 @@
   phases whose ledger comments carry only the old id, and never run `record_check` on the old file
   (its `--usage` and `orchestrator` checks cover the whole run).
 
+### Mod-based guard spike (1.0.27) — on a Claude Code change
+
+- A spike that moves one hook guard into a mod, since mods run ahead of the plugin's PreToolUse
+  hooks. Guards that act on the calling agent's type need that type on the mod's event, which
+  Claude Code does not document yet.
+- Trigger: Claude Code documents the agent type on the mod `tool.call` event.
+
+### Observe mode for a new blocking hook (1.0.27) — on a new hook
+
+- A new blocking hook first logs what it would block, and enforces only after the log shows it
+  blocks the right calls. Never for the Git-safety guards, which block from their first release.
+- Trigger: a new non-safety blocking hook is planned.
+
+### Time signal in briefs (1.0.27) — on a Claude Code change
+
+- Briefs could tell a subagent how much run time is left, so it hands back before it is cut off.
+- Trigger: Claude Code offers a run budget the briefs could cite.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -5636,6 +5654,27 @@ Items checked against Claude Code's docs, each in its smallest form.
   committed entry; a mods note in docs/usage.md; the pipeline's Stage 7 runs
   `/doctor prompt-audit` on the archive copy.
 - Tests: `Release1026Test`.
+
+### 147. Researcher search trail, REVIEW.md, last-failure checks (1.0.27)
+
+Each item in its smallest form.
+- Search trail: the researcher's claim that something was not found, does not exist or is not
+  documented names the paths, queries and pages it searched.
+- REVIEW.md: a root `REVIEW.md` is a project rules file (establish-state.md, item 3), read as on
+  the default branch (the Base SHA), never from the PR's own changes, as Claude Code's Code Review
+  reads it; the rules-file listing command finds it, so the reviewer gets it in `Project rules`;
+  the reviewer and fallback (manual review), worker, researcher, living-plan and
+  docs/how-manager-works.md name it too, read as on the base (living-plan: the default branch).
+- Last-failure checks: where the project rules define failure or name "when <area> changes, check
+  <what broke there before>", the reviewer checks those for the changed areas and reports each as
+  checked or not. reviewer-brief.md's word ceiling rose by the exact overflow (1566 -> 1585) after
+  an 11-word cut of redundant wording nearby.
+- Follow-ups from the 1.0.26 review: SKILL.md 4b's fix round is a fresh dispatch after a model or
+  effort change (pointer to **Not enough model**, paid for by cuts elsewhere in SKILL.md); the plan
+  template's model-strategy line lists Fable.
+- Repo only: Watching entries for a mod-based guard spike, observe mode for a new blocking hook
+  and a time signal in briefs, each with its trigger.
+- Tests: `Release1027Test`.
 
 ## Rejected
 
