@@ -4845,10 +4845,12 @@ class Release1028Test(unittest.TestCase):
                       "a step whose implementer runs low on context goes to a fresh one on that "
                       "branch.", self.ref("verify-candidate.md"))  # step clause since 1.0.29
         self.assertIn("The PR is reviewed once, on the phase's full acceptance, as usual. "
-                      "Keep `<phase>: re-split step <k> of <n>` as a working-notes line, "
-                      "updated at each step's return (a phase is still re-split only once); an "
-                      "open PR at k < n resumes with step k+1, never review. A second size-only "
-                      "`BLOCKED` → mark the phase `blocked (<reason>)` as above.",  # 1.0.32 line
+                      "Keep `<phase>: re-split step <k> of <n>` (k: the last finished step) as "
+                      "a working-notes line, written as `step 0 of <n>` at the re-split with the "
+                      "Ruling's step list under it, and updated at each step's return (a phase is "
+                      "still re-split only once); an open PR at k < n resumes with step k+1 from "
+                      "that list, never review. A second size-only `BLOCKED` → mark the phase "
+                      "`blocked (<reason>)` as above.",  # 1.0.32 line
                       self.ref("verify-candidate.md"))
         self.assertNotIn("share", self.ref("verify-candidate.md"))
 
@@ -5098,17 +5100,29 @@ class Release1032Test(unittest.TestCase):
                       "runs, integrations and debugging always go to an agent "
                       "(`references/dispatch.md`, **Thin coordinator**).", skill)
         self.assertNotIn("and investigation", skill)
+        works = self.read("docs", "how-manager-works.md")
+        self.assertIn("each completion notification is handled in one turn of batched checks. "
+                      "Since 1.0.32 an investigation that a few targeted reads or one short "
+                      "read-only command answers is done inline.", works)
 
     def test_re_split_step_line(self):
         self.assertIn("and `Handoff` per **Rotation**'s cache rule; the Ruling tells each earlier "
                       "step to return `step <k> of <n> done` under Deviations. The PR is reviewed "
                       "once, on the phase's full acceptance, as usual. Keep `<phase>: re-split "
-                      "step <k> of <n>` as a working-notes line, updated at each step's return (a "
-                      "phase is still re-split only once); an open PR at k < n resumes with step "
-                      "k+1, never review.", self.ref("verify-candidate.md"))
+                      "step <k> of <n>` (k: the last finished step) as a working-notes line, "
+                      "written as `step 0 of <n>` at the re-split with the Ruling's step list "
+                      "under it, and updated at each step's return (a phase is still re-split "
+                      "only once); an open PR at k < n resumes with step k+1 from that list, "
+                      "never review.", self.ref("verify-candidate.md"))
         self.assertIn("step 2's scope check needs it. A working-notes line `<phase>: re-split "
-                      "step <k> of <n>` with k < n: resume with step k+1 instead of the review "
-                      "(`verify-candidate.md`);", self.ref("establish-state.md"))
+                      "step <k> of <n>` (k: the last finished step) with k < n: resume with step "
+                      "k+1 (k = 0: step 1) instead of the review, its Ruling from the step list "
+                      "kept under that line, never re-derived (`verify-candidate.md`);",
+                      self.ref("establish-state.md"))
+        self.assertIn("Since 1.0.32 the working-notes line `<phase>: re-split step <k> of <n>` "
+                      "(written as step 0 at the re-split, with the step list) is updated at each "
+                      "step's return, so an open PR found before the last step resumes with the "
+                      "next step instead of a review.", self.read("docs", "how-manager-works.md"))
         dispatch = self.ref("dispatch.md")
         self.assertIn("earlier rounds, from the review ledger and the PR's commits. A size-only "
                       "re-split's fresh step implementer: `verify-candidate.md`. Within that "

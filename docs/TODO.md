@@ -5854,10 +5854,12 @@ Each item in its smallest form.
   read-only command (output capped) answers is done inline by the orchestrator. SKILL.md's
   **Lean context** drops "and investigation" from the always-to-an-agent list (net shorter).
 - **Re-split step line in one place.** verify-candidate.md keeps
-  `<phase>: re-split step <k> of <n>` (it replaces `re-split once`, and still means a phase is re-split only once), updated at
-  each step's return; an open PR at k < n resumes with step k+1, never review, and the Ruling
+  `<phase>: re-split step <k> of <n>` (it replaces `re-split once`, and still means a phase is
+  re-split only once; k is the last finished step), written as `step 0 of <n>` at the re-split
+  with the Ruling's step list under it and updated at each step's return; an open PR at k < n
+  resumes with step k+1 from that list (k = 0: step 1), never review, and the Ruling
   tells each earlier step to return `step <k> of <n> done` under Deviations. establish-state.md's
-  open-PR resume reads that line. dispatch.md's **Rotation** keeps one pointer to
+  open-PR resume reads that line and the step list. dispatch.md's **Rotation** keeps one pointer to
   verify-candidate.md instead of a second copy.
 - **Session check (f) timing.** session-check.md: recommendations not asked at the gate go in the
   final report, except (f), told before the first dispatch, as (f) itself says.
@@ -5867,6 +5869,9 @@ Each item in its smallest form.
   improvement-pass figure, small single-change dispatches with a re-test of inline lookups).
 - Tests: `Release1032Test` (one full-clause test each, mutation-checked); the 1.0.31 version pin
   is relaxed; the thin-coordinator, re-split and session-check pins moved to the new text.
+- Review round 1: the step line starts at `step 0 of <n>` at the re-split (k = the last finished
+  step), so a compaction before step 1 returns neither skips step 1 nor loses the once-only guard;
+  the step list is kept under it in the notes; how-manager-works.md notes inline lookups.
 
 ## Rejected
 

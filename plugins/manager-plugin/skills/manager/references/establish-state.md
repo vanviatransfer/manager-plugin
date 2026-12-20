@@ -147,8 +147,9 @@ decision needs it.
   phase parked unless the decision behind it is now decided; loop step 1 is skipped, so first
   read the phase's section as on that base SHA (the `plan.py` command in the implementer brief's
   step 1, or its `awk`): step 2's scope check needs it. A working-notes line
-  `<phase>: re-split step <k> of <n>` with k < n: resume with step k+1 instead of the review
-  (`verify-candidate.md`);
+  `<phase>: re-split step <k> of <n>` (k: the last finished step) with k < n: resume with step
+  k+1 (k = 0: step 1) instead of the review, its Ruling from the step list kept under that line,
+  never re-derived (`verify-candidate.md`);
 - a remote `phase/*` branch, a branch a plan row names or the designated branch with no open
   PR: look up closed PRs for it
   (`gh pr list --state closed --head <branch> --json number,headRefOid,mergedAt`). Head =
