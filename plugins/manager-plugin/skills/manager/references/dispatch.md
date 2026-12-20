@@ -17,6 +17,8 @@ every later dispatch of that role in this run, with `Role: implementer | reviewe
 `[general-purpose: <reason>]` and the same `Role:` line in the prompt: the plugin's hook blocks
 any other general-purpose spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to
 the briefs. If the fallback fails the same way, that is an environment failure (stop condition).
+Phases, reviews and fix rounds are dispatched with the Agent tool, never through a Workflow,
+whatever ultracode or the effort level says.
 If a subagent can't read the brief's path, paste the file's instruction block instead, plus the text
 of each `brief-*.md` file whose trigger applies.
 The owner-chosen research step's researcher and critic: `references/research-step.md` (the

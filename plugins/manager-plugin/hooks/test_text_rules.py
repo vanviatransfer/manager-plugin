@@ -4526,13 +4526,107 @@ class Release1025Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.25")
-        self.assertIn("version-1.0.25-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1026Test
         todo = self.read("docs", "TODO.md")
         entry = "### 145. create-vault: outside consumers, code names, not-live marker (1.0.25)"
         self.assertIn(entry, todo)
         self.assertLess(todo.index("### 144. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+
+class Release1026Test(unittest.TestCase):
+    """1.0.26: session check (f) names subagent model and effort overrides and (g) an ultracode
+    setting; dispatch.md never dispatches through a Workflow; the gate offers Fable, and Not
+    enough model tries one effort level up first. Repo only: install wording, a mods note, and
+    Stage 7's `/doctor prompt-audit`."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.26")
+        self.assertIn("version-1.0.26-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 146. Override check, Workflow guard, model menu (1.0.26)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 145. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertIn("For this repository's own plugin, `/doctor prompt-audit` no longer waits "
+                      "for the owner: since 1.0.26 it runs in the pipeline's Stage 7 on the "
+                      "`git archive` copy (report-only).", todo)
+
+    def test_override_check(self):
+        check = self.ref("session-check.md")
+        self.assertIn("(f) Model and effort overrides. Read `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` and "
+                      "`CLAUDE_CODE_EFFORT_LEVEL` in the environment and in the `env` block of "
+                      "the user, project and local settings files.", check)
+        self.assertIn("If either is set, say at the model-strategy gate that the approved "
+                      "strategy's model or effort won't apply:", check)
+        self.assertIn("`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` beats the per-call `model` and the "
+                      "agent's frontmatter,", check)
+        self.assertIn("and `CLAUDE_CODE_EFFORT_LEVEL` beats the per-call and frontmatter effort.",
+                      check)
+        self.assertIn("Never flag `CLAUDE_CODE_SUBAGENT_MODEL` alone: the per-call `model` every "
+                      "dispatch passes beats it.", check)
+        self.assertIn("A mod's `agent.spawn` model swap is not visible to this check.", check)
+
+    def test_workflow_guard(self):
+        self.assertIn("Phases, reviews and fix rounds are dispatched with the Agent tool, never "
+                      "through a Workflow, whatever ultracode or the effort level says.",
+                      self.ref("dispatch.md"))
+        self.assertIn("(g) Ultracode. If one of those settings files sets `\"ultracode\": true`, "
+                      "say at the gate that the run still dispatches its phases, reviews and fix "
+                      "rounds with the Agent tool.", self.ref("session-check.md"))
+
+    def test_model_menu(self):
+        strategy = self.ref("model-strategy.md")
+        self.assertIn("Recommend Sonnet, Opus, Fable or a mixed strategy, ask in Turkish,",
+                      strategy)
+        self.assertIn("Bu çalışma için önerim: <Sonnet | Opus | Fable | Karma:", strategy)
+        self.assertIn("Offer Fable (alias `fable`) at the gate beside them.", strategy)
+        self.assertIn("Name models by alias (`sonnet`, `opus`, `fable`), not by version number.",
+                      strategy)
+        self.assertIn("Its first, cheaper option is one effort level up on the same model, "
+                      "before a stronger model.", strategy)
+        self.assertIn("After a model change, the phase's next round is a fresh dispatch, never a "
+                      "resume: a resumed subagent keeps its model alias.", strategy)
+
+    def test_install_wording(self):
+        readme = self.read("README.md")
+        usage = self.read("docs", "usage.md")
+        for gone in ("cloud sessions and teammates get it too",
+                     "including cloud sessions and teammates' machines",
+                     "also works in cloud sessions"):
+            self.assertNotIn(gone, readme + " " + usage)
+        self.assertIn("commit `.claude/settings.json`, then each teammate installs once per "
+                      "clone;", readme)
+        self.assertIn("an Anthropic-hosted cloud session ignores repo marketplaces and gets "
+                      "plugins from claude.ai/customize/plugins", readme)
+        self.assertIn("Commit that file; each teammate then installs it once per clone (a "
+                      "project-only entry doesn't load until it is installed).", usage)
+        self.assertIn("An Anthropic-hosted cloud session ignores repo marketplaces and gets "
+                      "plugins from claude.ai/customize/plugins;", usage)
+        self.assertIn("cloud Projects threads also skip the repo's settings hooks and permission "
+                      "rules.", usage)
+
+    def test_mods_note(self):
+        self.assertIn("**Mods.** Mods are on by default in recent Claude Code, and they run ahead "
+                      "of the plugin's PreToolUse hooks: a mod can skip the plugin's guards or "
+                      "replace a subagent's model.", self.read("docs", "usage.md"))
+
+    def test_stage_7_prompt_audit(self):
+        self.assertIn("beside `/doctor`, `/doctor prompt-audit <path>` on that copy's `skills/` "
+                      "and `agents/`: report-only; its findings go to Stage 1, never applied "
+                      "directly;", self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
 
 
 if __name__ == "__main__":

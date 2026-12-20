@@ -15,15 +15,18 @@ The easiest way: give Claude Code this repo's link and say "install this plugin 
 
 Or do it yourself. Pick one.
 
-**For one repo (recommended; also works in cloud sessions).** In a terminal, inside the repo:
+**For one repo (recommended).** In a terminal, inside the repo:
 
 ```
 claude plugin marketplace add vanviatransfer/manager-plugin --scope project
 claude plugin install manager-plugin@vanvia-manager --scope project
 ```
 
-This writes the plugin into the repo's `.claude/settings.json`. Commit that file: every session
-on that repo then gets the plugin, including cloud sessions and teammates' machines.
+This writes the plugin into the repo's `.claude/settings.json`. Commit that file; each teammate
+then installs it once per clone (a project-only entry doesn't load until it is installed). An
+Anthropic-hosted cloud session ignores repo marketplaces and gets plugins from
+claude.ai/customize/plugins; cloud Projects threads also skip the repo's settings hooks and
+permission rules.
 
 **For yourself, in every repo on this machine** (not seen by cloud sessions). In Claude Code:
 
@@ -43,6 +46,9 @@ fail, and since every one sets `"onFailure": "continue"` they fail open: the gua
 nothing (at most a hook error notice shows in the transcript) and nothing is blocked. If Git Bash
 is installed where Claude Code doesn't find it, set `CLAUDE_CODE_GIT_BASH_PATH`. After either fix
 (installing Git Bash or setting the variable), start a new session.
+
+**Mods.** Mods are on by default in recent Claude Code, and they run ahead of the plugin's
+PreToolUse hooks: a mod can skip the plugin's guards or replace a subagent's model.
 
 **0.9.30** adds a hook (the SendMessage resume nudge) and changes the agents and the code-map rules
 block (`v3`): after updating, restart open sessions ([below](#restart-after-update)); a session
@@ -86,7 +92,7 @@ such a copy at its own scope, from that project (`claude plugin update
 manager-plugin@vanvia-manager --scope project`, or `--scope local`). Uninstall it
 (`claude plugin uninstall ... --scope project|local`) only to drop that scope: a project-scope
 uninstall edits the committed `.claude/settings.json`, and once committed it turns the plugin off
-for teammates and cloud sessions, so decide before you commit it.
+for teammates, so decide before you commit it.
 
 <details>
 <summary>What the per-repo install writes to <code>.claude/settings.json</code></summary>

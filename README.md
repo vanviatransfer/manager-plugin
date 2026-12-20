@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.25" src="https://img.shields.io/badge/version-1.0.25-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.26" src="https://img.shields.io/badge/version-1.0.26-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -64,8 +64,9 @@ Every skill in detail: [docs/skills.md](docs/skills.md).
 
 ## Install
 
-In a terminal, inside the repository where you want the plugin (recommended; cloud sessions and
-teammates get it too once you commit `.claude/settings.json`):
+In a terminal, inside the repository where you want the plugin (recommended; commit
+`.claude/settings.json`, then each teammate installs once per clone; an Anthropic-hosted cloud
+session ignores repo marketplaces and gets plugins from claude.ai/customize/plugins):
 
 ```
 claude plugin marketplace add vanviatransfer/manager-plugin --scope project
