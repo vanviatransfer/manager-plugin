@@ -26,8 +26,8 @@ Read the request once and sort it:
 ## 2. Look first
 
 Before any question, read what is already there: the project rules, the files or pages the user
-pointed at, the code they concern, and recent commits, and any earlier attempt at the same goal,
-when it helps. Look too, read-only and starting nothing, at what the task needs to run (services,
+pointed at, the code they concern, and, when it helps, recent commits and any earlier attempt at
+the same goal. Look too, read-only and starting nothing, at what the task needs to run (services,
 data, logins). Never ask what these answer; note the facts you found (for Found in step 6) and use
 them as defaults.
 
@@ -67,12 +67,12 @@ Write the brief to a file outside the repository (the session scratchpad, else
 - **Request:** only the ask, in the user's own words, verbatim. Every other part of the message
   goes before it, verbatim, under a label naming what it is (**Feedback on <result>:**,
   **Constraint:**, **Background:**), never under Request; a question in it goes under Open. A
-  message that is only the ask needs no label. A secret in the message (key, token, password) is
+  message that is only the ask needs no label. A secret (key, token, password) is
   never copied into the brief; write where it lives instead.
 - **Goal and why:** 2-3 lines.
 - **Found:** what step 2 found that the task needs (paths, not contents; current behaviour), one
   line each with where it was seen.
-- **Decided:** each answer and pick by its content, one line each.
+- **Decided:** each answer and pick written out, not as an option number, one line each.
 - **Goals:** 2-6, each a deliverable with an observable done check (an action or input and the
   exact expected result).
 - **Not in scope:** rejected upgrades and anything the answers ruled out, and an approach that

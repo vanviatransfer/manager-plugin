@@ -33,7 +33,9 @@ the last `summary:` line: for every phase PR this run landed or blocked (its led
 outcome already recorded, leaves out the run-end audit's ledger line, and appends a missing row.
 A split record (`establish-state.md`): name both paths in the report; reconcile and check the new
 file only for the phases whose ledger comments carry the new id, with only those comments as
-`--ledger`. Then, after its last `summary:` line, run `<python>
+`--ledger`. Reconcile the old file too, for the phases whose ledger comments carry its id
+(`record_row.py` only, no `record_check`: its `--usage` and `orchestrator` checks cover the whole
+run). Then, after its last `summary:` line, run `<python>
 "${CLAUDE_SKILL_DIR}/scripts/record_check.py" <record> --usage <file> --ledger <file>` (`--usage`:
 `usage.py`'s output for this run's agents, `orchestrator --since <the **Run marker** file>` among
 them; `--ledger`: this run's PR comment bodies from the

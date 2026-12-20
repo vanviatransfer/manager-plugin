@@ -5585,6 +5585,18 @@ Follow-ups to 1.0.22 from a consult and its reconcile, each in its smallest form
   two examples in Propose.
 - Tests: `Release1023Test`; `test_stats_counts_check_fail` in `test_skilltrain.py`.
 
+### 144. Think-first wording and secret clause, split-record old file (1.0.24)
+
+Follow-ups from a consult and its reconcile, each in its smallest form.
+- Think-first: step 2 reads recent commits and an earlier attempt "when it helps", now placed so it
+  qualifies both; **Decided** writes each answer and pick out, not as an option number; a secret
+  anywhere in the message (not only in the part quoted under Request) stays out of the brief.
+- Final report, split record: the old file is reconciled too, with `record_row.py` only, for the
+  phases whose ledger comments carry its id; `record_check` still runs on the new file only, as
+  its `--usage` and `orchestrator` checks cover the whole run. The same clause in
+  `docs/learning-from-runs.md`.
+- Tests: `Release1024Test`; the 1.0.21 pins moved to the new wording.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
