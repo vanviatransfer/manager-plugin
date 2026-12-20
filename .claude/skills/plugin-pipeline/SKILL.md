@@ -129,6 +129,8 @@ Audits:
 - `claude plugin details`, `/skill-doctor`, and `/doctor` (in Git Bash with `MSYS_NO_PATHCONV=1`,
   so `claude -p "/doctor"` is not rewritten into a path) on a `git archive` copy of the plugin
   loaded with `--plugin-dir`;
+- beside `/doctor`, `/doctor prompt-audit <path>` on that copy's `skills/` and `agents/`:
+  report-only; its findings go to Stage 1, never applied directly;
 - a prompt-audit: a reviewer text audit of the plugin prose changed since the last-audit SHA
   (`git diff <sha>..`).
 

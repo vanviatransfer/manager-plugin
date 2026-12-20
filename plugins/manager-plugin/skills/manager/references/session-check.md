@@ -66,5 +66,16 @@ the owner to unset it where it is set, no write. For a target file, ask the owne
 `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"` into its `env` block; it takes effect once Claude
 Code reads its settings again, at the latest in the next session. On the owner's yes, write it
 yourself, keeping every other key and valid JSON.
+(f) Model and effort overrides. Read `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` and
+`CLAUDE_CODE_EFFORT_LEVEL` in the environment and in the `env` block of the user, project and
+local settings files. If either is set, say at the model-strategy gate that the approved
+strategy's model or effort won't apply: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` beats the per-call
+`model` and the agent's frontmatter, and `CLAUDE_CODE_EFFORT_LEVEL` beats the per-call and
+frontmatter effort. Never flag `CLAUDE_CODE_SUBAGENT_MODEL` alone: the per-call `model` every
+dispatch passes beats it. A mod's `agent.spawn` model swap is not visible to this check. Tell
+the owner before the first dispatch even when no gate question is asked (a standing or already
+settled strategy).
+(g) Ultracode. If one of those settings files sets `"ultracode": true`, say at the gate that the
+run still dispatches its phases, reviews and fix rounds with the Agent tool.
 Put these recommendations in the model-strategy question when you ask it, otherwise in the final
 report, once per run, none that the `/session-handoff` file records as applied or declined.

@@ -5564,6 +5564,8 @@ project, each in its smallest form, all in reference files.
   record window and how often the job is expected to recur; unmarked skills get "no records". The
   owner is asked to run `/doctor prompt-audit .claude/` and paste its output; `/skill-doctor`
   does not see skills with `disable-model-invocation: true`. Report and Apply move to 5 and 6.
+  For this repository's own plugin, `/doctor prompt-audit` no longer waits for the owner: since
+  1.0.26 it runs in the pipeline's Stage 7 on the `git archive` copy (report-only).
 - Audit Apply, **Retire**: on the owner's yes per item, `git mv` to `.claude/skills-archive/<name>/`,
   a changelog line with the evidence and the restore command, through the reviewed PR; offer
   `rules-hint --remove` after the last marked skill. Never delete. `due` and `marked_skills` scan
@@ -5616,6 +5618,24 @@ Follow-ups from a consult and its reconcile, each in its smallest form.
   superseded second path), with its path, so no one builds on it.
 - Tests: `Release1025Test`; the clause pins sit in `Release0964Test` beside the other
   create-vault tests.
+
+### 146. Override check, Workflow guard, model menu (1.0.26)
+
+Items checked against Claude Code's docs, each in its smallest form.
+- Session check (f): `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` or `CLAUDE_CODE_EFFORT_LEVEL`, in the
+  environment or a settings file's `env` block, is named at the gate, since it overrides the
+  approved strategy's model or effort; `CLAUDE_CODE_SUBAGENT_MODEL` alone is never flagged (the
+  per-call `model` beats it); a mod's `agent.spawn` model swap is not visible to the check.
+- Workflow guard: dispatch.md dispatches phases, reviews and fix rounds with the Agent tool, never
+  through a Workflow; session check (g) names an `"ultracode": true` setting at the gate.
+- Model menu: the gate offers Fable (`fable`) beside Sonnet and Opus, models named by alias; in
+  **Not enough model**, one effort level up is the cheaper first option before a stronger model,
+  and after a model or effort change the next round is a fresh dispatch (a resumed subagent keeps
+  the model and effort it was spawned with); the gate template carries (f) and (g).
+- Repo only: the install text no longer says cloud sessions and teammates get the plugin from the
+  committed entry; a mods note in docs/usage.md; the pipeline's Stage 7 runs
+  `/doctor prompt-audit` on the archive copy.
+- Tests: `Release1026Test`.
 
 ## Rejected
 
