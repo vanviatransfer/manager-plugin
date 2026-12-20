@@ -29,7 +29,8 @@ standing policy and wins over that rule (owner quotes stay verbatim).
   overviews or architecture prose; longer explanations go in topic pages, read on demand. The
   generated code map (`map.md`, `map/<dir>.md`) is the exception: an overview by design.
 - `glossary.md`: project terms, one or two sentences each, with `_Avoid_:` for synonyms the code
-  doesn't use. Only project terms, no general programming ones.
+  doesn't use, and the code name beside any user-facing name that differs from it. Only project
+  terms, no general programming ones.
 - `decisions/NNNN-<slug>.md`: one decision already made, in one paragraph (context, decision, why,
   date, source). Only for a decision that is hard to reverse, surprising without context, and a
   real trade-off. Superseded, never deleted. A decision record binds no phase: work is bound only
@@ -38,8 +39,10 @@ standing policy and wins over that rule (owner quotes stay verbatim).
   there is something durable to say. A page states facts with a source (a path, or `path:symbol`)
   and ends with one `Verified:` line that dates its facts: `Verified: <date>, <short SHA of the
   commit checked>` here, and `Verified: <date>, phase <id>, base <short SHA>` when an implementer
-  updates it in a phase PR. A fact the code doesn't confirm is marked `(unverified)` or left out. A
-  changed fact is corrected in place, never appended as a new version.
+  updates it in a phase PR. A fact the code doesn't confirm is marked `(unverified)` or left out.
+  Code that exists but is not the live path (a stub, an unwired type, a superseded second path) is
+  named as such, with its path in a code span, so no one builds on it. A changed fact is corrected
+  in place, never appended as a new version.
 - `map.md` (and `map/<dir>.md` in large repos): the generated code map, built with the `code-map`
   skill (**Map and rules block**); listed in the index, never edited by hand, no `Verified` line
   (its `check` is its review).
@@ -58,7 +61,9 @@ session's designated branch, stay on it; else fetch and branch from the default 
 1. **Create** (no vault yet). Read the project rules, README, docs, the code's layout, its entry
    points and how it is tested. Draft `index.md`, `glossary.md` and the few topic pages the code
    clearly supports; add a decision record only for a decision the repo or the owner documents.
-   Ask the owner, in one numbered batch, only what the code can't answer.
+   Ask the owner, in one numbered batch, only what the code can't answer, including what outside
+   the repository depends on its paths (deploy configs, other repositories, scheduled jobs); note
+   each answer on the page it affects, the path in a code span, marked `(unverified)`.
 2. **Adopt** (a vault exists). Keep its structure and file names. Add only what is missing from the
    rules above: an index line, a `Verified` line, a source. Report what doesn't fit (status, plan
    content, secrets) instead of rewriting it.

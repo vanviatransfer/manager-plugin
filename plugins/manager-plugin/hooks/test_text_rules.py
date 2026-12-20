@@ -965,6 +965,16 @@ class Release0964Test(unittest.TestCase):
         self.assertIn("check its facts against the checked-out code", refresh)
         self.assertNotIn("against the code at the default branch head", vault)
 
+    def test_create_vault_outside_consumers_code_names_not_live(self):
+        # 1.0.25: Create asks what outside the repo depends on its paths; the glossary pairs a
+        # user-facing name with its code name; topic pages name code that is not the live path.
+        vault = self.read("create-vault", "SKILL.md")
+        create = vault[vault.index("1. **Create**"):vault.index("2. **Adopt**")]
+        self.assertIn("including what outside the repository depends on its paths", create)
+        self.assertIn("the code name beside any user-facing name that differs from it", vault)
+        self.assertIn("Code that exists but is not the live path (a stub, an unwired type, a "
+                      "superseded second path) is named as such", vault)
+
 
 class Release0965Test(unittest.TestCase):
     """0.9.65 text-audit fixes, each pinned at its wording."""
