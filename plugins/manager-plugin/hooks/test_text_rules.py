@@ -2983,7 +2983,8 @@ class Release09101Test(unittest.TestCase):
         state = self.read("plugins", "manager-plugin", "skills", "manager", "references",
                           "establish-state.md")
         self.assertIn("`CLAUDE.md` and `AGENTS.md` at any depth", state)
-        self.assertIn(r"| grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/'", state)
+        self.assertIn(r"| grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^REVIEW\.md$|^\.claude/rules/'",
+                      state)  # REVIEW.md since 1.0.27
 
 
 class Release09102Test(unittest.TestCase):
@@ -4553,8 +4554,7 @@ class Release1026Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.26")
-        self.assertIn("version-1.0.26-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1027Test
         todo = self.read("docs", "TODO.md")
         entry = "### 146. Override check, Workflow guard, model menu (1.0.26)"
         self.assertIn(entry, todo)
@@ -4638,6 +4638,78 @@ class Release1026Test(unittest.TestCase):
         self.assertIn("beside `/doctor`, `/doctor prompt-audit <path>` on that copy's `skills/` "
                       "and `agents/`: report-only; its findings go to Stage 1, never applied "
                       "directly;", self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+
+
+class Release1027Test(unittest.TestCase):
+    """1.0.27: the researcher names where it looked; a root REVIEW.md is a project rules file read
+    as on the default branch; the reviewer checks the project's last-failure checks; SKILL.md 4b's
+    fix round is a fresh dispatch after a model or effort change; the plan template lists Fable.
+    Repo only: three Watching entries."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.27")
+        self.assertIn("version-1.0.27-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 147. Researcher search trail, REVIEW.md, last-failure checks (1.0.27)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 146. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_search_trail(self):
+        self.assertIn("A claim that something was not found, does not exist or is not documented "
+                      "names the paths, queries and pages you searched.",
+                      self.read("plugins", "manager-plugin", "agents", "researcher.md"))
+
+    def test_review_md_is_a_rules_file(self):
+        state = self.ref("establish-state.md")
+        self.assertIn("`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside), "
+                      "`REVIEW.md` at the repository root, `.claude/rules/*.md` and the files "
+                      "they import with `@path`.", state)
+        self.assertIn("`REVIEW.md` is read as on the default branch (the Base SHA), never from "
+                      "the PR's own changes, as Claude Code's Code Review reads it.", state)
+        self.assertIn("^REVIEW\\.md$", state)
+
+    def test_last_failure_slot(self):
+        self.assertIn("Project rules (e.g. `REVIEW.md`) that define failure here or name \"when "
+                      "<area> changes, check <what broke there before>\": check those for the "
+                      "changed areas, reporting each as checked or not.",
+                      self.ref("reviewer-brief.md"))
+
+    def test_fix_round_after_model_change(self):
+        self.assertIn("if it can't be resumed or the model or effort changed (**Not enough "
+                      "model**), dispatch a new one with PR, SHA and review file in its `Fix "
+                      "round` field", self.read(SKILLS, "manager", "SKILL.md"))
+
+    def test_plan_template_lists_fable(self):
+        self.assertIn("Model strategy: <Sonnet | Opus | Fable | mixed: role/condition → model>",
+                      self.read(SKILLS, "living-plan", "references", "plan-template.md"))
+
+    def test_watching_entries(self):
+        todo = self.read("docs", "TODO.md")
+        watching = todo[todo.index("## Watching"):todo.index("## Done")]
+        for heading, trigger in (
+                ("### Mod-based guard spike (1.0.27)",
+                 "- Trigger: Claude Code documents the agent type on the mod `tool.call` event."),
+                ("### Observe mode for a new blocking hook (1.0.27)",
+                 "- Trigger: a new non-safety blocking hook is planned."),
+                ("### Time signal in briefs (1.0.27)",
+                 "- Trigger: Claude Code offers a run budget the briefs could cite.")):
+            self.assertIn(heading, watching)
+            self.assertIn(trigger, watching[watching.index(heading):])
+        self.assertIn("Never for the Git-safety guards, which block from their first release.",
+                      watching)
 
 
 if __name__ == "__main__":

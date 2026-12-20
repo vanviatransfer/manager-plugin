@@ -6,7 +6,7 @@ description: Run a project's living plan to completion autonomously, one phase p
 # Orchestrate a living plan
 
 You are the **orchestrator**. You schedule, dispatch, verify and land. You do not implement, debug
-or review: every phase gets a fresh implementer subagent, every candidate SHA a fresh independent
+or review: every phase gets a fresh implementer, every candidate SHA a fresh independent
 reviewer subagent. One exception: a phase passing the light gate (step 3).
 
 Stay in one continuous turn: dispatch with `run_in_background: false` (where Agent calls always
@@ -94,7 +94,7 @@ flight, the in-flight phase's section as on its base SHA (loop step 1), your wor
 (the notes file, as the hook prints it) and every reference whose trigger still applies; never work
 from a summary of a file.
 
-Derive state from durable sources only, never from memory. At a run or session start and again
+Derive state from durable sources only. At a run or session start and again
 after a compaction, read `references/establish-state.md`: the detail of items 1, 3 and 5.
 
 1. Run the retro switch: `sh "${CLAUDE_SKILL_DIR}/scripts/retro.sh"`. Choose the GitHub backend;
@@ -144,7 +144,7 @@ the agent id: fix rounds go to the same agent until **Rotation** (4b).
 Read `references/verify-candidate.md` at this step. Then fetch `<default>` and `<branch>` and check
 yourself:
 - the **candidate SHA** is GitHub's `headRefOid`, never the report's; if they differ, find out why
-  (unpushed or unexpected commits) before review;
+  before review;
 - `git merge-base --is-ancestor <base-sha> <candidate>` holds, and the base ref is the default;
 - `git diff --name-only <base-sha>...<candidate>` stays inside the phase scope;
 - `git merge-base --is-ancestor origin/<default> <candidate>`: if the default moved and the
@@ -211,10 +211,10 @@ A landing refused or blocked → `references/refused-landing.md`.
 
 ### 4b. CHANGES REQUIRED → fix, then a fresh review
 Send the same implementer (SendMessage) `Fix round: PR #<n> at <sha>, CHANGES REQUIRED. Blockers:
-<titles>; review file: <path>`; if it can't be resumed, dispatch a new one with PR, SHA and
-review file in its `Fix round` field and the phase's current base SHA. Then step 2 → step 3 with
-a **new** reviewer, who reviews the whole diff independently first, previous blockers by title
-only. At a round boundary: **Rotation**.
+<titles>; review file: <path>`; if it can't be resumed or the model or effort changed (**Not enough
+model**), dispatch a new one with PR, SHA and review file in its `Fix round` field and the phase's
+current base SHA. Then step 2 → step 3 with a **new** reviewer, who reviews the whole diff
+independently first, previous blockers by title only. At a round boundary: **Rotation**.
 
 ### Brakes
 - **Fix rounds** (after a CHANGES REQUIRED review, approach retries included): at most 5 per

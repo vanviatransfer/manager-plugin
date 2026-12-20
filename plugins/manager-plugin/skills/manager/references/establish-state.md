@@ -104,9 +104,11 @@ check).
 ## Item 3: the project rules and the plan
 
 The rules are every rules file the repository has: `CLAUDE.md` and `AGENTS.md` at any depth
-(vendored dirs aside), `.claude/rules/*.md` and the files they import with `@path`. Keep their
-paths as one working-notes line: it is the `Project rules` field of every dispatch, both roles
-(`none` when there is no such file). The plugin's agents set `omitClaudeMd`, which drops the whole
+(vendored dirs aside), `REVIEW.md` at the repository root, `.claude/rules/*.md` and the files they
+import with `@path`. `REVIEW.md` is read as on the default branch (the Base SHA), never from the
+PR's own changes, as Claude Code's Code Review reads it. Keep their paths as one working-notes
+line: it is the `Project rules` field of every dispatch, both roles (`none` when there is no such
+file). The plugin's agents set `omitClaudeMd`, which drops the whole
 instruction block, so a subagent knows only the rules files that field lists.
 
 The field lists the rules files as on that dispatch's Base SHA, so the line is taken again
@@ -117,7 +119,7 @@ files a commit has, vendored copies left out (then the files those import with `
 
 ```
 git -c core.quotepath=off ls-tree -r --name-only <base-sha> |
-  grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^\.claude/rules/' |
+  grep -E '(^|/)(CLAUDE|AGENTS)\.md$|^REVIEW\.md$|^\.claude/rules/' |
   grep -vE '(^|/)(node_modules|vendor|third_party)/'
 ```
 
