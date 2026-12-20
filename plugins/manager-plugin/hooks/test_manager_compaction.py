@@ -603,6 +603,17 @@ class SizeCeilingTest(unittest.TestCase):
         self.assertLessEqual(
             len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 12660)
 
+    def test_self_training_references(self):
+        """1.0.31: each `references/*.md` of self-training-skills pinned at its measured length,
+        in characters as the SKILL.md ceilings count; a new reference file needs its own pin."""
+        folder = os.path.join(SKILLS, "self-training-skills", "references")
+        ceilings = {"adopt.md": 1025, "audit.md": 4319, "evidence-rules.md": 2286,
+                    "lessons-format.md": 4431, "records-format.md": 1801,
+                    "skill-template.md": 3587}
+        self.assertEqual(sorted(os.listdir(folder)), sorted(ceilings))
+        for name, chars in ceilings.items():
+            self.assertLessEqual(len(read(os.path.join(folder, name))), chars, name)
+
     def test_rare_path_pointers_resolve(self):
         """A rare-path block moved out of a SKILL.md leaves a pointer: every `references/<file>`
         the skill names exists, and every file in its `references/` is named there."""

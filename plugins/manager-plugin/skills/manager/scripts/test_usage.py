@@ -22,26 +22,27 @@ import usage  # noqa: E402
 
 SCRIPT = os.path.join(HERE, "usage.py")
 SESSION = "0f3c9a1e-5b7d-4c2a-9e1f-0123456789ab"
-UNKNOWN = " | unknown" * 14
+UNKNOWN = " | unknown" * 17
 QUIET = " | 0" * 8  # a `waits` line with nothing to count
 
 # What the fixture below adds up to, by hand.
 ORCHESTRATOR = "usage | orchestrator | main | model-c | 4 | 10 | 47000 | 400 | 35500 | 650 | " \
-               "21352 | 1 | 1 | 5020 | 0 | 0 | 0"
+               "21352 | 1 | 1 | 5020 | 0 | 0 | 0 | 1 | 20000 | 600"
 REVIEWER = "usage | b2 | manager-plugin:reviewer | model-b | 2 | 5 | 7000 | 7500 | 0 | 1100 | " \
-           "8402 | 0 | 0 | 92 | 0 | 0 | 0"
+           "8402 | 0 | 0 | 92 | 0 | 0 | 0 | 0 | 0 | 0"
 IMPLEMENTER = "usage | a1 | manager-plugin:implementer | model-a | 7 | 17 | 29250 | 24600 | 0 | " \
-              "5680 | 3092 | 1 | 1 | 900 | 0 | 0 | 1"
+              "5680 | 3092 | 1 | 1 | 900 | 0 | 0 | 1 | 1 | 0 | 9950"
 UNTIMED = "usage | c3 | unknown | model-a | 1 | 5 | 0 | 800 | 0 | 20 | 825 | unknown | unknown | " \
-          "unknown | 0 | 0 | 0"
+          "unknown | 0 | 0 | 0 | unknown | unknown | unknown"
 
 
 # The bounded lines (`--since`) of the same fixture, from the fixture's second 400 and 1700.
 RUN = "usage | orchestrator | main | model-c | 3 | 6 | 47000 | 400 | 15500 | 350 | 21352 | 0 | " \
-      "1 | 4620 | 0 | 0 | 0"
+      "1 | 4620 | 0 | 0 | 0 | 0 | 0 | 0"
 ROUND = "usage | a1 | manager-plugin:implementer | model-a | 4 | 10 | 10950 | 15100 | 0 | 5130 | " \
-        "3092 | 0 | 0 | 200 | 0 | 0 | 1"
-NOTHING = " | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown | unknown | 0 | 0 | 0"
+        "3092 | 0 | 0 | 200 | 0 | 0 | 1 | 0 | 0 | 0"
+NOTHING = " | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown | unknown | 0 | 0 | " \
+          "0 | unknown | unknown | unknown"
 
 
 def stamp(seconds):
@@ -260,11 +261,11 @@ class UsageTest(Fixture):
             fh.write(b"\xff\xfe not utf-8 \x00\n")
         self.assertEqual(lines(SESSION, "e5"), [
             "usage | e5 | unknown | model_a_b | 2 | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | "
-            "unknown | 0 | 0 | 0"])
+            "unknown | 0 | 0 | 0 | unknown | unknown | unknown"])
         self.agent(self.new, "f6", ["not a type"], ())
         self.assertEqual(lines(SESSION, "f6"), [
             "usage | f6 | unknown | unknown | 0 | 0 | 0 | 0 | 0 | 0 | unknown | unknown | unknown"
-            " | unknown | 0 | 0 | 0"])
+            " | unknown | 0 | 0 | 0 | unknown | unknown | unknown"])
 
     def test_the_default_config_folder_is_dot_claude_at_home(self):
         home = os.path.join(self.tmp, "home")
@@ -329,7 +330,8 @@ class SinceTest(Fixture):
             self.assertEqual(lines(*args), [ROUND], args)
         self.assertEqual(lines(SESSION, "--since", marker), [
             "usage | orchestrator | main | model-c | 2 | 4 | 27000 | 300 | 15000 | 250 | 21352 | "
-            "0 | 0 | 20 | 0 | 0 | 0", ROUND, "usage | b2 | manager-plugin:reviewer" + NOTHING,
+            "0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0", ROUND,
+            "usage | b2 | manager-plugin:reviewer" + NOTHING,
             "usage | c3 | unknown" + NOTHING])
 
     def test_a_record_without_a_time_is_not_counted(self):
@@ -484,9 +486,11 @@ class ResumeTest(Fixture):
         self.write(self.new, "tool-waits.jsonl", groups)
         counted = " | model-a | 4 | 0 | 20010 | 20050 | 0 | 40 | 10040 | "
         self.assertEqual(lines(SESSION, "g7"), [
-            "usage | g7 | manager-plugin:implementer" + counted + "1 | 0 | 2005 | 0 | 0 | 0"])
+            "usage | g7 | manager-plugin:implementer" + counted
+            + "1 | 0 | 2005 | 0 | 0 | 0 | 2 | 10010 | 10040"])
         self.assertEqual(lines("tool-waits", "orchestrator"), [
-            "usage | orchestrator | main" + counted + "2 | 1 | 2005 | 0 | 0 | 0"])
+            "usage | orchestrator | main" + counted
+            + "2 | 1 | 2005 | 0 | 0 | 0 | 2 | 10010 | 10040"])
 
     def test_the_gap_runs_from_the_previous_requests_last_record_to_what_started_this_one(self):
         first = other(0) + request(5, "p1", 0, 0, 10000, 10, blocks=3)  # its last record: at 7 s
@@ -1028,8 +1032,9 @@ class MeasureTest(Fixture):
 
     def test_carried_chars_of_a_long_transcript_are_quick(self):
         """Each result walks only the compactions after it, never the events: 20,000 results
-        and a compaction halfway that preserves nothing, about a second here (the scan of the
-        later events per result took some 15 s)."""
+        and a compaction halfway that preserves nothing. The work is counted, not timed (1.0.31:
+        a 5 s limit failed at 15 s on a loaded host): `carried` reads each event a few times,
+        where a scan of the later events per result reads them some 10,000 times each."""
         size, half = 20000, 10000
         groups = [other(0)]
         for n in range(size):
@@ -1037,12 +1042,27 @@ class MeasureTest(Fixture):
                 groups.append(boundary(3 * n))
             groups += [ask(3 * n + 1, "q%d" % n, 10, 1, ("r%d" % n, "Read", {"file_path": "/a"})),
                        reply(3 * n + 2, "r%d" % n, "x", uuid="u%d" % n)]
-        started = time.monotonic()
         out = self.out(*groups)
-        self.assertLess(time.monotonic() - started, 5)
         # r<i> is carried by the requests after it up to the compaction (or the end).
         expected = half * (half - 1) // 2 + (size - half) * (size - half - 1) // 2
         self.assertEqual(out, ["tools | m1 | Read | %d | %d | 0 | %d" % (size, size, expected)])
+
+        class Counted(list):
+            """The events, counting each one read (by index, slice or iteration)."""
+            reads = 0
+
+            def __getitem__(self, key):
+                found = list.__getitem__(self, key)
+                Counted.reads += len(found) if isinstance(key, slice) else 1
+                return found
+
+            def __iter__(self):
+                Counted.reads += len(self)
+                return list.__iter__(self)
+        events = Counted(usage.timeline([os.path.join(self.new, SESSION, "subagents",
+                                                      "agent-m1.jsonl")]))
+        self.assertEqual(usage.carried(events), {"Read": expected})
+        self.assertLess(Counted.reads, 10 * len(events))
 
     def test_prefix_share(self):
         groups = (other(0), request(1, "q1", 10, 0, 990, 5),  # 1,000: input + reads + writes
@@ -1289,7 +1309,8 @@ class MeasureTest(Fixture):
                                           reply(2, "t1", "OK")))
         self.assertEqual(lines(SESSION), [ORCHESTRATOR,
                                           "usage | m1 | unknown | model-a | 1 | 100 | 0 | 0 | "
-                                          "0 | 10 | 110 | 0 | 0 | 2 | 0 | 0 | 0", REVIEWER,
+                                          "0 | 10 | 110 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0",
+                                          REVIEWER,
                                           IMPLEMENTER, UNTIMED])
         env = dict(os.environ, CLAUDE_CONFIG_DIR=self.config)
         p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, SESSION, "a1", "--prefix",
@@ -2073,7 +2094,8 @@ class Release0956Test(Fixture):
         self.assertEqual(self.gaps("--gaps", "99999"), [summary])
         self.assertEqual(self.gaps(), [])
         # The same warm/cold and compaction logic as the resumes: the compaction's is no resume.
-        self.assertTrue(lines("gap-session")[0].endswith(" | 2 | 1 | 20005 | 0 | 0 | 1"))
+        self.assertTrue(lines("gap-session")[0].endswith(
+            " | 2 | 1 | 20005 | 0 | 0 | 1 | 0 | 0 | 0"))
 
     def test_what_cannot_be_read_is_unknown(self):
         summary = ("gaps over 3600 | under 40000 unknown | 40000-100000 unknown | "
@@ -2127,26 +2149,27 @@ class Release0957Test(Fixture):
             bash(30, "b3", "c", "x" * 30001), bash(40, "b4", "d", "x" * 11999),
             bash(50, "b5", "e", "x" * 20000)))
         found = lines(SESSION, "k1", "k3=model-a")
-        self.assertEqual([line.split(" | ")[-4:-1] for line in found],
+        self.assertEqual([line.split(" | ")[-7:-4] for line in found],
                          [["3", "4", "1"], ["41", "5", "3"]])
-        self.assertEqual(usage.COLUMNS[-3:-1], ("large results", "bash 12k-30k"))
+        self.assertEqual(usage.COLUMNS[-6:-4], ("large results", "bash 12k-30k"))
         # the orchestrator's line too, bounded by --since like the rest
         self.write(self.old, SESSION + ".jsonl", main_side(
             other(0), ask(10, "o1", 100, 10, ("ob", "Bash", {"command": "make"})),
             reply(20, "ob", "x" * 13000), ask(30, "o2", 100, 10),
             ask(40, "o3", 100, 10, ("oc", "Bash", {"command": "make"})),
             reply(50, "oc", "x" * 8500), ask(60, "o4", 100, 10)))
-        self.assertTrue(lines(SESSION, "orchestrator")[0].endswith(" | 2 | 1 | 0"))
+        self.assertTrue(lines(SESSION, "orchestrator")[0].endswith(" | 2 | 1 | 0 | 0 | 0 | 0"))
         self.assertTrue(lines(SESSION, "orchestrator", "--since", stamp(35))[0]
-                        .endswith(" | 1 | 0 | 0"))
+                        .endswith(" | 1 | 0 | 0 | 0 | 0 | 0"))
 
     def test_the_same_count_as_the_large_line(self):
         with mock.patch.object(usage, "large", return_value=({"X": [7, 99], "Y": [2, 9]}, 3)):
-            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | 9 | 3 | 1"))
+            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | 9 | 3 | 1 | 1 | 0 | 9950"))
             self.assertIn("large | a1 | 9 | 108 | X:7:99,Y:2:9 | 3",
                           lines(SESSION, "a1", "--tools"))
         with mock.patch.object(usage, "large", return_value=None):
-            self.assertTrue(lines(SESSION, "a1")[0].endswith(" | 900 | unknown | unknown | 1"))
+            self.assertTrue(lines(SESSION, "a1")[0].endswith(
+                " | 900 | unknown | unknown | 1 | 1 | 0 | 9950"))
 
     def all_sessions(self, *args):
         config = os.path.join(self.tmp, "all")
@@ -2542,12 +2565,12 @@ class Release0959Test(Fixture):
             request(105, "p2", 0, 0, 900, 10), boundary(200), other(201),
             request(205, "p3", 0, 0, 800, 10), boundary(300), other(301),
             request(305, "p4", 0, 0, 700, 10)))
-        self.assertEqual(usage.COLUMNS[-1], "compactions")
-        self.assertEqual(lines(SESSION, "k9")[0].split(" | ")[-1], "3")
+        self.assertEqual(usage.COLUMNS[-4], "compactions")
+        self.assertEqual(lines(SESSION, "k9")[0].split(" | ")[-4], "3")
         self.assertEqual(lines(SESSION, "k9")[0].split(" | ")[10], "710")
-        self.assertEqual(lines(SESSION, "k9", "--since", stamp(150))[0].split(" | ")[-1], "2")
-        self.assertEqual(lines(SESSION, "k9", "--since", stamp(350))[0].split(" | ")[-1], "0")
-        self.assertEqual(lines("no-such-session", "k9")[0].split(" | ")[-1], "unknown")
+        self.assertEqual(lines(SESSION, "k9", "--since", stamp(150))[0].split(" | ")[-4], "2")
+        self.assertEqual(lines(SESSION, "k9", "--since", stamp(350))[0].split(" | ")[-4], "0")
+        self.assertEqual(lines("no-such-session", "k9")[0].split(" | ")[-4], "unknown")
 
     def test_manager_detection_needs_its_own_record(self):
         load = "Base directory for this skill: /x/skills/manager\n\n#"
@@ -2594,6 +2617,49 @@ class Release0959Test(Fixture):
         self.assertEqual(gaps(99), [True])
         self.assertEqual(gaps(5), [False])  # at the earlier request's end: not after it
         self.assertEqual(gaps(101), [False])
+
+
+
+class Release1031Test(Fixture):
+    """1.0.31: `gaps 5-60m`, `gap read` and `gap write` end the `usage` line: the requests sent
+    300 to 3,600 seconds after the agent's previous one ended, as the `subagent gaps` lines
+    count them (a tool result's too), none across a compaction, and their cache tokens."""
+
+    def test_the_gap_fields(self):
+        self.agent(self.new, "s1", "manager-plugin:worker", (
+            other(0), request(5, "p1", 0, 0, 10000, 10, hour=10000),
+            other(605), request(610, "p2", 0, 10000, 200, 10, hour=200),  # message, 10 min: warm
+            result(1210), request(1215, "p3", 0, 0, 10300, 10),  # tool result, 10 min: cold
+            result(1335), request(1340, "p4", 0, 10300, 50, 10),  # 2 min: not counted
+            other(8540), request(8545, "p5", 0, 0, 10400, 10),  # 2 hours: not counted
+            other(8700, kind="system", subtype="compact_boundary"),
+            other(9145), request(9150, "p6", 0, 0, 3000, 10)))  # 10 min across a compaction
+        line = lines(SESSION, "s1")[0].split(" | ")
+        self.assertEqual(line[-3:], ["2", "10000", "10500"])  # p2 + p3: 10000 read, 200 + 10300
+        self.assertEqual(line[11:13], ["1", "1"])  # the resumes: p2 warm, p5 cold; p3 is none
+        self.assertEqual(usage.COLUMNS[-3:], ("gaps 5-60m", "gap read", "gap write"))
+        # the same gaps as `--all --gaps`'s `subagent gaps` lines, message and tool result
+        found = [x for x in lines("--all", "--gaps", "60")
+                 if x.startswith("subagent gaps | worker | 5-60m")]
+        self.assertEqual(found, [
+            "subagent gaps | worker | 5-60m | message | gaps 1 | warm 1 | cold 0 | rewrite 200",
+            "subagent gaps | worker | 5-60m | tool-result | gaps 1 | warm 0 | cold 1 | "
+            "rewrite 10300"])
+        # --since bounds them; a missing transcript's are unknown
+        self.assertEqual(lines(SESSION, "s1", "--since", stamp(1000))[0].split(" | ")[-3:],
+                         ["0", "0", "0"])
+        self.assertEqual(lines("no-such-session", "s1")[0].split(" | ")[-3:], ["unknown"] * 3)
+
+    def test_the_bounds(self):
+        self.assertEqual([usage.gap_span(s) for s in (299, 300, usage.HOUR, usage.HOUR + 1)],
+                         [None, "5-60m", "5-60m", "over 1h"])
+        for seconds, counted in ((299, "0"), (300, "1"), (3600, "1"), (3601, "0")):
+            self.agent(self.new, "s2", None, (
+                other(0), request(5, "p1", 0, 0, 100, 10),
+                other(5 + seconds), request(6 + seconds, "p2", 0, 100, 7, 10)))
+            self.assertEqual(lines(SESSION, "s2")[0].split(" | ")[-3:],
+                             [counted, "100" if counted == "1" else "0",
+                              "7" if counted == "1" else "0"], seconds)
 
 
 if __name__ == "__main__":

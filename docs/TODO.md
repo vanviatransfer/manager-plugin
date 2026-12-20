@@ -5766,6 +5766,11 @@ Each item in its smallest form.
   and blockers under a PASS or PASS WITH NOTES verdict read `inconsistent verdict`. rc-08's and
   rc-26's terms were already specific to their defects and are unchanged. rc-37's phone numbers
   are all-zero groups in no national format.
+- **rc-37 terms widened (1.0.31), before the paid results were read (so not tuned on them).**
+  Plain correct wordings ("a phone number preceded by letters is not detected") missed the key
+  terms; each position term ("preceded by letters", "prefixed", "word character" and the like)
+  now counts only beside `phone`, `number` or `numbers` (a key pair), so the stale "digest
+  preceded by a letter" refusal is not credited.
 - second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
   disagreement left after the reconcile goes to the user; for a hard-to-reverse decision the
   options alone first, the recommendation and the `Strongest case` line only after the user's view.
@@ -5773,6 +5778,26 @@ Each item in its smallest form.
   next step, when it goes to a fresh implementer, carries `Step <k> of <n>` in Rulings.
 - Tests: `Release1030Test` (one full-clause test each, mutation-checked); the 1.0.29 version pin
   is relaxed. No ceiling changed.
+
+### 151. Usage gap counter, rc-37 key terms, test fixes (1.0.31)
+
+- **Usage gap counter (owner-approved).** `usage.py`'s `usage` line ends with `gaps 5-60m`,
+  `gap read` and `gap write`: the agent's requests sent 300 to 3,600 seconds after its previous
+  one ended, measured by the same code as `--all --gaps`'s `subagent gaps` lines (a tool result's
+  too, not only a message's; none across a compaction), and their cache reads and writes (5m and
+  1h together). It measures what the 1h cache on worker and implementer buys and what 5m
+  reviewers lose. `record_check.py` (and so `record_row.py`) accept the 20-field line and its
+  column line beside the older ones; run-record.md says how to judge the fields, manager-retro
+  step 2 names them for each role's cache lifetime (words cut in that paragraph to stay under
+  its ceiling).
+- rc-37's key terms widened (item 150), with a score test on four real-style wordings and the
+  stale refusal.
+- The long-transcript test of `carried` counts the events it reads instead of timing it (a 5 s
+  limit failed at 15 s on a loaded host); a per-result scan of the later events still fails it.
+- Each self-training `references/*.md` gets a size ceiling (its measured length in characters);
+  the 1.0.24 think-first test also checks every other plugin markdown file for the old phrases.
+- Tests: `Release1031Test` (one full-clause test each, mutation-checked); the 1.0.30 version pin
+  is relaxed.
 
 ## Rejected
 

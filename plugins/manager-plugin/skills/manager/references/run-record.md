@@ -67,7 +67,7 @@ only when the title does not settle it). Format:
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>
 phase | risk | model impl/rev | rounds | impl context | review context per round | verdicts | blocker classes | skipped (when:) | fallback | acceptance not observed
-usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds | large results | bash 12k-30k | compactions
+usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h | output | context at return | warm resumes | cold resumes | seconds | large results | bash 12k-30k | compactions | gaps 5-60m | gap read | gap write
 <one line per phase; contexts from `usage.py` through `record_row.py`, else unknown>
 <`usage` lines, as `scripts/usage.py` prints them (Usage lines, below)>
 summary: phases landed <n>, blocked <n>; context impl <n> (+<k> unknown) | unknown, review <n> (+<k> unknown) | unknown; compactions <n>; owner questions <n>
@@ -151,4 +151,10 @@ yours also count waits for a subagent or a long command, beside the owner's prom
 runs from the agent's first record to its last (yours: from the marker's time). `large results`
 counts tool results over 8,000 characters, `bash 12k-30k` Bash results of 12,000 to 30,000
 (since 0.9.57); `compactions` (since 0.9.59): above 0, `context at return` is the size after
-them. An older line lacking a field still passes. `unknown` marks what the transcripts don't show.
+them. `gaps 5-60m` (since 1.0.31) counts the agent's requests sent 5 to 60 minutes after its
+previous one, tool waits included; `gap read` and `gap write` are their cache reads and writes.
+`gap read` is roughly what a cache kept warm across those gaps re-read instead of writing again:
+for a 1h agent (worker, implementer), a high `gap read` against its `cache write 1h` premium
+supports keeping 1h; for a 5m agent (reviewer), `gap write` is the re-write a 1h cache would
+have avoided. An older line lacking a field still passes. `unknown` marks what the transcripts
+don't show.

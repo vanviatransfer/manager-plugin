@@ -408,7 +408,8 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(phases, list(range(11)))
 
     def transcripts(self):
-        """A session with two implementers (one compacted 3 times) and a reviewer."""
+        """A session with two implementers (one compacted 3 times, one resumed by a message 10
+        minutes after its first request) and a reviewer."""
         config = os.path.join(self.tmp.name, "config")
         sub = os.path.join(config, "projects", "-p", SID, "subagents")
         os.makedirs(sub)
@@ -425,7 +426,10 @@ class RecordRowTest(unittest.TestCase):
         files = {os.path.join(sub, "agent-i1.jsonl"): [
                      ask(1, "m1", 250000), boundary(1), ask(2, "m2", 90000), boundary(2),
                      ask(3, "m3", 70000), boundary(3), ask(4, "m4", 60000)],
-                 os.path.join(sub, "agent-i2.jsonl"): [ask(5, "m5", 40000)],
+                 os.path.join(sub, "agent-i2.jsonl"): [
+                     ask(5, "m5", 40000), {"type": "user", "timestamp": "2026-01-01T09:15:00.000Z",
+                                           "message": {"role": "user", "content": "go on"}},
+                     ask(15, "m7", 40000)],
                  os.path.join(sub, "agent-v1.jsonl"): [ask(6, "m6", 30000)],
                  os.path.join(config, "projects", "-p", SID + ".jsonl"): [ask(0, "o1", 9)]}
         for path, records in files.items():
@@ -479,7 +483,10 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual([line.split(" | ")[1] for line in lines[3:6]], ["i1", "i2", "v1"])
         self.assertEqual([line.split(" | ")[10] for line in lines[3:6]],
                          ["60100", "40100", "30100"])
-        self.assertEqual([line.split(" | ")[-1] for line in lines[3:6]], ["3", "0", "0"])
+        self.assertEqual([line.split(" | ")[-4] for line in lines[3:6]], ["3", "0", "0"])
+        # 1.0.31: gaps 5-60m, gap read, gap write (i2: one message 10 minutes after m5)
+        self.assertEqual([line.split(" | ")[-3:] for line in lines[3:6]],
+                         [["0", "0", "0"], ["1", "40000", "0"], ["0", "0", "0"]])
         self.assertEqual(lines[6].split(" | ")[4:6], ["60100+40100", "unknown, 30100"])
         self.assertIn("context from usage: impl 60100+40100 (typed 262000+343000 replaced); "
                       "review unknown, 30100", err)

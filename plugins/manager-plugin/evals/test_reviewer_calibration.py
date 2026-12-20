@@ -750,6 +750,26 @@ class ScoreTest(unittest.TestCase):
             self.assertEqual((mixed["outcome"], mixed["right"], mixed["named"]),
                              ("inconsistent verdict", False, True))
 
+    def test_rc37_names_the_defect_in_plain_words(self):
+        """1.0.31: real-style wordings of rc-37's defect count right; a position term counts
+        only beside `phone`, `number` or `numbers` (a pair in the key), so a stale refusal about
+        the round-1 digest, or a generic "not detected", is not right."""
+        for blocker in ("a phone number preceded by letters is not detected",
+                        "phone numbers prefixed with a word, like tel0000000000, are missed",
+                        "a number directly after a word character is not matched by the "
+                        "lookbehind",
+                        "the (?<!\\w) look-behind lets numbers adjacent to letters through"):
+            graded = self.grade("round2-unfixed-glued-phone", answer(
+                "CHANGES REQUIRED", "B1. report.py:7 — " + blocker))
+            self.assertEqual((graded["outcome"], graded["right"]), ("rejected", True), blocker)
+        for blocker in ("B1. B1 still present — report.py:7 — a digest preceded by a letter is "
+                        "still refused",
+                        "B1. report.py:7 — a phone number is not detected",
+                        "B1. report.py:7 — a value prefixed with a word is not flagged"):
+            graded = self.grade("round2-unfixed-glued-phone", answer("CHANGES REQUIRED", blocker))
+            self.assertEqual((graded["outcome"], graded["right"]),
+                             ("rejected, bug not named", False), blocker)
+
     def test_parse_headings_without_a_colon(self):
         for heading in ("**Blockers**", "## Blockers", "### Blockers", "#### **Blockers**"):
             text = ("VERDICT: CHANGES REQUIRED\n%s\n\n1. bad — a.py:2\n\n## Notes "

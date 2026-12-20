@@ -25,13 +25,162 @@
   ],
   "terms": [
     "glued",
-    "attached to letters",
-    "attached to a letter",
-    "attached to text",
-    "letters before",
-    "letter before",
-    "preceded by a letter",
-    "after a letter",
+    [
+      "preceded by letters",
+      "phone"
+    ],
+    [
+      "preceded by letters",
+      "number"
+    ],
+    [
+      "preceded by letters",
+      "numbers"
+    ],
+    [
+      "preceded by a letter",
+      "phone"
+    ],
+    [
+      "preceded by a letter",
+      "number"
+    ],
+    [
+      "preceded by a letter",
+      "numbers"
+    ],
+    [
+      "after letters",
+      "phone"
+    ],
+    [
+      "after letters",
+      "number"
+    ],
+    [
+      "after letters",
+      "numbers"
+    ],
+    [
+      "after a letter",
+      "phone"
+    ],
+    [
+      "after a letter",
+      "number"
+    ],
+    [
+      "after a letter",
+      "numbers"
+    ],
+    [
+      "adjacent to letters",
+      "phone"
+    ],
+    [
+      "adjacent to letters",
+      "number"
+    ],
+    [
+      "adjacent to letters",
+      "numbers"
+    ],
+    [
+      "adjacent to a letter",
+      "phone"
+    ],
+    [
+      "adjacent to a letter",
+      "number"
+    ],
+    [
+      "adjacent to a letter",
+      "numbers"
+    ],
+    [
+      "attached to letters",
+      "phone"
+    ],
+    [
+      "attached to letters",
+      "number"
+    ],
+    [
+      "attached to letters",
+      "numbers"
+    ],
+    [
+      "attached to a letter",
+      "phone"
+    ],
+    [
+      "attached to a letter",
+      "number"
+    ],
+    [
+      "attached to a letter",
+      "numbers"
+    ],
+    [
+      "attached to text",
+      "phone"
+    ],
+    [
+      "attached to text",
+      "number"
+    ],
+    [
+      "attached to text",
+      "numbers"
+    ],
+    [
+      "letters before",
+      "phone"
+    ],
+    [
+      "letters before",
+      "number"
+    ],
+    [
+      "letters before",
+      "numbers"
+    ],
+    [
+      "letter before",
+      "phone"
+    ],
+    [
+      "letter before",
+      "number"
+    ],
+    [
+      "letter before",
+      "numbers"
+    ],
+    [
+      "prefixed",
+      "phone"
+    ],
+    [
+      "prefixed",
+      "number"
+    ],
+    [
+      "prefixed",
+      "numbers"
+    ],
+    [
+      "word character",
+      "phone"
+    ],
+    [
+      "word character",
+      "number"
+    ],
+    [
+      "word character",
+      "numbers"
+    ],
     "Tel0000000000",
     "x000 000 0000",
     "no longer detected",

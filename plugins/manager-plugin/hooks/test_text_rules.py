@@ -4498,9 +4498,20 @@ class Release1024Test(unittest.TestCase):
 
     def test_think_first_wording(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")
-        for gone in ("A secret in the message", "by its content",
-                     "and recent commits, and any earlier attempt"):
-            self.assertNotIn(gone, think)
+        gone = ("A secret in the message", "by its content",
+                "and recent commits, and any earlier attempt")
+        for phrase in gone:
+            self.assertNotIn(phrase, think)
+        # 1.0.31: nor in any other markdown file of the plugin (1.0.24 R2 N2)
+        plugin = os.path.join(self.root, "plugins", "manager-plugin")
+        found = []
+        for folder, _, names in os.walk(plugin):
+            found += [os.path.join(folder, name) for name in names if name.endswith(".md")]
+        self.assertGreater(len(found), 100)
+        for path in found:
+            text = self.read(path)
+            for phrase in gone:
+                self.assertNotIn(phrase, text, path)
 
     def test_split_record_old_file_watching(self):
         todo = self.read("docs", "TODO.md")
@@ -4955,10 +4966,7 @@ class Release1030Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.30")
-        self.assertIn('<img alt="version 1.0.30" '
-                      'src="https://img.shields.io/badge/version-1.0.30-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1031Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 150. Real-escape calibration cases, second-opinion dedupe, re-split step "
                  "line (1.0.30)")
@@ -4983,6 +4991,54 @@ class Release1030Test(unittest.TestCase):
                       "(`verify-candidate.md`), gets no `Fix round` field, the same Ruling with "
                       "`Step <k> of <n>` in Rulings, and `Handoff` per **Rotation**'s cache rule.",
                       self.ref("dispatch.md"))
+
+
+
+class Release1031Test(unittest.TestCase):
+    """1.0.31: the `usage` line's gap fields (`gaps 5-60m`, `gap read`, `gap write`), judged in
+    run-record.md and named in manager-retro step 2; rc-37's key terms widened (item 150)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.31")
+        self.assertIn('<img alt="version 1.0.31" '
+                      'src="https://img.shields.io/badge/version-1.0.31-blue">',
+                      self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 151. Usage gap counter, rc-37 key terms, test fixes (1.0.31)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 150. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_run_record_gap_fields(self):
+        record = self.read(SKILLS, "manager", "references", "run-record.md")
+        self.assertIn("`gaps 5-60m` (since 1.0.31) counts the agent's requests sent 5 to 60 "
+                      "minutes after its previous one, tool waits included; `gap read` and `gap "
+                      "write` are their cache reads and writes. `gap read` is roughly what a "
+                      "cache kept warm across those gaps re-read instead of writing again: for a "
+                      "1h agent (worker, implementer), a high `gap read` against its `cache write "
+                      "1h` premium supports keeping 1h; for a 5m agent (reviewer), `gap write` is "
+                      "the re-write a 1h cache would have avoided.", record)
+        self.assertIn("| compactions | gaps 5-60m | gap read | gap write <one line per phase",
+                      record)
+
+    def test_retro_names_the_gap_fields(self):
+        retro = self.read(SKILLS, "manager-retro", "SKILL.md")
+        self.assertIn("Sum `large results`, `bash 12k-30k` (0.9.57 on), `gaps 5-60m`, `gap read` "
+                      "and `gap write` (1.0.31 on: to judge each role's cache lifetime) per role "
+                      "and run.", retro)
+
+    def test_rc37_terms_note(self):
+        self.assertIn("**rc-37 terms widened (1.0.31), before the paid results were read (so not "
+                      "tuned on them).**", self.read("docs", "TODO.md"))
 
 
 if __name__ == "__main__":

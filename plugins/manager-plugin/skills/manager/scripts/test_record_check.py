@@ -151,9 +151,9 @@ class RecordCheckTest(unittest.TestCase):
     def test_large_counts_in_usage_lines(self):
         """Plugin 0.9.57: `large results` and `bash 12k-30k` end the `usage` line; a record
         written before, its column line and its 14-field lines, still passes."""
-        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-4:-1],
+        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-7:-4],
                          ["seconds", "large results", "bash 12k-30k"])
-        old = GOOD.replace(record_check.COLUMNS[1], record_check.USAGE_COLUMNS[2])
+        old = GOOD.replace(record_check.COLUMNS[1], record_check.USAGE_COLUMNS[3])
         for line in set(USAGE % (a, b) for a, b in (
                 ("a1b2", "manager-plugin:implementer"), ("c3d4", "manager-plugin:reviewer"),
                 ("orchestrator", "main"))):
@@ -171,7 +171,7 @@ class RecordCheckTest(unittest.TestCase):
                                USAGE % ("c3d4", "manager-plugin:reviewer") + " | 0 | 0")
         self.assertEqual(self.rules(fifteen), (1, ["free-text"]))
         usage = self.write("u.txt", "\n".join([
-            record_check.USAGE_COLUMNS[2], record_check.COLUMNS[1], OLD % ("orchestrator", "main"),
+            record_check.USAGE_COLUMNS[3], record_check.COLUMNS[1], OLD % ("orchestrator", "main"),
             OLD % ("e5f6", "x"), USAGE % ("a1b2", "y")]) + "\n")
         code, out = self.run_check(self.write("r.md", GOOD), "--usage", usage)
         self.assertEqual((code, [line_no(line) for line in out]), (1, ["4"]))
@@ -399,12 +399,13 @@ class RecordCheckTest(unittest.TestCase):
 
 
     def test_compactions_column(self):
-        """0.9.59: `compactions` ends the `usage` line; 17-, 16- and 14-field lines and the
-        three column lines pass, in one record too."""
-        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-2:],
+        """0.9.59: `compactions` follows `bash 12k-30k`; 17-, 16- and 14-field lines and their
+        column lines pass, in one record too (the 20-field line: `test_gap_columns`)."""
+        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-5:-3],
                          ["bash 12k-30k", "compactions"])
-        self.assertEqual(record_check.USAGE_FIELDS, (17, 16, 14))
-        self.assertEqual([len(c.split(" | ")) for c in record_check.USAGE_COLUMNS], [17, 16, 14])
+        self.assertEqual(record_check.USAGE_FIELDS, (20, 17, 16, 14))
+        self.assertEqual([len(c.split(" | ")) for c in record_check.USAGE_COLUMNS],
+                         [20, 17, 16, 14])
         new = USAGE + " | 3"
         mixed = GOOD.replace(USAGE % ("a1b2", "manager-plugin:implementer"),
                              new % ("a1b2", "manager-plugin:implementer"))
@@ -416,6 +417,28 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(self.rules(mixed.replace(record_check.COLUMNS[1] + "\n", "")),
                          (1, ["columns"]))
         self.assertEqual(self.rules(mixed.replace(" | 1 | 3\n", " | 1 | x\n")), (1, ["integer"]))
+
+    def test_gap_columns(self):
+        """1.0.31: `gaps 5-60m`, `gap read` and `gap write` end the `usage` line; a 20-field
+        line passes beside 17-, 16- and 14-field ones, under any of the four column lines; a
+        non-integer there is flagged, and 18, 19 or 21 fields are free text."""
+        self.assertEqual(record_check.COLUMNS[1].split(" | ")[-4:],
+                         ["compactions", "gaps 5-60m", "gap read", "gap write"])
+        self.assertEqual(record_check.USAGE_COLUMNS[1], record_check.COLUMNS[1].rsplit(" | ", 3)[0])
+        new = USAGE + " | 3 | 2 | 1 | 4500"
+        mixed = GOOD.replace(USAGE % ("a1b2", "manager-plugin:implementer"),
+                             new % ("a1b2", "manager-plugin:implementer"))
+        mixed = mixed.replace(USAGE % ("c3d4", "manager-plugin:reviewer"),
+                              OLD % ("c3d4", "manager-plugin:reviewer"))
+        self.assertEqual(self.rules(mixed), (0, []))
+        for column in record_check.USAGE_COLUMNS:
+            self.assertEqual(self.rules(mixed.replace(record_check.COLUMNS[1], column)), (0, []))
+        self.assertEqual(self.rules(mixed.replace(" | 1 | 4500\n", " | 1 | 4.5k\n")),
+                         (1, ["integer"]))
+        for extra in (" | 3 | 2", " | 3 | 2 | 1", " | 3 | 2 | 1 | 4500 | 0"):
+            self.assertEqual(self.rules(GOOD.replace(
+                USAGE % ("c3d4", "manager-plugin:reviewer"),
+                USAGE % ("c3d4", "manager-plugin:reviewer") + extra)), (1, ["free-text"]), extra)
 
     def test_acceptance_not_observed_column(self):
         """1.0.17: `acceptance not observed` ends the phase line, an integer or `unknown`;
