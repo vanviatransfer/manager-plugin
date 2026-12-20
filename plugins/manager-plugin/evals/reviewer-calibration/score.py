@@ -85,6 +85,12 @@ Signal: when a case has 2 or more valid runs, the cases with 2 or more are liste
 right` (no signal for a change), `always wrong` or `variable` (right k/n), from each run's
 right or wrong (no verdict is wrong); `signal` in `--json`.
 
+Models: from a result, a `model requested: ...; served (traces): ...` line closes the report
+(`models` in `--json`): the requested model is run.py's `requestedModel`, else the eval's
+`suite.modelOverride`; the served ones are the `model` of each trace's assistant events, counted
+per run. The eval writes each case's `model` as the case default (`sonnet`) even for a `--model
+opus` run, so that field is not read.
+
 `--against OTHER_RESULT` (a result or answer folder of the same kind, the before; RESULT is the
 after): per case in both, `non-discriminating` (right in every run of both), `no signal, wrong
 in every run of both`, `changed` (another right rate) and `unchanged`, the cases in one only,
@@ -708,6 +714,30 @@ def audit(runs, keys):
     return lines
 
 
+def models(path):
+    """{"requested": model or None, "served": {model(s) of a run: runs}} of a result, from
+    run.py's `requestedModel` (else the eval's `suite.modelOverride`) and each run's trace."""
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    requested = data.get("requestedModel") or (data.get("suite") or {}).get("modelOverride")
+    base, served = os.path.dirname(os.path.abspath(path)), {}
+    for case in data.get("cases", []):
+        for run in (case.get("arms") or {}).get("with") or []:
+            trace = run.get("tracePath")
+            if not trace:
+                continue
+            trace = trace if os.path.isabs(trace) else os.path.join(base, trace)
+            if not os.path.isfile(trace):
+                continue
+            names = sorted({e["message"]["model"] for e in read_trace(trace)
+                            if e.get("type") == "assistant" and isinstance(e.get("message"), dict)
+                            and isinstance(e["message"].get("model"), str)
+                            and e["message"]["model"] != "<synthetic>"})
+            label = "+".join(names) or "unknown"
+            served[label] = served.get(label, 0) + 1
+    return {"requested": requested, "served": served}
+
+
 def load(path, keys):
     """The runs of a result or answer folder, or an error message."""
     try:
@@ -744,6 +774,12 @@ def main(argv):
         graded, invalid = graded_runs(before, keys)
         more, totals["against"] = against(graded, graded_runs(runs, keys)[0], invalid)
         lines += [""] + more
+    if not os.path.isdir(args[0]):
+        totals["models"] = models(args[0])
+        lines += ["", "model requested: %s; served (traces): %s" % (
+            totals["models"]["requested"] or "unknown",
+            ", ".join("%s x%d" % pair for pair in sorted(totals["models"]["served"].items()))
+            or "unknown")]
     folder = args[0] if os.path.isdir(args[0]) else os.path.dirname(os.path.abspath(args[0]))
     with open(os.path.join(folder, "audit.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(audit(runs, keys)) + "\n")

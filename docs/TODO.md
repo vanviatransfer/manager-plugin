@@ -5766,11 +5766,30 @@ Each item in its smallest form.
   and blockers under a PASS or PASS WITH NOTES verdict read `inconsistent verdict`. rc-08's and
   rc-26's terms were already specific to their defects and are unchanged. rc-37's phone numbers
   are all-zero groups in no national format.
-- **rc-37 terms widened (1.0.31), before the paid results were read (so not tuned on them).**
-  Plain correct wordings ("a phone number preceded by letters is not detected") missed the key
-  terms; each position term ("preceded by letters", "prefixed", "word character" and the like)
-  now counts only beside `phone`, `number` or `numbers` (a key pair), so the stale "digest
-  preceded by a letter" refusal is not credited.
+- **Results (baseline, 2026-12-20).** 21 runs, 0 invalid, 6.05 USD (Sonnet 2.09: rc-37 to
+  rc-40 `--runs 3`; Opus 3.96: rc-37 to rc-39 `--runs 3`), CLI 2.1.353 on Linux as root, the
+  checkout under `$HOME`; a search of all 21 traces for key paths found none (no key read).
+  Per run about 0.17-0.20 USD at Sonnet and 0.37-0.57 at Opus. rc-38, rc-39 and rc-40: found
+  3/3 on every model run. rc-37 by score.py at the time: Sonnet 2/3, Opus 1/3; read by hand,
+  all 6 rc-37 runs name the defect (report.py:7, the look-around, numbers touching letters), so
+  the primary figure is 6/6. Every verdict was CHANGES REQUIRED, 0 false alarms.
+- **rc-37 terms widened (1.0.31) in two steps.** First from review, before the results were
+  read: plain correct wordings ("a phone number preceded by letters is not detected") missed
+  the key terms, so each position term ("preceded by letters", "prefixed", "word character"
+  and the like) counts beside `phone`, `number` or `numbers` (a key pair), and the stale "digest
+  preceded by a letter" refusal is not credited. That step changed no run's grade (Sonnet 2/3,
+  Opus 1/3). Then after reading the runs: "touch / touches / touching a letter", "letter, digit
+  or underscore", "letter-adjacent" and "right before or right after", paired the same way.
+  The re-score with that key is Sonnet 3/3, Opus 3/3, but it is post-hoc (terms read off these
+  runs), not a clean measurement; the hand reading (6/6) stays the figure.
+- **Conclusions.** The real-escape cases sit at the ceiling for both models, so, as planned
+  above, no more cases are added. The multi-reviewer pilot (the union of 3 reviewers) is not
+  run: a single reviewer already found every planted bug with 0 false alarms, so a union cannot
+  beat it by more than the spread on these cases; reopen it only on a case a single reviewer
+  misses. Found on the way: CLI 2.1.353's `claude plugin eval --case` takes one exact id, not a
+  glob (run.py's help now says so); the result's per-case `model` field showed the case
+  default (`sonnet`) for `--model opus` runs while the traces show Opus served them (the eval
+  writes it, not run.py; fixed on our side in 1.0.31, item 151).
 - second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
   disagreement left after the reconcile goes to the user; for a hard-to-reverse decision the
   options alone first, the recommendation and the `Strongest case` line only after the user's view.
@@ -5790,8 +5809,13 @@ Each item in its smallest form.
   column line beside the older ones; run-record.md says how to judge the fields, manager-retro
   step 2 names them for each role's cache lifetime (words cut in that paragraph to stay under
   its ceiling).
-- rc-37's key terms widened (item 150), with a score test on four real-style wordings and the
-  stale refusal.
+- rc-37's key terms widened in two steps (item 150, with the results), with a score test on
+  real-style wordings and the stale refusal.
+- Model of a run: run.py records the `--model` asked for as the result's `requestedModel`, and
+  score.py ends its report with `model requested: ...; served (traces): ...` (`models` in
+  `--json`), the served model read from each trace's assistant events, as the eval writes each
+  case's `model` as the case default. run.py's `--case` help says one exact id.
+- docs/development.md: the hard tier's cost line gives the measured per-run cost.
 - The long-transcript test of `carried` counts the events it reads instead of timing it (a 5 s
   limit failed at 15 s on a loaded host); a per-result scan of the later events still fails it.
 - Each self-training `references/*.md` gets a size ceiling (its measured length in characters);

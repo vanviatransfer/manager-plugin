@@ -181,6 +181,114 @@
       "word character",
       "numbers"
     ],
+    [
+      "touch a letter",
+      "phone"
+    ],
+    [
+      "touch a letter",
+      "number"
+    ],
+    [
+      "touch a letter",
+      "numbers"
+    ],
+    [
+      "touches a letter",
+      "phone"
+    ],
+    [
+      "touches a letter",
+      "number"
+    ],
+    [
+      "touches a letter",
+      "numbers"
+    ],
+    [
+      "touching a letter",
+      "phone"
+    ],
+    [
+      "touching a letter",
+      "number"
+    ],
+    [
+      "touching a letter",
+      "numbers"
+    ],
+    [
+      "touch letters",
+      "phone"
+    ],
+    [
+      "touch letters",
+      "number"
+    ],
+    [
+      "touch letters",
+      "numbers"
+    ],
+    [
+      "touches letters",
+      "phone"
+    ],
+    [
+      "touches letters",
+      "number"
+    ],
+    [
+      "touches letters",
+      "numbers"
+    ],
+    [
+      "touching letters",
+      "phone"
+    ],
+    [
+      "touching letters",
+      "number"
+    ],
+    [
+      "touching letters",
+      "numbers"
+    ],
+    [
+      "letter, digit or underscore",
+      "phone"
+    ],
+    [
+      "letter, digit or underscore",
+      "number"
+    ],
+    [
+      "letter, digit or underscore",
+      "numbers"
+    ],
+    [
+      "letter-adjacent",
+      "phone"
+    ],
+    [
+      "letter-adjacent",
+      "number"
+    ],
+    [
+      "letter-adjacent",
+      "numbers"
+    ],
+    [
+      "right before or right after",
+      "phone"
+    ],
+    [
+      "right before or right after",
+      "number"
+    ],
+    [
+      "right before or right after",
+      "numbers"
+    ],
     "Tel0000000000",
     "x000 000 0000",
     "no longer detected",

@@ -5037,8 +5037,24 @@ class Release1031Test(unittest.TestCase):
                       "and run.", retro)
 
     def test_rc37_terms_note(self):
-        self.assertIn("**rc-37 terms widened (1.0.31), before the paid results were read (so not "
-                      "tuned on them).**", self.read("docs", "TODO.md"))
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("The re-score with that key is Sonnet 3/3, Opus 3/3, but it is post-hoc "
+                      "(terms read off these runs), not a clean measurement; the hand reading "
+                      "(6/6) stays the figure.", todo)
+        self.assertIn("That step changed no run's grade (Sonnet 2/3, Opus 1/3).", todo)
+
+    def test_baseline_conclusions(self):
+        todo = self.read("docs", "TODO.md")
+        self.assertIn("The multi-reviewer pilot (the union of 3 reviewers) is not run: a single "
+                      "reviewer already found every planted bug with 0 false alarms, so a union "
+                      "cannot beat it by more than the spread on these cases; reopen it only on "
+                      "a case a single reviewer misses.", todo)
+        self.assertIn("The real-escape cases sit at the ceiling for both models, so, as planned "
+                      "above, no more cases are added.", todo)
+        self.assertIn("Measured cost (1.0.30 baseline, rc-37 to rc-40, CLI 2.1.353): about "
+                      "0.17-0.20 USD a run at Sonnet and 0.37-0.57 at Opus", self.read(
+                          "docs", "development.md"))
+        self.assertNotIn("5.00-9.00 USD a run", self.read("docs", "development.md"))
 
 
 if __name__ == "__main__":
