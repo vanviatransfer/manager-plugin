@@ -4866,8 +4866,9 @@ class Release1029Test(unittest.TestCase):
     def test_cloud_session_link(self):
         record = self.ref("run-record.md")
         self.assertIn("When `CLAUDE_CODE_REMOTE_SESSION_ID` is set (a cloud session), the header "
-                      "ends ` · cloud session <its value>` and the final report names that id "
-                      "too, so the session's transcript can be found after its container is "
+                      "ends ` · cloud session <its value>` (the final report names that id "
+                      "whatever the switch says, `references/final-report.md`), so the session's "
+                      "transcript can be found after its container is "
                       "reclaimed; the id only, nothing else about the session.", record)
         self.assertIn("Apart from the repository name, the model strategy and a cloud session id "
                       "in the header, record numbers and tags only: no secrets, code, file "
@@ -4897,16 +4898,37 @@ class Release1029Test(unittest.TestCase):
                       "exactly", self.ref("reviewer-brief.md"))
 
     def test_re_split_steps(self):
+        rule = ("gets no `Fix round` field, the same Ruling, and `Handoff` per **Rotation**'s "
+                "cache rule.")
         self.assertIn("A step's return goes to the next step without review; review (step 3) "
-                      "comes only after the last step; a fresh step implementer gets the same "
-                      "Ruling and the `Handoff` field (as **Rotation** says), no `Fix round` "
-                      "field.", self.ref("verify-candidate.md"))
-        self.assertIn("Mid-phase it gets the `Fix round` field (a size-only re-split's next "
-                      "step: none, the same Ruling, `verify-candidate.md`; an integration:",
-                      self.ref("dispatch.md"))
+                      "comes only after the last step; a fresh step implementer " + rule,
+                      self.ref("verify-candidate.md"))
+        dispatch = self.ref("dispatch.md")
+        self.assertIn("A size-only re-split's next step (`verify-candidate.md`) " + rule, dispatch)
+        self.assertNotIn("re-split's next step: none", dispatch)
         self.assertIn("Since 1.0.29 a step's return goes to the next step without review, and a "
-                      "fresh step implementer gets the same Ruling and the `Handoff` field, no "
-                      "`Fix round`.", self.read("docs", "how-manager-works.md"))
+                      "fresh step implementer gets no `Fix round` field, the same Ruling, and "
+                      "`Handoff` per the rotation's cache rule.",
+                      self.read("docs", "how-manager-works.md"))
+
+    def test_cloud_session_id_in_every_final_report(self):
+        self.assertIn("the plugin version (and its change during the run, if any); in a cloud "
+                      "session (`CLAUDE_CODE_REMOTE_SESSION_ID` set), that id, whatever the retro "
+                      "switch says; by the retro switch's line", self.ref("final-report.md"))
+        self.assertIn("(the final report names that id whatever the switch says, "
+                      "`references/final-report.md`)", self.ref("run-record.md"))
+
+    def test_invariant_changes_ride_plan_records(self):
+        self.assertIn("New open decisions, Decided moves (owner's exact words, date), new binding "
+                      "decisions from them, invariant changes (owner-ruled only), status "
+                      "corrections and the model-strategy record ride the next PR that lands,",
+                      self.ref("owner-decisions.md"))
+        implementer = self.ref("implementer-brief.md")
+        self.assertIn("Plan records: <exact entries: open decisions, Decided moves, new binding "
+                      "decisions, invariant changes (owner-ruled only), status corrections, "
+                      "model-strategy record | none>", implementer)
+        self.assertIn("write the Plan records exactly (no other decision, invariant, status or "
+                      "model-strategy edit;", implementer)
 
     def test_slots_outside_backticks(self):
         self.assertIn("(a `<...>` slot outside backticks binds nothing)",

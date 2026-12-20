@@ -62,7 +62,8 @@ against run records, not measurements):
   its existing acceptance, as commits on the same branch and PR (a fresh implementer per step when
   context runs low); the PR is reviewed once on the full acceptance, and a second such `BLOCKED`
   marks the phase blocked. Since 1.0.29 a step's return goes to the next step without review, and
-  a fresh step implementer gets the same Ruling and the `Handoff` field, no `Fix round`.
+  a fresh step implementer gets no `Fix round` field, the same Ruling, and `Handoff` per the
+  rotation's cache rule.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
   During a run the manager may merge up to 3 not-started, ready, consecutive, independent phases of

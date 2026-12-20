@@ -5706,8 +5706,9 @@ Each item in its smallest form.
 
 Each item in its smallest form.
 - Cloud session link (run-record.md): when `CLAUDE_CODE_REMOTE_SESSION_ID` is set, the run
-  record's header ends ` · cloud session <id>` and the final report names that id, so the
-  transcript can be found after the container is reclaimed; the id only. The header comes from the
+  record's header ends ` · cloud session <id>`, and final-report.md's compact report names that
+  id whatever the retro switch says, so the transcript can be found after the container is
+  reclaimed; the id only. The header comes from the
   manager's `--header` line, not a script; `record_check.py`'s header pattern already accepts the
   suffix (a test pins it).
 - Measure first (living-plan): a phase whose goal is performance (speed, memory, cost) first adds
@@ -5715,12 +5716,14 @@ Each item in its smallest form.
 - Watch commits (code-map commit-hooks.md): commits made by a `/ship` or `/steward` watch run
   without git hooks, so the map can go stale on that branch; run `<cmd> check` before relying on it.
 - 1.0.28 review follow-ups: the implementer's step 5 exception list and the reviewer's always
-  blockers name invariants (a change goes through Plan records only); a size-only re-split step's
-  return goes to the next step without review, review only after the last step, and a fresh step
-  implementer gets the same Ruling and the `Handoff` field, no `Fix round` (dispatch.md
-  **Rotation** agrees); both briefs say a `<...>` slot outside backticks binds nothing, matching
-  `plan.py`'s `invariant_slots`. The briefs' word ceilings rose by the exact overflow
-  (1798 -> 1801, 1599 -> 1602; no safe cut nearby).
+  blockers name invariants (a change goes through Plan records only: owner-decisions.md's list,
+  the implementer's `Plan records` slot and step 4 name owner-ruled invariant changes); a
+  size-only re-split step's return goes to the next step without review, review only after the
+  last step, and a fresh step implementer gets no `Fix round` field, the same Ruling, and
+  `Handoff` per **Rotation**'s cache rule (dispatch.md **Rotation** says the same); both briefs
+  say a `<...>` slot outside backticks binds nothing, matching `plan.py`'s `invariant_slots`. The
+  briefs' word ceilings rose by the exact overflow (1798 -> 1806, 1599 -> 1602; no safe cut
+  nearby).
 - docs: how-manager-works.md (re-split steps) and learning-from-runs.md (record header).
 - Tests: `Release1029Test`, `test_cloud_session_header`.
 

@@ -107,8 +107,9 @@ the model strategy and a cloud session id in the header, record numbers and tags
 code, file contents or the owner's words.
 
 When `CLAUDE_CODE_REMOTE_SESSION_ID` is set (a cloud session), the header ends
-` · cloud session <its value>` and the final report names that id too, so the session's transcript
-can be found after its container is reclaimed; the id only, nothing else about the session.
+` · cloud session <its value>` (the final report names that id whatever the switch says,
+`references/final-report.md`), so the session's transcript can be found after its container is
+reclaimed; the id only, nothing else about the session.
 
 At run close, `references/final-report.md` reconciles the ledger with this file (every landed or
 blocked phase PR's row, through `record_row.py`) and checks the format with

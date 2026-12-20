@@ -661,7 +661,10 @@ class SizeCeilingTest(unittest.TestCase):
         # 1.0.29, raised by the exact overflow: invariants in the implementer's step 5 exceptions
         # and the reviewer's always blockers, and "outside backticks" in each slot clause (+3,
         # +3; no safe cut nearby): 1798 -> 1801, 1599 -> 1602, the measured new counts
-        for name, words in (("implementer-brief.md", 1801), ("reviewer-brief.md", 1602)):
+        # 1.0.29 fix round 1, raised by the exact overflow: invariants in the implementer's
+        # `Plan records` slot ("invariant changes (owner-ruled only)") and in step 4's "no other
+        # ... edit" list (+5; no safe cut nearby): 1801 -> 1806, the measured new count
+        for name, words in (("implementer-brief.md", 1806), ("reviewer-brief.md", 1602)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

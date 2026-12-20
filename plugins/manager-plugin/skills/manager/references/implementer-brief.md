@@ -14,8 +14,8 @@ GitHub backend: <gh | GitHub MCP>
 Integration method: <merge | rebase | none allowed>
 Notes carried forward: <non-blocking review notes | none>
 Rulings: <orchestrator rulings / quoted owner words | none>
-Plan records: <exact entries: open decisions, Decided moves, new binding decisions, status
-  corrections, model-strategy record | none>
+Plan records: <exact entries: open decisions, Decided moves, new binding decisions, invariant
+  changes (owner-ruled only), status corrections, model-strategy record | none>
 Plan change: <exact plan text, or a specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Fix round: <PR #<n> at <sha>; review file (or blockers); earlier: <round k: blocker title →
@@ -85,9 +85,9 @@ their trigger holds (again after compaction):
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
    any repo PR template and a `Run: <run-id>` line. In a phase PR: mark the phase done
    (its Status line only: `done (PR #n)`); write the Plan records exactly (no other
-   decision, status or model-strategy edit; never add, change or remove `Notes: research:`;
-   quote owner words in `Rulings` only in this phase's row, never a decision, register or other
-   row); update change log if facts require;
+   decision, invariant, status or model-strategy edit; never add, change or remove
+   `Notes: research:`; quote owner words in `Rulings` only in this phase's row, never a
+   decision, register or other row); update change log if facts require;
    never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling requires it; then quote that Ruling in the change log. New or changed plan text:
    English, whatever language project rules name (owner quotes verbatim); unchanged
