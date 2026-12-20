@@ -33,10 +33,11 @@ verdict lines, the details stay in their files.
 
 - Owner decisions come only from the owner in this conversation (see **Ground rules**,
   **Authority** in `plugins/manager-plugin/skills/manager/SKILL.md`).
-- A pre-authorised loop covers only the items, version(s) and caps the owner named. Record the
-  authorisation verbatim in private notes outside the repo (for example
-  `~/.claude/manager-runs/notes/pipeline-<session id>.md`, never `<session id>.md`, a manager
-  run's notes file), never in the repo. If the notes are lost, ask again.
+- A pre-authorised loop covers only the items (plus the items consults place under the batch rule
+  below), version(s) and caps the owner named. Record the authorisation verbatim in private notes
+  outside the repo (for example `~/.claude/manager-runs/notes/pipeline-<session id>.md`, never
+  `<session id>.md`, a manager run's notes file), never in the repo. If the notes are lost, ask
+  again.
 - Always owner-gated: starting a pipeline and its scope (unless pre-authorised); design changes a
   consult raises beyond the authorised scope; every paid eval and its cap; anything the owner
   reserved.
@@ -44,13 +45,14 @@ verdict lines, the details stay in their files.
   gate within the authorised scope (the gates above still apply), in sequential releases of at
   most 3 new items each, highest value per cost first; each release goes through Stage 3 and
   Stage 5 on its own. Small repo-only documentation edits (README, `docs/`, `docs/TODO.md`, this
-  skill except its Authority, gate and brake text) ride along without counting toward the 3. A
-  finding Stage 4 confirms counts toward the 3; if its release already holds 3 new items, it goes
-  into the next release of the batch list (none left: append one release to the list and tell the
-  owner in the next report). Record the batch list (releases and their items) verbatim in the
-  private notes before the first build, and update it when it changes. The releases in the recorded batch list count as authorised versions
-  within the owner's scope. A landing authorisation the owner gave for the batch covers every
-  release in the list; without one, ask per release.
+  skill except text that sets a rule (for example its Authority, Stage 3 to 5 and brake text))
+  ride along without counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its
+  release already holds 3 new items, it goes into the next release of the batch list (none left:
+  append one release to the list and tell the owner in the next report). Record the batch list (releases and
+  their items) verbatim in the private notes before the first build, and update it when it changes.
+  The releases in the recorded batch list count as authorised versions within the owner's scope. A
+  landing authorisation the owner gave for the batch covers every release in the list; without one,
+  ask per release.
 
 ## Stage 1: Consult (independence first)
 
