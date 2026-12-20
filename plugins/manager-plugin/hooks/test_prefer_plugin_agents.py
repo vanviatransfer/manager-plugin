@@ -795,7 +795,8 @@ def command_in(path, marker):
 @unittest.skipUnless(all(shutil.which(t) for t in ("awk", "git", "sh")), "needs awk, git and sh")
 class PlanSectionCommandTest(unittest.TestCase):
     """The briefs' section-only plan read: `git show <base-sha>:<plan-path> | awk ...`
-    (the constraints, the binding decisions, the `## Phases` preamble and one phase's section),
+    (the constraints, the binding decisions, any invariants, the `## Phases` preamble and one
+    phase's section),
     the fallback of `git show <base-sha>:<plan-path> | python3 "<plan.py>" phase <id>`."""
 
     def setUp(self):
@@ -847,6 +848,7 @@ class PlanSectionCommandTest(unittest.TestCase):
         out = self.extract(plan, "P1")
         for kept in ("## Constraints and project rules\n", "- Validation: ", "- Merge: ",
                      "## Binding decisions\n", "- B1. <decision>", "### P1. <title>\n",
+                     "## Invariants\n", "- I1. <e.g. an acknowledged write",
                      "Status: todo\n", "Depends on: ", "Risk: ", "Acceptance: ", "Validation: ",
                      "Notes: ", "## Phases\n\nStatus values: `todo` ",
                      "Fix-round limit per phase: 5\n\n### P1. "):
@@ -960,9 +962,8 @@ class PlanSectionCommandTest(unittest.TestCase):
             out = self.extract(plan, phase)
             self.assertEqual(re.findall(r"(?m)^### .+$", out), ["### %s. %s" % (phase, title)])
             self.assertEqual(re.findall(r"(?m)^## .+$", out),
-                             re.findall(r"(?m)^## (?:Constraints|Binding decisions|Phases).*$",
-                                        plan))
-            self.assertEqual(len(re.findall(r"(?m)^## .+$", out)), 3)
+                             re.findall(r"(?m)^## (?:Constraints|Binding decisions|Invariants|"
+                                        r"Phases).*$", plan))
             body = plan.split("### %s. %s\n" % (phase, title))[1]
             body = re.split(r"(?m)^##", body)[0]
             self.assertIn(body.strip(), out)

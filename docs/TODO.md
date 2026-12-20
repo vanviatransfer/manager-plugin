@@ -5683,16 +5683,21 @@ Each item in its smallest form.
   light (the reverted PR's ledger comment has `Light check:`) or full exact-SHA review, numbers
   only, as evidence whether the light gate is safe. Its character ceiling rose by the exact
   overflow (9972 -> 10053).
-- Invariants: the plan template has an optional `Invariants` section and living-plan's trap
-  question sends an invariant that spans phases there, verbatim and short; the implementer and
-  reviewer briefs carry it verbatim in an `Invariants` dispatch field (dispatch.md: from the plan
-  at the base SHA, omitted when the plan has none); the implementer keeps them with acceptance and
-  the reviewer blocks on a broken one as an unmet acceptance criterion. The briefs' word ceilings
-  rose by the exact overflow (1788 -> 1800, 1585 -> 1601).
-- Size-only BLOCKED: an implementer's `BLOCKED` whose only reason is that the phase is too big for
-  one PR gets one re-dispatch with a Ruling splitting that same phase into smaller sequential PRs
-  within its existing acceptance, never a wider scope or changed acceptance; a second one marks
-  the phase blocked as before (verify-candidate.md).
+- Invariants: the plan template has an optional `## Invariants` section after the binding
+  decisions (none: delete it), and living-plan's trap question sends an invariant that spans
+  phases there, verbatim and short. `plan.py phase` and the briefs' `awk` fallback print it, so
+  the implementer's and reviewer's own base-SHA plan read carries it, after a compaction or resume
+  too; establish-state item 4 reads it. The implementer keeps them with acceptance; the reviewer
+  blocks on a broken one as an unmet acceptance criterion. `plan.py check` warns on a placeholder
+  left in the section. The briefs' word ceilings rose by the exact overflow (1788 -> 1793,
+  1585 -> 1593).
+- Size-only BLOCKED (verify-candidate.md): an implementer's `BLOCKED` whose only reason is that
+  the phase is too big for one PR gets one re-dispatch with a Ruling splitting that same phase into
+  smaller sequential PRs within its existing acceptance, never a wider scope or changed
+  acceptance, naming each PR's share; each PR's reviewer judges its share, only the last PR marks
+  the phase done, fix-round brakes count per phase, and a `<phase>: re-split once` working-notes
+  line keeps "once" across a compaction; a second one marks the phase blocked as before.
+- docs/how-manager-works.md: one line each for the three items.
 - Tests: `Release1028Test`.
 
 ## Rejected

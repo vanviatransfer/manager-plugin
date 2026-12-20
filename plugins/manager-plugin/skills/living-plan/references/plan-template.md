@@ -24,10 +24,6 @@ exit code).
 In: <...>
 Out (deliberately not doing now): <... and why, one line each>
 
-## Invariants
-<Optional: properties every phase must keep, verbatim and short; the manager's briefs restate them.>
-- I1. <e.g. an acknowledged write is still there after a restart>
-
 ## Constraints and project rules
 - Rules: see `<CLAUDE.md / AGENTS.md>` (binding for every phase).
 - Validation: `<commands every phase must pass>`
@@ -42,6 +38,10 @@ Model strategy: <...> — scope: standing — owner: "<quote>" (<date>)[; improv
 ## Binding decisions
 - B1. <decision> — <why, one line> (<who, date>)
 - B2. ...
+
+## Invariants
+<Properties every phase must keep, verbatim and short; none → delete this section.>
+- I1. <e.g. an acknowledged write is still there after a restart>
 
 ## Phases
 

@@ -5,9 +5,10 @@ Usage:
   plan.py check       exit 0 and `ok: <n> phases` if the plan is well formed, else 1 with one
                       `error:` line per problem; a `warning:` line never changes the exit code
   plan.py phase ID    print the section of phase ID with the constraints, the model-strategy
-                      record, the binding decisions, the `## Phases` preamble and the open
-                      owner decisions, in the plan's order; exit 1, with a line on standard
-                      error, if the plan has no section for ID (nor a table row, below)
+                      record, the binding decisions, any invariants, the `## Phases` preamble
+                      and the open owner decisions, in the plan's order; exit 1, with a line
+                      on standard error, if the plan has no section for ID (nor a table row,
+                      below)
 
 The plan is read from standard input and neither command takes a path, so a phase is read from the
 plan as a commit has it, never from a working tree:
@@ -21,8 +22,9 @@ wherever it stands (inside a code block too): the plan is split exactly as the `
 the manager's briefs splits it, so what `check` accepts is what both reads print.
 
 phase prints the sections whose heading starts with `## Constraints`, `## Model strategy`,
-`## Binding decisions` or `## Open owner decisions`, the lines from `## Phases` up to the first
-`### ` heading, and every section whose heading starts with `### <ID>.`, each line as it is.
+`## Binding decisions`, `## Invariants` or `## Open owner decisions`, the lines from `## Phases`
+up to the first `### ` heading, and every section whose heading starts with `### <ID>.`, each
+line as it is.
 A plan that keeps its phases as rows of a markdown table (an execution queue whose first cell is
 the phase id) has no such section: only then, phase prints instead the sections above but the
 `## Phases` preamble, and of each table (consecutive lines starting with `|`) with a row whose
@@ -54,7 +56,9 @@ Also as warnings, one line per hit with the phase id and the field, after the on
   code, unless the field names `pipefail` or `PIPESTATUS`;
 - (since plugin 1.0.17) a `Risk` value whose first word is neither `standard` nor `critical`
   (any case), unless a placeholder in it is already reported: the light gate and the run record read
-  the plan's value as written.
+  the plan's value as written;
+- (since plugin 1.0.28) a placeholder, as above, in a `## Invariants` section (line `Invariants`,
+  no phase id): phase prints that section as binding on every phase.
 
 Only the Python standard library is used (Python 3.8+). Nothing is written, executed or sent
 anywhere. CRLF plans are accepted.
@@ -63,7 +67,7 @@ import argparse
 import re
 import sys
 
-PRINTED = ("## Constraints", "## Model strategy", "## Binding decisions",
+PRINTED = ("## Constraints", "## Model strategy", "## Binding decisions", "## Invariants",
            "## Open owner decisions")
 REQUIRED = ("Status", "Objective", "Scope", "Depends on", "Risk", "Acceptance", "Validation")
 HEADING = re.compile(r"### ([^\s.]+)\.(?:\s|$)")
@@ -225,7 +229,26 @@ def check(lines):
                                 "the other: %s" % (one, other, ", ".join(same)))
     for name, (_, values) in found.items():
         warnings.extend(leftovers(name, values))
+    warnings.extend(invariant_slots(lines))
     return errors, warnings, len(found)
+
+
+def invariant_slots(lines):
+    """Warnings for placeholders left in a `## Invariants` section: the briefs' plan read prints
+    it as binding, so a template slot there would bind every phase."""
+    found, inside = [], False
+    for line in lines:
+        if line.startswith("## "):
+            inside = line.startswith("## Invariants")
+            continue
+        if inside:
+            quoted = [span.span() for span in CODE.finditer(line)]
+            for hit in PLACEHOLDER.finditer(line):
+                if SLOT.fullmatch(hit.group(0)) and any(a < hit.start() and hit.end() < b
+                                                        for a, b in quoted):
+                    continue
+                found.append("Invariants: placeholder left in: %s" % hit.group(0))
+    return found
 
 
 def leftovers(name, values):

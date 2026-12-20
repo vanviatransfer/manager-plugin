@@ -4744,8 +4744,9 @@ class Release1027Test(unittest.TestCase):
 
 class Release1028Test(unittest.TestCase):
     """1.0.28: the retro counts revert escapes per gate too; an optional plan `Invariants` section
-    the briefs restate verbatim, a broken one an unmet acceptance criterion; a size-only BLOCKED
-    gets one re-dispatch with the same phase split into smaller sequential PRs."""
+    the briefs' plan read prints (plan.py and the awk fallback), a broken one an unmet acceptance
+    criterion; a size-only BLOCKED gets one re-dispatch with the same phase split into smaller
+    sequential PRs, each PR's share of the acceptance named."""
 
     def setUp(self):
         self.root = os.path.join(SKILLS, "..", "..", "..")
@@ -4779,25 +4780,46 @@ class Release1028Test(unittest.TestCase):
                       "binding decisions; an invariant that must hold in every phase goes into "
                       "the plan's optional `Invariants` section, verbatim and short.",
                       self.read(SKILLS, "living-plan", "SKILL.md"))
-        self.assertIn("## Invariants <Optional: properties every phase must keep, verbatim and "
-                      "short; the manager's briefs restate them.>",
+        self.assertIn("## Invariants <Properties every phase must keep, verbatim and short; "
+                      "none → delete this section.>",
                       self.read(SKILLS, "living-plan", "references", "plan-template.md"))
-        field = "Invariants: <the plan's `Invariants` section, verbatim; only if it has one>"
-        self.assertIn(field, self.ref("implementer-brief.md"))
-        self.assertIn("Acceptance, `Invariants`, project rules, required tests, validation, "
-                      "error handling and security always win.", self.ref("implementer-brief.md"))
-        self.assertIn(field, self.ref("reviewer-brief.md"))
-        self.assertIn("unmet acceptance criterion (undone scope or a broken `Invariants` item "
-                      "too);", self.ref("reviewer-brief.md"))
-        self.assertIn("Both briefs' `Invariants`: the plan's `Invariants` section at the base "
-                      "SHA, verbatim; none → omit the field.", self.ref("dispatch.md"))
+        implementer, reviewer = self.ref("implementer-brief.md"), self.ref("reviewer-brief.md")
+        for brief in (implementer, reviewer):
+            self.assertIn("of the plan, only this phase's section, the constraints, the binding "
+                          "decisions, any invariants and the `## Phases` preamble", brief)
+            self.assertNotIn("Invariants: <", brief)  # the plan read carries them, no field
+        self.assertIn("Acceptance, the plan's `Invariants`, project rules, required tests, "
+                      "validation, error handling and security always win.", implementer)
+        self.assertIn("unmet acceptance criterion (undone scope or a broken plan `Invariants` "
+                      "item too);", reviewer)
+        self.assertNotIn("Invariants", self.ref("dispatch.md"))
+        self.assertIn("and only these parts: binding decisions, any invariants, open and decided "
+                      "owner decisions,", self.ref("establish-state.md"))
+
+    def test_awk_fallback_keeps_the_invariants(self):
+        self.assertIn("/^## /{p=/^## (Constraints|Binding decisions|Invariants)/; "
+                      "h=/^## Phases/; q=0}", self.ref("brief-plan-read.md"))
+
+    def test_how_manager_works(self):
+        doc = self.read("docs", "how-manager-works.md")
+        for line in ("binding decisions, any `## Invariants` (1.0.28: properties every phase must "
+                     "keep; a broken one is an unmet acceptance criterion), the `## Phases` "
+                     "preamble,",
+                     "**Size-only re-split (1.0.28):** an implementer that returns `BLOCKED` only "
+                     "because its phase is too big for one PR gets one re-dispatch",
+                     "Since 1.0.28 the retro counts revert escapes per gate (light check or full "
+                     "exact-SHA review) as well as per run."):
+            self.assertIn(line, doc)
 
     def test_size_only_blocked(self):
-        self.assertIn("the phase too big for one PR as its only reason: re-dispatch once with a "
-                      "Ruling that splits that same phase into smaller sequential PRs within its "
-                      "existing acceptance, never a wider scope or changed acceptance (a second "
-                      "size-only `BLOCKED`: as below); otherwise mark the phase `blocked "
-                      "(<reason>)`", self.ref("verify-candidate.md"))
+        self.assertIn("`BLOCKED` whose only reason is that the phase is too big for one PR → "
+                      "re-dispatch once with a Ruling that splits that same phase into smaller "
+                      "sequential PRs within its existing acceptance, never a wider scope or "
+                      "changed acceptance, and names each PR's share of that acceptance; each PR's "
+                      "reviewer judges its share, only the last PR marks the phase done, and "
+                      "fix-round brakes count per phase. Keep `<phase>: re-split once` as a "
+                      "working-notes line. A second size-only `BLOCKED` → mark the phase "
+                      "`blocked (<reason>)` as above.", self.ref("verify-candidate.md"))
 
 
 if __name__ == "__main__":

@@ -51,8 +51,6 @@ landing method (**Integration method** below). Branch name: the designated branc
 the branch the phase's plan row names, if it names one that is not the default branch and has no
 merged or closed-unmerged PR; else `phase/<id>-<slug>`, and the phase PR updates the row's branch
 column (if the plan has one). `Report file`: a new path per phase, outside every repository.
-Both briefs' `Invariants`: the plan's `Invariants` section at the base SHA, verbatim; none → omit
-the field.
 The reviewer's `Review file`: a new absolute path per round,
 `~/.claude/manager-runs/notes/<run-id>-<phase>-r<k>-<sha7>-review.md` (`<k>`: the ledger round it
 will post, `<sha7>`: the candidate's first 7 characters); keep `Review <phase> r<k>: <path>` as a

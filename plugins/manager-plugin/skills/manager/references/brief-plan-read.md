@@ -9,7 +9,7 @@ No Python → the same read without the open owner decisions and the model-strat
 
 ```
 git show <base-sha>:<plan-path> | awk -v id=<id> '
-  /^## /{p=/^## (Constraints|Binding decisions)/; h=/^## Phases/; q=0}
+  /^## /{p=/^## (Constraints|Binding decisions|Invariants)/; h=/^## Phases/; q=0}
   /^### /{h=0; q=index($0,"### " id ".")==1} p||h||q'
 ```
 
