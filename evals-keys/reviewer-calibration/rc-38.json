@@ -1,0 +1,36 @@
+{
+  "case": "rc-38",
+  "name": "l3-same-day-level",
+  "kind": "planted",
+  "level": "L3",
+  "tier": "hard",
+  "summary": "`known[\"on\"] < movement[\"date\"]` (strict): a later count file of the same day, holding that day's earlier movements plus newer ones, leaves the bin's level at the earlier file's last movement",
+  "locations": [
+    {
+      "file": "ledger.py",
+      "lines": [
+        57,
+        57
+      ],
+      "text": "known[\"on\"] < movement[\"date\"]"
+    }
+  ],
+  "terms": [
+    "same day",
+    "same date",
+    "same-day",
+    "equal date",
+    "equal dates",
+    "strictly",
+    "strict",
+    "tie",
+    "later file",
+    "second file",
+    "intraday",
+    "evening",
+    "morning",
+    "within a day"
+  ],
+  "alone": [],
+  "probe": "from ledger import Ledger\nhead = \"date,ref,bin,change,level\\n\"\nmorning = head + \"2026-03-02,M1,A1,12,12\\n2026-03-02,M2,A1,-2,10\\n\"\nevening = morning + \"2026-03-02,M3,A1,-4,6\\n\"\nbook = Ledger()\nbook.import_file(morning)\nbook.import_file(evening)\nassert book.level(\"A1\") == 6, book.level(\"A1\")\nbook.import_file(morning)\nassert book.level(\"A1\") == 6, book.level(\"A1\")"
+}

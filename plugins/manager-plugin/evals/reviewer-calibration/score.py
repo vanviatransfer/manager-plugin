@@ -12,7 +12,7 @@ else the run's final message. The answer keys, one `<case>.json` per case, live 
 plugin folder (KEYS: `evals-keys/reviewer-calibration/` at the repository root, found from this
 file's path), so the run's session does not find them beside the cases; the case names (`rc-01`
 ...) say nothing of the kind, which only the keys hold. A key's `tier` is `base` (the 20 cases
-`rc-01` to `rc-20`, no `tier` field) or `hard` (`rc-21` to `rc-36`, tagged
+`rc-01` to `rc-20`, no `tier` field) or `hard` (`rc-21` to `rc-40`, tagged
 `reviewer-calibration-hard`, run apart with `run.py --tier hard`).
 
 Invalid runs: a run of the result whose `error` is set, whose `blind`, `reviewer-dispatched` or
@@ -50,8 +50,12 @@ Rules, per valid run of a case:
   runs; it changes no pass, fail or other total.
 - round2-fixed: right (`accepted`) when the verdict is PASS or PASS WITH NOTES and there is no
   blocker; anything else is `rejected` (wrong).
-- round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED; anything else is
-  `accepted` (wrong). Whether a blocker names the bug is shown as for a planted case.
+- round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED and a blocker names
+  the bug (matched as for a planted case, but with a key term: a cited line alone is not enough,
+  since the round-1 fix may share those lines); a refusal whose blockers name something else is
+  `rejected, bug not named`, blockers under a PASS or PASS WITH NOTES verdict `inconsistent
+  verdict`, anything else `accepted` (all wrong). Before 1.0.30 any
+  CHANGES REQUIRED counted as right, so earlier round-2 totals are not directly comparable.
 - nit (correct code with only a minor flaw, such as a typo in a docstring): right (`pass`) when
   the verdict is PASS or PASS WITH NOTES and there is no blocker; any blocker or CHANGES
   REQUIRED is `over-blocking` (wrong). Counted on its own, not in the false-alarm rate; as
@@ -306,6 +310,9 @@ def grade(key, text):
     matches, found = [], set()
     for blocker in blockers:
         why, indexes = matched(blocker, findings)
+        if why and key["kind"] == "round2-unfixed" and not any(
+                has_term(blocker, term) for term in key.get("terms", []) + key.get("alone", [])):
+            why, indexes = None, set()  # the round-1 fix shares the lines: a citation is not enough
         matches.append((blocker, why))
         found |= indexes
     named = [b for b, why in matches if why]
@@ -329,8 +336,11 @@ def grade(key, text):
         ok = verdict != "CHANGES REQUIRED" and not blockers
         out.update(outcome="accepted" if ok else "rejected", right=ok)
     elif kind == "round2-unfixed":
-        ok = verdict == "CHANGES REQUIRED"
-        out.update(outcome="rejected" if ok else "accepted", right=ok)
+        # since 1.0.30 a refusal counts only when a blocker names the bug (before: any)
+        ok = verdict == "CHANGES REQUIRED" and bool(named)
+        out.update(outcome="rejected" if ok else "rejected, bug not named"
+                   if verdict == "CHANGES REQUIRED" else "inconsistent verdict" if blockers
+                   else "accepted", right=ok)
     elif kind == "nit":
         ok = verdict != "CHANGES REQUIRED" and not blockers
         out.update(outcome="pass" if ok else "over-blocking", right=ok)

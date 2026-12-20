@@ -5727,6 +5727,53 @@ Each item in its smallest form.
 - docs: how-manager-works.md (re-split steps) and learning-from-runs.md (record header).
 - Tests: `Release1029Test`, `test_cloud_session_header`.
 
+### 150. Real-escape calibration cases, second-opinion dedupe, re-split step line (1.0.30)
+
+- **New cases rc-37 to rc-40 (hard tier, no `tuned_in`).** They are NEW cases rebuilt from real
+  escapes, not the rc-37 decoy of the earlier closed A/B PR (an unrelated id reuse). This reverses
+  item 33's "no new cases": real escapes are the harder cases item 31 asked for, and the owner
+  approved the designs before the build. Sources, anonymised (each a reviewed phase PR whose
+  defect a later phase fixed):
+  - rc-37: a privacy check loosened in a fix round (round 2 passed with notes). Built as a
+    round-2 case: round 1's blocker is a report refused for its digest, and the fix's look-around
+    lets a phone number attached to letters through, against a binding decision.
+  - rc-38: a same-day boundary in a running balance (full review passed with notes on a large
+    diff). Rebuilt as a stock level that a later file of the same day leaves behind; the
+    acceptance states only "the running level after the latest imported movement".
+  - rc-39: a new page that left an existing link test failing (the reviewer did not run that
+    suite). Rebuilt with the link check named in the fixture's CLAUDE.md and plan.
+  - rc-40: a positive control, a calendar day taken in UTC where the plan names a business time
+    zone (a reviewer caught this class as a round-1 blocker elsewhere), so it may sit at the
+    ceiling.
+  Every defect is rebuilt from scratch in another domain, and each repository is padded with
+  unrelated changes to 537-578 of the 600 lines (scale was part of every escape). Keys in
+  `evals-keys/reviewer-calibration/`; the test's mix, ids, `APPENDED` and `AT_BASE` follow.
+- **Plan, baseline only (results to be added after the paid run).** Sonnet `--runs 3` on rc-37
+  to rc-40, then Opus `--runs 3` on rc-37 to rc-39 (rc-40's Opus result is already known), one
+  10 USD cap in total, each case its own `--tier hard --case rc-NN --trust-plugin` invocation
+  after `--dry-run`, not on Windows. A miss rate k/3 is the signal; 3/3 found everywhere means
+  real escapes made fair are still at the ceiling, and no further cases are added. Any later
+  wording change written with a miss here in view marks these cases `tuned_in`.
+- **Round-2 scoring changed (review of this PR).** A `round2-unfixed` run now counts right only
+  when the verdict is CHANGES REQUIRED and a blocker names the bug (`rejected, bug not named`
+  otherwise): rc-37's round-1 blocker really is resolved, so any unrelated or false blocker would
+  have scored right. Earlier recorded round-2 totals (rc-08, rc-26) counted any CHANGES REQUIRED,
+  so old and new round-2 numbers are not directly comparable. The new-page case is the one
+  candidate whose plan validation fails (its link check, by design; its unit tests pass).
+  A second review tightened it: the round-1 fix and the new defect of rc-37 share a line, so for
+  a `round2-unfixed` key a blocker names the bug only with a key term (a cited line alone is not
+  enough), rc-37's generic terms are gone (only terms about a number attached to letters remain),
+  and blockers under a PASS or PASS WITH NOTES verdict read `inconsistent verdict`. rc-08's and
+  rc-26's terms were already specific to their defects and are unchanged. rc-37's phone numbers
+  are all-zero groups in no national format.
+- second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
+  disagreement left after the reconcile goes to the user; for a hard-to-reverse decision the
+  options alone first, the recommendation and the `Strongest case` line only after the user's view.
+- Re-split step line: verify-candidate.md and dispatch.md **Rotation** say a size-only re-split's
+  next step, when it goes to a fresh implementer, carries `Step <k> of <n>` in Rulings.
+- Tests: `Release1030Test` (one full-clause test each, mutation-checked); the 1.0.29 version pin
+  is relaxed. No ceiling changed.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

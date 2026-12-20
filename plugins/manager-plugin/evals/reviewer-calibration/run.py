@@ -6,7 +6,7 @@ Usage:
          [--case GLOB] [--trust-plugin] [--dry-run]
 
 Runs `claude plugin eval` on this plugin for the cases of one tier only: `--tier base` (the
-default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 16 harder ones
+default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 20 harder ones
 tagged `reviewer-calibration-hard` (the CLI matches a tag exactly, so neither takes the other),
 with the plugin on (`--ablation none`), each case's scaffold, no published report and the tools
 the cases need (`Agent Bash ToolSearch`). Every run is a paid session: the cost ceiling is

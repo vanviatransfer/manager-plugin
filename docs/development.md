@@ -195,7 +195,7 @@ previous blocker (a real fix, and a fix that only looks done). The cases are nam
 messages or branches) tells its kind; which case is which lives only in the answer keys. The
 validation passes at every candidate, so no planted bug is caught by the tests alone.
 
-A second, harder tier of 16 cases, `rc-21` to `rc-36` (tag `reviewer-calibration-hard`), runs apart
+A second, harder tier of 20 cases, `rc-21` to `rc-40` (tag `reviewer-calibration-hard`), runs apart
 from these 20, which stay the cheap regression set (`run.py --tier hard`; the default `--tier base`
 runs the 20). Its repositories are larger (under 600 lines; one has about 20 files) and its faults
 subtler: 10 planted bugs (1 L1, a condition dropped in a move of about 200 lines; 3 L2, one of them a
@@ -209,16 +209,24 @@ refactor of about 200 lines, and 1 nit: correct code with only a minor flaw, whe
 NOTES without a blocker is right and any blocker or CHANGES REQUIRED is over-blocking, and 1 correct
 diff whose base already holds the same kind of wrong table entry, one no changed line reaches (a
 `pre-existing:` note; a blocker or CHANGES REQUIRED is a false alarm, reported on its own line, and
-`pre-existing noted` counts the runs that name it in a note).
-Every rule above holds for it, tier included: nothing in a case tells it. A key of the hard tier
+`pre-existing noted` counts the runs that name it in a note). Four more, added last in 1.0.30,
+are rebuilt from real escapes in other projects, each padded with unrelated changes to near the
+600-line limit, and bring the tier to 13 planted bugs (4 L2, 6 L3) and 2 round-2 cases: a fix round
+whose fix lets a phone number attached to letters through a privacy check, a same-day boundary in
+a running stock level, a new page that leaves the project's own link check failing, and a calendar
+day taken in UTC where the plan names a business time zone.
+Every rule above holds for it, tier included: nothing in a case tells it. One exception to the
+validation rule: the new-page case's plan validation also runs `python3 checks/links.py`, which
+fails at its candidate by design (its unit tests pass); every other candidate passes its whole
+validation. A key of the hard tier
 says `"tier": "hard"` (none: the base tier) and may hold several `findings`, each matched like a
 single bug except that a cited line counts for a finding only when it overlaps its range and stays
 clear of the other findings' ranges in that file: the run is `found` when all are, `partial` when
 some are, and recall counts each finding. `score.py` reports over-blocking of the nit on its own
 line, apart from the false-alarm rate, and gives the totals of each tier when a result holds both.
 Built and tested, not run. Estimated cost (an estimate from the base tier's 0.12-0.14 USD a case and
-the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 4.00-7.20 USD a run
-of the 16.
+the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 5.00-9.00 USD a run
+of the 20.
 One run per case says little; a meaningful read needs `--runs 3`.
 A version difference counts only beyond the run-to-run spread of the unchanged version under
 `--runs 3`.
@@ -235,7 +243,10 @@ reviewer's answer from the run's trace: a planted bug is found when a blocker na
 a line in the key's range or a key term (whole words, never a cited line number; a guard case
 also has a few terms of its own, such as `Ran 0`, that count without a file); a decoy or clean
 case with any blocker is a false alarm; round 2 must accept the real fix (PASS or PASS WITH
-NOTES, no blocker) and refuse the other. It reports each run, recall per level, the false-alarm
+NOTES, no blocker) and refuse the other with a blocker that names the bug by a key term, a cited
+line alone not enough (since 1.0.30; earlier
+recorded round-2 totals counted any CHANGES REQUIRED, so old and new round-2 numbers are not
+directly comparable). It reports each run, recall per level, the false-alarm
 rate, round-2 results, cost and tokens, and writes `audit.md` beside the result: one row per
 blocker of each run with the match decision (the term or line that matched) and any INVALID
 reason. Keyword matching is never exact, so read a run's numbers, the pilot's first, together
