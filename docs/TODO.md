@@ -5676,6 +5676,25 @@ Each item in its smallest form.
   and a time signal in briefs, each with its trigger.
 - Tests: `Release1027Test`.
 
+### 148. Revert escapes per gate, invariants, size-only re-split (1.0.28)
+
+Each item in its smallest form.
+- Revert escapes per gate: manager-retro counts each traced revert escape per run and per gate,
+  light (the reverted PR's ledger comment has `Light check:`) or full exact-SHA review, numbers
+  only, as evidence whether the light gate is safe. Its character ceiling rose by the exact
+  overflow (9972 -> 10053).
+- Invariants: the plan template has an optional `Invariants` section and living-plan's trap
+  question sends an invariant that spans phases there, verbatim and short; the implementer and
+  reviewer briefs carry it verbatim in an `Invariants` dispatch field (dispatch.md: from the plan
+  at the base SHA, omitted when the plan has none); the implementer keeps them with acceptance and
+  the reviewer blocks on a broken one as an unmet acceptance criterion. The briefs' word ceilings
+  rose by the exact overflow (1788 -> 1800, 1585 -> 1601).
+- Size-only BLOCKED: an implementer's `BLOCKED` whose only reason is that the phase is too big for
+  one PR gets one re-dispatch with a Ruling splitting that same phase into smaller sequential PRs
+  within its existing acceptance, never a wider scope or changed acceptance; a second one marks
+  the phase blocked as before (verify-candidate.md).
+- Tests: `Release1028Test`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

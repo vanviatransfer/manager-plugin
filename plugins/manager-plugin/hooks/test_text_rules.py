@@ -681,8 +681,10 @@ class Release0960Test(unittest.TestCase):
         # owner-approved raise (1.0.12): Measure runs usage.py on the session's own transcript
         # and costs resume rounds (9776 -> 9990, the measured new length after cuts).
         # 1.0.13: lowered to the measured length after a wording cut (9990 -> 9972).
+        # 1.0.28, raised by the exact overflow: revert escapes counted per gate as well as per
+        # run (+81, no safe cut nearby): 9972 -> 10053, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 9972)
+            self.assertLessEqual(len(fh.read()), 10053)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -1227,7 +1229,7 @@ class Release0967Test(unittest.TestCase):
         self.assertIn('still ask, in the first batch: "Is there a trap, constraint, invariant or '
                       'known failure mode in this work you already know of?"; its answers go '
                       "into the affected phases' acceptance criteria or into the binding "
-                      "decisions.", self.plan)
+                      "decisions;", self.plan)  # invariants: their own section since 1.0.28
 
     def test_vague_destructive_instruction(self):
         owner = self.texts["owner-decisions.md"]
@@ -3094,7 +3096,7 @@ class Release100Test(unittest.TestCase):
     def test_the_retro_counts_revert_escapes(self):
         retro = self.read("plugins", "manager-plugin", "skills", "manager-retro", "SKILL.md")
         self.assertIn("trace each merged Revert PR to the reverted PR's `review-ledger <run-id>` "
-                      "comment (none: not counted); count per run, numbers only.", retro)
+                      "comment (none: not counted); count per run", retro)  # and per gate since 1.0.28
         self.assertNotIn("to its run by the `review-ledger", retro)  # a revert PR has no ledger
 
 
@@ -3704,7 +3706,7 @@ class Release1012Test(unittest.TestCase):
         review = self.ref("reviewer-brief.md")
         self.assertIn("new plan text leaving scope \"waiting\" or \"for other rows\" with no "
                       "phase id (in the plan at the candidate) or Decided drop.", review)
-        self.assertIn("unmet acceptance criterion (undone scope too);", review)
+        self.assertIn("unmet acceptance criterion (undone scope", review)  # and invariants, 1.0.28
         self.assertIn("A phase whose status waits on the owner but cites no Open `D<n>`",
                       self.ref("owner-decisions.md"))
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
@@ -4659,8 +4661,7 @@ class Release1027Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.27")
-        self.assertIn("version-1.0.27-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1028Test
         todo = self.read("docs", "TODO.md")
         entry = "### 147. Researcher search trail, REVIEW.md, last-failure checks (1.0.27)"
         self.assertIn(entry, todo)
@@ -4739,6 +4740,64 @@ class Release1027Test(unittest.TestCase):
             self.assertIn(trigger, watching[watching.index(heading):])
         self.assertIn("Never for the Git-safety guards, which block from their first release.",
                       watching)
+
+
+class Release1028Test(unittest.TestCase):
+    """1.0.28: the retro counts revert escapes per gate too; an optional plan `Invariants` section
+    the briefs restate verbatim, a broken one an unmet acceptance criterion; a size-only BLOCKED
+    gets one re-dispatch with the same phase split into smaller sequential PRs."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.28")
+        self.assertIn("version-1.0.28-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 148. Revert escapes per gate, invariants, size-only re-split (1.0.28)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 147. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_revert_escapes_per_gate(self):
+        self.assertIn("trace each merged Revert PR to the reverted PR's `review-ledger <run-id>` "
+                      "comment (none: not counted); count per run and per gate (`Light check:` "
+                      "in that comment: light; else full exact-SHA review), numbers only.",
+                      self.read(SKILLS, "manager-retro", "SKILL.md"))
+
+    def test_invariants(self):
+        self.assertIn("its answers go into the affected phases' acceptance criteria or into the "
+                      "binding decisions; an invariant that must hold in every phase goes into "
+                      "the plan's optional `Invariants` section, verbatim and short.",
+                      self.read(SKILLS, "living-plan", "SKILL.md"))
+        self.assertIn("## Invariants <Optional: properties every phase must keep, verbatim and "
+                      "short; the manager's briefs restate them.>",
+                      self.read(SKILLS, "living-plan", "references", "plan-template.md"))
+        field = "Invariants: <the plan's `Invariants` section, verbatim; only if it has one>"
+        self.assertIn(field, self.ref("implementer-brief.md"))
+        self.assertIn("Acceptance, `Invariants`, project rules, required tests, validation, "
+                      "error handling and security always win.", self.ref("implementer-brief.md"))
+        self.assertIn(field, self.ref("reviewer-brief.md"))
+        self.assertIn("unmet acceptance criterion (undone scope or a broken `Invariants` item "
+                      "too);", self.ref("reviewer-brief.md"))
+        self.assertIn("Both briefs' `Invariants`: the plan's `Invariants` section at the base "
+                      "SHA, verbatim; none → omit the field.", self.ref("dispatch.md"))
+
+    def test_size_only_blocked(self):
+        self.assertIn("the phase too big for one PR as its only reason: re-dispatch once with a "
+                      "Ruling that splits that same phase into smaller sequential PRs within its "
+                      "existing acceptance, never a wider scope or changed acceptance (a second "
+                      "size-only `BLOCKED`: as below); otherwise mark the phase `blocked "
+                      "(<reason>)`", self.ref("verify-candidate.md"))
 
 
 if __name__ == "__main__":

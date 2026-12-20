@@ -654,7 +654,10 @@ class SizeCeilingTest(unittest.TestCase):
         # 1.0.27, raised by the exact overflow: the reviewer's last-failure slot (+30), after
         # cutting 11 redundant words nearby ("needs no action", "don't chase them", "move the
         # checkout"): 1566 -> 1585, the measured new count
-        for name, words in (("implementer-brief.md", 1788), ("reviewer-brief.md", 1585)):
+        # 1.0.28, raised by the exact overflow: the `Invariants` dispatch field in both briefs, the
+        # implementer's "always win" list and the reviewer's unmet-acceptance ground (+12, +16; no
+        # safe cut nearby): 1788 -> 1800, 1585 -> 1601, the measured new counts
+        for name, words in (("implementer-brief.md", 1800), ("reviewer-brief.md", 1601)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

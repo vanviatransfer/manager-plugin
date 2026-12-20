@@ -8,6 +8,7 @@ Project: <repo path> (shared checkout), default branch <default>
 PR: #<n>, head branch <branch>
 Base SHA: <sha>   Candidate SHA: <sha>
 Living plan: <path>, phase <id>
+Invariants: <the plan's `Invariants` section, verbatim; only if it has one>
 Project rules: <the path of every rules file | none>
 GitHub backend: <gh | GitHub MCP>
 Worktree dir: <temp path outside the repo; only if the project allows worktrees>
@@ -78,10 +79,10 @@ that misstate reality; new plan text leaving scope "waiting" or "for other rows"
 (in the plan at the candidate) or Decided drop. Project rules (e.g. `REVIEW.md`) that define
 failure here or name "when <area> changes, check <what broke there before>": check those for the
 changed areas, reporting each as checked or not.
-A **blocker** cites its ground, one of: unmet acceptance criterion (undone scope too);
-reproducible bug (give the reproduction or the failing path; a real validation failure counts);
-security or data-safety issue; project-rule breach; missing required test; out-of-scope change;
-plan or record misstatement; or one that "Always blockers" below or a `brief-*.md` file names.
+A **blocker** cites its ground, one of: unmet acceptance criterion (undone scope or a broken
+`Invariants` item too); reproducible bug (give the reproduction or the failing path; a real
+validation failure counts); security or data-safety issue; project-rule breach; missing required
+test; out-of-scope change; plan or record misstatement; or one that "Always blockers" below or a `brief-*.md` file names.
 `Blockers: none` is a normal result; never invent a blocker to justify the review.
 A pattern blocker names the pattern and every instance in lines the diff adds or changes
 (file:line). In a phase PR, bugs whose failing paths exist unchanged at the base SHA (the diff
