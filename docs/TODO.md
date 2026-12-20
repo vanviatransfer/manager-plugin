@@ -5786,8 +5786,9 @@ Each item in its smallest form.
   above, no more cases are added. The multi-reviewer pilot (the union of 3 reviewers) is not
   run: a single reviewer already found every planted bug with 0 false alarms, so a union cannot
   beat it by more than the spread on these cases; reopen it only on a case a single reviewer
-  misses. Found on the way: CLI 2.1.353's `claude plugin eval --case` takes one exact id, not a
-  glob (run.py's help now says so); the result's per-case `model` field showed the case
+  misses. Found on the way: on CLI 2.1.353 `--case rc-3[7-9]` (brackets) matched nothing, so
+  each case ran under its exact id (an exact id always works; `*` and `?` per the 2.1.346
+  entry under Rejected); the result's per-case `model` field showed the case
   default (`sonnet`) for `--model opus` runs while the traces show Opus served them (the eval
   writes it, not run.py; fixed on our side in 1.0.31, item 151).
 - second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
@@ -5814,7 +5815,7 @@ Each item in its smallest form.
 - Model of a run: run.py records the `--model` asked for as the result's `requestedModel`, and
   score.py ends its report with `model requested: ...; served (traces): ...` (`models` in
   `--json`), the served model read from each trace's assistant events, as the eval writes each
-  case's `model` as the case default. run.py's `--case` help says one exact id.
+  case's `model` as the case default. run.py's `--case` help says that too.
 - docs/development.md: the hard tier's cost line gives the measured per-run cost.
 - The long-transcript test of `carried` counts the events it reads instead of timing it (a 5 s
   limit failed at 15 s on a loaded host); a per-result scan of the later events still fails it.

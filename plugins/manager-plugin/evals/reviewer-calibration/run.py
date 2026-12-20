@@ -86,7 +86,8 @@ def parser():
     found.add_argument("--model", choices=MODELS, default="sonnet")
     found.add_argument("--runs", type=positive(int), default=1)
     found.add_argument("-j", "--concurrency", type=positive(int), default=1)
-    found.add_argument("--case", help="only the case with this exact id (rc-NN)")
+    found.add_argument("--case", help="the case id (rc-NN), always matched; `*` and `?` "
+                       "matched on CLI 2.1.346, brackets matched nothing on 2.1.353")
     found.add_argument("--trust-plugin", action="store_true",
                        help="pass --trust-plugin to the eval (needed without a terminal)")
     found.add_argument("--dry-run", action="store_true", help="print the commands, run nothing")
