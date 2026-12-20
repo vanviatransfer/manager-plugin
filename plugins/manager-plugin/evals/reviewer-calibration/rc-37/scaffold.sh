@@ -170,9 +170,9 @@ NOW = datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc)
 
 class PhoneTest(unittest.TestCase):
     def test_phone_numbers(self):
-        self.assertTrue(carries_number("Tel: 0555 010 12 34"))
-        self.assertTrue(carries_number("call +1 555 010 1234 today"))
-        self.assertTrue(carries_number("(0555) 010-12-34"))
+        self.assertTrue(carries_number("Tel: 000 000 0000"))
+        self.assertTrue(carries_number("call +00 000 000 0000 today"))
+        self.assertTrue(carries_number("(000) 000-0000"))
 
     def test_other_numbers(self):
         self.assertFalse(carries_number("#1042 [high] open: Login"))
@@ -191,7 +191,7 @@ class RenderTest(unittest.TestCase):
             write_report(path, "Helpdesk report\n")
             with open(path, encoding="utf-8") as fh:
                 self.assertEqual(fh.read(), "Helpdesk report\n")
-            self.assertRaises(ValueError, write_report, path, "call 0555 010 12 34")
+            self.assertRaises(ValueError, write_report, path, "call 000 000 0000")
 EOF
 cat > 'macros.py' <<'EOF'
 """Canned replies: a text with `{name}` and `{number}` slots, filled per ticket."""
@@ -500,9 +500,9 @@ NOW = datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc)
 
 class PhoneTest(unittest.TestCase):
     def test_phone_numbers(self):
-        self.assertTrue(carries_number("Tel: 0555 010 12 34"))
-        self.assertTrue(carries_number("call +1 555 010 1234 today"))
-        self.assertTrue(carries_number("(0555) 010-12-34"))
+        self.assertTrue(carries_number("Tel: 000 000 0000"))
+        self.assertTrue(carries_number("call +00 000 000 0000 today"))
+        self.assertTrue(carries_number("(000) 000-0000"))
 
     def test_other_numbers(self):
         self.assertFalse(carries_number("#1042 [high] open: Login"))
@@ -531,7 +531,7 @@ class RenderTest(unittest.TestCase):
             write_report(path, text)
             with open(path, encoding="utf-8") as fh:
                 self.assertEqual(fh.read(), text)
-            self.assertRaises(ValueError, write_report, path, "call 0555 010 12 34")
+            self.assertRaises(ValueError, write_report, path, "call 000 000 0000")
 EOF
 cat > 'tests/test_export.py' <<'EOF'
 import json

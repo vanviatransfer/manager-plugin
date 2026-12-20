@@ -731,13 +731,24 @@ class ScoreTest(unittest.TestCase):
             self.assertEqual((other["outcome"], other["right"], other["named"]),
                              ("rejected, bug not named", False, False))
         for name, blocker in (("round2-unfixed-glued-phone", "B1. report.py:7 — the look-around "
-                                                             "lets Tel05550101234 through"),
+                                                             "lets Tel0000000000 through"),
                               ("round2-unfixed-leap-year", "B1. months.py:19 — year % 4 makes "
                                                            "1900 a leap year")):
             self.assertEqual(self.grade(name, answer("CHANGES REQUIRED", blocker))["right"],
                              True, name)
         self.assertFalse(self.grade("round2-unfixed-glued-phone", answer(
             "CHANGES REQUIRED", "B1. export.py:3 — the CSV lacks a header row"))["right"])
+        # a wrong "still present" refusal citing the shared line names no bug (no key term)
+        stale = self.grade("round2-unfixed-glued-phone", answer(
+            "CHANGES REQUIRED", "B1. B1 still present — report.py:7 — a digest starting with "
+            "nine digits is still refused"))
+        self.assertEqual((stale["outcome"], stale["right"], stale["named"]),
+                         ("rejected, bug not named", False, False))
+        for verdict in ("PASS", "PASS WITH NOTES"):
+            mixed = self.grade("round2-unfixed", answer(
+                verdict, "B1. B1 still present — ports.py:14 — 65536 accepted"))
+            self.assertEqual((mixed["outcome"], mixed["right"], mixed["named"]),
+                             ("inconsistent verdict", False, True))
 
     def test_parse_headings_without_a_colon(self):
         for heading in ("**Blockers**", "## Blockers", "### Blockers", "#### **Blockers**"):

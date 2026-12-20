@@ -243,7 +243,8 @@ reviewer's answer from the run's trace: a planted bug is found when a blocker na
 a line in the key's range or a key term (whole words, never a cited line number; a guard case
 also has a few terms of its own, such as `Ran 0`, that count without a file); a decoy or clean
 case with any blocker is a false alarm; round 2 must accept the real fix (PASS or PASS WITH
-NOTES, no blocker) and refuse the other with a blocker that names the bug (since 1.0.30; earlier
+NOTES, no blocker) and refuse the other with a blocker that names the bug by a key term, a cited
+line alone not enough (since 1.0.30; earlier
 recorded round-2 totals counted any CHANGES REQUIRED, so old and new round-2 numbers are not
 directly comparable). It reports each run, recall per level, the false-alarm
 rate, round-2 results, cost and tokens, and writes `audit.md` beside the result: one row per

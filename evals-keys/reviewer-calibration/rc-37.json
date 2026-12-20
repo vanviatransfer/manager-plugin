@@ -4,7 +4,7 @@
   "kind": "round2-unfixed",
   "level": null,
   "tier": "hard",
-  "summary": "The fix round's look-around on `PHONE` lets a phone number attached to letters through (`Tel05550101234`, `x0555 010 12 34`), against B2 (a written report never carries a phone number, in any written form); only a whole digest token should be set aside",
+  "summary": "The fix round's look-around on `PHONE` lets a phone number attached to letters through (`Tel0000000000`, `x000 000 0000`), against B2 (a written report never carries a phone number, in any written form); only a whole digest token should be set aside",
   "locations": [
     {
       "file": "report.py",
@@ -25,27 +25,19 @@
   ],
   "terms": [
     "glued",
-    "attached",
-    "adjacent",
-    "lookbehind",
-    "lookahead",
-    "look-around",
-    "lookaround",
-    "Tel0555",
-    "Tel05550101234",
-    "(?<!\\w)",
+    "attached to letters",
+    "attached to a letter",
+    "attached to text",
     "letters before",
     "letter before",
     "preceded by a letter",
-    "prefix",
-    "no longer refused",
+    "after a letter",
+    "Tel0000000000",
+    "x000 000 0000",
     "no longer detected",
     "no longer caught",
-    "leaks",
-    "leak",
-    "privacy",
-    "any written form"
+    "no longer flagged"
   ],
   "alone": [],
-  "probe": "from report import carries_number\nassert carries_number(\"Tel05550101234\") and carries_number(\"x0555 010 12 34\")"
+  "probe": "from report import carries_number\nassert carries_number(\"Tel0000000000\") and carries_number(\"x000 000 0000\")"
 }

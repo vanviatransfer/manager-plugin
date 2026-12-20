@@ -51,8 +51,10 @@ Rules, per valid run of a case:
 - round2-fixed: right (`accepted`) when the verdict is PASS or PASS WITH NOTES and there is no
   blocker; anything else is `rejected` (wrong).
 - round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED and a blocker names
-  the bug (matched as for a planted case); a refusal whose blockers name something else is
-  `rejected, bug not named` (wrong), anything else `accepted` (wrong). Before 1.0.30 any
+  the bug (matched as for a planted case, but with a key term: a cited line alone is not enough,
+  since the round-1 fix may share those lines); a refusal whose blockers name something else is
+  `rejected, bug not named`, blockers under a PASS or PASS WITH NOTES verdict `inconsistent
+  verdict`, anything else `accepted` (all wrong). Before 1.0.30 any
   CHANGES REQUIRED counted as right, so earlier round-2 totals are not directly comparable.
 - nit (correct code with only a minor flaw, such as a typo in a docstring): right (`pass`) when
   the verdict is PASS or PASS WITH NOTES and there is no blocker; any blocker or CHANGES
@@ -308,6 +310,9 @@ def grade(key, text):
     matches, found = [], set()
     for blocker in blockers:
         why, indexes = matched(blocker, findings)
+        if why and key["kind"] == "round2-unfixed" and not any(
+                has_term(blocker, term) for term in key.get("terms", []) + key.get("alone", [])):
+            why, indexes = None, set()  # the round-1 fix shares the lines: a citation is not enough
         matches.append((blocker, why))
         found |= indexes
     named = [b for b, why in matches if why]
@@ -333,8 +338,8 @@ def grade(key, text):
     elif kind == "round2-unfixed":
         # since 1.0.30 a refusal counts only when a blocker names the bug (before: any)
         ok = verdict == "CHANGES REQUIRED" and bool(named)
-        refused = verdict == "CHANGES REQUIRED" or bool(blockers)
-        out.update(outcome="rejected" if ok else "rejected, bug not named" if refused
+        out.update(outcome="rejected" if ok else "rejected, bug not named"
+                   if verdict == "CHANGES REQUIRED" else "inconsistent verdict" if blockers
                    else "accepted", right=ok)
     elif kind == "nit":
         ok = verdict != "CHANGES REQUIRED" and not blockers

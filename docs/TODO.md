@@ -5760,6 +5760,12 @@ Each item in its smallest form.
   have scored right. Earlier recorded round-2 totals (rc-08, rc-26) counted any CHANGES REQUIRED,
   so old and new round-2 numbers are not directly comparable. The new-page case is the one
   candidate whose plan validation fails (its link check, by design; its unit tests pass).
+  A second review tightened it: the round-1 fix and the new defect of rc-37 share a line, so for
+  a `round2-unfixed` key a blocker names the bug only with a key term (a cited line alone is not
+  enough), rc-37's generic terms are gone (only terms about a number attached to letters remain),
+  and blockers under a PASS or PASS WITH NOTES verdict read `inconsistent verdict`. rc-08's and
+  rc-26's terms were already specific to their defects and are unchanged. rc-37's phone numbers
+  are all-zero groups in no national format.
 - second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
   disagreement left after the reconcile goes to the user; for a hard-to-reverse decision the
   options alone first, the recommendation and the `Strongest case` line only after the user's view.
