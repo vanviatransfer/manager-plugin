@@ -45,10 +45,10 @@ verdict lines, the details stay in their files.
   gate within the authorised scope (the gates above still apply), in sequential releases of at
   most 3 new items each, highest value per cost first; each release goes through Stage 3 and
   Stage 5 on its own. Small repo-only documentation edits (README, `docs/`, `docs/TODO.md`, this
-  skill except text that sets a rule (its Authority, Stage 3 to 5 and brake text)) ride along
-  without counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its release
-  already holds 3 new items, it goes into the next release of the batch list (none left: append one
-  release to the list and tell the owner in the next report). Record the batch list (releases and
+  skill except text that sets a rule (for example its Authority, Stage 3 to 5 and brake text))
+  ride along without counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its
+  release already holds 3 new items, it goes into the next release of the batch list (none left:
+  append one release to the list and tell the owner in the next report). Record the batch list (releases and
   their items) verbatim in the private notes before the first build, and update it when it changes.
   The releases in the recorded batch list count as authorised versions within the owner's scope. A
   landing authorisation the owner gave for the batch covers every release in the list; without one,

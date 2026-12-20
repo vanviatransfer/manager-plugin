@@ -965,15 +965,30 @@ class Release0964Test(unittest.TestCase):
         self.assertIn("check its facts against the checked-out code", refresh)
         self.assertNotIn("against the code at the default branch head", vault)
 
-    def test_create_vault_outside_consumers_code_names_not_live(self):
-        # 1.0.25: Create asks what outside the repo depends on its paths; the glossary pairs a
-        # user-facing name with its code name; topic pages name code that is not the live path.
+    def test_create_vault_asks_about_outside_consumers(self):
+        # 1.0.25: Create's question batch covers what outside the repo depends on its paths.
         vault = self.read("create-vault", "SKILL.md")
         create = vault[vault.index("1. **Create**"):vault.index("2. **Adopt**")]
-        self.assertIn("including what outside the repository depends on its paths", create)
-        self.assertIn("the code name beside any user-facing name that differs from it", vault)
+        self.assertIn("Ask the owner, in one numbered batch, only what the code can't answer, "
+                      "including what outside the repository depends on its paths (deploy "
+                      "configs, other repositories, scheduled jobs); note each answer on the page "
+                      "it affects, the repository path it depends on in a code span and the "
+                      "outside consumer in plain text, marked `(unverified)`.", create)
+
+    def test_create_vault_glossary_pairs_code_names(self):
+        # 1.0.25: the glossary puts the code name beside a differing user-facing name.
+        vault = self.read("create-vault", "SKILL.md")
+        self.assertIn("- `glossary.md`: project terms, one or two sentences each, with "
+                      "`_Avoid_:` for synonyms the code doesn't use, and the code name beside "
+                      "any user-facing name that differs from it. Only project terms, no general "
+                      "programming ones.", vault)
+
+    def test_create_vault_names_code_that_is_not_live(self):
+        # 1.0.25: topic pages name code that exists but is not the live path.
+        vault = self.read("create-vault", "SKILL.md")
         self.assertIn("Code that exists but is not the live path (a stub, an unwired type, a "
-                      "superseded second path) is named as such", vault)
+                      "superseded second path) is named as such, with its path in a code span, "
+                      "so no one builds on it.", vault)
 
 
 class Release0965Test(unittest.TestCase):
@@ -4499,7 +4514,7 @@ class Release1024Test(unittest.TestCase):
 class Release1025Test(unittest.TestCase):
     """1.0.25: create-vault's Create asks about outside consumers of the repo's paths, the
     glossary pairs user-facing names with code names, topic pages name code that is not live (the
-    clause pins are in Release0962Test, beside the other create-vault tests)."""
+    clause pins are in Release0964Test, beside the other create-vault tests)."""
 
     def setUp(self):
         self.root = os.path.join(SKILLS, "..", "..", "..")

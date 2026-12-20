@@ -63,7 +63,8 @@ session's designated branch, stay on it; else fetch and branch from the default 
    clearly supports; add a decision record only for a decision the repo or the owner documents.
    Ask the owner, in one numbered batch, only what the code can't answer, including what outside
    the repository depends on its paths (deploy configs, other repositories, scheduled jobs); note
-   each answer on the page it affects, the path in a code span, marked `(unverified)`.
+   each answer on the page it affects, the repository path it depends on in a code span and the
+   outside consumer in plain text, marked `(unverified)`.
 2. **Adopt** (a vault exists). Keep its structure and file names. Add only what is missing from the
    rules above: an index line, a `Verified` line, a source. Report what doesn't fit (status, plan
    content, secrets) instead of rewriting it.

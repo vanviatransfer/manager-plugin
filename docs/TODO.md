@@ -5608,12 +5608,13 @@ Follow-ups from a consult and its reconcile, each in its smallest form.
 
 Follow-ups from a consult and its reconcile, each in its smallest form.
 - Create's question batch also asks what outside the repository depends on its paths (deploy
-  configs, other repositories, scheduled jobs); each answer goes on the page it affects, the path
-  in a code span, marked `(unverified)`.
+  configs, other repositories, scheduled jobs); each answer goes on the page it affects, the
+  repository path it depends on in a code span and the outside consumer in plain text, marked
+  `(unverified)`.
 - `glossary.md` puts the code name beside any user-facing name that differs from it.
 - Topic pages name code that exists but is not the live path (a stub, an unwired type, a
   superseded second path), with its path, so no one builds on it.
-- Tests: `Release1025Test`; the clause pins sit in `Release0962Test` beside the other
+- Tests: `Release1025Test`; the clause pins sit in `Release0964Test` beside the other
   create-vault tests.
 
 ## Rejected
