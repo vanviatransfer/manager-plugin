@@ -3,7 +3,7 @@
 
 Usage:
   run.py --max-cost-usd USD [--tier base|hard] [--model sonnet|opus] [--runs N] [-j N]
-         [--case GLOB] [--trust-plugin] [--dry-run]
+         [--case ID] [--trust-plugin] [--dry-run]
 
 Runs `claude plugin eval` on this plugin for the cases of one tier only: `--tier base` (the
 default) takes the 20 cases tagged `reviewer-calibration`, `--tier hard` the 20 harder ones
@@ -86,7 +86,8 @@ def parser():
     found.add_argument("--model", choices=MODELS, default="sonnet")
     found.add_argument("--runs", type=positive(int), default=1)
     found.add_argument("-j", "--concurrency", type=positive(int), default=1)
-    found.add_argument("--case", help="only the cases whose name matches this glob")
+    found.add_argument("--case", help="the case id (rc-NN), always matched; `*` and `?` "
+                       "matched on CLI 2.1.346, brackets matched nothing on 2.1.353")
     found.add_argument("--trust-plugin", action="store_true",
                        help="pass --trust-plugin to the eval (needed without a terminal)")
     found.add_argument("--dry-run", action="store_true", help="print the commands, run nothing")
@@ -171,12 +172,16 @@ def sandbox_root(trace):
     return None
 
 
-def collect(result):
-    """Copy each run's trace beside `result`, point the result at the copies, then remove the
-    sandbox roots it named. Returns the roots removed."""
+def collect(result, model=None):
+    """Copy each run's trace beside `result`, point the result at the copies, record `model`
+    (the `--model` asked for) as its `requestedModel`, then remove the sandbox roots it named.
+    Returns the roots removed. The eval writes each case's `model` as the case default even for
+    `--model opus`; score.py reads the served model from the traces."""
     folder = os.path.dirname(os.path.abspath(result))
     with open(result, encoding="utf-8") as fh:
         data = json.load(fh)
+    if model:
+        data["requestedModel"] = model
     roots = []
     for case in data.get("cases", []):
         for number, run in enumerate((case.get("arms") or {}).get("with") or [], 1):
@@ -226,7 +231,7 @@ def main(argv):
         return code or 1
     sys.stderr.write("run.py: eval exit %d (1: a case scored below 1, 2: the cost ceiling was "
                      "hit; the result holds what ran)\n" % code)
-    collect(score[-1])
+    collect(score[-1], args.model)
     scored = subprocess.call(score)
     return scored or code
 

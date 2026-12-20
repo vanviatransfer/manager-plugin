@@ -92,19 +92,18 @@ changes, or one run is all the evidence), or not exercised (the records since sh
 times). Hurt or no observed effect: a revert candidate; confounded or not exercised: not a revert
 candidate on that evidence; recheck next retro.
 
-From the `usage` lines (plugin 0.9.0 on; the record's `usage` column line names the fields, the
+From the `usage` lines (plugin 0.9.0 on; the `usage` column line names the fields, the
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
-counts): what the orchestrator and each role spent, per run and per landed phase, with `input`,
-cache reads, cache writes and `output` kept apart. The `orchestrator` line
-counts from the run marker. A `model` ending
-in `!=<model>` (plugin 0.9.9 on): a request ran off the strategy's model; count those agents
-per role and run. For the
-manager's rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
+counts): what the orchestrator and each role spent per run and landed phase, each token kind
+apart. The `orchestrator` line counts from the run marker. A `model` ending in `!=<model>`
+(0.9.9 on): a request ran off the strategy's model; count them per role and run. For
+rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
 `context at return`, and reviewers' `seconds` (a review over the implementer's cache life, 5 min
 or 1 h if its last request wrote one, makes the next fix round's resume cold).
-Don't compare a subagent's resume counts with the orchestrator's (which count its waits).
-Re-tune those thresholds from these figures, not context sizes alone. Sum `large results` and
-`bash 12k-30k` (0.9.57 on) per role and run.
+Don't compare a subagent's resume counts with the orchestrator's (its waits count).
+Re-tune those thresholds from these figures, not context sizes alone. Sum `large results`,
+`bash 12k-30k` (0.9.57 on), `gaps 5-60m`, `gap read` and `gap write` (1.0.31 on: to judge
+each role's cache lifetime) per role and run.
 Revert escapes: where `gh` reaches a run's repository, trace each merged Revert PR to the
 reverted PR's `review-ledger <run-id>` comment (none: not counted); count per run and per gate
 (its last `PASS`: `(light check)` light, `(clean integration)` apart, else full review), numbers

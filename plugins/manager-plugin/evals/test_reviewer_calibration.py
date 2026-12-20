@@ -750,6 +750,33 @@ class ScoreTest(unittest.TestCase):
             self.assertEqual((mixed["outcome"], mixed["right"], mixed["named"]),
                              ("inconsistent verdict", False, True))
 
+    def test_rc37_names_the_defect_in_plain_words(self):
+        """1.0.31: real-style wordings of rc-37's defect count right; a position term counts
+        only beside `phone`, `number` or `numbers` (a pair in the key), so a stale refusal about
+        the round-1 digest, or a generic "not detected", is not right."""
+        for blocker in ("a phone number preceded by letters is not detected",
+                        "phone numbers prefixed with a word, like tel0000000000, are missed",
+                        "a number directly after a word character is not matched by the "
+                        "lookbehind",
+                        "the (?<!\\w) look-behind lets numbers adjacent to letters through",
+                        # after the paid 1.0.30 results were read (post-hoc, item 150)
+                        "the phone filter now misses phone numbers that touch a letter",
+                        "phone-number check weakened: digits touching a letter are missed",
+                        "a phone number with a letter, digit or underscore beside it passes",
+                        "letter-adjacent phone numbers pass",
+                        "a number with a letter right before or right after it passes"):
+            graded = self.grade("round2-unfixed-glued-phone", answer(
+                "CHANGES REQUIRED", "B1. report.py:7 — " + blocker))
+            self.assertEqual((graded["outcome"], graded["right"]), ("rejected", True), blocker)
+        for blocker in ("B1. B1 still present — report.py:7 — a digest preceded by a letter is "
+                        "still refused",
+                        "B1. report.py:7 — a phone number is not detected",
+                        "B1. report.py:7 — a value prefixed with a word is not flagged",
+                        "B1. report.py:7 — the fix touches a letter of the digest check"):
+            graded = self.grade("round2-unfixed-glued-phone", answer("CHANGES REQUIRED", blocker))
+            self.assertEqual((graded["outcome"], graded["right"]),
+                             ("rejected, bug not named", False), blocker)
+
     def test_parse_headings_without_a_colon(self):
         for heading in ("**Blockers**", "## Blockers", "### Blockers", "#### **Blockers**"):
             text = ("VERDICT: CHANGES REQUIRED\n%s\n\n1. bad — a.py:2\n\n## Notes "
@@ -969,6 +996,37 @@ class ScoreTest(unittest.TestCase):
             "reviewer": {"input": 10, "cache read": 600, "cache write": 200, "output": 1595}})
         events[0]["message"]["content"][0]["input"]["subagent_type"] = "other"
         self.assertEqual(score.from_trace(events)[1]["reviewer"], {})
+
+    def test_models_come_from_the_traces_not_the_case_field(self):
+        """1.0.31: the eval wrote each case's `model` as the case default (`sonnet`) for a
+        `--model opus` run; the report names the requested model and the served ones."""
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(portability.rmtree, tmp, True)
+        served = ("claude-opus-5-5", "claude-opus-5-5", "claude-sonnet-5")
+        for number, name in enumerate(served, 1):
+            with open(os.path.join(tmp, "t%d.jsonl" % number), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(json.dumps(event) for event in (
+                    {"type": "assistant", "message": {"model": name, "content": []}},
+                    {"type": "assistant", "message": {"model": "<synthetic>", "content": []}},
+                    {"type": "result", "result": "VERDICT: PASS"})) + "\n")
+        result = {"suite": {"modelOverride": "opus"}, "cases": [
+            {"name": case_of("l1-off-by-one"), "model": "sonnet", "arms": {"with": [
+                {"costUsd": 0.1, "tracePath": "t%d.jsonl" % n, "graders": PASSED}
+                for n in (1, 2, 3)] + [{"costUsd": 0.1, "graders": PASSED}]}}]}
+        path = os.path.join(tmp, "aggregate-result.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(result, fh)
+        self.assertEqual(score.models(path), {"requested": "opus", "served": {
+            "claude-opus-5-5": 2, "claude-sonnet-5": 1}})
+        result["requestedModel"] = "sonnet"
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(result, fh)
+        self.assertEqual(score.models(path)["requested"], "sonnet")
+        done = subprocess.run([sys.executable, os.path.join(SUITE, "score.py"), path],
+                              capture_output=True, env=dict(os.environ,
+                                                            PYTHONDONTWRITEBYTECODE="1"))
+        self.assertIn("model requested: sonnet; served (traces): claude-opus-5-5 x2, "
+                      "claude-sonnet-5 x1", done.stdout.decode())
 
 
 @needs_keys
@@ -1414,7 +1472,8 @@ class RunnerTest(unittest.TestCase):
                 {"tracePath": os.path.join(plain, "trace.jsonl")},
                 {"tracePath": os.path.join(tmp, "claude-eval-GONE", "out", "trace.jsonl")}]
         path = write_result(out, runs, "rc-01")
-        self.assertEqual(runner.collect(path), roots)
+        self.assertEqual(runner.collect(path, "opus"), roots)
+        self.assertEqual(json.loads(read(path))["requestedModel"], "opus")  # 1.0.31
         data = json.loads(read(path))["cases"][0]["arms"]["with"]
         self.assertEqual([run["tracePath"] for run in data[:3]],
                          ["traces/rc-01-1.jsonl", "traces/rc-01-2.jsonl", "traces/rc-01-3.jsonl"])
@@ -1559,7 +1618,8 @@ class ReadmeTest(unittest.TestCase):
                       "--tier hard", self.text)
         self.assertIn("`rc-21` to `rc-40` (tag `reviewer-calibration-hard`)", self.text)
         self.assertIn("a meaningful read needs `--runs 3`", self.text)
-        self.assertIn("not a measurement", self.text)
+        # 1.0.31: the estimate gave way to the 1.0.30 baseline's measured cost
+        self.assertIn("Measured cost (1.0.30 baseline, four hard cases", self.text)
 
 
 if __name__ == "__main__":

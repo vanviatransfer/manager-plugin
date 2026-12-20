@@ -129,7 +129,7 @@ class SessionRecordTest(unittest.TestCase):
         self.assertEqual(lines[1:3], [session_record.TASK_COLUMNS, record_check.COLUMNS[1]])
         self.assertTrue(lines[3].startswith("usage | a1b2c3 | manager-plugin:reviewer | sonnet"),
                         lines[3])
-        self.assertEqual(len(lines[3].split(" | ")), 17)
+        self.assertEqual(len(lines[3].split(" | ")), 20)  # 1.0.31: + three gap fields
         self.assertEqual(lines[4], "task | a1b2c3 | reviewer | CHANGES REQUIRED | 2")
         self.assertTrue(lines[5].startswith("usage | d4e5f6 | "), lines[5])
         self.assertEqual(lines[6], "task | d4e5f6 | worker | none | 0")

@@ -28,7 +28,7 @@ between its fields:
 
   usage | agent | role | model | requests | input | cache read | cache write 5m | cache write 1h |
   output | context at return | warm resumes | cold resumes | seconds | large results |
-  bash 12k-30k | compactions
+  bash 12k-30k | compactions | gaps 5-60m | gap read | gap write
 
 - agent: `orchestrator` or the subagent's id; role: `main`, or the subagent's type from its
   `.meta.json`; model: the last request's (and `!=MODEL`, above).
@@ -57,9 +57,15 @@ between its fields:
 - large results, bash 12k-30k (since plugin 0.9.57; a line written before has neither): the
   tool results over 8,000 characters, all tools, and the Bash results of 12,000 to 30,000
   characters, counted as for the `large` line (below; the same code).
-- compactions (since plugin 0.9.59, the last field; a line written before has none): the
+- compactions (since plugin 0.9.59; a line written before has none): the
   `compact_boundary` records in the line's window (with `--since`, from WHEN on). Above 0, the
   `context at return` is the size after the last of them, never the size before it.
+- gaps 5-60m, gap read, gap write (since plugin 1.0.31, the last fields; a line written before
+  has none): the requests sent 300 to 3,600 seconds after the agent's previous request ended,
+  measured as for the `subagent gaps` lines (below; the same code): for a subagent those a
+  tool result started count too, not only those a message started; none with a compaction in
+  between. gap read: their cache-read tokens; gap write: their cache writes, 5m and 1h
+  together. `unknown` without timestamps.
 
 With `--streaks`, each `usage` line is followed by one more (off by default):
 
@@ -438,7 +444,8 @@ import time
 
 COLUMNS = ("agent", "role", "model", "requests", "input", "cache read", "cache write 5m",
            "cache write 1h", "output", "context at return", "warm resumes", "cold resumes",
-           "seconds", "large results", "bash 12k-30k", "compactions")
+           "seconds", "large results", "bash 12k-30k", "compactions", "gaps 5-60m", "gap read",
+           "gap write")
 FIELDS = ("model", "requests", "input", "read", "write_5m", "write_1h", "output", "context",
           "warm", "cold", "seconds")
 GAP = 60  # seconds after the previous request's end from which the next one counts as a resume
@@ -491,7 +498,11 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
     `context` (the earlier one's, as `context at return` counts it), `read`, `write_1h`,
     `write_5m`, `cold` (as for resumes) and `compacted` (a compaction in between). Without
     `sidechains`, a record marked `isSidechain` (a subagent's, in an older main file) is skipped.
-    `compactions`: the timed compactions counted (with `since`, those at or after it)."""
+    `compactions`: the timed compactions counted (with `since`, those at or after it).
+    `gap_count`, `gap_read`, `gap_write` (None without timestamps): the requests sent 300 to
+    3,600 seconds (`gap_span`'s `5-60m`) after the previous one ended, whatever started them (a
+    tool result too, even without `waits`), with no compaction between, and their cache read and
+    cache write (5m and 1h) tokens."""
     requests = {}  # message id -> [time of its first record, of its last, model, usage]
     models = set()  # every model a counted request ran on
     sent = []  # (time, whether a tool result) of the prompts and tool results
@@ -546,7 +557,9 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
     total.update(model=None, context=None, start=start, models=models, parsed=parsed,
                  compactions=len(compacted),
                  seconds=int(end - start) if timed else None,
-                 warm=0 if timed else None, cold=0 if timed else None)
+                 warm=0 if timed else None, cold=0 if timed else None,
+                 gap_count=0 if timed else None, gap_read=0 if timed else None,
+                 gap_write=0 if timed else None)
     sent.sort(key=lambda item: item[0])
     times = [item[0] for item in sent]
     before = None  # the previous request: (its last record's time, its prompt, its context)
@@ -574,6 +587,10 @@ def read(paths, since=None, waits=True, gaps=None, sidechains=True):
             if gap is not None and gap >= GAP and (waits or cause[1] != "tool-result") \
                     and crossed is None:
                 total["cold" if cached * 2 < before[1] else "warm"] += 1
+            if gap is not None and crossed is None and gap_span(gap) == "5-60m":
+                total["gap_count"] += 1  # whatever started it, as `subagent gaps` counts them
+                total["gap_read"] += cached
+                total["gap_write"] += written
             if gaps is not None and gap is not None:
                 gaps.append({"start": before[0], "seconds": gap, "context": before[2],
                              "read": cached, "write_1h": hour, "write_5m": written - hour,
@@ -2101,6 +2118,12 @@ RELEASES = ("before 2.1.332", "2.1.332 and later", "unknown")
 SHORT = 300  # the 5-minute cache life, the shortest (a 1h cache write keeps 1 hour): 5 min on
 
 
+def gap_span(seconds):
+    """A gap's span for the `subagent gaps` lines and the `usage` line's `gaps 5-60m`: None
+    under SHORT, `5-60m` up to and including HOUR, else `over 1h`."""
+    return None if seconds < SHORT else "5-60m" if seconds <= HOUR else "over 1h"
+
+
 def utc(seconds):
     return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
@@ -2276,10 +2299,10 @@ def every_session(days, since=None, now=None, gaps=True):
                           os.path.basename(path)[len("agent-"):-len(".jsonl")]))
         count_in(name, seen, total, "subagents")
         for gap in found:
-            if gap["seconds"] < SHORT or gap["compacted"]:
+            if gap_span(gap["seconds"]) is None or gap["compacted"]:
                 continue
             entry = out["subgaps"].setdefault((
-                name, "5-60m" if gap["seconds"] <= HOUR else "over 1h",
+                name, gap_span(gap["seconds"]),
                 "tool-result" if gap["ender"] == "tool-result" else "message"), [0, 0, 0, 0])
             add(entry, (1, not gap["cold"], gap["cold"], gap["write_1h"] + gap["write_5m"]))
     out["requests"].sort()
@@ -2498,11 +2521,12 @@ def off(totals, expected):
 
 def render(agent, kind, totals, expected=(), big=None):
     """A `usage` line; `big`: what `large` found for the agent (None: `unknown`), the columns
-    before the last, the results over LARGE characters and the Bash results within BAND; then
-    `compactions` (from `totals`)."""
+    before `compactions`, the results over LARGE characters and the Bash results within BAND;
+    then `compactions`, `gaps 5-60m`, `gap read` and `gap write` (from `totals`)."""
     values = [totals[key] if totals else None for key in FIELDS]
     values += [sum(v[0] for v in big[0].values()), big[1]] if big else [None, None]
-    values.append(totals["compactions"] if totals else None)
+    values += [totals[key] if totals else None
+               for key in ("compactions", "gap_count", "gap_read", "gap_write")]
     model = tag(values[0]) + ("!=" + ",".join(map(tag, expected)) if off(totals, expected) else "")
     return " | ".join(["usage", tag(agent), tag(kind), model]
                       + ["unknown" if value is None else str(value) for value in values[1:]])

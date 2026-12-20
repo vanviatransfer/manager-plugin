@@ -14,15 +14,16 @@ The rules, by name:
 - free-text: a line that is none of the header (`# <repo> <run-id> · plugin <version> · model
   strategy: <strategy>`), the two column lines, a phase line (11 fields between ` | `; 10,
   without `acceptance not observed`, as before plugin 1.0.17; one record may mix them), a `usage`
-  line (17 fields, as `usage.py` prints them; 16, without `compactions`, as before plugin
-  0.9.59; 14, without `large results` and `bash 12k-30k` either, as before 0.9.57; one record
-  may mix them), a `version` line or a `summary:` line. Blank lines are not counted.
+  line (20 fields, as `usage.py` prints them; 17, without `gaps 5-60m`, `gap read` and `gap
+  write`, as before plugin 1.0.31; 16, without `compactions` either, as before 0.9.59; 14,
+  without `large results` and `bash 12k-30k` either, as before 0.9.57; one record may mix
+  them), a `version` line or a `summary:` line. Blank lines are not counted.
 - version (since plugin 0.9.70): a line whose first field is `version` that is not `version |
   <v>`, `<v>` one token of digits and dots (`0.9.70`); `record_row.py` writes it when the
   running plugin differs from the record's, and the rows after it ran on that version. It is
   no phase line.
 - header, columns: the header missing from the first line; a column line missing (the phase one
-  in either of its two forms, the `usage` one in any of its three).
+  in either of its two forms, the `usage` one in any of its four).
 - integer: a number field that is not an integer or `unknown` (`193k`, `~150000`, `?`, `1.5`):
   a phase line's `impl context` (parts joined by `+`) and `review context per round` (one
   value per round; parts split at `+`, `,`, `/`, `;` or spaces) and `acceptance not observed`
@@ -88,11 +89,15 @@ COLUMNS = (
     "verdicts | blocker classes | skipped (when:) | fallback | acceptance not observed",
     "usage | agent | role | model | requests | input | cache read | cache write 5m | "
     "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
-    "large results | bash 12k-30k | compactions")
+    "large results | bash 12k-30k | compactions | gaps 5-60m | gap read | gap write")
 PHASE_COLUMNS = (  # the phase column lines a record may hold: now, before 1.0.17
     COLUMNS[0], COLUMNS[0].rsplit(" | ", 1)[0])
-USAGE_COLUMNS = (  # the `usage` column lines a record may hold: now, before 0.9.59, before 0.9.57
+USAGE_COLUMNS = (  # the `usage` column lines a record may hold: now, before 1.0.31, 0.9.59
+    # and 0.9.57
     COLUMNS[1],
+    "usage | agent | role | model | requests | input | cache read | cache write 5m | "
+    "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
+    "large results | bash 12k-30k | compactions",
     "usage | agent | role | model | requests | input | cache read | cache write 5m | "
     "cache write 1h | output | context at return | warm resumes | cold resumes | seconds | "
     "large results | bash 12k-30k",
@@ -113,7 +118,7 @@ LEDGER = re.compile(r"review-ledger \S+ (?:round \d+: (?:(?:(?:PASS|PASS WITH NO
                     r"REQUIRED)(?: \(validation not run\))?|INTEGRATE|PASS \(light check\)) at "
                     r"[0-9a-f]{7,40}|PASS \(clean integration\) at [0-9a-f]{7,40}; reviewed "
                     r"[0-9a-f]{7,40}); blockers: \S.*?(?:; same)?|blocked: \S.*)$")
-PHASE_FIELDS, USAGE_FIELDS = (11, 10), (17, 16, 14)
+PHASE_FIELDS, USAGE_FIELDS = (11, 10), (20, 17, 16, 14)
 LIGHT = "PASS (light check)"
 CLEAN = "PASS (clean integration)"
 REVIEWED = ("PASS", "PASS WITH NOTES", "CHANGES REQUIRED")  # a full review's verdicts
