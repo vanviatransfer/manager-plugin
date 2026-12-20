@@ -314,6 +314,23 @@ class SkilltrainTest(Fixture):
                       "breaking 2 before, 1 after\n", out)
         self.assertIn("training due: no\n", out)
 
+    def test_stats_counts_check_fail(self):
+        # 1.0.23: records-format.md's `check-fail` tag needs no code; `stats` already counts an
+        # expect: word before and after the last training.
+        self.edit("- v1 2026-11-01: created — evidence: L1, L2, L3",
+                  "- v1 2026-11-01: created — evidence: L1, L2, L3\n"
+                  "- v2 2026-11-10: run the link check first — evidence: L3 — records: 2 —\n"
+                  "  expect: fewer check-fail — revert if: check-fail again")
+        self.rows(("2026-11-02", "phase P3", "failed", "check-fail", "gates=1/3"),
+                  ("2026-11-04", "phase P4", "owner-bad", "check-fail, tone", "\"no\""),
+                  ("2026-11-11", "phase P5", "pass", "tone", "ok"),
+                  ("2026-11-12", "phase P6", "failed", "check-fail", "gates=2/3"))
+        self.assertEqual(run("check", self.dir)[0], 0)
+        code, out = run("stats", self.dir)
+        self.assertEqual(code, 0, out)
+        self.assertIn("expected effect v2 2026-11-10 (records: 2 before, 2 after): "
+                      "check-fail 2 before, 1 after\n", out)
+
     def test_same_day_training_resets(self):
         # resolved rows keep the use's date; the training on 2026-11-12 consumed all 6 rows
         self.rows(*[("2026-11-1%d" % d, "phase P%d" % d, "changes-required", "lint", "")

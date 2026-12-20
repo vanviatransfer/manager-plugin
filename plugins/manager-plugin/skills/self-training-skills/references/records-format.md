@@ -17,7 +17,9 @@ A records file holds one markdown table; a title line above it is allowed. Heade
   - `failed`: the use failed (validation, a broken run);
   - `n/a`: no verdict.
 - `tags`: short lowercase words, comma-separated (blocker classes, the part of the work, and
-  `confounded` when more than one thing changed at once).
+  `confounded` when more than one thing changed at once). A check the skill itself runs on this
+  use (a script or a gate report) failed: add the tag `check-fail`; a passing check gets no tag,
+  and the outcome stays the owner's verdict.
 - `note`: short; the owner's words verbatim when they gave a verdict; domain fields as
   `key=value`. Escape a literal pipe as `\|`.
 

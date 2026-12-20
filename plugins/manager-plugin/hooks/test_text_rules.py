@@ -685,6 +685,8 @@ class Release0960Test(unittest.TestCase):
             self.assertLessEqual(len(fh.read()), 9972)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
+        self.assertIn("add the tag `check-fail`; a passing check gets no tag",
+                      self.read("self-training-skills", "references", "records-format.md"))
         self.assertIn("- **Declined.** For each proposal the owner did not choose",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("check whether its expected effect showed or its trigger never occurred",
@@ -4326,8 +4328,7 @@ class Release1022Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.22")
-        self.assertIn("version-1.0.22-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1023Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 142. Audit: earning its place, archive retire path, declined proposals "
                  "(1.0.22)")
@@ -4344,16 +4345,14 @@ class Release1022Test(unittest.TestCase):
             (4, "Earning its place"), (5, "Report"), (6, "Apply"))]
         self.assertEqual(steps, sorted(steps))
         step = audit[steps[3]:steps[4]]
-        for needle in ("its uses (the `records:` total of `<cmd> stats`) and its last use",
+        for needle in ("and its last use (the date of its newest records row)",
                        "its last change (`git log -1 -- <skill dir>`)",
                        "keep, train, merge, retire candidate or unknown",
                        "Each bucket names the record window and how often the job is expected "
                        "to recur: a job that recurs rarely is not dead on a short window.",
                        "Unmarked skills: \"no records\".",
                        "Ask the owner to run `/doctor prompt-audit .claude/` (the path keeps "
-                       "personal `~/.claude` out of scope) and paste its output",
-                       "`/skill-doctor` does not see skills with `disable-model-invocation: "
-                       "true`, so records stay the main evidence."):
+                       "personal `~/.claude` out of scope) and paste its output"):
             self.assertIn(needle, step)
 
     def test_retire_path_archives_never_deletes(self):
@@ -4361,7 +4360,6 @@ class Release1022Test(unittest.TestCase):
         apply = audit[audit.index("6. **Apply.**"):]
         for needle in ("**Retire** (on the owner's yes for that item only): `git mv` the skill "
                        "folder to `.claude/skills-archive/<name>/`",
-                       "`due` and `check` scan only `.claude/skills/`",
                        "restore: git mv .claude/skills-archive/<name> .claude/skills/<name>`",
                        "it lands through the reviewed PR as the other items.",
                        "If it was the last marked skill, offer `<cmd> rules-hint <repo root> "
@@ -4375,6 +4373,76 @@ class Release1022Test(unittest.TestCase):
         self.assertLess(declined, rules.index("- **Sources.**"))
         self.assertIn("Step 6 offers a declined proposal again only on such new records, and says "
                       "that it was declined and which records are new.", rules)
+
+
+class Release1023Test(unittest.TestCase):
+    """1.0.23: self-training-skills records a failed check as the `check-fail` tag; Audit counts
+    a skill's uses by its phases and keeps a retired skill's records line; Declined covers only a
+    proposal not chosen, and a secret in an owner quote is replaced by where it lives."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def training(self, *parts):
+        return self.read(SKILLS, "self-training-skills", *parts)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.23")
+        self.assertIn("version-1.0.23-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 143. Check-fail tag, Audit text fixes, Declined narrowed (1.0.23)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 142. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_check_fail_tag(self):
+        fmt = self.training("references", "records-format.md")
+        tags = fmt[fmt.index("- `tags`:"):fmt.index("- `note`:")]
+        self.assertIn("A check the skill itself runs on this use (a script or a gate report) "
+                      "failed: add the tag `check-fail`; a passing check gets no tag, and the "
+                      "outcome stays the owner's verdict.", tags)
+
+    def test_earning_its_place_counts_phases(self):
+        audit = self.training("references", "audit.md")
+        step = audit[audit.index("4. **Earning its place.**"):audit.index("5. **Report.**")]
+        self.assertIn("its uses (its records rows, each `phase <id>` counted once) and its last "
+                      "use", step)
+        self.assertIn("for rules written for older models. Records stay the main evidence.", step)
+        for gone in ("`records:` total", "/skill-doctor"):
+            self.assertNotIn(gone, step)
+
+    def test_retire_review_and_archive(self):
+        audit = self.training("references", "audit.md")
+        apply = audit[audit.index("6. **Apply.**"):]
+        for needle in ("`due`, `query` and `rules-hint` skip the archive",
+                       "retired — evidence: <ids or use counts, never `records:`> — restore:",
+                       "it lands through the reviewed PR as the other items. Its review runs no "
+                       "`check` or `records:` check on the archived skill, whose `Records:` line "
+                       "stays as it is so the restore works; the other review checks apply."):
+            self.assertIn(needle, apply)
+        self.assertNotIn("scan only `.claude/skills/`", apply)
+
+    def test_declined_narrowed(self):
+        rules = self.training("references", "evidence-rules.md")
+        self.assertIn("- **Declined.** For each proposal the owner did not choose (one they "
+                      "deferred is not declined), Train appends one `owner-reported` lesson", rules)
+        self.assertIn("as evidence (`owner: \"<their reply>\", <YYYY-MM-DD>`)", rules)
+        skill = self.training("SKILL.md")
+        step = skill[skill.index("7. Check the checkout"):skill.index("8. Land through a PR")]
+        line = ("so `due` resets. Either way, append a Declined lesson per proposal not chosen "
+                "(`references/evidence-rules.md`).")
+        self.assertIn(line, step)
+        self.assertLess(step.index(line), step.index("Run `<cmd> check`"))
+
+    def test_secret_in_owner_quotes(self):
+        self.assertIn("(the owner's standing policy; owner quotes stay verbatim, a secret "
+                      "replaced by where it lives).", self.training("SKILL.md"))
 
 
 if __name__ == "__main__":

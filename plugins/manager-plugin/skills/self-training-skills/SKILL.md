@@ -8,7 +8,7 @@ description: Write, adopt and train self-training skills for work that repeats i
 A self-training skill standardises work that repeats in a project and gets better from its own
 use. Talk to the owner in Turkish unless they write otherwise; write skill files, lessons and
 records in English, whatever language the project's rules name for them (the owner's standing
-policy; owner quotes stay verbatim).
+policy; owner quotes stay verbatim, a secret replaced by where it lives).
 
 ## What it is
 
@@ -49,9 +49,8 @@ Formats: `references/skill-template.md`, `references/records-format.md`,
 ## Script
 
 `<cmd>` is `<python> "${CLAUDE_SKILL_DIR}/scripts/skilltrain.py"`, with the Python the code-map
-skill's rule picks (the first of `python3`, `python`, `py -3` that is 3.8 or later; no Python →
-offer its install command, once). Standard library only; it runs no project code and reads nothing
-through a symlink.
+skill's rule picks (no Python → offer its install command, once). Standard library only; it runs
+no project code and reads nothing through a symlink.
 - `<cmd> check <skill dir> [--triggers-from <git ref>]`: exit 0 if the skill is well formed, 1
   with one line per problem, 2 for a bad path (or a ref that isn't a commit, or no git). Unmarked
   skills are not checked. Besides the template's shape it checks the routing: every file under
@@ -62,8 +61,7 @@ through a symlink.
   would become a problem, unless `--force`; `references/lessons-format.md`).
   `--triggers-from <ref>`: every quoted phrase (`"..."`, `“...”`) in the skill's description at
   that ref, and in the description of the retired `<name>-trainer` folder beside it, must still
-  be in the current description; a dropped one is a problem naming the phrase and its source. A
-  skill not there at the ref is new (a `note:` line, no problem).
+  be in the current description; a dropped one is a problem naming the phrase and its source.
 - `<cmd> query <repo root> [--] <term>`: one line per line of a marked skill's files (`SKILL.md`,
   `references/`, `lessons.md` with the row's lesson id, the records file) holding the term (any
   case), as `<skill>: <file>:<line>[ L<n>]: <text>`; at most 50, then a `(cut: ...)` line.
@@ -90,11 +88,11 @@ command (repeated, allowed); how, and its switch:
 ## Modes
 
 1. **Propose.** Find recurring work in the living plan (same-shape tasks in 3 or more phases, or
-   work that continues after the plan, e.g. one per release, per video, per endpoint), the vault
-   and recent git history (`git log --oneline -50`). Propose at most 3 skills. For each, give the
-   work, the expected number of uses, what the skill would standardise, and what it would learn
-   from. Ask in Turkish in one numbered batch with a recommendation; recommend "none" when the
-   repetition doesn't pay for the context cost.
+   work that continues after the plan, e.g. one per release), the vault and recent git history
+   (`git log --oneline -50`). Propose at most 3 skills. For each, give the work, the expected
+   number of uses, what the skill would standardise, and what it would learn from. Ask in Turkish
+   in one numbered batch with a recommendation; recommend "none" when the repetition doesn't pay
+   for the context cost.
 2. **Create.**
    1. First look for what already does this job: the project's own skill-map, trigger-check or
       routing script, or a test that holds its skills. If there is one, use it, don't write
@@ -107,8 +105,8 @@ command (repeated, allowed); how, and its switch:
       records to the vault index when there is a vault.
    3. Run `<cmd> check` on each new folder (it must print `ok:`) and `<cmd> rules-hint <repo
       root>`. With a code map, run its `build` and commit the result too. Then land through a
-      reviewed PR (as in Train, step 8), or
-      as the living plan's skill phase when the manager runs it.
+      reviewed PR (as in Train, step 8), or as the living plan's skill phase when the manager runs
+      it.
 3. **Adopt.** For an existing skill made without this plugin: read `references/adopt.md` first.
 4. **Record** (done by whoever uses a worker skill: the owner's session, or a manager implementer).
    Append exactly one row to the records table in the format of `references/records-format.md`,
@@ -155,8 +153,9 @@ command (repeated, allowed); how, and its switch:
       records: <n> — expect: <observable effect> — revert if: <signal>`, where `<n>` is the
       `records:` total that `<cmd> stats` prints after the resolved rows are appended (the rows this
       training consumed). If the owner chose no change, still append those rows and add `v<n>
-      <date>: no change — records: <n> — reason: owner declined`, so `due` resets. Run `<cmd>
-      check`; with a code map, run its `build` and commit the result.
+      <date>: no change — records: <n> — reason: owner declined`, so `due` resets. Either way,
+      append a Declined lesson per proposal not chosen (`references/evidence-rules.md`). Run
+      `<cmd> check`; with a code map, run its `build` and commit the result.
    8. Land through a PR with an independent reviewer. Dispatch a new `manager-plugin:reviewer`
       (fallback `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with
       `[general-purpose: <reason>]` in its prompt, which the plugin's hook requires) for a manual

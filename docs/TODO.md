@@ -5562,6 +5562,29 @@ project, each in its smallest form, all in reference files.
   lesson, and is offered again only on new records.
 - Tests: `Release1022Test`.
 
+### 143. Check-fail tag, Audit text fixes, Declined narrowed (1.0.23)
+
+Follow-ups to 1.0.22 from a consult and its reconcile, each in its smallest form.
+- Records format: a check the skill itself runs on a use (a script or a gate report) that failed
+  adds the tag `check-fail`; a passing check adds none, and the outcome stays the owner's verdict.
+  No code: `stats` already counts an `expect:` word before and after the last training (a test
+  pins it). With the due trigger's tag threshold of 2, two `check-fail` tags on `owner-bad`,
+  `failed` or `changes-required` rows make a skill due; that is intended.
+- Audit step 4 counts a skill's uses as its records rows, each `phase <id>` once (the `records:`
+  total counts correction rows too), and drops the `/skill-doctor` sentence, which did not hold for
+  that tool. Retire: the changelog evidence names ids or use counts, never `records:`; `due`,
+  `query` and `rules-hint` skip the archive; the retire review runs no `check` or `records:` check
+  on the archived skill, whose `Records:` line stays so the restore works, and the other review
+  checks apply.
+- Evidence rules, **Declined**: a deferred proposal is not declined; the lesson quotes the owner's
+  reply. Train step 7 appends a Declined lesson per proposal not chosen, also when no change was
+  chosen. The skill's owner quotes stay verbatim with a secret replaced by where it lives.
+- Ceiling: self-training `SKILL.md` 12,660 -> 12,641 characters (limit 12,660, unchanged), its
+  two additions paid for by cuts that drop no rule: the Python pick's detail (the code-map rule
+  holds it), the `note:` line for a new skill under `--triggers-from` (the script prints it) and
+  two examples in Propose.
+- Tests: `Release1023Test`; `test_stats_counts_check_fail` in `test_skilltrain.py`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

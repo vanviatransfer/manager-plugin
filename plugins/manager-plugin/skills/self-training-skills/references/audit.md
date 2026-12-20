@@ -28,14 +28,14 @@ refresh; a duplicate between it and a project rule is never fixed by deleting th
    and the project skills, each with its evidence (file:line of every copy) and a proposed fix.
    Call nothing "unused" without records: only marked worker skills have records (`<cmd> stats`);
    for anything else, say there are no records to tell.
-4. **Earning its place.** For each marked worker skill: its uses (the `records:` total of
-   `<cmd> stats`) and its last use (the date of its newest records row), its last change
-   (`git log -1 -- <skill dir>`), and one bucket with its evidence: keep, train, merge, retire
-   candidate or unknown. Each bucket names the record window and how often the job is expected to
-   recur: a job that recurs rarely is not dead on a short window. Unmarked skills: "no records".
-   Ask the owner to run `/doctor prompt-audit .claude/` (the path keeps personal `~/.claude` out
-   of scope) and paste its output, for rules written for older models. `/skill-doctor` does not
-   see skills with `disable-model-invocation: true`, so records stay the main evidence.
+4. **Earning its place.** For each marked worker skill: its uses (its records rows, each
+   `phase <id>` counted once) and its last use (the date of its newest records row), its last
+   change (`git log -1 -- <skill dir>`), and one bucket with its evidence: keep, train, merge,
+   retire candidate or unknown. Each bucket names the record window and how often the job is
+   expected to recur: a job that recurs rarely is not dead on a short window. Unmarked skills: "no
+   records". Ask the owner to run `/doctor prompt-audit .claude/` (the path keeps personal
+   `~/.claude` out of scope) and paste its output, for rules written for older models. Records
+   stay the main evidence.
 5. **Report.** One page of findings, numbered so the owner can choose per item, each with its
    evidence and the proposed change. End the turn.
 6. **Apply.** Change nothing without the owner's approval of that item; an approval covers only
@@ -46,8 +46,10 @@ refresh; a duplicate between it and a project rule is never fixed by deleting th
    project rule (**Hard limits**): such a finding is dropped, not offered.
    **Retire** (on the owner's yes for that item only): `git mv` the skill folder to
    `.claude/skills-archive/<name>/` (its `lessons.md` and a records file kept there travel with it;
-   vault records stay where they are; `due` and `check` scan only `.claude/skills/`), and add a
-   changelog line `v<n> <YYYY-MM-DD>: retired — evidence: <ids or counts> — restore: git mv
-   .claude/skills-archive/<name> .claude/skills/<name>`; it lands through the reviewed PR as the
-   other items. If it was the last marked skill, offer `<cmd> rules-hint <repo root> --remove`.
+   vault records stay where they are; `due`, `query` and `rules-hint` skip the archive), and add a
+   changelog line `v<n> <YYYY-MM-DD>: retired — evidence: <ids or use counts, never `records:`>
+   — restore: git mv .claude/skills-archive/<name> .claude/skills/<name>`; it lands through the
+   reviewed PR as the other items. Its review runs no `check` or `records:` check on the archived
+   skill, whose `Records:` line stays as it is so the restore works; the other review checks
+   apply. If it was the last marked skill, offer `<cmd> rules-hint <repo root> --remove`.
    Never delete a skill.
