@@ -516,9 +516,7 @@ capitalised `Risk` no longer gets a false flag.
 Since 1.0.19 a split record (a new run id after a compaction) is reconciled and checked in its
 new file only for the phases whose ledger comments carry the new id, with only those comments as
 `--ledger`, so the retro, which reads every dated record, does not count the old file's phases
-twice; the final report names both paths. Since 1.0.24 the old file is reconciled too, with
-`record_row.py` only, for the phases whose ledger comments carry its id (`record_check`'s
-`--usage` and `orchestrator` checks cover the whole run).
+twice; the final report names both paths.
 
 ```
 python3 <plugin>/skills/manager/scripts/usage.py --all --gaps 3600

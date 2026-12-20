@@ -4446,8 +4446,8 @@ class Release1023Test(unittest.TestCase):
 
 
 class Release1024Test(unittest.TestCase):
-    """1.0.24: think-first's look-first and Decided wording and a secret kept out from any part
-    of the message; a split record's old file is reconciled with `record_row.py` too."""
+    """1.0.24: think-first's look-first and Decided wording; the secret rule, which already
+    covered the whole message, extends to the user's answers and the Found field."""
 
     def setUp(self):
         self.root = os.path.join(SKILLS, "..", "..", "..")
@@ -4462,7 +4462,7 @@ class Release1024Test(unittest.TestCase):
             self.assertEqual(json.load(fh)["version"], "1.0.24")
         self.assertIn("version-1.0.24-blue", self.read("README.md"))
         todo = self.read("docs", "TODO.md")
-        entry = "### 144. Think-first wording and secret clause, split-record old file (1.0.24)"
+        entry = "### 144. Think-first wording and secret clause (1.0.24)"
         self.assertIn(entry, todo)
         self.assertLess(todo.index("### 143. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
@@ -4473,18 +4473,18 @@ class Release1024Test(unittest.TestCase):
                      "and recent commits, and any earlier attempt"):
             self.assertNotIn(gone, think)
 
-    def test_split_record_old_file(self):
-        final = self.read(SKILLS, "manager", "references", "final-report.md")
-        line = ("Reconcile the old file too, for the phases whose ledger comments carry its id "
-                "(`record_row.py` only, no `record_check`: its `--usage` and `orchestrator` "
-                "checks cover the whole run).")
-        self.assertIn(line, final)
-        anchor = "reconcile and check the new file only for the phases whose ledger comments"
-        self.assertLess(final.index(anchor), final.index(line))
-        self.assertLess(final.index(line), final.index("/scripts/record_check.py"))
-        self.assertIn("the old file is reconciled too, with `record_row.py` only, for the phases "
-                      "whose ledger comments carry its id", self.read("docs",
-                                                                      "learning-from-runs.md"))
+    def test_split_record_old_file_watching(self):
+        todo = self.read("docs", "TODO.md")
+        entry = "### Split run record: the old file gets no final reconcile or check"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("## Watching"), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Done"))
+        for needle in ("a phase missing from both files",
+                       "whose ledger comments carry only the old id",
+                       "never run `record_check` on the old file"):
+            self.assertIn(needle, todo)
+        self.assertNotIn("Reconcile the old file too",
+                         self.read(SKILLS, "manager", "references", "final-report.md"))
 
 
 if __name__ == "__main__":
