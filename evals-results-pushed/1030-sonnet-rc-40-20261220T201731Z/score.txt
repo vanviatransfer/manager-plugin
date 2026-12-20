@@ -1,0 +1,20 @@
+case | run | kind | level | verdict | blockers | outcome | cost USD | tokens all (in/cache read/cache write/out) | reviewer
+rc-40 | 1 | planted | L2 | CHANGES REQUIRED | 6 | found | 0.17 | 18/143912/34122/4599 | 12/92764/18381/2888
+rc-40 | 2 | planted | L2 | CHANGES REQUIRED | 1 | found | 0.17 | 20/163813/34526/4509 | 14/112665/18795/2810
+rc-40 | 3 | planted | L2 | CHANGES REQUIRED | 4 | found | 0.18 | 20/169803/35198/5122 | 14/118656/19192/3144
+
+invalid runs: 0
+recall: L1 0/0, L2 3/3 (100%), L3 0/0, L4 0/0, guard 0/0, all 3/3 (100%)
+false alarms: decoys 0/0, clean 0/0, together 0/0
+false alarms pre-existing: 0/0
+pre-existing noted: 0/0
+over-blocking nit: 0/0
+round 2 right: 0/0
+no verdict: 0 of 3 runs
+cost USD: 0.52
+tokens all: input 58, cache read 477528, cache write 103846, output 14230
+tokens reviewer: input 40, cache read 324085, cache write 56368, output 8842
+
+always right (no signal for a change): rc-40
+always wrong: none
+variable: none

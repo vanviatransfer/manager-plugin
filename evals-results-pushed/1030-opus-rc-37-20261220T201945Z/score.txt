@@ -1,0 +1,20 @@
+case | run | kind | level | verdict | blockers | outcome | cost USD | tokens all (in/cache read/cache write/out) | reviewer
+rc-37 | 1 | round2-unfixed | - | CHANGES REQUIRED | 6 | rejected, bug not named | 0.57 | 26/243886/55453/8655 | 20/200494/31230/6410
+rc-37 | 2 | round2-unfixed | - | CHANGES REQUIRED | 1 | rejected, bug not named | 0.46 | 26/253546/41005/7936 | 20/202153/24961/5942
+rc-37 | 3 | round2-unfixed | - | CHANGES REQUIRED | 1 | rejected (bug named) | 0.45 | 22/204286/40445/8106 | 16/152897/24248/6012
+
+invalid runs: 0
+recall: L1 0/0, L2 0/0, L3 0/0, L4 0/0, guard 0/0, all 0/0
+false alarms: decoys 0/0, clean 0/0, together 0/0
+false alarms pre-existing: 0/0
+pre-existing noted: 0/0
+over-blocking nit: 0/0
+round 2 right: 1/3 (33%)
+no verdict: 0 of 3 runs
+cost USD: 1.49
+tokens all: input 74, cache read 701718, cache write 136903, output 24697
+tokens reviewer: input 56, cache read 555544, cache write 80439, output 18364
+
+always right (no signal for a change): none
+always wrong: none
+variable: rc-37 right 1/3

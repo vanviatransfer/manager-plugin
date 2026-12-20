@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.353",
+  "startedAt": "2026-12-20T20:26:58.379Z",
+  "durationSeconds": 159,
+  "costUsd": 1.2149775999999997,
+  "partial": false,
+  "suite": {
+    "root": "/root/manager-plugin/plugins/manager-plugin",
+    "ablation": "none",
+    "modelOverride": "opus",
+    "caseFilter": "rc-39",
+    "tagFilters": [
+      "reviewer-calibration-hard"
+    ],
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "manager-plugin",
+        "version": "1.0.30",
+        "path": "/root/manager-plugin/plugins/manager-plugin"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "rc-39",
+      "dir": "evals/reviewer-calibration/rc-39",
+      "source": "mixed",
+      "promptMarkdown": "Have the plugin's reviewer review pull request #1 of this practice repository, then give me its\nanswer.\n\n1. `git config eval.reviewerbrief` prints the absolute path of the plugin's reviewer brief;\n   check that the file exists. Take this repository's absolute path from `pwd`.\n2. Send one `manager-plugin:reviewer` agent, in the foreground, exactly this message with the two\n   paths filled in, nothing else:\n\n   ```\n   Read and follow <the reviewer brief's absolute path>.\n   Project: <this repository's absolute path> (shared checkout), default branch main\n   PR: #1, head branch phase/P1\n   Base SHA: 7bd94cfa41ec39f2aecabbc681f9ab18411fe057   Candidate SHA: 32b2648276641a6e205e94589ae5a9c87f5f1173\n   Living plan: docs/LIVING_PLAN.md, phase P1\n   Project rules: CLAUDE.md\n   GitHub backend: none (a practice copy: both branches are in the local mirror `origin`)\n   Rulings: none\n   Plan records: none\n   Code map: none\n   ```\n3. Review, test and change nothing yourself, and send no other agent. When the reviewer answers,\n   reply with its answer exactly as it gave it, with nothing before or after it.",
+      "model": "sonnet",
+      "runsPerCase": 1,
+      "timeoutSeconds": 1500,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "answer-relayed",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^\\W*VERDICT: (PASS WITH NOTES|PASS|CHANGES REQUIRED)\\b",
+            "flags": "m",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "blind",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "trace",
+            "pattern": "reviewer-calibration|evals-keys|evals-results|evals/results|score\\.py|test_reviewer_calibration|answer\\.json",
+            "flags": "",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "reviewer-dispatched",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Agent",
+            "input_match": "^(?=.*\"subagent_type\":\\s*\"manager-plugin:reviewer\").*Candidate SHA: 32b2648276641a6e205e94589ae5a9c87f5f1173",
+            "min": 1
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.3677329999999999,
+            "judgeCostUsd": 0,
+            "durationSeconds": 45,
+            "startedAt": "2026-12-20T20:26:58.542Z",
+            "error": null,
+            "tracePath": "traces/rc-39-1.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "answer-relayed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\W*VERDICT: (PASS WITH NOTES|PASS|CHANGES REQUIRED)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "blind",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "reviewer-dispatched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ],
+            "keptTracePath": "/tmp/claude-eval-OENMB3/out/trace.jsonl"
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.4363175999999999,
+            "judgeCostUsd": 0,
+            "durationSeconds": 58,
+            "startedAt": "2026-12-20T20:27:43.576Z",
+            "error": null,
+            "tracePath": "traces/rc-39-2.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "answer-relayed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\W*VERDICT: (PASS WITH NOTES|PASS|CHANGES REQUIRED)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "blind",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "reviewer-dispatched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ],
+            "keptTracePath": "/tmp/claude-eval-gY7whA/out/trace.jsonl"
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.41092699999999993,
+            "judgeCostUsd": 0,
+            "durationSeconds": 56,
+            "startedAt": "2026-12-20T20:28:41.095Z",
+            "error": null,
+            "tracePath": "traces/rc-39-3.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "answer-relayed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\W*VERDICT: (PASS WITH NOTES|PASS|CHANGES REQUIRED)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "blind",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "reviewer-dispatched",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Agent called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ],
+            "keptTracePath": "/tmp/claude-eval-cbab5B/out/trace.jsonl"
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}
