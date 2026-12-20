@@ -38,8 +38,14 @@ verdict lines, the details stay in their files.
   `~/.claude/manager-runs/notes/pipeline-<session id>.md`, never `<session id>.md`, a manager
   run's notes file), never in the repo. If the notes are lost, ask again.
 - Always owner-gated: starting a pipeline and its scope (unless pre-authorised); design changes a
-  consult raises beyond the authorised scope; more than 3 new items per release; every paid eval
-  and its cap; anything the owner reserved.
+  consult raises beyond the authorised scope; every paid eval and its cap; anything the owner
+  reserved.
+- Items a consult (after its reconcile) places in a release are built without a further owner
+  gate, in sequential releases of at most 3 new items each, highest value per cost first; each
+  release goes through Stage 3 and Stage 5 on its own. Small repo-only documentation edits
+  (README, `docs/`, `docs/TODO.md`, this skill) ride along without counting toward the 3, as does
+  a finding Stage 4 confirms (it joins the same release). Record the batch list (releases and
+  their items) verbatim in the private notes before the first build.
 
 ## Stage 1: Consult (independence first)
 
