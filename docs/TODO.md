@@ -5754,6 +5754,13 @@ Each item in its smallest form.
   after `--dry-run`, not on Windows. A miss rate k/3 is the signal; 3/3 found everywhere means
   real escapes made fair are still at the ceiling, and no further cases are added. Any later
   wording change written with a miss here in view marks these cases `tuned_in`.
+- second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
+  disagreement left after the reconcile goes to the user; for a hard-to-reverse decision the
+  options alone first, the recommendation and the `Strongest case` line only after the user's view.
+- Re-split step line: verify-candidate.md and dispatch.md **Rotation** say a size-only re-split's
+  next step, when it goes to a fresh implementer, carries `Step <k> of <n>` in Rulings.
+- Tests: `Release1030Test` (one full-clause test each, mutation-checked); the 1.0.29 version pin
+  is relaxed. No ceiling changed.
 
 ## Rejected
 

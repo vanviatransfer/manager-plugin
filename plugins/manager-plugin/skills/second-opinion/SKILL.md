@@ -35,12 +35,10 @@ seeing the session's view, then weighs that view once. The user still decides.
    message with `Reconcile verdict:` (verdict, changed or not, and why) and to leave the first
    answer file unchanged. If a resume is unavailable or cold, give a fresh agent of the same type
    the consult's output and the sealed view, under the same rule.
-5. **To the user.** One recommendation; for a hard-to-reverse decision, ask the user's own view
-   first with no recommendation shown, then show the recommendation after the answer (as
-   owner-decisions **Asking the batch** does).
-   Any disagreement left after the reconcile goes to the user. For a hard-to-reverse decision,
-   show the options alone and ask the user's view; only after the answer show the recommendation
-   and the `Strongest case` line. Otherwise, both positions side by side: the options, the
+5. **To the user.** One recommendation; any disagreement left after the reconcile goes to the
+   user. For a hard-to-reverse decision, show the options alone and ask the user's view; only
+   after the answer show the recommendation and the `Strongest case` line (as owner-decisions
+   **Asking the batch** does). Otherwise, both positions side by side: the options, the
    recommendation and one line `Strongest case for <the other option>`. No consensus loop and no
    tie-break consult: the user is the tie-break. With the retro switch on (`sh
    "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh"` prints a line starting `on`), after the

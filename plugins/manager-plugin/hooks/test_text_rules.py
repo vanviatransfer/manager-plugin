@@ -2247,10 +2247,11 @@ class Release0989Test(unittest.TestCase):
             return " ".join(fh.read().split())
 
     def test_hard_to_reverse_view_first(self):
-        line = ("for a hard-to-reverse decision, ask the user's own view first with no "
-                "recommendation shown, then show the recommendation after the answer (as "
-                "owner-decisions **Asking the batch** does).")
-        self.assertIn("**To the user.** One recommendation; " + line, self.skill)
+        # 1.0.30 merged the two statements of this rule (full clause: Release1030Test)
+        self.assertIn("**To the user.** One recommendation; any disagreement left after the "
+                      "reconcile goes to the user. For a hard-to-reverse decision, show the "
+                      "options alone and ask the user's view;", self.skill)
+        self.assertIn("(as owner-decisions **Asking the batch** does)", self.skill)
         self.assertNotIn("the result", self.skill.split("**To the user.**")[1].split("## ")[0])
 
     def test_reconcile_in_the_final_message(self):
@@ -2497,12 +2498,12 @@ class Release0992Test(unittest.TestCase):
 
     def test_second_opinion_disagreement_after_view(self):
         skill = self.skill_file("second-opinion", "SKILL.md")
-        self.assertIn("Any disagreement left after the reconcile goes to the user. For a "
+        self.assertIn("any disagreement left after the reconcile goes to the user. For a "
                       "hard-to-reverse decision, show the options alone and ask the user's view; "
                       "only after the answer show the recommendation and the `Strongest case` "
-                      "line. Otherwise, both positions side by side: the options, the "
-                      "recommendation and one line `Strongest case for <the other option>`.",
-                      skill)
+                      "line (as owner-decisions **Asking the batch** does). Otherwise, both "
+                      "positions side by side: the options, the recommendation and one line "
+                      "`Strongest case for <the other option>`.", skill)  # merged in 1.0.30
         self.assertNotIn("(after the user's view when hard to reverse)", skill)
 
     def test_slice_split(self):
@@ -4855,8 +4856,7 @@ class Release1029Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.29")
-        self.assertIn("version-1.0.29-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1030Test
         todo = self.read("docs", "TODO.md")
         entry = "### 149. Cloud session link, measure-first, watch-commit note (1.0.29)"
         self.assertIn(entry, todo)
@@ -4898,13 +4898,14 @@ class Release1029Test(unittest.TestCase):
                       "exactly", self.ref("reviewer-brief.md"))
 
     def test_re_split_steps(self):
-        rule = ("gets no `Fix round` field, the same Ruling, and `Handoff` per **Rotation**'s "
-                "cache rule.")
+        # 1.0.30 added the `Step <k> of <n>` line to both clauses (full clauses: Release1030Test)
         self.assertIn("A step's return goes to the next step without review; review (step 3) "
-                      "comes only after the last step; a fresh step implementer " + rule,
-                      self.ref("verify-candidate.md"))
+                      "comes only after the last step; a fresh step implementer gets no `Fix "
+                      "round` field, the same Ruling", self.ref("verify-candidate.md"))
         dispatch = self.ref("dispatch.md")
-        self.assertIn("A size-only re-split's next step (`verify-candidate.md`) " + rule, dispatch)
+        self.assertIn("A size-only re-split's next step, when it goes to a fresh implementer "
+                      "(`verify-candidate.md`), gets no `Fix round` field, the same Ruling",
+                      dispatch)
         self.assertNotIn("re-split's next step: none", dispatch)
         self.assertIn("Since 1.0.29 a step's return goes to the next step without review, and a "
                       "fresh step implementer gets no `Fix round` field, the same Ruling, and "
@@ -4935,6 +4936,51 @@ class Release1029Test(unittest.TestCase):
                       self.ref("implementer-brief.md"))
         self.assertIn("a `<...>` slot outside backticks there binds nothing);",
                       self.ref("reviewer-brief.md"))
+
+
+class Release1030Test(unittest.TestCase):
+    """1.0.30: four hard calibration cases rebuilt from real escapes (rc-37 to rc-40); the
+    second-opinion hard-to-reverse rule stated once; a re-split step's dispatch names its step."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.30")
+        self.assertIn("version-1.0.30-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 150. Real-escape calibration cases, second-opinion dedupe, re-split step "
+                 "line (1.0.30)")
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 149. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_second_opinion_rule_once(self):
+        skill = self.read(SKILLS, "second-opinion", "SKILL.md")
+        self.assertIn("5. **To the user.** One recommendation; any disagreement left after the "
+                      "reconcile goes to the user. For a hard-to-reverse decision, show the "
+                      "options alone and ask the user's view; only after the answer show the "
+                      "recommendation and the `Strongest case` line (as owner-decisions **Asking "
+                      "the batch** does). Otherwise, both positions side by side:", skill)
+        self.assertEqual(skill.count("For a hard-to-reverse decision,"), 1)
+
+    def test_re_split_step_line(self):
+        self.assertIn("a fresh step implementer gets no `Fix round` field, the same Ruling (its "
+                      "Rulings carry `Step <k> of <n>`), and `Handoff` per **Rotation**'s cache "
+                      "rule.", self.ref("verify-candidate.md"))
+        self.assertIn("A size-only re-split's next step, when it goes to a fresh implementer "
+                      "(`verify-candidate.md`), gets no `Fix round` field, the same Ruling with "
+                      "`Step <k> of <n>` in Rulings, and `Handoff` per **Rotation**'s cache rule.",
+                      self.ref("dispatch.md"))
 
 
 if __name__ == "__main__":

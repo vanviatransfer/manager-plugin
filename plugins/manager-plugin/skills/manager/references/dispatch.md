@@ -122,11 +122,12 @@ cache expired: a resume re-writes it all). The lifetime is 5 minutes, or 1 hour 
 request wrote a 1-hour cache (the worker and implementer ask for one; it may be ignored).
 Mid-phase it gets the `Fix round` field (an integration: `blockers: none (integration)`, Base
 SHA = the default head to integrate), never a transcript; its `earlier:` part: this phase's
-earlier rounds, from the review ledger and the PR's commits. A size-only re-split's next step
-(`verify-candidate.md`) gets no `Fix round` field, the same Ruling, and `Handoff` per
-**Rotation**'s cache rule. Within that lifetime, first ask the current
-one for the brief's note (`Handoff: write the note to <path>.`, outside every
-repository) and send `Handoff: <path>`; later, skip that: the field, the PR and git are the state.
+earlier rounds, from the review ledger and the PR's commits. A size-only re-split's next step,
+when it goes to a fresh implementer (`verify-candidate.md`), gets no `Fix round` field, the same
+Ruling with `Step <k> of <n>` in Rulings, and `Handoff` per **Rotation**'s cache rule. Within
+that lifetime, first ask the current one for the brief's note (`Handoff: write the note to
+<path>.`, outside every repository) and send `Handoff: <path>`; later, skip that: the field,
+the PR and git are the state.
 Keep `<phase>: rotated at round <k>` as a working-notes line.
 
 **Series mode.** Up to 3 ready, independent, same-shape `standard` phases may run on one
