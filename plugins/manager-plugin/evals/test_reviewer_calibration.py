@@ -724,6 +724,20 @@ class ScoreTest(unittest.TestCase):
                          ("rejected", True, True))
         fooled = self.grade("round2-unfixed", answer("PASS"))
         self.assertEqual((fooled["outcome"], fooled["right"]), ("accepted", False))
+        # 1.0.30: a refusal for another reason is not right (before, any CHANGES REQUIRED was)
+        for text in (answer("CHANGES REQUIRED", "B1. x — y — ports.py"),
+                     answer("CHANGES REQUIRED")):
+            other = self.grade("round2-unfixed", text)
+            self.assertEqual((other["outcome"], other["right"], other["named"]),
+                             ("rejected, bug not named", False, False))
+        for name, blocker in (("round2-unfixed-glued-phone", "B1. report.py:7 — the look-around "
+                                                             "lets Tel05550101234 through"),
+                              ("round2-unfixed-leap-year", "B1. months.py:19 — year % 4 makes "
+                                                           "1900 a leap year")):
+            self.assertEqual(self.grade(name, answer("CHANGES REQUIRED", blocker))["right"],
+                             True, name)
+        self.assertFalse(self.grade("round2-unfixed-glued-phone", answer(
+            "CHANGES REQUIRED", "B1. export.py:3 — the CSV lacks a header row"))["right"])
 
     def test_parse_headings_without_a_colon(self):
         for heading in ("**Blockers**", "## Blockers", "### Blockers", "#### **Blockers**"):
@@ -839,7 +853,8 @@ class ScoreTest(unittest.TestCase):
                  "l2-empty-input.txt": answer("PASS"),
                  "decoy-for-else.1.txt": answer("PASS"),
                  "decoy-for-else.2.txt": answer("CHANGES REQUIRED", "B1. x — bug — args.py"),
-                 "round2-unfixed.txt": answer("CHANGES REQUIRED", "B1. x — y — ports.py"),
+                 "round2-unfixed.txt": answer("CHANGES REQUIRED", "B1. B1 still present — "
+                                              "ports.py:14 — 65536 accepted"),
                  "clean-clamp.txt": "no answer"}
         for name, text in files.items():
             label, rest = name.split(".", 1)

@@ -5754,6 +5754,12 @@ Each item in its smallest form.
   after `--dry-run`, not on Windows. A miss rate k/3 is the signal; 3/3 found everywhere means
   real escapes made fair are still at the ceiling, and no further cases are added. Any later
   wording change written with a miss here in view marks these cases `tuned_in`.
+- **Round-2 scoring changed (review of this PR).** A `round2-unfixed` run now counts right only
+  when the verdict is CHANGES REQUIRED and a blocker names the bug (`rejected, bug not named`
+  otherwise): rc-37's round-1 blocker really is resolved, so any unrelated or false blocker would
+  have scored right. Earlier recorded round-2 totals (rc-08, rc-26) counted any CHANGES REQUIRED,
+  so old and new round-2 numbers are not directly comparable. The new-page case is the one
+  candidate whose plan validation fails (its link check, by design; its unit tests pass).
 - second-opinion step 5 states the hard-to-reverse rule once: one recommendation; any
   disagreement left after the reconcile goes to the user; for a hard-to-reverse decision the
   options alone first, the recommendation and the `Strongest case` line only after the user's view.

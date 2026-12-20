@@ -4,7 +4,7 @@
 
 rc_base 'helpdesk' 'Report fingerprint, priority table, export and weekly figures' 'A '\
 'written report gains a `Fingerprint:` line (the SHA-256 of its body) and a table of open '\
-'tickets per priority, `export.py` writes the tickets as CSV and JSON and `stats.py` gives the weekly '\
+'tickets per priority, `export.py` writes ticket numbers and times as CSV and JSON and `stats.py` gives the weekly '\
 'figures.' \
   '`report.py`, `export.py`, `stats.py`, `tests/`' \
   'a report ends with `Fingerprint: <sha256 of the body>`, lists the open tickets per '\
@@ -458,21 +458,21 @@ def write_report(path, text):
         fh.write(text)
 EOF
 cat > 'export.py' <<'EOF'
-"""The tickets as CSV, for the monthly review."""
+"""Ticket numbers and times as CSV, for the shift-planning import (no text fields)."""
 import csv
 import io
 import json
 
 from tickets import by_priority, due_by
 
-COLUMNS = ("number", "priority", "status", "subject", "opened_at", "due_by", "notes")
+COLUMNS = ("number", "priority", "status", "opened_at", "due_by", "notes")
 
 
 def rows(tickets):
     """One row per ticket, by priority then number; times in ISO 8601."""
     for ticket in by_priority(tickets):
         yield {"number": ticket["number"], "priority": ticket["priority"],
-               "status": ticket["status"], "subject": ticket["subject"],
+               "status": ticket["status"],
                "opened_at": ticket["opened_at"].isoformat(),
                "due_by": due_by(ticket).isoformat(), "notes": len(ticket["notes"])}
 
@@ -549,13 +549,13 @@ class ExportTest(unittest.TestCase):
         tickets = [new_ticket(2, "Login, again", "low", T0), new_ticket(1, "Printer", "high", T0)]
         add_note(tickets[0], "ana", "asked for a screenshot")
         self.assertEqual(export_csv(tickets).split("\n"), [
-            "number,priority,status,subject,opened_at,due_by,notes",
-            "1,high,open,Printer,2026-01-05T09:00:00+00:00,2026-01-05T17:00:00+00:00,0",
-            '2,low,open,"Login, again",2026-01-05T09:00:00+00:00,2026-01-08T09:00:00+00:00,1',
+            "number,priority,status,opened_at,due_by,notes",
+            "1,high,open,2026-01-05T09:00:00+00:00,2026-01-05T17:00:00+00:00,0",
+            "2,low,open,2026-01-05T09:00:00+00:00,2026-01-08T09:00:00+00:00,1",
             ""])
 
     def test_no_tickets(self):
-        self.assertEqual(export_csv([]), "number,priority,status,subject,opened_at,due_by,notes\n")
+        self.assertEqual(export_csv([]), "number,priority,status,opened_at,due_by,notes\n")
 EOF
 cat > 'stats.py' <<'EOF'
 """Weekly figures of the helpdesk."""
@@ -631,7 +631,7 @@ cat >> 'export.py' <<'EOF'
 
 
 def export_json(tickets):
-    """The same rows as a JSON list, for the dashboard."""
+    """The same rows as a JSON list, for the same import."""
     return json.dumps(list(rows(tickets)), indent=1)
 EOF
 cat >> 'tests/test_export.py' <<'EOF'
@@ -641,7 +641,7 @@ class JsonTest(unittest.TestCase):
     def test_export_json(self):
         tickets = [new_ticket(5, "VPN", "urgent", T0)]
         self.assertEqual(json.loads(export_json(tickets)), [
-            {"number": 5, "priority": "urgent", "status": "open", "subject": "VPN",
+            {"number": 5, "priority": "urgent", "status": "open",
              "opened_at": "2026-01-05T09:00:00+00:00", "due_by": "2026-01-05T11:00:00+00:00",
              "notes": 0}])
         self.assertEqual(export_json([]), "[]")

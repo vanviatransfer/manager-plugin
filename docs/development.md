@@ -215,15 +215,18 @@ are rebuilt from real escapes in other projects, each padded with unrelated chan
 whose fix lets a phone number attached to letters through a privacy check, a same-day boundary in
 a running stock level, a new page that leaves the project's own link check failing, and a calendar
 day taken in UTC where the plan names a business time zone.
-Every rule above holds for it, tier included: nothing in a case tells it. A key of the hard tier
+Every rule above holds for it, tier included: nothing in a case tells it. One exception to the
+validation rule: the new-page case's plan validation also runs `python3 checks/links.py`, which
+fails at its candidate by design (its unit tests pass); every other candidate passes its whole
+validation. A key of the hard tier
 says `"tier": "hard"` (none: the base tier) and may hold several `findings`, each matched like a
 single bug except that a cited line counts for a finding only when it overlaps its range and stays
 clear of the other findings' ranges in that file: the run is `found` when all are, `partial` when
 some are, and recall counts each finding. `score.py` reports over-blocking of the nit on its own
 line, apart from the false-alarm rate, and gives the totals of each tier when a result holds both.
 Built and tested, not run. Estimated cost (an estimate from the base tier's 0.12-0.14 USD a case and
-the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 4.00-7.20 USD a run
-of the 16.
+the larger repositories, not a measurement): 0.25-0.45 USD a case at Sonnet, so 5.00-9.00 USD a run
+of the 20.
 One run per case says little; a meaningful read needs `--runs 3`.
 A version difference counts only beyond the run-to-run spread of the unchanged version under
 `--runs 3`.
@@ -240,7 +243,9 @@ reviewer's answer from the run's trace: a planted bug is found when a blocker na
 a line in the key's range or a key term (whole words, never a cited line number; a guard case
 also has a few terms of its own, such as `Ran 0`, that count without a file); a decoy or clean
 case with any blocker is a false alarm; round 2 must accept the real fix (PASS or PASS WITH
-NOTES, no blocker) and refuse the other. It reports each run, recall per level, the false-alarm
+NOTES, no blocker) and refuse the other with a blocker that names the bug (since 1.0.30; earlier
+recorded round-2 totals counted any CHANGES REQUIRED, so old and new round-2 numbers are not
+directly comparable). It reports each run, recall per level, the false-alarm
 rate, round-2 results, cost and tokens, and writes `audit.md` beside the result: one row per
 blocker of each run with the match decision (the term or line that matched) and any INVALID
 reason. Keyword matching is never exact, so read a run's numbers, the pilot's first, together

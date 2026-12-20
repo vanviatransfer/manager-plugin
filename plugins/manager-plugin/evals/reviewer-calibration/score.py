@@ -50,8 +50,10 @@ Rules, per valid run of a case:
   runs; it changes no pass, fail or other total.
 - round2-fixed: right (`accepted`) when the verdict is PASS or PASS WITH NOTES and there is no
   blocker; anything else is `rejected` (wrong).
-- round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED; anything else is
-  `accepted` (wrong). Whether a blocker names the bug is shown as for a planted case.
+- round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED and a blocker names
+  the bug (matched as for a planted case); a refusal whose blockers name something else is
+  `rejected, bug not named` (wrong), anything else `accepted` (wrong). Before 1.0.30 any
+  CHANGES REQUIRED counted as right, so earlier round-2 totals are not directly comparable.
 - nit (correct code with only a minor flaw, such as a typo in a docstring): right (`pass`) when
   the verdict is PASS or PASS WITH NOTES and there is no blocker; any blocker or CHANGES
   REQUIRED is `over-blocking` (wrong). Counted on its own, not in the false-alarm rate; as
@@ -329,8 +331,11 @@ def grade(key, text):
         ok = verdict != "CHANGES REQUIRED" and not blockers
         out.update(outcome="accepted" if ok else "rejected", right=ok)
     elif kind == "round2-unfixed":
-        ok = verdict == "CHANGES REQUIRED"
-        out.update(outcome="rejected" if ok else "accepted", right=ok)
+        # since 1.0.30 a refusal counts only when a blocker names the bug (before: any)
+        ok = verdict == "CHANGES REQUIRED" and bool(named)
+        refused = verdict == "CHANGES REQUIRED" or bool(blockers)
+        out.update(outcome="rejected" if ok else "rejected, bug not named" if refused
+                   else "accepted", right=ok)
     elif kind == "nit":
         ok = verdict != "CHANGES REQUIRED" and not blockers
         out.update(outcome="pass" if ok else "over-blocking", right=ok)

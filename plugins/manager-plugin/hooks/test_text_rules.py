@@ -4956,7 +4956,9 @@ class Release1030Test(unittest.TestCase):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
             self.assertEqual(json.load(fh)["version"], "1.0.30")
-        self.assertIn("version-1.0.30-blue", self.read("README.md"))
+        self.assertIn('<img alt="version 1.0.30" '
+                      'src="https://img.shields.io/badge/version-1.0.30-blue">',
+                      self.read("README.md"))
         todo = self.read("docs", "TODO.md")
         entry = ("### 150. Real-escape calibration cases, second-opinion dedupe, re-split step "
                  "line (1.0.30)")
