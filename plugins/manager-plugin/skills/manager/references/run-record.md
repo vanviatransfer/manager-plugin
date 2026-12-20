@@ -102,9 +102,13 @@ hand; a `printf` row gets none, so it counts under the version above it. Progres
 and decisions go in the living plan and the review ledger, not here.
 
 Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, `validation-gap`,
-`plan-record`), never names of products, vendors, customers or code. Apart from the repository name
-and the model strategy in the header, record numbers and tags only: no secrets, code, file contents
-or the owner's words.
+`plan-record`), never names of products, vendors, customers or code. Apart from the repository name,
+the model strategy and a cloud session id in the header, record numbers and tags only: no secrets,
+code, file contents or the owner's words.
+
+When `CLAUDE_CODE_REMOTE_SESSION_ID` is set (a cloud session), the header ends
+` · cloud session <its value>` and the final report names that id too, so the session's transcript
+can be found after its container is reclaimed; the id only, nothing else about the session.
 
 At run close, `references/final-report.md` reconciles the ledger with this file (every landed or
 blocked phase PR's row, through `record_row.py`) and checks the format with

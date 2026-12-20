@@ -120,7 +120,8 @@ integration, a series' next phase) a fresh implementer takes over when that cont
 more, or above about 100k with the return older than the agent's cache lifetime or untimed (subagent
 cache expired: a resume re-writes it all). The lifetime is 5 minutes, or 1 hour when its last
 request wrote a 1-hour cache (the worker and implementer ask for one; it may be ignored).
-Mid-phase it gets the `Fix round` field (an integration: `blockers: none (integration)`, Base SHA =
+Mid-phase it gets the `Fix round` field (a size-only re-split's next step: none, the same Ruling,
+`verify-candidate.md`; an integration: `blockers: none (integration)`, Base SHA =
 the default head to integrate), never a transcript; its `earlier:` part: this phase's earlier
 rounds, from the review ledger and the PR's commits. Within that lifetime, first ask the current
 one for the brief's note (`Handoff: write the note to <path>.`, outside every

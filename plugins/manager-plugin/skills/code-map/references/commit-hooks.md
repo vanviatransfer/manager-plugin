@@ -9,6 +9,8 @@ or when one of them stopped or blocked a commit.
   `.codemap.json`, an added or removed tracked file, or the map pages), it runs `build` and stages
   only the regenerated map pages, so they land in the same commit. A commit touching none of them
   runs no build.
+- Commits made by a `/ship` or `/steward` watch run without git hooks, so the map can go stale on
+  that branch: run `<cmd> check` before relying on it.
 - It stops the commit, with a one-line reason, when an input has unstaged changes (the map would
   be built from the working tree: stage or stash them, then commit; the raw bytes of every input
   are compared with the staged ones, so assume-unchanged, skip-worktree and clean filters can't
