@@ -14,8 +14,8 @@ GitHub backend: <gh | GitHub MCP>
 Integration method: <merge | rebase | none allowed>
 Notes carried forward: <non-blocking review notes | none>
 Rulings: <orchestrator rulings / quoted owner words | none>
-Plan records: <exact entries: open decisions, Decided moves, new binding decisions, status
-  corrections, model-strategy record | none>
+Plan records: <exact entries: open decisions, Decided moves, new binding decisions, invariant
+  changes (owner-ruled only), status corrections, model-strategy record | none>
 Plan change: <exact plan text, or a specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Fix round: <PR #<n> at <sha>; review file (or blockers); earlier: <round k: blocker title →
@@ -70,8 +70,8 @@ their trigger holds (again after compaction):
    `NEEDS_OWNER_DECISION`). Code you move or merge keeps its
    error handling and validation. Match the existing style; don't reformat lines you don't
    change; remove only what your own change left unused; report unrelated dead code, don't
-   delete it. Acceptance, the plan's `Invariants` (a `<...>` slot binds nothing), project rules,
-   required tests, validation, error handling and security always win.
+   delete it. Acceptance, the plan's `Invariants` (a `<...>` slot outside backticks binds
+   nothing), project rules, required tests, validation, error handling and security always win.
 3. **Git.** Fetch each branch by refspec (shallow clone: bounded `--depth`):
    `git fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`.
    Remote `<branch>` exists → `git checkout -B <branch> origin/<branch>`; if it lacks the base SHA
@@ -85,9 +85,9 @@ their trigger holds (again after compaction):
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
    any repo PR template and a `Run: <run-id>` line. In a phase PR: mark the phase done
    (its Status line only: `done (PR #n)`); write the Plan records exactly (no other
-   decision, status or model-strategy edit; never add, change or remove `Notes: research:`;
-   quote owner words in `Rulings` only in this phase's row, never a decision, register or other
-   row); update change log if facts require;
+   decision, invariant, status or model-strategy edit; never add, change or remove
+   `Notes: research:`; quote owner words in `Rulings` only in this phase's row, never a
+   decision, register or other row); update change log if facts require;
    never change this phase's objective, scope, risk, acceptance or validation unless a
    Ruling requires it; then quote that Ruling in the change log. New or changed plan text:
    English, whatever language project rules name (owner quotes verbatim); unchanged
@@ -97,9 +97,9 @@ their trigger holds (again after compaction):
 5. **Validate.** Before final validation, check each new or changed plan, vault, doc or user-facing
    statement against its backing code or source. A changed behaviour, decision or status: search the
    plan, vault and rules-named docs for the old statement's key terms; fix every line still stating
-   it, touched or not, except plan decisions, binding decisions and other phases' status, scope
-   or acceptance lines (only through the dispatch's Plan records, step 4; report a stale one
-   under Deviations, unedited). With a `Code map` command, first run `<code map> build`,
+   it, touched or not, except plan decisions, binding decisions, invariants and other phases'
+   status, scope or acceptance lines (only through the dispatch's Plan records, step 4; report a
+   stale one under Deviations, unedited). With a `Code map` command, first run `<code map> build`,
    committing its changes (never hand-edit generated pages), only after `git add` of new files
    (the map lists tracked files only); before each push, fix rounds and integrations included,
    `<code map> check` at the head being pushed exits 0, else build and commit again. Develop with

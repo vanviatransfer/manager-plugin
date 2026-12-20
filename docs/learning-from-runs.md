@@ -13,14 +13,14 @@ persist, set `MANAGER_RETRO=on` among the environment's variables instead; the v
 records already written stay.
 
 While it is on, each manager run appends a compact record (header: repository name, plugin
-version, model strategy; then per phase: risk, models, rounds, agent context sizes, verdicts,
-blocker classes, skipped validation, fallbacks; `usage` lines, below; and a summary line with
-compactions and owner questions) to `~/.claude/manager-runs/` in your home directory, and plugin
-agent work outside manager runs keeps a session record there too (since 1.0.10, below). It is
-local to your machine, shared by all your projects, outside every repository, and holds no code or
-file contents; delete the folder to reset it (between runs: its `active/` subfolder holds the
-markers of runs in progress, and `notes/` their working notes). It may not persist in cloud
-sessions.
+version, model strategy, and since 1.0.29 a cloud session's id; then per phase: risk, models,
+rounds, agent context sizes, verdicts, blocker classes, skipped validation, fallbacks; `usage`
+lines, below; and a summary line with compactions and owner questions) to `~/.claude/manager-runs/`
+in your home directory, and plugin agent work outside manager runs keeps a session record there
+too (since 1.0.10, below). It is local to your machine, shared by all your projects, outside every
+repository, and holds no code or file contents; delete the folder to reset it (between runs: its
+`active/` subfolder holds the markers of runs in progress, and `notes/` their working notes). It
+may not persist in cloud sessions.
 At run close the manager checks the record with `record_check.py` (standard library; it only reads),
 which names each line that breaks the record's format and drifted review-ledger comments.
 Since 0.9.54 the manager writes each phase row with `record_row.py` (standard library), in the same

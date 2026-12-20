@@ -142,6 +142,12 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(self.rules("\n".join(lines[1:]) + "\n"), (1, ["header"]))
         self.assertEqual(self.rules("\n".join(lines[:2] + lines[3:]) + "\n"), (1, ["columns"]))
 
+    def test_cloud_session_header(self):
+        """1.0.29: in a cloud session the header ends ` · cloud session <id>`; it still passes."""
+        cloud = GOOD.replace("model strategy: balanced",
+                             "model strategy: balanced · cloud session session_01AbC", 1)
+        self.assertEqual(self.rules(cloud), (0, []))
+
     def test_large_counts_in_usage_lines(self):
         """Plugin 0.9.57: `large results` and `bash 12k-30k` end the `usage` line; a record
         written before, its column line and its 14-field lines, still passes."""

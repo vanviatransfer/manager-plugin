@@ -69,8 +69,9 @@ landed phase has one); the acceptance cases not observed (an implementer's `Acce
 out when none; phases blocked and why, and whether **Done means** needs each blocked
 or deferred phase; the model strategy used and any model
 concerns; the phases researched (`references/research-step.md`), if any; the plugin version (and
-its change during the run, if any); by the retro switch's line (step 0 item 1): `on` → the run
-record path, or that no record was written and why; `off` → nothing about a record; a switch
+its change during the run, if any); in a cloud session (`CLAUDE_CODE_REMOTE_SESSION_ID` set),
+that id, whatever the retro switch says; by the retro switch's line (step 0 item 1): `on` → the
+run record path, or that no record was written and why; `off` → nothing about a record; a switch
 never read in this run → say so;
 the vault and code map (set up, set up now, or not and why); the self-training skills' `due` and
 `check` lines (`references/self-training-due.md`); session-check

@@ -3586,8 +3586,8 @@ class Release1010Test(unittest.TestCase):
         brief = self.read("plugins", "manager-plugin", "skills", "manager", "references",
                           "implementer-brief.md")
         self.assertIn("fix every line still stating it, touched or not, except plan decisions, "
-                      "binding decisions and other phases' status, scope or acceptance lines "
-                      "(only through the dispatch's Plan records, step 4; report a stale one "
+                      "binding decisions, invariants and other phases' status, scope or "
+                      "acceptance lines (only through the dispatch's Plan records, step 4; report a stale one "
                       "under Deviations, unedited).", brief)
 
     def test_session_records(self):
@@ -4762,8 +4762,7 @@ class Release1028Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.28")
-        self.assertIn("version-1.0.28-blue", self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1029Test
         todo = self.read("docs", "TODO.md")
         entry = "### 148. Revert escapes per gate, invariants, size-only re-split (1.0.28)"
         self.assertIn(entry, todo)
@@ -4790,11 +4789,13 @@ class Release1028Test(unittest.TestCase):
             self.assertIn("of the plan, only this phase's section, the constraints, the binding "
                           "decisions, any invariants and the `## Phases` preamble", brief)
             self.assertNotIn("Invariants: <", brief)  # the plan read carries them, no field
-        self.assertIn("Acceptance, the plan's `Invariants` (a `<...>` slot binds nothing), "
+        self.assertIn("Acceptance, the plan's `Invariants` (a `<...>` slot outside backticks "
+                      "binds nothing), "
                       "project rules, required tests, validation, error handling and security "
                       "always win.", implementer)
         self.assertIn("unmet acceptance criterion (undone scope or a broken plan `Invariants` "
-                      "item too; a `<...>` slot there binds nothing);", reviewer)
+                      "item too; a `<...>` slot outside backticks there binds nothing);",
+                      reviewer)  # "outside backticks" since 1.0.29
         self.assertIn("and about a placeholder left in `## Invariants`.",
                       self.read(SKILLS, "living-plan", "references", "plan-template.md"))
         self.assertNotIn("Invariants", self.ref("dispatch.md"))
@@ -4828,11 +4829,112 @@ class Release1028Test(unittest.TestCase):
                       "acceptance, delivered as commits on the same phase branch and PR; a step "
                       "boundary is a round boundary for `references/dispatch.md` **Rotation**, so "
                       "a step whose implementer runs low on context goes to a fresh one on that "
-                      "branch. The PR is reviewed once, on the phase's full acceptance, as usual. "
+                      "branch.", self.ref("verify-candidate.md"))  # step clause since 1.0.29
+        self.assertIn("The PR is reviewed once, on the phase's full acceptance, as usual. "
                       "Keep `<phase>: re-split once` as a working-notes line. A second size-only "
                       "`BLOCKED` → mark the phase `blocked (<reason>)` as above.",
                       self.ref("verify-candidate.md"))
         self.assertNotIn("share", self.ref("verify-candidate.md"))
+
+
+class Release1029Test(unittest.TestCase):
+    """1.0.29: a cloud session's id in the run record; measure first for a performance phase;
+    watch commits skip git hooks; 1.0.28 review follow-ups (invariants through Plan records only,
+    re-split steps unreviewed until the last, slots outside backticks)."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.29")
+        self.assertIn("version-1.0.29-blue", self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 149. Cloud session link, measure-first, watch-commit note (1.0.29)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 148. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_cloud_session_link(self):
+        record = self.ref("run-record.md")
+        self.assertIn("When `CLAUDE_CODE_REMOTE_SESSION_ID` is set (a cloud session), the header "
+                      "ends ` · cloud session <its value>` (the final report names that id "
+                      "whatever the switch says, `references/final-report.md`), so the session's "
+                      "transcript can be found after its container is "
+                      "reclaimed; the id only, nothing else about the session.", record)
+        self.assertIn("Apart from the repository name, the model strategy and a cloud session id "
+                      "in the header, record numbers and tags only: no secrets, code, file "
+                      "contents or the owner's words.", record)
+        self.assertIn("model strategy, and since 1.0.29 a cloud session's id;",
+                      self.read("docs", "learning-from-runs.md"))
+
+    def test_measure_first(self):
+        self.assertIn("A phase whose goal is performance (speed, memory, cost) first adds or names "
+                      "the measurement and records the baseline, and its acceptance is a number "
+                      "against that baseline.", self.read(SKILLS, "living-plan", "SKILL.md"))
+
+    def test_watch_commits_skip_git_hooks(self):
+        self.assertIn("- Commits made by a `/ship` or `/steward` watch run without git hooks, so "
+                      "the map can go stale on that branch: run `<cmd> check` before relying on "
+                      "it.", self.read(SKILLS, "code-map", "references", "commit-hooks.md"))
+
+    def test_invariants_change_through_plan_records_only(self):
+        self.assertIn("fix every line still stating it, touched or not, except plan decisions, "
+                      "binding decisions, invariants and other phases' status, scope or "
+                      "acceptance lines (only through the dispatch's Plan records, step 4;",
+                      self.ref("implementer-brief.md"))
+        self.assertIn("Always blockers: an edit to this phase's own objective, scope, risk, "
+                      "acceptance or validation not required by a Ruling; a change to plan "
+                      "decisions (Open or Decided), binding decisions, invariants, other phases' "
+                      "status lines or the model-strategy record that doesn't match Plan records "
+                      "exactly", self.ref("reviewer-brief.md"))
+
+    def test_re_split_steps(self):
+        rule = ("gets no `Fix round` field, the same Ruling, and `Handoff` per **Rotation**'s "
+                "cache rule.")
+        self.assertIn("A step's return goes to the next step without review; review (step 3) "
+                      "comes only after the last step; a fresh step implementer " + rule,
+                      self.ref("verify-candidate.md"))
+        dispatch = self.ref("dispatch.md")
+        self.assertIn("A size-only re-split's next step (`verify-candidate.md`) " + rule, dispatch)
+        self.assertNotIn("re-split's next step: none", dispatch)
+        self.assertIn("Since 1.0.29 a step's return goes to the next step without review, and a "
+                      "fresh step implementer gets no `Fix round` field, the same Ruling, and "
+                      "`Handoff` per the rotation's cache rule.",
+                      self.read("docs", "how-manager-works.md"))
+
+    def test_cloud_session_id_in_every_final_report(self):
+        self.assertIn("the plugin version (and its change during the run, if any); in a cloud "
+                      "session (`CLAUDE_CODE_REMOTE_SESSION_ID` set), that id, whatever the retro "
+                      "switch says; by the retro switch's line", self.ref("final-report.md"))
+        self.assertIn("(the final report names that id whatever the switch says, "
+                      "`references/final-report.md`)", self.ref("run-record.md"))
+
+    def test_invariant_changes_ride_plan_records(self):
+        self.assertIn("New open decisions, Decided moves (owner's exact words, date), new binding "
+                      "decisions from them, invariant changes (owner-ruled only), status "
+                      "corrections and the model-strategy record ride the next PR that lands,",
+                      self.ref("owner-decisions.md"))
+        implementer = self.ref("implementer-brief.md")
+        self.assertIn("Plan records: <exact entries: open decisions, Decided moves, new binding "
+                      "decisions, invariant changes (owner-ruled only), status corrections, "
+                      "model-strategy record | none>", implementer)
+        self.assertIn("write the Plan records exactly (no other decision, invariant, status or "
+                      "model-strategy edit;", implementer)
+
+    def test_slots_outside_backticks(self):
+        self.assertIn("(a `<...>` slot outside backticks binds nothing)",
+                      self.ref("implementer-brief.md"))
+        self.assertIn("a `<...>` slot outside backticks there binds nothing);",
+                      self.ref("reviewer-brief.md"))
 
 
 if __name__ == "__main__":
