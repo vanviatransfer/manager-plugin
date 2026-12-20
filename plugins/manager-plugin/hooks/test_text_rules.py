@@ -4681,6 +4681,21 @@ class Release1027Test(unittest.TestCase):
                       "the PR's own changes, as Claude Code's Code Review reads it.", state)
         self.assertIn("^REVIEW\\.md$", state)
 
+    def test_review_md_outside_a_brief(self):
+        self.assertIn("(a manual review: first, from the repository under review, its `CLAUDE.md` "
+                      "and `AGENTS.md` at any depth (vendored dirs aside), `.claude/rules/*.md` "
+                      "and the files they import with `@path`, and `REVIEW.md` at the repository "
+                      "root, read as on the base).",
+                      self.read("plugins", "manager-plugin", "agents", "reviewer.md"))
+        self.assertIn("Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored "
+                      "dirs aside), `REVIEW.md` at the root, `.claude/rules/*.md` and the files "
+                      "they import with `@path`, of the repository you work in)",
+                      self.read("plugins", "manager-plugin", "agents", "worker.md"))
+        self.assertIn("Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored "
+                      "dirs aside), `REVIEW.md` at the root, `.claude/rules/*.md`, the files they "
+                      "import with `@path`, `CONTRIBUTING`)",
+                      self.read(SKILLS, "living-plan", "SKILL.md"))
+
     def test_last_failure_slot(self):
         self.assertIn("Project rules (e.g. `REVIEW.md`) that define failure here or name \"when "
                       "<area> changes, check <what broke there before>\": check those for the "

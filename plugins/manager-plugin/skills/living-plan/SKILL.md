@@ -27,7 +27,8 @@ still open (the trap question too, unless its answers cover it).
 
 Ground yourself first, cheaply:
 - Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),
-  `.claude/rules/*.md`, the files they import with `@path`, `CONTRIBUTING`), the README, the
+  `REVIEW.md` at the root, `.claude/rules/*.md`, the files they import with `@path`,
+  `CONTRIBUTING`), the README, the
   vault's index (or the code map's vault-pages table) if the project has one (`.codemap.json`'s
   `vault`, else `docs/vault/` or the path the project's rules name), and any existing plan,
   roadmap, spec or issue the owner points at.
