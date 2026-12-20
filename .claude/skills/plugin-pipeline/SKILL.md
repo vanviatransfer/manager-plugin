@@ -43,9 +43,13 @@ verdict lines, the details stay in their files.
 - Items a consult (after its reconcile) places in a release are built without a further owner
   gate, in sequential releases of at most 3 new items each, highest value per cost first; each
   release goes through Stage 3 and Stage 5 on its own. Small repo-only documentation edits
-  (README, `docs/`, `docs/TODO.md`, this skill) ride along without counting toward the 3, as does
-  a finding Stage 4 confirms (it joins the same release). Record the batch list (releases and
-  their items) verbatim in the private notes before the first build.
+  (README, `docs/`, `docs/TODO.md`, this skill except its Authority, gate and brake text) ride
+  along without counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its
+  release already holds 3 new items, it goes into the next release of the batch list. Record the
+  batch list (releases and their items) verbatim in the private notes before the first build, and
+  update it when it changes. The releases in the recorded batch list count as authorised versions
+  within the owner's scope. A landing authorisation the owner gave for the batch covers every
+  release in the list; without one, ask per release.
 
 ## Stage 1: Consult (independence first)
 
@@ -85,7 +89,8 @@ verdict lines, the details stay in their files.
 ## Stage 4: New items
 
 - A finding outside the consulted scope gets one fresh consult (Stage 1 rules). If the fresh consult
-  confirms it, it joins the SAME release, not the TODO list.
+  confirms it, it joins the SAME release (or the next batch release if this one already holds 3
+  new items), not the TODO list.
 - Depth 1: findings of that consult are listed for the owner, not consulted again.
 
 ## Stage 5: Land
