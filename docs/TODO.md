@@ -5604,6 +5604,18 @@ Follow-ups from a consult and its reconcile, each in its smallest form.
   field too ("A secret (key, token, password) is never copied into the brief").
 - Tests: `Release1024Test`; the 1.0.21 pins moved to the new wording.
 
+### 145. create-vault: outside consumers, code names, not-live marker (1.0.25)
+
+Follow-ups from a consult and its reconcile, each in its smallest form.
+- Create's question batch also asks what outside the repository depends on its paths (deploy
+  configs, other repositories, scheduled jobs); each answer goes on the page it affects, the path
+  in a code span, marked `(unverified)`.
+- `glossary.md` puts the code name beside any user-facing name that differs from it.
+- Topic pages name code that exists but is not the live path (a stub, an unwired type, a
+  superseded second path), with its path, so no one builds on it.
+- Tests: `Release1025Test`; the clause pins sit in `Release0962Test` beside the other
+  create-vault tests.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
