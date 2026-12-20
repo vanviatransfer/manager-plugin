@@ -224,7 +224,7 @@ single bug except that a cited line counts for a finding only when it overlaps i
 clear of the other findings' ranges in that file: the run is `found` when all are, `partial` when
 some are, and recall counts each finding. `score.py` reports over-blocking of the nit on its own
 line, apart from the false-alarm rate, and gives the totals of each tier when a result holds both.
-Measured cost (1.0.30 baseline, rc-37 to rc-40, CLI 2.1.353): about 0.17-0.20 USD a run at Sonnet
+Measured cost (1.0.30 baseline, four hard cases, CLI 2.1.353): about 0.17-0.20 USD a run at Sonnet
 and 0.37-0.57 at Opus, so roughly 3.40-4.00 USD for the 20 at Sonnet (the earlier estimate,
 0.25-0.45 a case, was high).
 One run per case says little; a meaningful read needs `--runs 3`.

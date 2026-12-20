@@ -1618,7 +1618,8 @@ class ReadmeTest(unittest.TestCase):
                       "--tier hard", self.text)
         self.assertIn("`rc-21` to `rc-40` (tag `reviewer-calibration-hard`)", self.text)
         self.assertIn("a meaningful read needs `--runs 3`", self.text)
-        self.assertIn("not a measurement", self.text)
+        # 1.0.31: the estimate gave way to the 1.0.30 baseline's measured cost
+        self.assertIn("Measured cost (1.0.30 baseline, four hard cases", self.text)
 
 
 if __name__ == "__main__":

@@ -5051,7 +5051,7 @@ class Release1031Test(unittest.TestCase):
                       "a case a single reviewer misses.", todo)
         self.assertIn("The real-escape cases sit at the ceiling for both models, so, as planned "
                       "above, no more cases are added.", todo)
-        self.assertIn("Measured cost (1.0.30 baseline, rc-37 to rc-40, CLI 2.1.353): about "
+        self.assertIn("Measured cost (1.0.30 baseline, four hard cases, CLI 2.1.353): about "
                       "0.17-0.20 USD a run at Sonnet and 0.37-0.57 at Opus", self.read(
                           "docs", "development.md"))
         self.assertNotIn("5.00-9.00 USD a run", self.read("docs", "development.md"))
