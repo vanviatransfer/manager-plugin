@@ -211,6 +211,20 @@
 - Trigger: a run record shows a partial PR reviewed after a re-split, or a step list that
   differs from the Ruling's.
 
+### Reviewer compactions (retro 2026-12-21) — at the next retro
+
+- One manager run on 1.0.20-1.0.34: reviewer agents with a compaction rose to 14/43 (33%), from
+  9/107 (8%) in the three earlier runs of the same project. Compacted rounds returned CHANGES
+  REQUIRED 8/14 against 7/29 uncompacted, but that link predates the rise (5/9 against 18/91
+  earlier) and those rejections carried concrete classes followed by fixes, so nothing shows
+  they were false. Most compacted phases were `standard` risk (5 of 8). Unexamined confounds:
+  the run's model strategy added effort medium; phase size; reviewer prose grew about 4% since
+  1.0.11.
+- Trigger: at the next retro, measure the reviewer compaction share in a second project's
+  manager run, by version and model strategy, from the records (no cost). If it stays high
+  there, ask the owner for a capped paid comparison of a larger reviewer `autoCompactWindow`
+  (now 200000 in `agents/reviewer.md`). Do not raise it before that.
+
 ### Model-invoked session-handoff — owner wants it
 
 - Owner view (2026-12-21): the model should be able to call `session-handoff`; today a session
