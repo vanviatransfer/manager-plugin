@@ -63,7 +63,9 @@ against run records, not measurements):
   context runs low); the PR is reviewed once on the full acceptance, and a second such `BLOCKED`
   marks the phase blocked. Since 1.0.29 a step's return goes to the next step without review, and
   a fresh step implementer gets no `Fix round` field, the same Ruling, and `Handoff` per the
-  rotation's cache rule.
+  rotation's cache rule. Since 1.0.32 the working-notes line `<phase>: re-split step <k> of <n>`
+  (written as step 0 at the re-split, with the step list) is updated at each step's return, so
+  an open PR found before the last step resumes with the next step instead of a review.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
   During a run the manager may merge up to 3 not-started, ready, consecutive, independent phases of
@@ -91,7 +93,8 @@ against run records, not measurements):
 - **Thin coordinator (0.9.53):** the manager runs the loop's own checks itself; validation, test
   runs, integrations, debugging and investigation always go to an agent. Output stays capped
   (targeted `grep`/`head`/`tail`, `--stat`, `--oneline`); agents report once, at the end; each
-  completion notification is handled in one turn of batched checks.
+  completion notification is handled in one turn of batched checks. Since 1.0.32 an
+  investigation that a few targeted reads or one short read-only command answers is done inline.
 - **Owner questions batched (0.9.53):** undecided owner-level choices are asked in one message
   before a phase is dispatched. A choice an agent meets mid-phase that is reversible and
   plan-consistent (`brief-owner-choice.md`) is taken provisionally and reported under `Assumed:`;

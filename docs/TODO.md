@@ -174,6 +174,29 @@
 - Briefs could tell a subagent how much run time is left, so it hands back before it is cut off.
 - Trigger: Claude Code offers a run budget the briefs could cite.
 
+### Fable on the gate menu (1.0.32) — owner question
+
+- Fable stays on the model-strategy gate's menu by the owner's choice, but the references give no
+  criterion for recommending it yet.
+- Trigger: the owner gives a criterion, or a gate recommends Fable without a reason.
+
+### Improvement-pass token figure (1.0.32) — at the next retro
+
+- model-strategy.md's "~100–200k token" figure for the improvement pass is an estimate; one
+  measured sample was far lower. Re-measure it from the improvement pass's `usage` lines at the
+  next retro and correct the figure.
+
+### Small single-change dispatches and inline lookups (1.0.32) — at the next retro
+
+- Owner concern: sessions dispatch an agent for the smallest single change. Outside a run, the
+  rules block already keeps a small owner-feedback change in the session. At the next retro,
+  count small single-change worker tasks in session records on 1.0.13+; if they are common, widen
+  the rules-block clause to any small change.
+- 1.0.32 lets the orchestrator answer a lookup inline (a few targeted reads or one short
+  read-only command). Inline output stays in its context until a compaction, so compare the
+  orchestrator's usage per landed phase before and after 1.0.32 at the same retro; if it grows,
+  revert that rule.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -5823,6 +5846,32 @@ Each item in its smallest form.
   the 1.0.24 think-first test also checks every other plugin markdown file for the old phrases.
 - Tests: `Release1031Test` (one full-clause test each, mutation-checked); the 1.0.30 version pin
   is relaxed.
+
+### 152. Inline lookups, re-split step line, (f) timing (1.0.32)
+
+- **Lookups inline.** dispatch.md's **Thin coordinator**: validation, test runs, integrations and
+  debugging still always go to an agent; an investigation that a few targeted reads or one short
+  read-only command (output capped) answers is done inline by the orchestrator. SKILL.md's
+  **Lean context** drops "and investigation" from the always-to-an-agent list (net shorter).
+- **Re-split step line in one place.** verify-candidate.md keeps
+  `<phase>: re-split step <k> of <n>` (it replaces `re-split once`, and still means a phase is
+  re-split only once; k is the last finished step), written as `step 0 of <n>` at the re-split
+  with the Ruling's step list under it and updated at each step's return; an open PR at k < n
+  resumes with step k+1 from that list (k = 0: step 1), never review, and the Ruling
+  tells each earlier step to return `step <k> of <n> done` under Deviations. establish-state.md's
+  open-PR resume reads that line and the step list. dispatch.md's **Rotation** keeps one pointer to
+  verify-candidate.md instead of a second copy.
+- **Session check (f) timing.** session-check.md: recommendations not asked at the gate go in the
+  final report, except (f), told before the first dispatch, as (f) itself says.
+- Repo-only: the plugin-pipeline skill stops and asks the owner before adding a release when the
+  batch list has none left; an added release needs its own landing authorisation, and the batch's
+  authorisation covers only the releases the owner saw. Three Watching entries (Fable criterion,
+  improvement-pass figure, small single-change dispatches with a re-test of inline lookups).
+- Tests: `Release1032Test` (one full-clause test each, mutation-checked); the 1.0.31 version pin
+  is relaxed; the thin-coordinator, re-split and session-check pins moved to the new text.
+- Review round 1: the step line starts at `step 0 of <n>` at the re-split (k = the last finished
+  step), so a compaction before step 1 returns neither skips step 1 nor loses the once-only guard;
+  the step list is kept under it in the notes; how-manager-works.md notes inline lookups.
 
 ## Rejected
 

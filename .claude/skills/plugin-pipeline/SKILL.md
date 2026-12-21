@@ -41,18 +41,19 @@ verdict lines, the details stay in their files.
 - Always owner-gated: starting a pipeline and its scope (unless pre-authorised); design changes a
   consult raises beyond the authorised scope; every paid eval and its cap; anything the owner
   reserved.
-- Items a consult (after its reconcile) places in a release are built without a further owner
-  gate within the authorised scope (the gates above still apply), in sequential releases of at
-  most 3 new items each, highest value per cost first; each release goes through Stage 3 and
-  Stage 5 on its own. Small repo-only documentation edits (README, `docs/`, `docs/TODO.md`, this
-  skill except text that sets a rule (for example its Authority, Stage 3 to 5 and brake text))
-  ride along without counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its
-  release already holds 3 new items, it goes into the next release of the batch list (none left:
-  append one release to the list and tell the owner in the next report). Record the batch list (releases and
-  their items) verbatim in the private notes before the first build, and update it when it changes.
-  The releases in the recorded batch list count as authorised versions within the owner's scope. A
-  landing authorisation the owner gave for the batch covers every release in the list; without one,
-  ask per release.
+- Items a consult (after its reconcile) places in a release are built without a further owner gate
+  within the authorised scope (the gates above still apply), in sequential releases of at most 3 new
+  items each, highest value per cost first; each release goes through Stage 3 and Stage 5 on its
+  own. Small repo-only documentation edits (README, `docs/`, `docs/TODO.md`, this skill except text
+  that sets a rule (for example its Authority, Stage 3 to 5 and brake text)) ride along without
+  counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its release already
+  holds 3 new items, it goes into the next release of the batch list (none left: stop and ask the
+  owner before adding a release; an added release needs its own landing authorisation). Record the
+  batch list (releases and their items) verbatim in the private notes before the first build, and
+  update it when it changes. The releases in the recorded batch list the owner saw count as
+  authorised versions within the owner's scope; a release the owner never saw does not. A landing
+  authorisation the owner gave for the batch covers every release in the list it was given for,
+  never one added later; without one, ask per release.
 
 ## Stage 1: Consult (independence first)
 

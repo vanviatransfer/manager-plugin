@@ -37,6 +37,10 @@ boundary is a round boundary for `references/dispatch.md` **Rotation**, so a ste
 implementer runs low on context goes to a fresh one on that branch. A step's return goes to the
 next step without review; review (step 3) comes only after the last step; a fresh step
 implementer gets no `Fix round` field, the same Ruling (its Rulings carry `Step <k> of <n>`),
-and `Handoff` per **Rotation**'s cache rule. The PR is reviewed once, on the phase's full
-acceptance, as usual. Keep `<phase>: re-split once` as a working-notes line. A second
-size-only `BLOCKED` → mark the phase `blocked (<reason>)` as above.
+and `Handoff` per **Rotation**'s cache rule; the Ruling tells each earlier step to return
+`step <k> of <n> done` under Deviations. The PR is reviewed once, on the phase's full
+acceptance, as usual. Keep `<phase>: re-split step <k> of <n>` (k: the last finished step) as a
+working-notes line, written as `step 0 of <n>` at the re-split with the Ruling's step list under
+it, and updated at each step's return (a phase is still re-split only once); an open PR at k < n
+resumes with step k+1 from that list, never review. A second size-only `BLOCKED` → mark the phase
+`blocked (<reason>)` as above.

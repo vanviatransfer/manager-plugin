@@ -437,15 +437,15 @@ class Release0953Test(unittest.TestCase):
 
     def test_thin_coordinator(self):
         dispatch = self.texts["dispatch.md"]
-        for needle in ("Validation, test runs, integrations, debugging and investigation always "
-                       "go to an agent, whatever their length",
+        for needle in ("Validation, test runs, integrations and debugging always go to an "
+                       "agent, whatever their length",  # investigation inline since 1.0.32
                        "Never print whole files or long logs",
                        "Agents report once, at the end", "are never skipped and go in that one "
                        "turn", "record it in one notes write and wait, with no extra reads",
                        "you relay only its summary", "never starting or stopping it"):
             self.assertIn(needle, dispatch)
-        self.assertIn("validation, test runs, integrations, debugging and investigation always "
-                      "go to an agent", self.texts["SKILL.md"])
+        self.assertIn("validation, test runs, integrations and debugging always go to an agent",
+                      self.texts["SKILL.md"])
         self.assertIn("**Report** once, at the end; no interim messages.",
                       self.texts["implementer-brief.md"])
         self.assertIn("Report once, at the end, in the final message; send no progress or "
@@ -1452,7 +1452,8 @@ class Release0969Test(unittest.TestCase):
     def test_session_checks_settled_in_the_handoff_are_skipped(self):
         clause = "none that the `/session-handoff` file records as applied or declined"
         self.assertIn("with only the items found, " + clause, self.texts["model-strategy.md"])
-        self.assertIn("otherwise in the final report, once per run, " + clause,
+        self.assertIn("otherwise in the final report ((f): before the first dispatch), once per "
+                      "run, " + clause,
                       self.texts["session-check.md"])
         self.assertIn("(manager dışı yarım iş için önce `/session-handoff`)",
                       self.texts["model-strategy.md"])
@@ -2494,7 +2495,8 @@ class Release0992Test(unittest.TestCase):
             self.assertIn(words, item, words)
         self.assertNotIn("read again at each spawn", check)
         self.assertIn("Put these recommendations in the model-strategy question when you ask "
-                      "it, otherwise in the final report,", check)
+                      "it, otherwise in the final report ((f): before the first dispatch),",
+                      check)  # (f) timing since 1.0.32
 
     def test_second_opinion_disagreement_after_view(self):
         skill = self.skill_file("second-opinion", "SKILL.md")
@@ -4843,8 +4845,12 @@ class Release1028Test(unittest.TestCase):
                       "a step whose implementer runs low on context goes to a fresh one on that "
                       "branch.", self.ref("verify-candidate.md"))  # step clause since 1.0.29
         self.assertIn("The PR is reviewed once, on the phase's full acceptance, as usual. "
-                      "Keep `<phase>: re-split once` as a working-notes line. A second size-only "
-                      "`BLOCKED` → mark the phase `blocked (<reason>)` as above.",
+                      "Keep `<phase>: re-split step <k> of <n>` (k: the last finished step) as "
+                      "a working-notes line, written as `step 0 of <n>` at the re-split with the "
+                      "Ruling's step list under it, and updated at each step's return (a phase is "
+                      "still re-split only once); an open PR at k < n resumes with step k+1 from "
+                      "that list, never review. A second size-only `BLOCKED` → mark the phase "
+                      "`blocked (<reason>)` as above.",  # 1.0.32 line
                       self.ref("verify-candidate.md"))
         self.assertNotIn("share", self.ref("verify-candidate.md"))
 
@@ -4914,9 +4920,8 @@ class Release1029Test(unittest.TestCase):
                       "comes only after the last step; a fresh step implementer gets no `Fix "
                       "round` field, the same Ruling", self.ref("verify-candidate.md"))
         dispatch = self.ref("dispatch.md")
-        self.assertIn("A size-only re-split's next step, when it goes to a fresh implementer "
-                      "(`verify-candidate.md`), gets no `Fix round` field, the same Ruling",
-                      dispatch)
+        self.assertIn("A size-only re-split's fresh step implementer: `verify-candidate.md`.",
+                      dispatch)  # one pointer since 1.0.32
         self.assertNotIn("re-split's next step: none", dispatch)
         self.assertIn("Since 1.0.29 a step's return goes to the next step without review, and a "
                       "fresh step implementer gets no `Fix round` field, the same Ruling, and "
@@ -4986,11 +4991,9 @@ class Release1030Test(unittest.TestCase):
     def test_re_split_step_line(self):
         self.assertIn("a fresh step implementer gets no `Fix round` field, the same Ruling (its "
                       "Rulings carry `Step <k> of <n>`), and `Handoff` per **Rotation**'s cache "
-                      "rule.", self.ref("verify-candidate.md"))
-        self.assertIn("A size-only re-split's next step, when it goes to a fresh implementer "
-                      "(`verify-candidate.md`), gets no `Fix round` field, the same Ruling with "
-                      "`Step <k> of <n>` in Rulings, and `Handoff` per **Rotation**'s cache rule.",
-                      self.ref("dispatch.md"))
+                      "rule", self.ref("verify-candidate.md"))  # 1.0.32 goes on after "rule;"
+        self.assertIn("A size-only re-split's fresh step implementer: `verify-candidate.md`.",
+                      self.ref("dispatch.md"))  # one pointer since 1.0.32
 
 
 class Release1031Test(unittest.TestCase):
@@ -5007,10 +5010,7 @@ class Release1031Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.31")
-        self.assertIn('<img alt="version 1.0.31" '
-                      'src="https://img.shields.io/badge/version-1.0.31-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1032Test
         todo = self.read("docs", "TODO.md")
         entry = "### 151. Usage gap counter, rc-37 key terms, test fixes (1.0.31)"
         self.assertIn(entry, todo)
@@ -5054,6 +5054,98 @@ class Release1031Test(unittest.TestCase):
                       "0.17-0.20 USD a run at Sonnet and 0.37-0.57 at Opus", self.read(
                           "docs", "development.md"))
         self.assertNotIn("5.00-9.00 USD a run", self.read("docs", "development.md"))
+
+
+class Release1032Test(unittest.TestCase):
+    """1.0.32: lookups inline (thin coordinator); the re-split step line in one place; session
+    check (f) told before the first dispatch; the pipeline asks before adding a release."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.32")
+        self.assertIn('<img alt="version 1.0.32" '
+                      'src="https://img.shields.io/badge/version-1.0.32-blue">',
+                      self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 152. Inline lookups, re-split step line, (f) timing (1.0.32)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 151. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for watch in ("### Fable on the gate menu (1.0.32)",
+                      "### Improvement-pass token figure (1.0.32)",
+                      "### Small single-change dispatches and inline lookups (1.0.32)"):
+            self.assertLess(todo.index("## Watching"), todo.index(watch))
+            self.assertLess(todo.index(watch), todo.index("## Done"))
+
+    def test_lookups_inline(self):
+        self.assertIn("Validation, test runs, integrations and debugging always go to an agent, "
+                      "whatever their length: in a phase its implementer; outside one a "
+                      "`manager-plugin:worker` for validation or integration, a "
+                      "`manager-plugin:researcher` for questions (**Dispatch fit check**). An "
+                      "investigation that a few targeted reads or one short read-only command "
+                      "(output capped) answers you do inline.", self.ref("dispatch.md"))
+        skill = self.read(SKILLS, "manager", "SKILL.md")
+        self.assertIn("**Lean context.** Run the loop's own checks yourself; validation, test "
+                      "runs, integrations and debugging always go to an agent "
+                      "(`references/dispatch.md`, **Thin coordinator**).", skill)
+        self.assertNotIn("and investigation", skill)
+        works = self.read("docs", "how-manager-works.md")
+        self.assertIn("each completion notification is handled in one turn of batched checks. "
+                      "Since 1.0.32 an investigation that a few targeted reads or one short "
+                      "read-only command answers is done inline.", works)
+
+    def test_re_split_step_line(self):
+        self.assertIn("and `Handoff` per **Rotation**'s cache rule; the Ruling tells each earlier "
+                      "step to return `step <k> of <n> done` under Deviations. The PR is reviewed "
+                      "once, on the phase's full acceptance, as usual. Keep `<phase>: re-split "
+                      "step <k> of <n>` (k: the last finished step) as a working-notes line, "
+                      "written as `step 0 of <n>` at the re-split with the Ruling's step list "
+                      "under it, and updated at each step's return (a phase is still re-split "
+                      "only once); an open PR at k < n resumes with step k+1 from that list, "
+                      "never review.", self.ref("verify-candidate.md"))
+        self.assertIn("step 2's scope check needs it. A working-notes line `<phase>: re-split "
+                      "step <k> of <n>` (k: the last finished step) with k < n: resume with step "
+                      "k+1 (k = 0: step 1) instead of the review, its Ruling from the step list "
+                      "kept under that line, never re-derived (`verify-candidate.md`);",
+                      self.ref("establish-state.md"))
+        self.assertIn("Since 1.0.32 the working-notes line `<phase>: re-split step <k> of <n>` "
+                      "(written as step 0 at the re-split, with the step list) is updated at each "
+                      "step's return, so an open PR found before the last step resumes with the "
+                      "next step instead of a review.", self.read("docs", "how-manager-works.md"))
+        dispatch = self.ref("dispatch.md")
+        self.assertIn("earlier rounds, from the review ledger and the PR's commits. A size-only "
+                      "re-split's fresh step implementer: `verify-candidate.md`. Within that "
+                      "lifetime,", dispatch)
+        self.assertNotIn("Step <k> of <n>", dispatch)
+        for name in ("verify-candidate.md", "establish-state.md", "dispatch.md"):
+            self.assertNotIn("re-split once", self.ref(name), name)
+
+    def test_session_check_f_timing(self):
+        self.assertIn("Put these recommendations in the model-strategy question when you ask it, "
+                      "otherwise in the final report ((f): before the first dispatch), once per "
+                      "run,", self.ref("session-check.md"))
+
+    def test_pipeline_asks_before_adding_a_release(self):
+        stage = self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+        self.assertIn("(none left: stop and ask the owner before adding a release; an added "
+                      "release needs its own landing authorisation).", stage)
+        self.assertIn("The releases in the recorded batch list the owner saw count as authorised "
+                      "versions within the owner's scope; a release the owner never saw does not. "
+                      "A landing authorisation the owner gave for the batch covers every release "
+                      "in the list it was given for, never one added later; without one, ask per "
+                      "release.", stage)
+        self.assertNotIn("append one release", stage)
 
 
 if __name__ == "__main__":
