@@ -62,7 +62,8 @@ plan-only PR's line has phase id `plan-<PR number>`. A blocked phase's verdicts 
 (`CHANGES REQUIRED, CHANGES REQUIRED, blocked`). Append a `summary:` line when the run stops,
 and a new one after any phase line written after it: the last `summary:` line is the current one.
 Tag each reported blocker with a generic class (below), from its title (its review file
-only when the title does not settle it). Format:
+only when the title does not settle it); a row with CHANGES REQUIRED and no class is refused.
+Format:
 
 ```
 # <repo> <run-id> · plugin <version> · model strategy: <strategy>
@@ -102,7 +103,8 @@ hand; a `printf` row gets none, so it counts under the version above it. Progres
 and decisions go in the living plan and the review ledger, not here.
 
 Blocker classes are short generic kebab-case tags, no spaces (`locking`, `pii`, `validation-gap`,
-`plan-record`), never names of products, vendors, customers or code. Apart from the repository name,
+`plan-record`), never names of products, vendors, customers or code; `unclassified` when none
+fits, counted apart. Apart from the repository name,
 the model strategy and a cloud session id in the header, record numbers and tags only: no secrets,
 code, file contents or the owner's words.
 

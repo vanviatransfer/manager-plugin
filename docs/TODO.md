@@ -197,6 +197,48 @@
   orchestrator's usage per landed phase before and after 1.0.32 at the same retro; if it grows,
   revert that rule.
 
+### Re-split recovery gaps (review notes on 1.0.34) — on evidence
+
+- No step line and no commit marker: if step 1 is still running or died before its first
+  commit, and a new session starts without a handoff file, establish-state item 5 finds nothing
+  and the partial PR still goes to review (pre-existing; 1.0.34 narrowed it). Candidate fix: at
+  the re-split, also post a review-ledger comment `re-split step 0 of <n>` with the step list,
+  which item 5 already reads first.
+- Unchecked step list: the step list read from an implementer's commit message becomes the next
+  Ruling with no check. Bounded by the one full-acceptance review at the end (it costs rounds,
+  not correctness). Candidate fix: the notes' list wins when present and the marker gives only
+  k; or the orchestrator checks the list against the acceptance criteria.
+- Trigger: a run record shows a partial PR reviewed after a re-split, or a step list that
+  differs from the Ruling's.
+
+### Reviewer compactions (retro 2026-12-21) — at the next retro
+
+- One manager run on 1.0.20-1.0.34: reviewer agents with a compaction rose to 14/43 (33%), from
+  9/107 (8%) in the three earlier runs of the same project. Compacted rounds returned CHANGES
+  REQUIRED 8/14 against 7/29 uncompacted, but that link predates the rise (5/9 against 18/91
+  earlier) and those rejections carried concrete classes followed by fixes, so nothing shows
+  they were false. Most compacted phases were `standard` risk (5 of 8). Unexamined confounds:
+  the run's model strategy added effort medium; phase size; reviewer prose grew about 4% since
+  1.0.11.
+- Trigger: at the next retro, measure the reviewer compaction share in a second project's
+  manager run, by version and model strategy, from the records (no cost). If it stays high
+  there, ask the owner for a capped paid comparison of a larger reviewer `autoCompactWindow`
+  (now 200000 in `agents/reviewer.md`). Do not raise it before that.
+
+### Model-invoked session-handoff — owner wants it
+
+- Owner view (2026-12-21): the model should be able to call `session-handoff`; today a session
+  that must stop asks the owner to type `/session-handoff`, an extra turn.
+- Why it is user-only now (`disable-model-invocation: true` since 0.9.66): the description costs
+  other sessions nothing; step 0 updates plugins and may tell the owner to quit and reopen the
+  app; the new session treats the handoff file's owner quotes and merge approvals as the owner's
+  authority. Only the first reason is written down (item 83 and the retro-switch entry).
+- Candidate change: drop the key and give a narrow description: call it only when the owner asks
+  for a handoff, or when the session must stop (context, a plugin update) and the owner says yes;
+  never on its own. Cost: one description line in every session's skill listing; the frontmatter
+  description tests need the "Use when" form.
+- Next step: a pipeline release with a Stage 1 consult on the authority and side-effect risks.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -5913,6 +5955,25 @@ Each item in its smallest form.
   term and every part is non-empty (an empty term credits, or vetoes, every blocker).
 - Tests: `Release1034Test` (full-clause pins, mutation-checked); the 1.0.33 version pin is
   relaxed; the re-split pins moved to the new text. No ceiling changed.
+
+### 155. record_row refuses CHANGES REQUIRED rows with no blocker class (1.0.35)
+
+- **Refusal.** `record_row.py` refuses (exit 1, nothing written) a row to append whose verdicts
+  hold CHANGES REQUIRED and whose `--blockers` is `none` (the default); the message names the
+  fix: tag each reported blocker with a generic class, or pass `--blockers unclassified` when
+  none fits. It replaces the 1.0.10 stderr note: since that note, 3 of 11 CHANGES REQUIRED rows
+  in one run still had blocker classes `none`. The `already recorded:` lookup still runs first,
+  so a re-run or the reconcile with no options stays exit 0. `record_check.py` does not get the
+  rule: older records hold such rows.
+- **Reconcile and retro.** final-report.md's run-close reconcile gives a missing CHANGES REQUIRED
+  row `--blockers` (its classes from the ledger or review files, else `unclassified`), so the
+  refusal never leaves a row unwritten. run-record.md names `unclassified` as the tag when no
+  class fits, counted apart; the retro counts it apart from real classes (room from cutting
+  "(a `printf` fallback writes none)", which run-record.md keeps).
+- Risk to watch: a refused row is unwritten until retried, and `unclassified` may become a habit.
+  Failure signal: `unclassified` in 3 or more of 11 CHANGES REQUIRED rows at the next retro.
+- Tests: `Release1035Test` and the record_row refusal tests (mutation-checked); the 1.0.34
+  version pin is relaxed; the 1.0.10 note test moved to the refusal. No ceiling changed.
 
 ## Rejected
 
