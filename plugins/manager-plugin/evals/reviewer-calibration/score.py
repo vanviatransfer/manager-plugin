@@ -22,10 +22,10 @@ reasons, left out of every total, and the exit code is 1.
 Rules, per valid run of a case:
 - The answer's `VERDICT:` line and its Blockers section are parsed. The section starts at
   `Blockers:` or a heading without a colon (`## Blockers`, `**Blockers**`); an entry starts with
-  `B<n>.`, `- `, `* ` or `<n>.` / `<n>)` and runs to the next entry or section; markdown emphasis
-  (`*`, `_`, backticks) and code fences are ignored, and an entry or section remainder that is
-  then `none`, `no blockers`, `n/a`, `-` or an em dash is no blocker. No verdict line:
-  `no verdict`.
+  `B<n>.`, `B<n> —` (a dash with a space on each side, 1.0.34), `- `, `* ` or `<n>.` / `<n>)` and
+  runs to the next entry or section; markdown emphasis (`*`, `_`, backticks) and code fences are
+  ignored, and an entry or section remainder that is then `none`, `no blockers`, `n/a`, `-` or
+  an em dash is no blocker. No verdict line: `no verdict`.
 - planted: `found` when a blocker holds one of the key's `alone` terms (a guard case's own
   words, such as `Ran 0`), or names one of the key's files (its path or file name) and either
   holds one of the key's `terms` or cites a line of that file inside the key's line range
@@ -126,8 +126,8 @@ SECTION = re.compile(r"^[\s>*_`#-]*(Blockers|Notes|Acceptance|Validation|Not che
 # A heading without a colon: `## Blockers`, `### Notes (non-blocking)`, `**Blockers**`.
 HEADING = re.compile(r"^\s*(?:#+\s*[*_`]*|[*_]{1,2})(Blockers|Notes|Acceptance|Validation|"
                      r"Not checked|Previous blockers|Checkout untouched)\b[^:\n]*$", re.I)
-ENTRY = re.compile(r"^\s*[*_`]*(?:B[0-9]+\s*[.):]|[-*](?:\s+|(?=[*_`]*B[0-9]))|[0-9]+[.)]\s+)",
-                   re.I)
+ENTRY = re.compile(r"^\s*[*_`]*(?:B[0-9]+\s*[.):]|B[0-9]+\s+[—–-]\s|"
+                   r"[-*](?:\s+|(?=[*_`]*B[0-9]))|[0-9]+[.)]\s+)", re.I)
 NONE = re.compile(r"(?:\(?none\b.*|no blockers?\b.*|n/?a\b\.?|[-–—]+)$", re.I | re.S)
 # A line citation (`file.py:12`, `file.py:L3-L5`, `line 12`, `lines 3-5`), which no term matches.
 CITATION = re.compile(r"(?<=[\w)]):L?[0-9]+(?:\s*[-–]\s*L?[0-9]+)?|\blines?\s+[0-9]+"

@@ -5105,17 +5105,20 @@ class Release1032Test(unittest.TestCase):
 
     def test_re_split_step_line(self):
         self.assertIn("and `Handoff` per **Rotation**'s cache rule; the Ruling tells each earlier "
-                      "step to return `step <k> of <n> done` under Deviations. The PR is reviewed "
+                      "step to return `step <k> of <n> done` under Deviations, and each step, the "
+                      "last included, to end its last commit message with that line and the "
+                      "Ruling's step list, verbatim. The PR is reviewed "
                       "once, on the phase's full acceptance, as usual. Keep `<phase>: re-split "
                       "step <k> of <n>` (k: the last finished step) as a working-notes line, "
                       "written as `step 0 of <n>` at the re-split with the Ruling's step list "
                       "under it, and updated at each step's return (a phase is still re-split "
                       "only once); an open PR at k < n resumes with step k+1 from that list, "
-                      "never review.", self.ref("verify-candidate.md"))
+                      "never review.", self.ref("verify-candidate.md"))  # marker since 1.0.34
         self.assertIn("step 2's scope check needs it. A working-notes line `<phase>: re-split "
                       "step <k> of <n>` (k: the last finished step) with k < n: resume with step "
                       "k+1 (k = 0: step 1) instead of the review, its Ruling from the step list "
-                      "kept under that line, never re-derived (`verify-candidate.md`);",
+                      "kept under that line, never re-derived (`verify-candidate.md`). When that "
+                      "line is missing",  # the commit marker follows since 1.0.34
                       self.ref("establish-state.md"))
         self.assertIn("Since 1.0.32 the working-notes line `<phase>: re-split step <k> of <n>` "
                       "(written as step 0 at the re-split, with the step list) is updated at each "
@@ -5160,10 +5163,7 @@ class Release1033Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.33")
-        self.assertIn('<img alt="version 1.0.33" '
-                      'src="https://img.shields.io/badge/version-1.0.33-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1034Test
         todo = self.read("docs", "TODO.md")
         entry = "### 153. rc-37 negative terms, model-strategy and audit wording (1.0.33)"
         self.assertIn(entry, todo)
@@ -5203,6 +5203,65 @@ class Release1033Test(unittest.TestCase):
                       "counts, no records: segment> — restore: git mv "
                       ".claude/skills-archive/<name> .claude/skills/<name>`;", audit)
         self.assertNotIn("never `records:`", audit)
+
+
+class Release1034Test(unittest.TestCase):
+    """1.0.34: the re-split step marker in each step's last commit message; `B<n> —` blocker
+    entries in score.py; non-empty answer-key terms."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.34")
+        self.assertIn('<img alt="version 1.0.34" '
+                      'src="https://img.shields.io/badge/version-1.0.34-blue">',
+                      self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 154. Durable re-split step marker, blocker dash entries, non-empty key "
+                 "terms (1.0.34)")
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 153. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        item = todo[todo.index(entry):todo.index("## Rejected")]
+        self.assertIn("Older results re-scored with 1.0.34 may differ", item)
+        self.assertIn("the grade is more correct but not comparable.", item)
+
+    def test_re_split_marker_commit(self):
+        self.assertIn("the Ruling tells each earlier step to return `step <k> of <n> done` under "
+                      "Deviations, and each step, the last included, to end its last commit "
+                      "message with that line and the Ruling's step list, verbatim.",
+                      self.ref("verify-candidate.md"))
+        state = self.ref("establish-state.md")
+        self.assertIn("its Ruling from the step list kept under that line, never re-derived "
+                      "(`verify-candidate.md`). When that line is missing or its k is below j, "
+                      "the newest commit message in `git log --format=%B <base>..<headRefOid>` "
+                      "holding `step <j> of <n> done` wins: take k = j and the step list from "
+                      "that message (it sets the re-split step only, never a brake count); "
+                      "j = n → the review as usual;", state)
+        self.assertIn("the rounds of earlier sessions included, never from memory or from the "
+                      "commits;", state)
+        self.assertIn("Since 1.0.34 each step's last commit message also carries its `step <k> "
+                      "of <n> done` line and the step list, so a resume without that notes line, "
+                      "or with a stale one, reads them from the PR.",
+                      self.read("docs", "how-manager-works.md"))
+
+    def test_dash_entries(self):
+        scorer = self.read("plugins", "manager-plugin", "evals", "reviewer-calibration",
+                           "score.py")
+        self.assertIn("an entry starts with `B<n>.`, `B<n> —` (a dash with a space on each side, "
+                      "1.0.34), `- `, `* ` or `<n>.` / `<n>)` and runs to the next entry or "
+                      "section;", scorer)
+        self.assertIn(r'B[0-9]+\s+[—–-]\s|', scorer)
 
 
 if __name__ == "__main__":

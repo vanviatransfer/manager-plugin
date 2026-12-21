@@ -5893,6 +5893,27 @@ Each item in its smallest form.
 - Tests: `Release1033Test` (one full-clause test each, mutation-checked); the 1.0.32 version pin
   is relaxed; the model-strategy and Retire pins moved to the new text. No ceiling changed.
 
+### 154. Durable re-split step marker, blocker dash entries, non-empty key terms (1.0.34)
+
+- **Durable re-split step marker.** verify-candidate.md: the Ruling also tells each step, the
+  last included, to end its last commit message with its `step <k> of <n> done` line and the
+  Ruling's step list, verbatim. establish-state.md item 5: when the notes' step line is missing
+  or its k is below j, the newest commit message in `git log --format=%B <base>..<headRefOid>`
+  holding `step <j> of <n> done` wins (k = j, the step list from that message; j = n → the review
+  as usual). It sets the re-split step only, never a brake count, which still comes from the
+  review ledger. Closes the window between a step's push and its notes update, and the new
+  session without a handoff file (review notes on PR #214).
+- **Blocker dash entries.** score.py `ENTRY` also starts a blocker on `B<n> —` (a dash with a
+  space on each side), so a compact answer's `B1 …` / `B2 — …` lines are two blockers, not one
+  merged blocker that `not_with` can veto; a `B1-B3 …` continuation, a dash without spaces and a
+  bare `B<n> ` still merge. Older results re-scored with 1.0.34 may differ (`extra` counts, a
+  case found only through a merged blocker): the grade is more correct but not comparable. Note:
+  `not_with` vetoes the whole blocker.
+- **Non-empty key terms.** `test_the_answer_keys` asserts every `terms`, `alone` and `not_with`
+  term and every part is non-empty (an empty term credits, or vetoes, every blocker).
+- Tests: `Release1034Test` (full-clause pins, mutation-checked); the 1.0.33 version pin is
+  relaxed; the re-split pins moved to the new text. No ceiling changed.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
