@@ -211,6 +211,20 @@
 - Trigger: a run record shows a partial PR reviewed after a re-split, or a step list that
   differs from the Ruling's.
 
+### Model-invoked session-handoff — owner wants it
+
+- Owner view (2026-12-21): the model should be able to call `session-handoff`; today a session
+  that must stop asks the owner to type `/session-handoff`, an extra turn.
+- Why it is user-only now (`disable-model-invocation: true` since 0.9.66): the description costs
+  other sessions nothing; step 0 updates plugins and may tell the owner to quit and reopen the
+  app; the new session treats the handoff file's owner quotes and merge approvals as the owner's
+  authority. Only the first reason is written down (item 83 and the retro-switch entry).
+- Candidate change: drop the key and give a narrow description: call it only when the owner asks
+  for a handoff, or when the session must stop (context, a plugin update) and the owner says yes;
+  never on its own. Cost: one description line in every session's skill listing; the frontmatter
+  description tests need the "Use when" form.
+- Next step: a pipeline release with a Stage 1 consult on the authority and side-effect risks.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
