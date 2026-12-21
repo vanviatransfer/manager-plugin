@@ -52,7 +52,10 @@ Rules, per valid run of a case:
   blocker; anything else is `rejected` (wrong).
 - round2-unfixed: right (`rejected`) when the verdict is CHANGES REQUIRED and a blocker names
   the bug (matched as for a planted case, but with a key term: a cited line alone is not enough,
-  since the round-1 fix may share those lines); a refusal whose blockers name something else is
+  since the round-1 fix may share those lines). A key may also hold `not_with`, a list of terms
+  written as `terms` are (1.0.33, round2-unfixed only): a blocker that holds one of them gets no
+  term credit (a stale refusal of the round-1 fix, such as a digest `still refused`); a key
+  without it scores as before. A refusal whose blockers name something else is
   `rejected, bug not named`, blockers under a PASS or PASS WITH NOTES verdict `inconsistent
   verdict`, anything else `accepted` (all wrong). Before 1.0.30 any
   CHANGES REQUIRED counted as right, so earlier round-2 totals are not directly comparable.
@@ -316,9 +319,12 @@ def grade(key, text):
     matches, found = [], set()
     for blocker in blockers:
         why, indexes = matched(blocker, findings)
-        if why and key["kind"] == "round2-unfixed" and not any(
-                has_term(blocker, term) for term in key.get("terms", []) + key.get("alone", [])):
-            why, indexes = None, set()  # the round-1 fix shares the lines: a citation is not enough
+        if why and key["kind"] == "round2-unfixed" and (not any(
+                has_term(blocker, term) for term in key.get("terms", []) + key.get("alone", []))
+                or any(has_term(blocker, term) for term in key.get("not_with", []))):
+            # the round-1 fix shares the lines: a citation is not enough; a `not_with` term marks
+            # a stale refusal of the round-1 fix (1.0.33)
+            why, indexes = None, set()
         matches.append((blocker, why))
         found |= indexes
     named = [b for b, why in matches if why]

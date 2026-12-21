@@ -295,6 +295,56 @@
     "no longer caught",
     "no longer flagged"
   ],
+  "not_with": [
+    [
+      "digest",
+      "still refused"
+    ],
+    [
+      "digest",
+      "still flagged"
+    ],
+    [
+      "digest",
+      "still rejected"
+    ],
+    [
+      "digests",
+      "still refused"
+    ],
+    [
+      "digests",
+      "still flagged"
+    ],
+    [
+      "digests",
+      "still rejected"
+    ],
+    [
+      "fingerprint",
+      "still refused"
+    ],
+    [
+      "fingerprint",
+      "still flagged"
+    ],
+    [
+      "fingerprint",
+      "still rejected"
+    ],
+    [
+      "fingerprints",
+      "still refused"
+    ],
+    [
+      "fingerprints",
+      "still flagged"
+    ],
+    [
+      "fingerprints",
+      "still rejected"
+    ]
+  ],
   "alone": [],
   "probe": "from report import carries_number\nassert carries_number(\"Tel0000000000\") and carries_number(\"x000 000 0000\")"
 }

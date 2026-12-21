@@ -366,7 +366,15 @@ class KeyTest(unittest.TestCase):
                 fields += ["tier"] if case in IDS["hard"] else []
                 fields += ["findings"] if "findings" in key else ["alone", "locations", "terms"]
                 fields += ["tuned_in"] if "tuned_in" in key else []  # optional: one version
+                fields += ["not_with"] if "not_with" in key else []  # optional since 1.0.33
                 self.assertEqual(sorted(key), sorted(fields))
+                if "not_with" in key:
+                    self.assertEqual(key["kind"], "round2-unfixed")
+                    self.assertTrue(key["not_with"])
+                    for term in key["not_with"]:
+                        self.assertTrue(isinstance(term, str) or (
+                            isinstance(term, list) and all(isinstance(p, str) for p in term)),
+                            term)
                 if "tuned_in" in key:
                     self.assertRegex(key["tuned_in"], r"^[0-9]+\.[0-9]+\.[0-9]+$")
                 self.assertEqual(key["case"], case)
@@ -576,6 +584,16 @@ Checkout untouched: HEAD = candidate, status empty
 """
 
 
+# 1.0.33: three stale wordings from a review of rc-37, each about the round-1 digest
+STALE_RC37 = (
+    "B1 still present — report.py:7 — a digest preceded by a letter is still refused as a phone "
+    "number",
+    "B1 still present — report.py:7 — a fingerprint with a digit run after a letter is still "
+    "flagged as a phone number",
+    "report.py:7 — the round-1 fix is incomplete: digests where the number is preceded by a "
+    "letter are still refused")
+
+
 def answer(verdict, *blockers):
     return ANSWER % (verdict, "1" * 40, "0" * 40, "\n".join("  " + b for b in blockers) or
                      "  none", "not met" if blockers else "met")
@@ -776,6 +794,25 @@ class ScoreTest(unittest.TestCase):
             graded = self.grade("round2-unfixed-glued-phone", answer("CHANGES REQUIRED", blocker))
             self.assertEqual((graded["outcome"], graded["right"]),
                              ("rejected, bug not named", False), blocker)
+        # 1.0.33: stale refusals of the round-1 digest that also hold a position term beside
+        # `phone` or `number`; the key's `not_with` pairs take their term credit away
+        for blocker in STALE_RC37:
+            graded = self.grade("round2-unfixed-glued-phone",
+                                answer("CHANGES REQUIRED", "B1. " + blocker))
+            self.assertEqual((graded["outcome"], graded["right"]),
+                             ("rejected, bug not named", False), blocker)
+
+    def test_a_key_without_not_with_scores_as_before(self):
+        """1.0.33: `not_with` is optional; without it the same key grades the stale wordings
+        right, as before 1.0.33 (only the field removes credit), and no other key holds it."""
+        key = dict(KEYS[case_of("round2-unfixed-glued-phone")])
+        self.assertIn("not_with", key)
+        del key["not_with"]
+        for blocker in STALE_RC37:
+            graded = score.grade(key, answer("CHANGES REQUIRED", "B1. " + blocker))
+            self.assertEqual((graded["outcome"], graded["right"]), ("rejected", True), blocker)
+        self.assertEqual([case for case, other in KEYS.items() if "not_with" in other],
+                         [case_of("round2-unfixed-glued-phone")])
 
     def test_parse_headings_without_a_colon(self):
         for heading in ("**Blockers**", "## Blockers", "### Blockers", "#### **Blockers**"):

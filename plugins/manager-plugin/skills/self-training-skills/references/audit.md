@@ -46,8 +46,8 @@ refresh; a duplicate between it and a project rule is never fixed by deleting th
    project rule (**Hard limits**): such a finding is dropped, not offered.
    **Retire** (on the owner's yes for that item only): `git mv` the skill folder to
    `.claude/skills-archive/<name>/` (its `lessons.md` and a records file kept there travel with it;
-   vault records stay where they are; `due`, `query` and `rules-hint` skip the archive), and add a
-   changelog line `v<n> <YYYY-MM-DD>: retired — evidence: <ids or use counts, never `records:`>
+   vault records stay put; `due`, `query` and `rules-hint` skip the archive), and add a
+   changelog line `v<n> <YYYY-MM-DD>: retired — evidence: <ids or use counts, no records: segment>
    — restore: git mv .claude/skills-archive/<name> .claude/skills/<name>`; it lands through the
    reviewed PR as the other items. Its review runs no `check` or `records:` check on the archived
    skill, whose `Records:` line stays as it is so the restore works; the other review checks

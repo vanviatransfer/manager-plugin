@@ -4453,7 +4453,8 @@ class Release1023Test(unittest.TestCase):
         audit = self.training("references", "audit.md")
         apply = audit[audit.index("6. **Apply.**"):]
         for needle in ("`due`, `query` and `rules-hint` skip the archive",
-                       "retired — evidence: <ids or use counts, never `records:`> — restore:",
+                       "retired — evidence: <ids or use counts, no records: segment> — "
+                       "restore:",  # no nested code span since 1.0.33
                        "it lands through the reviewed PR as the other items. Its review runs no "
                        "`check` or `records:` check on the archived skill, whose `Records:` line "
                        "stays as it is so the restore works; the other review checks apply."):
@@ -4618,8 +4619,8 @@ class Release1026Test(unittest.TestCase):
         self.assertIn("Offer Fable (alias `fable`) at the gate beside them.", strategy)
         self.assertIn("Name models by alias (`sonnet`, `opus`, `fable`), not by version number.",
                       strategy)
-        self.assertIn("Its first, cheaper option is one effort level up on the same model, "
-                      "before a stronger model.", strategy)
+        self.assertIn("That decision's first option, the recommended one, is one effort level "
+                      "up on the same model; the owner chooses.", strategy)  # 1.0.33 wording
         self.assertIn("After a model or effort change, the phase's next round is a fresh "
                       "dispatch, never a resume: a resumed subagent keeps the model and effort it "
                       "was spawned with.", strategy)
@@ -5073,10 +5074,7 @@ class Release1032Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.32")
-        self.assertIn('<img alt="version 1.0.32" '
-                      'src="https://img.shields.io/badge/version-1.0.32-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1033Test
         todo = self.read("docs", "TODO.md")
         entry = "### 152. Inline lookups, re-split step line, (f) timing (1.0.32)"
         self.assertIn(entry, todo)
@@ -5146,6 +5144,65 @@ class Release1032Test(unittest.TestCase):
                       "in the list it was given for, never one added later; without one, ask per "
                       "release.", stage)
         self.assertNotIn("append one release", stage)
+
+
+class Release1033Test(unittest.TestCase):
+    """1.0.33: rc-37 negative terms (`not_with` in score.py); the model decision's first option
+    is the owner's; the Retire changelog template without a nested code span."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.33")
+        self.assertIn('<img alt="version 1.0.33" '
+                      'src="https://img.shields.io/badge/version-1.0.33-blue">',
+                      self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 153. rc-37 negative terms, model-strategy and audit wording (1.0.33)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 152. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        item = todo[todo.index("### 150. "):todo.index("### 151. ")]
+        self.assertIn("came from a review's wordings, so they are not blind; they only remove "
+                      "credit, never add it. The hand reading (6/6) stays the primary figure.",
+                      item)
+
+    def test_rc37_negative_terms(self):
+        scorer = self.read("plugins", "manager-plugin", "evals", "reviewer-calibration",
+                           "score.py")
+        self.assertIn("A key may also hold `not_with`, a list of terms written as `terms` are "
+                      "(1.0.33, round2-unfixed only): a blocker that holds one of them gets no "
+                      "term credit (a stale refusal of the round-1 fix, such as a digest `still "
+                      "refused`); a key without it scores as before.", scorer)
+        with open(os.path.join(self.root, "evals-keys", "reviewer-calibration", "rc-37.json"),
+                  encoding="utf-8") as fh:
+            key = json.load(fh)
+        self.assertEqual(key["not_with"],
+                         [[noun, phrase]
+                          for noun in ("digest", "digests", "fingerprint", "fingerprints")
+                          for phrase in ("still refused", "still flagged", "still rejected")])
+
+    def test_effort_option_is_the_owners(self):
+        strategy = self.read(SKILLS, "manager", "references", "model-strategy.md")
+        self.assertIn("otherwise mark it blocked on a model decision (an ordinary owner "
+                      "decision, `D<n>`, asked in the final batch) and continue other work. That "
+                      "decision's first option, the recommended one, is one effort level up on "
+                      "the same model; the owner chooses.", strategy)
+        self.assertNotIn("cheaper option", strategy)
+
+    def test_retire_template_has_no_nested_code_span(self):
+        audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
+        self.assertIn("add a changelog line `v<n> <YYYY-MM-DD>: retired — evidence: <ids or use "
+                      "counts, no records: segment> — restore: git mv "
+                      ".claude/skills-archive/<name> .claude/skills/<name>`;", audit)
+        self.assertNotIn("never `records:`", audit)
 
 
 if __name__ == "__main__":
