@@ -197,6 +197,20 @@
   orchestrator's usage per landed phase before and after 1.0.32 at the same retro; if it grows,
   revert that rule.
 
+### Re-split recovery gaps (review notes on 1.0.34) — on evidence
+
+- No step line and no commit marker: if step 1 is still running or died before its first
+  commit, and a new session starts without a handoff file, establish-state item 5 finds nothing
+  and the partial PR still goes to review (pre-existing; 1.0.34 narrowed it). Candidate fix: at
+  the re-split, also post a review-ledger comment `re-split step 0 of <n>` with the step list,
+  which item 5 already reads first.
+- Unchecked step list: the step list read from an implementer's commit message becomes the next
+  Ruling with no check. Bounded by the one full-acceptance review at the end (it costs rounds,
+  not correctness). Candidate fix: the notes' list wins when present and the marker gives only
+  k; or the orchestrator checks the list against the acceptance criteria.
+- Trigger: a run record shows a partial PR reviewed after a re-split, or a step list that
+  differs from the Ruling's.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
