@@ -278,6 +278,18 @@
 - Trigger: the first Opus 5.6 run shows one of them, or the next release has a free slot (the two
   code-map lines first).
 
+### project-audit in ordinary projects (1.0.37) — on evidence
+
+- One real run of the same procedure in an ordinary project found worthwhile problems, mostly
+  skill text that had fallen behind an approved recipe or the code. The value question is answered
+  for that one project.
+- Still open: the cost in ordinary projects (the only measurement is this plugin's own text) and
+  of the consult; whether several paths work in one `/doctor prompt-audit` command; whether
+  denying Edit and Write harms its output; whether `/skill-doctor` is free in `-p`.
+- If the first runs' shared-rule items mostly end in "keep the copies", cut that text back to the
+  duplicate list of `audit.md` step 3. If the Adopt group is too long to use, add a limit.
+- Trigger: the first two or three `project-audit` reports.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -6037,6 +6049,27 @@ Each item in its smallest form.
   exercised" verdicts.
 - Tests: `Release1036Test` (full-clause pins, mutation-checked); the 1.0.35 version pin is relaxed;
   the retro, run-end and `usage.py` pins moved to the new text. No ceiling changed.
+
+### 157. New user-only skill project-audit (1.0.37)
+
+- **project-audit.** One typed command runs Audit mode, `/skill-doctor`, a headless
+  `/doctor prompt-audit` and one second-opinion consult in a fixed order and ends in a numbered
+  report. The skill holds order, cost, consult and report location only; the audit rules stay in
+  `audit.md`, the consult procedure in second-opinion. User-only: it can spend money, and its
+  description costs other sessions nothing. It asks one question, the cost, before the report.
+- **Shared rule** (`audit.md` step 3). The same rule in 3 or more project skills is a numbered
+  item proposing one home, or keeping the copies when it binds only those skills' jobs.
+- **Adopt proposals** (`audit.md` step 4, `adopt.md`). Every unmarked skill whose work recurs and
+  can be judged is proposed in one group with single picks; an adoption keeps every rule and the
+  invocation settings, which `check` does not look at.
+- `audit.md` step 4 names the prompt-audit paths instead of `.claude/`: that path skipped the root
+  rules files and could take in worktrees and archived skills.
+- Left out: plain `/doctor` (machine-level findings, and headless it ended on a question), a
+  schedule, code review.
+- Tests: `Release1037Test` (mutation-checked); the 1.0.36 version pin is relaxed; the audit.md
+  step 4 pin moved to the path list. The marketplace description lost seven words to stay under
+  its ceiling. Ceilings raised by exactly the added texts: `audit.md`
+  4319 -> 5593, `adopt.md` 1025 -> 1278. New ceiling: project-audit SKILL.md, 5664.
 
 ## Rejected
 
