@@ -71,11 +71,11 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
 
 ## 2. Measure
 
-Aggregate by plugin version (a `version` line sets it for the rows below (a `printf`
-fallback writes none)) and model: phases; context sizes per phase for implementer and reviewer
+Aggregate by plugin version (a `version` line sets it for the rows below) and model:
+phases; context sizes per phase for implementer and reviewer
 (`impl context` / `review context per round`, before plugin 0.8.3 `impl tokens` / `review tokens`:
 an agent's context size at its last request, not cumulative usage); review rounds per phase and
-the share needing a second round; blocker classes with counts and in
+the share needing a second round; blocker classes with counts (`unclassified` apart) and in
 how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict
 `PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
 reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row

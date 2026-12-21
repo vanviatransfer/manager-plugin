@@ -94,7 +94,8 @@ class RecordRowTest(unittest.TestCase):
         self.assertEqual(out.split(" | ")[4:6], ["5", "70000"])  # typed 6 replaced
         # two rounds, one reviewer named: the last round; the first from the typed list
         two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
-               "--line", L + "round 2: PASS at 0456def; blockers: none")
+               "--line", L + "round 2: PASS at 0456def; blockers: none",
+               "--blockers", "locking")
         code, out, _ = self.run_row("5", "--outcome", "landed", *two, "--impl-agent", "a1",
                                     "--review-agent", "r2")
         self.assertEqual(out.split(" | ")[5], "unknown, 70000")
@@ -157,31 +158,44 @@ class RecordRowTest(unittest.TestCase):
         found = record_check.check_light_risk(self.lines())
         self.assertEqual([rule for _, rule, _ in found], ["light-risk"])
 
-    def test_changes_required_without_blocker_classes_is_noted(self):
-        """1.0.10: a row with CHANGES REQUIRED and blocker classes `none` is written, with a
-        note on stderr; tagged blockers, or no CHANGES REQUIRED, get none."""
+    def test_changes_required_without_blocker_classes_is_refused(self):
+        """1.0.35 (1.0.10 to 1.0.34: written with a note): a row to append with CHANGES
+        REQUIRED and blocker classes `none` is refused, nothing written; `unclassified` or a
+        real class is written; an already recorded row with no options stays exit 0; a row with
+        no CHANGES REQUIRED keeps `none`."""
         two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
                "--line", L + "round 2: PASS at 0456def; blockers: none")
-        note = ("note: phase 1 has CHANGES REQUIRED with blocker classes none; tag each "
-                "reported blocker with a generic class (run-record.md)")
+        refused = ("record_row.py: refused: phase 1 has CHANGES REQUIRED with blocker classes "
+                   "none; tag each reported blocker with a generic class (run-record.md), or "
+                   "pass --blockers unclassified when none fits")
         code, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *two)
-        self.assertEqual(code, 0)
-        self.assertTrue(out.startswith("appended: 1 | "), out)
-        self.assertEqual(self.lines()[-1].split(" | ")[6:8], ["CHANGES REQUIRED, PASS", "none"])
-        self.assertIn(note, err)
-        code, _, err = self.run_row("2", "--outcome", "landed", "--blockers", "locking", *two)
-        self.assertEqual(code, 0)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(refused, err)
+        self.assertFalse(os.path.exists(self.record))
+        code, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *two,
+                                      "--blockers", "unclassified")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.lines()[-1].split(" | ")[6:8],
+                         ["CHANGES REQUIRED, PASS", "unclassified"])
+        code, out, err = self.run_row("2", "--outcome", "landed", "--blockers", "locking", *two)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.lines()[-1].split(" | ")[7], "locking")
         self.assertNotIn("blocker classes none", err)
+        code, out, err = self.run_row("2", "--outcome", "landed", *two)  # the reconcile
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.startswith("already recorded: 2 | "), out)
         code, _, err = self.run_row("3", "--outcome", "landed", "--line",
                                     L + "round 1: PASS at 0123abc; blockers: none")
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.lines()[-1].split(" | ")[6:8], ["PASS", "none"])
         self.assertNotIn("blocker classes none", err)
+        self.assertEqual(len(self.lines()), 6)
         self.clean()
 
     def test_clean_integration_and_blocked_then_landed(self):
         self.run_row("6", "--outcome", "blocked", "--header", HEADER, "--line",
                      L + "round 1: CHANGES REQUIRED at 0123abc; blockers: a", "--line",
-                     L + "blocked: same blockers twice")
+                     L + "blocked: same blockers twice", "--blockers", "locking")
         ledger = [L + "round 1: CHANGES REQUIRED at 0123abc; blockers: a",
                   L + "blocked: same blockers twice",
                   L + "round 2: PASS at 0456def; blockers: none",
@@ -201,7 +215,7 @@ class RecordRowTest(unittest.TestCase):
     def test_blocked_row_from_a_later_ledger(self):
         ledger = [L + "round 1: CHANGES REQUIRED at 0123abc; blockers: a", L + "blocked: D1",
                   L + "round 2: PASS at 0456def; blockers: none"]
-        args = ["8", "--outcome", "blocked", "--header", HEADER]
+        args = ["8", "--outcome", "blocked", "--header", HEADER, "--blockers", "locking"]
         for line in ledger:
             args += ["--line", line]
         code, out, err = self.run_row(*args)
@@ -281,7 +295,8 @@ class RecordRowTest(unittest.TestCase):
         code, out, _ = self.run_row("6", "--outcome", "landed", *ledger)
         self.assertEqual((code, out), (0, "already recorded: %s\n" % batched))
         self.assertEqual(len(self.lines()), 5)
-        code, out, _ = self.run_row("4", "--outcome", "blocked", *ledger[:2])
+        code, out, _ = self.run_row("4", "--outcome", "blocked", *ledger[:2],
+                                    "--blockers", "locking")
         self.assertEqual(code, 0)
         self.assertTrue(out.startswith("appended: 4 | "))
         self.assertEqual(len(self.lines()), 6)
@@ -471,7 +486,8 @@ class RecordRowTest(unittest.TestCase):
             writes.append(data)
             return real(fd, data)
         two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
-               "--line", L + "round 2: PASS at 0456def; blockers: none")
+               "--line", L + "round 2: PASS at 0456def; blockers: none",
+               "--blockers", "locking")
         with mock.patch.object(record_row.os, "write", counted):
             code, out, err = self.run_row(
                 "3", "--outcome", "landed", "--header", HEADER, *two, "--session", SID,
@@ -546,7 +562,8 @@ class RecordRowTest(unittest.TestCase):
         round 2's size, so round 1 keeps its typed value (or `unknown`), never round 2's."""
         self.transcripts()
         two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
-               "--line", L + "round 2: PASS at 0456def; blockers: none")
+               "--line", L + "round 2: PASS at 0456def; blockers: none",
+               "--blockers", "locking")
         for typed, want in (("30000, 55100", "30000, 30100"), (None, "unknown, 30100")):
             if os.path.exists(self.record):
                 os.remove(self.record)
@@ -564,7 +581,8 @@ class RecordRowTest(unittest.TestCase):
         written, never the typed figure as if measured."""
         self.transcripts()
         two = ("--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: x",
-               "--line", L + "round 2: PASS at 0456def; blockers: none")
+               "--line", L + "round 2: PASS at 0456def; blockers: none",
+               "--blockers", "locking")
         for extra, field, want, said in (
                 (("--impl-agent", "i1", "--impl-agent", "i1", "--impl-context", "300000",
                   "--review-agent", "v1"), 4, "unknown+60100",

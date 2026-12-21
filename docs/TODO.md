@@ -5956,6 +5956,25 @@ Each item in its smallest form.
 - Tests: `Release1034Test` (full-clause pins, mutation-checked); the 1.0.33 version pin is
   relaxed; the re-split pins moved to the new text. No ceiling changed.
 
+### 155. record_row refuses CHANGES REQUIRED rows with no blocker class (1.0.35)
+
+- **Refusal.** `record_row.py` refuses (exit 1, nothing written) a row to append whose verdicts
+  hold CHANGES REQUIRED and whose `--blockers` is `none` (the default); the message names the
+  fix: tag each reported blocker with a generic class, or pass `--blockers unclassified` when
+  none fits. It replaces the 1.0.10 stderr note: since that note, 3 of 11 CHANGES REQUIRED rows
+  in one run still had blocker classes `none`. The `already recorded:` lookup still runs first,
+  so a re-run or the reconcile with no options stays exit 0. `record_check.py` does not get the
+  rule: older records hold such rows.
+- **Reconcile and retro.** final-report.md's run-close reconcile gives a missing CHANGES REQUIRED
+  row `--blockers` (its classes from the ledger or review files, else `unclassified`), so the
+  refusal never leaves a row unwritten. run-record.md names `unclassified` as the tag when no
+  class fits, counted apart; the retro counts it apart from real classes (room from cutting
+  "(a `printf` fallback writes none)", which run-record.md keeps).
+- Risk to watch: a refused row is unwritten until retried, and `unclassified` may become a habit.
+  Failure signal: `unclassified` in 3 or more of 11 CHANGES REQUIRED rows at the next retro.
+- Tests: `Release1035Test` and the record_row refusal tests (mutation-checked); the 1.0.34
+  version pin is relaxed; the 1.0.10 note test moved to the refusal. No ceiling changed.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

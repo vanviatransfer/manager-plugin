@@ -1675,8 +1675,9 @@ class Release0976Test(unittest.TestCase):
     def test_printf_rows_and_the_version_line(self):
         self.assertIn("never by hand; a `printf` row gets none, so it counts under the version "
                       "above it.", self.texts["run-record.md"])
-        self.assertIn("(a `version` line sets it for the rows below (a `printf` fallback writes "
-                      "none))", self.retro)
+        # 1.0.35: the retro's "(a `printf` fallback writes none)" cut for room (a `printf` row
+        # is below the last `version` line); run-record.md above keeps the rule
+        self.assertIn("(a `version` line sets it for the rows below) and model:", self.retro)
 
     def test_implementer_brief_has_no_python_placeholder(self):
         self.assertNotIn("<python>", self.texts["implementer-brief.md"])
@@ -4212,7 +4213,7 @@ class Release1019Test(unittest.TestCase):
                 "and check the new file only for the phases whose ledger comments carry the new "
                 "id, with only those comments as `--ledger`.")
         self.assertIn(line, final)
-        self.assertLess(final.index("appends a missing row."), final.index(line))
+        self.assertLess(final.index("appends a missing row"), final.index(line))  # 1.0.35: no "."
         self.assertLess(final.index(line), final.index("scripts/record_check.py"))
 
     def test_both_approaches_used_without_the_brake(self):
@@ -5222,10 +5223,7 @@ class Release1034Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.34")
-        self.assertIn('<img alt="version 1.0.34" '
-                      'src="https://img.shields.io/badge/version-1.0.34-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1035Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 154. Durable re-split step marker, blocker dash entries, non-empty key "
                  "terms (1.0.34)")
@@ -5262,6 +5260,70 @@ class Release1034Test(unittest.TestCase):
                       "1.0.34), `- `, `* ` or `<n>.` / `<n>)` and runs to the next entry or "
                       "section;", scorer)
         self.assertIn(r'B[0-9]+\s+[—–-]\s|', scorer)
+
+
+class Release1035Test(unittest.TestCase):
+    """1.0.35: record_row refuses a CHANGES REQUIRED row with no blocker class (the 1.0.10 note
+    it replaces is gone); the reconcile tags such a row; `unclassified` is counted apart."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.35")
+        self.assertIn('<img alt="version 1.0.35" '
+                      'src="https://img.shields.io/badge/version-1.0.35-blue">',
+                      self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 155. record_row refuses CHANGES REQUIRED rows with no blocker class "
+                 "(1.0.35)")
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 154. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        item = todo[todo.index(entry):todo.index("## Rejected")]
+        self.assertIn("Failure signal: `unclassified` in 3 or more of 11 CHANGES REQUIRED rows "
+                      "at the next retro.", item)
+
+    def test_record_row_refuses_instead_of_noting(self):
+        script = self.read(SKILLS, "manager", "scripts", "record_row.py")
+        self.assertIn("A row to append whose verdicts hold `CHANGES REQUIRED` and whose "
+                      "`--blockers` is `none` (the default) is refused (since 1.0.35; 1.0.10 to "
+                      "1.0.34 wrote it with a stderr note): tag each reported blocker with a "
+                      "generic class (run-record.md), or pass `--blockers unclassified` when none "
+                      "fits. `record_check.py` does not flag such rows: older records hold them.",
+                      script)
+        self.assertIn('raise Refused("phase %s has CHANGES REQUIRED with blocker classes none; '
+                      'tag each " "reported blocker with a generic class (run-record.md), or '
+                      'pass " "--blockers unclassified when none fits" % args.phase)', script)
+        # the 1.0.10 note (moved from Release1010Test's subject): gone, not kept beside it
+        self.assertNotIn("(a note only: the row is written)", script)
+        self.assertNotIn('print("note: phase %s has CHANGES REQUIRED', script)
+        self.assertLess(script.index('print("already recorded: %s" % old)'),
+                        script.index('raise Refused("phase %s has CHANGES REQUIRED'))
+        self.assertNotIn("unclassified", self.read(SKILLS, "manager", "scripts",
+                                                   "record_check.py"))
+
+    def test_reconcile_run_record_and_retro(self):
+        self.assertIn("and appends a missing row (one with CHANGES REQUIRED with `--blockers`: "
+                      "its blockers' classes from the ledger or review files, else "
+                      "`unclassified`, so it is never refused).", self.ref("final-report.md"))
+        record = self.ref("run-record.md")
+        self.assertIn("from its title (its review file only when the title does not settle it); "
+                      "a row with CHANGES REQUIRED and no class is refused.", record)
+        self.assertIn("never names of products, vendors, customers or code; `unclassified` when "
+                      "none fits, counted apart.", record)
+        retro = self.read(SKILLS, "manager-retro", "SKILL.md")
+        self.assertIn("blocker classes with counts (`unclassified` apart) and in how many "
+                      "projects;", retro)
 
 
 if __name__ == "__main__":
