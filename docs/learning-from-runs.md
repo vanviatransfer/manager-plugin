@@ -448,10 +448,11 @@ line and its verdict token and blocker count to `~/.claude/manager-runs/<date>-<
 and `/second-opinion` adds the consult's outcome; the retro counts these apart from run records.
 `/session-handoff` now closes a manager run's record (its `orchestrator` usage line and a
 `summary:` line) before it removes the run marker: 2 of 2 handed-off runs had left no summary or
-orchestrator line. `record_row.py` notes a row with CHANGES REQUIRED and blocker classes `none`
-(2 rows in 2 projects). The implementer brief now leaves plan decisions, binding decisions and
-other phases' status, scope or acceptance lines to the dispatch's Plan records and reports a stale
-one under Deviations (first-round plan-edit blockers in 3 of 28 phases in 2 projects).
+orchestrator line. `record_row.py` notes a row with CHANGES REQUIRED and blocker classes `none` (2
+rows in 2 projects); since 1.0.35 it refuses the row (`unclassified` when no class fits). The
+implementer brief now leaves plan decisions, binding decisions and other phases' status, scope or
+acceptance lines to the dispatch's Plan records and reports a stale one under Deviations
+(first-round plan-edit blockers in 3 of 28 phases in 2 projects).
 
 Since 1.0.11 the retro counts a consult agent's `consult` and `reconcile` lines in a session
 record apart (other agents: one task per agent id, its last `task` line), and reads the

@@ -49,11 +49,12 @@ verdict lines, the details stay in their files.
   counting toward the 3. A finding Stage 4 confirms counts toward the 3; if its release already
   holds 3 new items, it goes into the next release of the batch list (none left: stop and ask the
   owner before adding a release; an added release needs its own landing authorisation). Record the
-  batch list (releases and their items) verbatim in the private notes before the first build, and
-  update it when it changes. The releases in the recorded batch list the owner saw count as
-  authorised versions within the owner's scope; a release the owner never saw does not. A landing
-  authorisation the owner gave for the batch covers every release in the list it was given for,
-  never one added later; without one, ask per release.
+  batch list (releases and their items) verbatim in the private notes and show it to the owner (a
+  statement, no question) before the first build, and do both again whenever it changes. The
+  releases in the recorded batch list the owner saw count as authorised versions within the owner's
+  scope; a release the owner never saw does not. A landing authorisation the owner gave for the
+  batch covers every release in the list it was given for, never one added later; without one, ask
+  per release.
 
 ## Stage 1: Consult (independence first)
 

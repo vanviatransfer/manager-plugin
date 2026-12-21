@@ -669,8 +669,8 @@ class Release0960Test(unittest.TestCase):
         retro = self.read("manager-retro", "SKILL.md")
         for needle in ("one verdict from the records since, against its expected effect: "
                        "helped, hurt, no observed effect, confounded (shipped in one version "
-                       "with other changes, or one run is all the evidence), or not exercised "
-                       "(the records since show its trigger 0 times)",
+                       "with other changes, the model id changed too, or one run is all the "
+                       "evidence), or not exercised (the records since show its trigger 0 times)",
                        "confounded or not exercised: not a revert candidate on that evidence; "
                        "recheck next retro.", "## 3. Propose (zero to three)",
                        "Zero when the evidence supports none: say so and log it per step 4.4 "
@@ -796,7 +796,7 @@ class Release0962Test(unittest.TestCase):
     def test_retro_switch_uses_the_collect_threshold(self):
         retro = self.read("manager-retro", "SKILL.md")
         switch = retro[retro.index("- Anything else, or no arguments"):
-                       retro.index("- The switch never deletes a run record")]
+                       retro.index("- The switch and you never delete a run record")]
         self.assertIn("fewer than two → say so and stop, offering pasted run audits instead; two "
                       "or more → say how many and continue below.", switch)
         self.assertNotIn("one or more", switch)
@@ -1677,7 +1677,8 @@ class Release0976Test(unittest.TestCase):
                       "above it.", self.texts["run-record.md"])
         # 1.0.35: the retro's "(a `printf` fallback writes none)" cut for room (a `printf` row
         # is below the last `version` line); run-record.md above keeps the rule
-        self.assertIn("(a `version` line sets it for the rows below) and model:", self.retro)
+        self.assertIn("(a `version` line sets it for the rows below) and model (the "
+                      "`usage` line's id,", self.retro)
 
     def test_implementer_brief_has_no_python_placeholder(self):
         self.assertNotIn("<python>", self.texts["implementer-brief.md"])
@@ -2194,7 +2195,7 @@ class Release0987Test(unittest.TestCase):
         manager = manager_texts()["SKILL.md"]
         self.assertNotIn("second-opinion", manager)
         self.assertIn("One implementer and one reviewer per round; no extra advisors or audits "
-                      "but the run-end one and the owner-chosen research step "
+                      "but the run-end ones and the owner-chosen research step "
                       "(`references/research-step.md`).", " ".join(manager.split()))
 
     def test_recall_never_sends_to_grep(self):
@@ -5279,10 +5280,7 @@ class Release1035Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.35")
-        self.assertIn('<img alt="version 1.0.35" '
-                      'src="https://img.shields.io/badge/version-1.0.35-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1036Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 155. record_row refuses CHANGES REQUIRED rows with no blocker class "
                  "(1.0.35)")
@@ -5324,6 +5322,67 @@ class Release1035Test(unittest.TestCase):
         retro = self.read(SKILLS, "manager-retro", "SKILL.md")
         self.assertIn("blocker classes with counts (`unclassified` apart) and in how many "
                       "projects;", retro)
+
+
+class Release1036Test(unittest.TestCase):
+    """1.0.36: the retro groups by the usage lines' model id; the stop list names the ignored-data
+    stop; the pipeline shows its batch list to the owner; the consult writes its answer file."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.36")
+        self.assertIn('<img alt="version 1.0.36" '
+                      'src="https://img.shields.io/badge/version-1.0.36-blue">',
+                      self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 156. Retro groups by model id, stop list completed, batch list shown (1.0.36)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 155. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertIn("since 1.0.35 it refuses the row (`unclassified` when no class fits).",
+                      self.read("docs", "learning-from-runs.md"))
+
+    def test_retro_groups_by_the_usage_line_model_id(self):
+        retro = self.read(SKILLS, "manager-retro", "SKILL.md")
+        self.assertIn("and model (the `usage` line's id, never guessed from the row's alias; no "
+                      "line: \"model id unknown\"): phases;", retro)
+        self.assertIn("confounded (shipped in one version with other changes, the model id "
+                      "changed too, or one run is all the evidence)", retro)
+        self.assertIn("- The switch and you never delete a run record: whatever is in "
+                      "`~/.claude/manager-runs/` stays, on or off.", retro)
+        # cut from the retro for room; run-record.md keeps it
+        self.assertIn("is an agent's context size at its last request, not cumulative usage.",
+                      self.ref("run-record.md"))
+
+    def test_stop_list_names_the_ignored_data_stop(self):
+        skill = self.read(SKILLS, "manager", "SKILL.md")
+        stops = skill[skill.index("## Stop conditions"):skill.index("## Run record")]
+        self.assertIn("- the environment is persistently broken after one repair attempt, the "
+                      "shared checkout holds uncommitted or unpushed work after an agent ended "
+                      "with no report, or an ignored-data stop (`references/dispatch.md`).", stops)
+        self.assertIn("is a stop: dispatch nothing more,", self.ref("dispatch.md"))
+
+    def test_pipeline_shows_the_batch_list(self):
+        stage = self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+        self.assertIn("Record the batch list (releases and their items) verbatim in the private "
+                      "notes and show it to the owner (a statement, no question) before the first "
+                      "build, and do both again whenever it changes.", stage)
+        template = self.read(".claude", "skills", "plugin-pipeline", "consult-template.md")
+        self.assertIn("Write only `<answer file outside the repo>`; your reply is only its path, "
+                      "the verdict and the `Strongest objection:` line.", template)
+        self.assertIn("In the answer file, within <word limit> words:", template)
+        self.assertNotIn("answer in your reply", template)
 
 
 if __name__ == "__main__":

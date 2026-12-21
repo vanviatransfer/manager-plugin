@@ -182,7 +182,10 @@ class RetroTextTest(unittest.TestCase):
         section = skill[skill.index("## Run record"):]
         self.assertRegex(section, r"Step 0's retro switch prints `on …` → [^.]*read "
                                   r"`references/run-record\.md` before its first write")
-        self.assertIn("no record and no `usage.py`", section)
+        # 1.0.36: "Otherwise no record and no `usage.py`" cut for room; item 1's detail keeps it
+        state = read(os.path.join(MANAGER, "references", "establish-state.md"))
+        self.assertIn("anything else, an error or no output included → no run record and no "
+                      "`usage.py`.", " ".join(state.split()))
 
     def test_step_0_s_reference_holds_the_call_for_every_run_and_every_compaction(self):
         """Item 1 of `establish-state.md`, which a run reads at its start and again after a
@@ -244,7 +247,7 @@ class RetroTextTest(unittest.TestCase):
         threshold of step 1)."""
         body = " ".join(read(RETRO_SKILL).split())
         rule = body[body.index("- Anything else, or no arguments"):
-                    body.index("- The switch never deletes a run record")]
+                    body.index("- The switch and you never delete a run record")]
         self.assertIn("run it with `status`. `on` → continue below. `off` → say that recording "
                       "is off, so nothing is recorded", rule)
         self.assertIn("fewer than two → say so and stop, offering pasted run audits instead; "

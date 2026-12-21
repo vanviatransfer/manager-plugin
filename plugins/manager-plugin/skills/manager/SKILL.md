@@ -58,7 +58,7 @@ manager-plugin:implementer` / `manager-plugin:reviewer`. The role instructions l
 files; you send only the **dispatch fields** listed at the top of each file, prefixed with one line:
 `Read and follow <the role's resolved brief path>.`
 
-One implementer and one reviewer per round; no extra advisors or audits but the run-end one and the
+One implementer and one reviewer per round; no extra advisors or audits but the run-end ones and the
 owner-chosen research step (`references/research-step.md`).
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
@@ -269,8 +269,9 @@ End the turn only for a question that blocks all work (the model-strategy gate, 
 questions, the plan's location, a new plan's approval), or when no ready phase is left; say which:
 - the plan is complete;
 - every remaining phase is blocked (owner decisions, tripped brakes, refused landings);
-- the environment is persistently broken after one repair attempt, or the shared checkout holds
-  uncommitted or unpushed work after an agent ended with no report.
+- the environment is persistently broken after one repair attempt, the shared checkout holds
+  uncommitted or unpushed work after an agent ended with no report, or an ignored-data stop
+  (`references/dispatch.md`).
 
 Before the final report, read `references/final-report.md`; with it, the **Run marker** rule.
 Self-training skills: before the decision batch, follow `references/self-training-due.md`.
@@ -278,4 +279,4 @@ Self-training skills: before the decision batch, follow `references/self-trainin
 ## Run record
 
 Step 0's retro switch prints `on …` → keep a run record: read `references/run-record.md` before
-its first write and follow it. Otherwise no record and no `usage.py`.
+its first write and follow it.
