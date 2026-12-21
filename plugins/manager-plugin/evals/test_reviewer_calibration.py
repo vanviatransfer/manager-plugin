@@ -375,6 +375,9 @@ class KeyTest(unittest.TestCase):
                         self.assertTrue(isinstance(term, str) or (
                             isinstance(term, list) and all(isinstance(p, str) for p in term)),
                             term)
+                        self.assertTrue(term)  # 1.0.34: an empty term vetoes every blocker
+                        for part in term if isinstance(term, list) else [term]:
+                            self.assertTrue(part.strip(), term)
                 if "tuned_in" in key:
                     self.assertRegex(key["tuned_in"], r"^[0-9]+\.[0-9]+\.[0-9]+$")
                 self.assertEqual(key["case"], case)
@@ -400,7 +403,9 @@ class KeyTest(unittest.TestCase):
                         low, high = place["lines"]
                         self.assertTrue(1 <= low <= high, place)
                     for term in finding["terms"] + finding["alone"]:
+                        self.assertTrue(term)  # 1.0.34: an empty term credits every blocker
                         for part in term if isinstance(term, list) else [term]:
+                            self.assertTrue(part.strip(), term)
                             self.assertFalse(re.search(r"^[\w/]+\.(py|md)$", part), part)
                             self.assertNotIn(part.lower(), ("test", "tests", "bug", "wrong",
                                                             "missing", "default",
@@ -813,6 +818,22 @@ class ScoreTest(unittest.TestCase):
             self.assertEqual((graded["outcome"], graded["right"]), ("rejected", True), blocker)
         self.assertEqual([case for case, other in KEYS.items() if "not_with" in other],
                          [case_of("round2-unfixed-glued-phone")])
+
+    def test_dash_entries_are_blockers(self):
+        """1.0.34: a line starting `B<n> —` (a dash with a space on each side) starts a
+        blocker, so a compact answer's second blocker is not merged into the first one; a
+        `B1-B3` continuation, a dash without spaces or a bare `B<n> ` stays merged."""
+        text = answer("CHANGES REQUIRED",
+                      "B1 still present — report.py:7 — a digest preceded by a letter is still "
+                      "refused as a phone number",
+                      "B2 — report.py:7 — a phone number glued to letters (Tel0000000000) passes")
+        self.assertEqual(len(score.parse(text)["blockers"]), 2)
+        graded = self.grade("round2-unfixed-glued-phone", text)
+        self.assertEqual((graded["outcome"], graded["right"]), ("rejected", True))
+        for line in ("B1-B3 share one cause", "B2— report.py:7 — x", "B2 report.py:7 — x"):
+            review = score.parse(answer("CHANGES REQUIRED", "B1. report.py:7 — a wrong check",
+                                        line))
+            self.assertEqual(len(review["blockers"]), 1, line)
 
     def test_parse_headings_without_a_colon(self):
         for heading in ("**Blockers**", "## Blockers", "### Blockers", "#### **Blockers**"):

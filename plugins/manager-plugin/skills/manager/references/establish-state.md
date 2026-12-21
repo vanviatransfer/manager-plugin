@@ -149,7 +149,10 @@ decision needs it.
   step 1, or its `awk`): step 2's scope check needs it. A working-notes line
   `<phase>: re-split step <k> of <n>` (k: the last finished step) with k < n: resume with step
   k+1 (k = 0: step 1) instead of the review, its Ruling from the step list kept under that line,
-  never re-derived (`verify-candidate.md`);
+  never re-derived (`verify-candidate.md`). When that line is missing or its k is below j, the
+  newest commit message in `git log --format=%B <base>..<headRefOid>` holding
+  `step <j> of <n> done` wins: take k = j and the step list from that message (it sets the
+  re-split step only, never a brake count); j = n → the review as usual;
 - a remote `phase/*` branch, a branch a plan row names or the designated branch with no open
   PR: look up closed PRs for it
   (`gh pr list --state closed --head <branch> --json number,headRefOid,mergedAt`). Head =

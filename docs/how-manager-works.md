@@ -65,7 +65,9 @@ against run records, not measurements):
   a fresh step implementer gets no `Fix round` field, the same Ruling, and `Handoff` per the
   rotation's cache rule. Since 1.0.32 the working-notes line `<phase>: re-split step <k> of <n>`
   (written as step 0 at the re-split, with the step list) is updated at each step's return, so
-  an open PR found before the last step resumes with the next step instead of a review.
+  an open PR found before the last step resumes with the next step instead of a review. Since
+  1.0.34 each step's last commit message also carries its `step <k> of <n> done` line and the
+  step list, so a resume without that notes line, or with a stale one, reads them from the PR.
 - **Batched phases (0.9.42):** tiny changes (copy, markup, a one-line fix) are never a phase of
   their own; the plan folds them into the next phase in the same area or into one batched phase.
   During a run the manager may merge up to 3 not-started, ready, consecutive, independent phases of
