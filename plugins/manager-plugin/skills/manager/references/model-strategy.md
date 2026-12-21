@@ -104,7 +104,8 @@ The pass's own dispatch is outside the strategy: `model: opus`, `effort: high`, 
 Opus category, or a brake tripped and a stronger model is the remedy), don't escalate. Run it under
 the strategy if that is still sound and list the concern as a risk; otherwise mark it blocked on a
 model decision (an ordinary owner decision, `D<n>`, asked in the final batch) and continue other
-work. Its first, cheaper option is one effort level up on the same model, before a stronger model.
+work. That decision's first option, the recommended one, is one effort level up on the same model;
+the owner chooses.
 After a model or effort change, the phase's next round is a fresh dispatch, never a resume: a
 resumed subagent keeps the model and effort it was spawned with. The owner's answer to such a
 decision amends the strategy for that phase only, and only in the run where it was asked (its

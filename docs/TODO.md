@@ -5805,6 +5805,10 @@ Each item in its smallest form.
   or underscore", "letter-adjacent" and "right before or right after", paired the same way.
   The re-score with that key is Sonnet 3/3, Opus 3/3, but it is post-hoc (terms read off these
   runs), not a clean measurement; the hand reading (6/6) stays the figure.
+- **rc-37 negative terms (1.0.33).** The key's `not_with` pairs (digest or fingerprint beside
+  "still refused", "still flagged" or "still rejected") came from a review's wordings, so they
+  are not blind; they only remove credit, never add it. The hand reading (6/6) stays the
+  primary figure.
 - **Conclusions.** The real-escape cases sit at the ceiling for both models, so, as planned
   above, no more cases are added. The multi-reviewer pilot (the union of 3 reviewers) is not
   run: a single reviewer already found every planted bug with 0 false alarms, so a union cannot
@@ -5872,6 +5876,22 @@ Each item in its smallest form.
 - Review round 1: the step line starts at `step 0 of <n>` at the re-split (k = the last finished
   step), so a compaction before step 1 returns neither skips step 1 nor loses the once-only guard;
   the step list is kept under it in the notes; how-manager-works.md notes inline lookups.
+
+### 153. rc-37 negative terms, model-strategy and audit wording (1.0.33)
+
+- **rc-37 negative terms.** score.py reads an optional key list `not_with` (round2-unfixed only,
+  terms written as `terms` are): a blocker that holds one gets no term credit. rc-37's key pairs
+  digest, digests, fingerprint and fingerprints with "still refused", "still flagged" and "still
+  rejected", so three stale refusals of the round-1 digest that also hold a position term
+  (review wordings) no longer score right; a key without `not_with` scores as before (item 150).
+- model-strategy.md **Not enough model**: the model decision's first option, the recommended
+  one, is one effort level up on the same model, and the owner chooses (was "Its first, cheaper
+  option", read as the manager raising effort itself).
+- self-training-skills audit.md: the Retire changelog template had a code span nested in a code
+  span; it now reads `evidence: <ids or use counts, no records: segment>`. Words cut in the same
+  paragraph keep the file under its 1.0.31 ceiling (4,311 of 4,319 characters).
+- Tests: `Release1033Test` (one full-clause test each, mutation-checked); the 1.0.32 version pin
+  is relaxed; the model-strategy and Retire pins moved to the new text. No ceiling changed.
 
 ## Rejected
 
