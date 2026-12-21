@@ -34,8 +34,8 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
   turns it on. Then look for dated run records, session records included
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
-- The switch never deletes a run record; you never delete a run record either: whatever is in
-  `~/.claude/manager-runs/` stays, on or off.
+- The switch and you never delete a run record: whatever is in `~/.claude/manager-runs/` stays,
+  on or off.
 
 ## Hard limits (no retro changes these)
 
@@ -71,26 +71,26 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
 
 ## 2. Measure
 
-Aggregate by plugin version (a `version` line sets it for the rows below) and model:
-phases; context sizes per phase for implementer and reviewer
-(`impl context` / `review context per round`, before plugin 0.8.3 `impl tokens` / `review tokens`:
-an agent's context size at its last request, not cumulative usage); review rounds per phase and
-the share needing a second round; blocker classes with counts (`unclassified` apart) and in
-how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict
-`PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
+Aggregate by plugin version (a `version` line sets it for the rows below) and model (the `usage`
+line's id, never guessed from the row's alias; no line: "model id unknown"): phases; context sizes
+per phase for implementer and reviewer (`impl context` / `review context per round`, before plugin
+0.8.3 `impl tokens` / `review tokens`: an agent's context size at its last request); review rounds
+per phase and the share needing a second round; blocker classes with counts (`unclassified` apart)
+and in how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows
+(verdict `PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
 reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
 is one row covering N plan phases; the run-end audit's usage-only line has no phase.
 Watch item (add it to the skill only on evidence): a replacement implementer
 repeating an approach an earlier round tried and failed with. Proxy: a phase with two or
 more CHANGES REQUIRED verdicts that share a blocker class (rounds that only waited on the owner or
 a device, or only integrated or re-checked a delta, don't count; judge only as far as the
-verdicts column or pasted audits show it, else say it can't be told); call it a proxy.
+verdicts column or pasted audits show it, else say it can't be told).
 If two or more phases show it, propose a `Tried approaches` dispatch field for replacement
 implementers. Give every retro-log change one verdict from the records since, against its
 expected effect: helped, hurt, no observed effect, confounded (shipped in one version with other
-changes, or one run is all the evidence), or not exercised (the records since show its trigger 0
-times). Hurt or no observed effect: a revert candidate; confounded or not exercised: not a revert
-candidate on that evidence; recheck next retro.
+changes, the model id changed too, or one run is all the evidence), or not exercised (the records
+since show its trigger 0 times). Hurt or no observed effect: a revert candidate; confounded or not
+exercised: not a revert candidate on that evidence; recheck next retro.
 
 From the `usage` lines (plugin 0.9.0 on; the `usage` column line names the fields, the
 manager's `references/run-record.md` **Usage lines** how to judge them; an agent's last line
@@ -100,7 +100,7 @@ apart. The `orchestrator` line counts from the run marker. A `model` ending in `
 rotation thresholds: implementers' `warm resumes` and `cold resumes` against their
 `context at return`, and reviewers' `seconds` (a review over the implementer's cache life, 5 min
 or 1 h if its last request wrote one, makes the next fix round's resume cold).
-Don't compare a subagent's resume counts with the orchestrator's (its waits count).
+Don't compare a subagent's resume counts with the orchestrator's.
 Re-tune those thresholds from these figures, not context sizes alone. Sum `large results`,
 `bash 12k-30k` (0.9.57 on), `gaps 5-60m`, `gap read` and `gap write` (1.0.31 on: to judge
 each role's cache lifetime) per role and run.
@@ -148,5 +148,5 @@ and end the turn.
 
 ## Report
 
-Short, in Turkish: what was measured (runs, phases), the changes made, PR and version, and how
+Short: what was measured (runs, phases), changes made, PR and version, and how
 their effect will show (update the plugin, a new session, the next records).

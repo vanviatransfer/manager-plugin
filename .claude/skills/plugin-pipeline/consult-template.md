@@ -2,8 +2,9 @@
 
 This template has no field for the orchestrator's view; do not add one.
 
-You are consulted read-only: do not edit, commit, push, or touch the working tree, and write
-no file; answer in your reply. Check claims about external behaviour (Claude Code, docs, APIs)
+You are consulted read-only: do not edit, commit, push, or touch the working tree. Write only
+`<answer file outside the repo>`; your reply is only its path, the verdict and the
+`Strongest objection:` line. Check claims about external behaviour (Claude Code, docs, APIs)
 on the web.
 
 ## Question
@@ -25,7 +26,7 @@ working tree.
 
 ## Output
 
-Within <word limit> words:
+In the answer file, within <word limit> words:
 - Verdict: one line.
 - Recommendation: what to do (a smaller change, or none, when that serves better), and what not
   to do.

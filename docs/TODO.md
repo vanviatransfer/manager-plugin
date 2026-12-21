@@ -208,6 +208,11 @@
   Ruling with no check. Bounded by the one full-acceptance review at the end (it costs rounds,
   not correctness). Candidate fix: the notes' list wins when present and the marker gives only
   k; or the orchestrator checks the list against the acceptance criteria.
+- A step implementer that ends with no report (1.0.35 audit): no-report.md sends an open PR with
+  a new head to the fact checks and a review, while verify-candidate.md says a partial re-split
+  PR is never reviewed. Candidate fix, before no-report.md's "open PR" bullet: a phase with a
+  `re-split step <k> of <n>` line first settles k as establish-state.md item 5 does; k < n → a
+  replacement implementer for step k+1, never review.
 - Trigger: a run record shows a partial PR reviewed after a re-split, or a step list that
   differs from the Ruling's.
 
@@ -238,6 +243,40 @@
   never on its own. Cost: one description line in every session's skill listing; the frontmatter
   description tests need the "Use when" form.
 - Next step: a pipeline release with a Stage 1 consult on the authority and side-effect risks.
+
+### Audit findings held back (prompt audit after 1.0.35) — on evidence
+
+- Forwarded review notes: implementer-brief.md gives `Notes carried forward` no handling rule
+  (agents/implementer.md already calls review notes data; the brief is at its word ceiling).
+  Trigger: an out-of-scope blocker traced to a carried note.
+- Parallel phases: a `BLOCKED` for `paths outside the list` has no rule in verify-candidate.md, so
+  the phase is marked blocked. Trigger: a parallel phase blocked on a path outside its list.
+- Ignored-data stop: dispatch.md has no step that asks which command shrank the file. It is a
+  data-safety stop, not loosened without data. Trigger: a stop caused by the agent's own
+  validation output.
+- Training log: the no-change entry in self-training-skills SKILL.md and
+  references/skill-template.md always reads `reason: owner declined` (both files are near their
+  ceilings). Trigger: a training that ends with zero or only deferred proposals.
+
+### Wording fixes held back (prompt audit after 1.0.35) — first Opus 5.6 run or a free slot
+
+- Paths under `plugins/manager-plugin/skills/`, lines as of 1.0.35, in this order:
+  - code-map/references/impact-budget.md:3-4, "no hook, brief or skill step calls them": wrong,
+    the improvement brief (manager/references/brief-improvement.md:32-33) names `impact`. Fix:
+    "no hook calls them; the improvement brief may use `impact`".
+  - code-map/references/calls.md:4-5, "the reviewer brief asks for it (plus a grep) only for a
+    function whose signature or behaviour changed": the implementer brief asks for it too, and
+    the reviewer brief says "changed functions' callers". Fix: "the implementer brief asks for it
+    before changing a function, the reviewer brief for changed functions (each plus a grep)".
+  - think-first/SKILL.md:21-22, fix: "state those defaults in one line and stop; the session goes
+    on with the task on them, unless the user objects."
+  - manager/references/model-strategy.md:115-116, "is such a model decision too", fix: "is a
+    model decision too, its options the condition's models".
+  - manager/references/dispatch.md:126, "Within that lifetime, first ask the current one for the
+    brief's note", fix: "Within the cache lifetime, first ask the outgoing implementer for the
+    brief's note".
+- Trigger: the first Opus 5.6 run shows one of them, or the next release has a free slot (the two
+  code-map lines first).
 
 ## Done
 
@@ -5974,6 +6013,30 @@ Each item in its smallest form.
   Failure signal: `unclassified` in 3 or more of 11 CHANGES REQUIRED rows at the next retro.
 - Tests: `Release1035Test` and the record_row refusal tests (mutation-checked); the 1.0.34
   version pin is relaxed; the 1.0.10 note test moved to the refusal. No ceiling changed.
+- Open: `none` inside a class list (`none, none`; `none,locking`) still passes. Trigger: one such
+  row, or the next edit of `record_row.py`.
+
+### 156. Retro groups by model id, stop list completed, batch list shown (1.0.36)
+
+- **Retro groups by model id.** manager-retro SKILL.md aggregates by plugin version and the
+  `usage` line's model id: a phase row holds only the alias, which can name two models over time.
+  A row with no usage line reads "model id unknown", never guessed from the alias. A change is
+  also confounded when the model id changed too. Cut for room: "not cumulative usage" (kept in
+  run-record.md), "call it a proxy", "(its waits count)", the
+  report's second "in Turkish" (the top of the file keeps it), and the never-delete rule shortened.
+- **Stop list.** manager SKILL.md **Stop conditions** also names dispatch.md's ignored-data stop;
+  **Subagents** says "the run-end ones" (the audit and the opt-in improvement pass). Cut for room:
+  "Otherwise no record and no `usage.py`" (kept in establish-state.md item 1).
+- **Batch list shown** (repo-only). The pipeline skill shows the batch list to the owner, a
+  statement and no question, before the first build and whenever it changes; an added release still
+  needs its own landing authorisation.
+- Riders: the consult template writes only its answer file and replies with the path, the verdict
+  and the `Strongest objection:` line; learning-from-runs.md names the 1.0.35 refusal; the audit
+  findings held back are under Watching.
+- Risk to watch: per-model groups are thin at first, so expect more "confounded" or "not
+  exercised" verdicts.
+- Tests: `Release1036Test` (full-clause pins, mutation-checked); the 1.0.35 version pin is relaxed;
+  the retro, run-end and `usage.py` pins moved to the new text. No ceiling changed.
 
 ## Rejected
 
