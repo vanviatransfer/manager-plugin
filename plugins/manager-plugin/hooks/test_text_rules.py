@@ -5904,9 +5904,10 @@ class Release1045Test(unittest.TestCase):
                         audit.index("imports and links out"))
 
     def test_junction_notes_name_no_python_version(self):
-        self.pinned(("inside the repository no file is read or written through a symlink (on "
-                     "Windows also a junction, though the file names behind one are listed), "
-                     "`.codemap.json` included;",),
+        self.pinned(("inside the repository the script itself opens no file through a symlink (on "
+                     "Windows also a junction), `.codemap.json` included;",
+                     "The git commands it runs and its listing of file names can still go through "
+                     "a junction."),
                     self.read(SKILLS, "code-map", "references", "layout.md"))
         self.pinned(("Nothing is read through a symlink (on Windows also a junction), except by "
                      "rules-hint --check:",),

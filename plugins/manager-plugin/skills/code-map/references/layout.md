@@ -20,10 +20,11 @@ wrote, no symlink on the way, and no hand-written file in its page folder):
 - **Without a vault:** `docs/code-map.md`, then `docs/code-map-generated.md`.
 
 If none is free, it stops and asks for a `map` in `.codemap.json`. A hand-written file is never
-overwritten, and inside the repository no file is read or written through a symlink (on Windows
-also a junction, though the file names behind one are listed), `.codemap.json` included; only
-`rules-hint --check` reads a rules file through a link that stays in the repository. An explicit
-`--out` outside the repository is the caller's choice; there only existing files are protected.
+overwritten, and inside the repository the script itself opens no file through a symlink (on
+Windows also a junction), `.codemap.json` included; only `rules-hint --check` reads a rules file
+through a link that stays in the repository. The git commands it runs and its listing of file names
+can still go through a junction. An explicit `--out` outside the repository is the caller's choice;
+there only existing files are protected.
 
 The first `build` writes `.codemap.json`. Commit it with the map so every later run, on any machine,
 agrees. `build --redetect` re-detects the layout, for example after a vault is created; it rewrites
