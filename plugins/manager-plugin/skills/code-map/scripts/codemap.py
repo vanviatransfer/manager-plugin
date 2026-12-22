@@ -84,6 +84,7 @@ MAX_CHANGED_NAMES = 20  # the definitions of one changed file; its other lists: 
 MODULE_LEVEL = "(module level)"
 IMPACT_NAMES = 10  # the files on one `impact` line
 CHARS_PER_TOKEN = 4  # `query --budget`: the token estimate
+QUERY_LIST = 20  # `query`: the importers, possible importers and mentions of one path, each
 
 SKIP_DIRS = {
     "node_modules", "vendor", "third_party", "thirdparty", "ThirdParty", "3rdparty", "dist",
@@ -2931,13 +2932,48 @@ def not_followed(data):
     return "; %d of its includes not followed" % k if k else ""
 
 
-def query_ranked(term, budget, info, importers, mentions, vault):
+def cut_list(form, items, what):
+    """At most QUERY_LIST lines of a `query` path, then how many more there are."""
+    more = len(items) - QUERY_LIST
+    return [form % item for item in items[:QUERY_LIST]] + (
+        ["    (+%d more %s)" % (more, what)] if more > 0 else [])
+
+
+def path_block(p, info, importers, possible, mentions):
+    """The lines of one path `query` found, with and without `--budget`."""
+    users = importers.get(p, [])
+    if info[p]["lang"] in IMPORT_LANGS:
+        head = "  %s (imported by %d local files%s)" % (p, len(users), not_followed(info[p]))
+    else:
+        head = "  %s (imports not parsed for %s)" % (p, info[p]["lang"])
+    return [head] + cut_list("    <- %s", users, "importers") + \
+        cut_list(MAYBE_LINE, possible.get(p, ()), "possible importers") + \
+        cut_list("    mentioned in %s:%d", mentions_of(mentions, p), "mentions")
+
+
+def query_unread(files, info):
+    """[`query`'s last line] when `scan` could not read some of its source files, else []."""
+    unread = sum(1 for f in files if f not in info
+                 and posixpath.splitext(f)[1].lower() in LANG)
+    return ["not read: %d source file%s (missing, too large, symlink or not text); grep them"
+            % (unread, "" if unread == 1 else "s")] if unread else []
+
+
+def ranked_cut(cut, over):
+    """`query --budget`'s cut line: `cut` items left out by the budget, `over` by the cap of 50
+    per section, which no budget brings back."""
+    hint = "raise --budget for %d, narrow the term for %d" % (cut, over) if cut and over else \
+        "narrow the term" if over else "raise --budget"
+    return "… %d more (%s)" % (cut + over, hint)
+
+
+def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
     """The lines of `query --budget`: the same items as `query` (50 per section at most),
     ranked (exact name or path matches first, then by how many files import the file or link to
     the page, then in `query`'s order) and kept, in rank order, while the output stays within
     about `budget` tokens (characters / CHARS_PER_TOKEN): one that doesn't fit is skipped, a
     later smaller one may still go in. The first ranked item is always kept; a cut ends with one
-    line."""
+    line. `unread` (`query_unread`) comes last and counts towards the budget."""
     items = []  # (rank, section, lines)
     possible = possible_importers(info)
     for p, d in sorted(info.items()):
@@ -2948,19 +2984,11 @@ def query_ranked(term, budget, info, importers, mentions, vault):
                 items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
     for p in sorted(info):
         if term in p.lower():
-            users = importers.get(p, [])
-            if info[p]["lang"] in IMPORT_LANGS:
-                block = ["  %s (imported by %d local files%s)" % (p, len(users),
-                                                                   not_followed(info[p]))]
-            else:
-                block = ["  %s (imports not parsed for %s)" % (p, info[p]["lang"])]
-            block += ["    <- %s" % u for u in users[:20]]
-            block += [MAYBE_LINE % u for u in possible.get(p, ())[:20]]
-            block += ["    mentioned in %s:%d" % m for m in mentions_of(mentions, p)[:20]]
+            block = path_block(p, info, importers, possible, mentions)
             low = p.lower()
             exact = term in (low, posixpath.basename(low), posixpath.splitext(low)[0]) or \
                 low.endswith("/" + term) or posixpath.splitext(low)[0].endswith("/" + term)
-            items.append(((not exact, -len(users), 1, len(items)), 1, block))
+            items.append(((not exact, -len(importers.get(p, ())), 1, len(items)), 1, block))
     for pg in vault["pages"] if vault else ():
         title = vault["meta"][pg][0]
         low = pg.lower()
@@ -2978,12 +3006,13 @@ def query_ranked(term, budget, info, importers, mentions, vault):
             capped.append(item)
     over, items = len(items) - len(capped), capped
     size = sum(len(h) + 7 for s, h in enumerate(heads) if s not in present)  # "<head> none\n"
-    ordered, total = sorted(items), len(items) + over
+    size += sum(len(line) + 1 for line in unread)
+    ordered = sorted(items)
     full = size + sum(len(line) + 1 for _, _, block in ordered for line in block) + \
         sum(len(heads[s]) + 1 for s in present)
     limit = budget * CHARS_PER_TOKEN
     if full > limit or over:  # room for the line that says how many were cut
-        limit -= len("… %d more (raise --budget)\n" % total)
+        limit -= len(ranked_cut(len(items), over)) + 1
     kept, count = {}, 0
     for _, s, block in ordered:  # in rank order; one that doesn't fit leaves room for the next
         cost = sum(len(line) + 1 for line in block) + (0 if s in kept else len(heads[s]) + 1)
@@ -2998,9 +3027,9 @@ def query_ranked(term, budget, info, importers, mentions, vault):
             lines.append(h + " none")
         elif s in kept:
             lines += [h] + kept[s]
-    if count < total:
-        lines.append("… %d more (raise --budget)" % (total - count))
-    return lines
+    if count < len(items) or over:
+        lines.append(ranked_cut(len(items) - count, over))
+    return lines + list(unread)
 
 
 # `calls`: run only when asked; nothing calls it by default. Live: it parses the working tree's
@@ -5733,8 +5762,10 @@ def run_action(argv=None):
         if len(args.terms) != 1:
             ap.error("query needs one TERM")
         term = args.terms[0].lower()
+        unread = query_unread(files, info)
         if args.budget is not None:
-            for line in query_ranked(term, args.budget, info, importers, mentions, vault):
+            for line in query_ranked(term, args.budget, info, importers, mentions, vault,
+                                     unread):
                 print(line)
             return 0
         possible = possible_importers(info)
@@ -5748,18 +5779,8 @@ def run_action(argv=None):
             print("  (%d more)" % (len(hits) - 50))
         print("paths:" if paths else "paths: none")
         for p in paths[:50]:
-            users = importers.get(p, [])
-            if info[p]["lang"] in IMPORT_LANGS:
-                print("  %s (imported by %d local files%s)" % (p, len(users),
-                                                             not_followed(info[p])))
-            else:
-                print("  %s (imports not parsed for %s)" % (p, info[p]["lang"]))
-            for u in users[:20]:
-                print("    <- %s" % u)
-            for u in possible.get(p, ())[:20]:
-                print(MAYBE_LINE % u)
-            for page, ln in mentions_of(mentions, p)[:20]:
-                print("    mentioned in %s:%d" % (page, ln))
+            for line in path_block(p, info, importers, possible, mentions):
+                print(line)
         if len(paths) > 50:
             print("  (%d more)" % (len(paths) - 50))
         if vault:
@@ -5771,6 +5792,8 @@ def run_action(argv=None):
                       vault["meta"][pg][1], vault["inbound"][pg]))
             if len(vp) > 50:
                 print("  (%d more)" % (len(vp) - 50))
+        for line in unread:
+            print(line)
         return 0
 
     if args.action == "mentions":

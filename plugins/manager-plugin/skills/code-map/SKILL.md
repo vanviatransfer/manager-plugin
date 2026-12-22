@@ -56,7 +56,8 @@ No Python → read `references/python-install.md` first (the install offer).
   `check --quiet`: the same full check and exit codes, one short line or nothing.
 - `<cmd> query <term>`: definitions whose names contain the term (`file:line`), matching paths,
   the files that import them, the vault pages that mention them, and vault pages whose path or
-  title matches. Use it before a broad `grep` or opening vault pages.
+  title matches; `(+<k> more ...)` marks a cut list, a last `not read:` line source files the map
+  could not read (grep those). Use it before a broad `grep` or opening vault pages.
 - `<cmd> mentions --base <sha>` (or `mentions <path>...`): the vault pages that mention, in a code
   span or a link, any file changed, deleted or renamed since that commit (compared with the working
   tree, so run it at the candidate), or a directory holding one. These are the pages to check

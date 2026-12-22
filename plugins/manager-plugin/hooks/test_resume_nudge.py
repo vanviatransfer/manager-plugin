@@ -83,7 +83,9 @@ class ThresholdTest(Base):
         self.assertTrue(text.startswith("manager-plugin: agent a281780d1ca7b3626 ended its turn"))
         self.assertIn("150,000 tokens of context", text)
         self.assertIn("ended its turn 10 s ago", text)
-        for needle in ("re-writes its whole prompt cache", "fresh agent given a brief file",
+        for needle in ("a message now resumes it, re-reads all of that on every request and, once "
+                       "the cache has expired (its cache lasts about 5 minutes), re-writes its "
+                       "whole prompt cache. Prefer a", "fresh agent given a brief file",
                        "git and the PR are the state", "Rotation",
                        "send the same message again and it will be allowed"):
             self.assertIn(needle, text)

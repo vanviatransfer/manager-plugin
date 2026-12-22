@@ -682,6 +682,50 @@ class SkilltrainTest(Fixture):
         self.assertEqual(run("query", empty, "x"), (1, "no self-training skills\n"))
         self.assertEqual(run("query", os.path.join(self.root, "nope"), "x")[0], 2)
 
+    def query_streams(self, term):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = skilltrain.main(["query", self.root, term])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_query_names_the_files_it_could_not_read(self):
+        """1.0.41: one line on stderr with each reason; stdout and the exit code stay."""
+        none = (1, "no hits for zebra in 1 marked skill\n")
+        self.assertEqual(self.query_streams("zebra"), none + ("",))
+        self.write(".claude/skills/release-notes/references/big.md",
+                   "zebra\n" + "x" * skilltrain.MAX_BYTES)
+        os.remove(os.path.join(self.dir, "lessons.md"))
+        big = ".claude/skills/release-notes/references/big.md is larger than 4194304 bytes"
+        gone = ".claude/skills/release-notes/lessons.md does not exist"
+        self.assertEqual(self.query_streams("zebra"),
+                         none + ("not read: %s; %s\n" % (big, gone),))
+        self.write(".claude/skills/release-notes/references/r.md", "zebra\n")
+        code, out, err = self.query_streams("zebra")
+        self.assertEqual((code, out),
+                         (0, "release-notes: references/r.md:1: zebra [(top), 1-1]\n"))
+        self.assertEqual(err, "not read: %s; %s\n" % (big, gone))
+
+    def test_query_names_a_skill_file_too_large_to_tell_if_marked(self):
+        self.write(".claude/skills/huge/SKILL.md", SKILL + "x" * skilltrain.MAX_BYTES)
+        os.makedirs(os.path.join(self.root, ".claude", "skills", "empty"))  # no skill: silent
+        self.assertEqual(self.query_streams("zebra"), (
+            1, "no hits for zebra in 1 marked skill\n",
+            "not read: .claude/skills/huge/SKILL.md is larger than 4194304 bytes\n"))
+        shutil.rmtree(self.dir)
+        self.assertEqual(self.query_streams("zebra"), (
+            1, "no self-training skills\n",
+            "not read: .claude/skills/huge/SKILL.md is larger than 4194304 bytes\n"))
+
+    def test_query_names_symlinks(self):
+        lessons = os.path.join(self.dir, "lessons.md")
+        os.remove(lessons)
+        portability.symlink(self, os.path.join(self.root, "docs", "vault", "releases.md"), lessons)
+        portability.symlink(self, self.dir, os.path.join(self.root, ".claude", "skills", "alias"),
+                            target_is_directory=True)
+        self.assertEqual(self.query_streams("zebra")[2], (
+            "not read: .claude/skills/alias/SKILL.md is, or lies under, a symlink; refused; "
+            ".claude/skills/release-notes/lessons.md is, or lies under, a symlink; refused\n"))
+
     def test_query_output_is_capped(self):
         self.write(".claude/skills/release-notes/references/long.md", "needle\n" * 70)
         code, out = run("query", self.root, "needle")

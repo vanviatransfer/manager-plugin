@@ -5703,10 +5703,7 @@ class Release1040Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.40")
-        self.pinned(('<img alt="version 1.0.40" '
-                     'src="https://img.shields.io/badge/version-1.0.40-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1041Test
         self.pinned(("the report also names `/claude-api` commands for you to type (since "
                      "1.0.40)",), self.read("docs", "skills.md"))
         self.pinned(("the main session's (no `agent_id` in the input, since 1.0.40) says to run "
@@ -5736,6 +5733,45 @@ class Release1040Test(unittest.TestCase):
                      "check.",), audit)
         self.assertLess(audit.index("## 6. Report"), audit.index("/claude-api"))
         self.assertLess(audit.rindex("/claude-api"), audit.index("## 7. Apply"))
+
+
+class Release1041Test(unittest.TestCase):
+    """1.0.41: both `query` commands name what they could not read, cut lists say so, the resume
+    nudge is true for a warm cache too."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.41")
+        self.pinned(('<img alt="version 1.0.41" '
+                     'src="https://img.shields.io/badge/version-1.0.41-blue">',),
+                    self.read("README.md"))
+        self.pinned(("(since 1.0.41 it also says how many source files it could not read, and "
+                     "where a list is cut)",
+                     "since 1.0.41 it names the files it could not read"),
+                    self.read("docs", "skills.md"))
+        self.pinned(("re-reads all of it on every request and, once the cache has expired, "
+                     "re-writes it,",), self.read("docs", "how-manager-works.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 161. Queries name unread files and cut lists, truer resume message "
+                 "(1.0.41)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 160. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_references_describe_the_new_lines(self):
+        self.pinned(("`(+<k> more ...)` marks a cut list, a last `not read:` line source files "
+                     "the map could not read (grep those)",),
+                    self.read(SKILLS, "code-map", "SKILL.md"))
+        self.pinned(("or `(narrow the term)` for items past the 50 per section, which no budget "
+                     "brings back, or both with their counts",
+                     "`not read: <k> source files (missing, too large, symlink or not text); grep "
+                     "them`"),
+                    self.read(SKILLS, "code-map", "references", "impact-budget.md"))
+        self.pinned(("`not read:` on stderr names files left out: grep them.",),
+                    self.read(SKILLS, "self-training-skills", "SKILL.md"))
 
 
 if __name__ == "__main__":

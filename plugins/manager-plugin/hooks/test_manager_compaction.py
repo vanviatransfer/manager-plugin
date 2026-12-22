@@ -600,9 +600,9 @@ class SizeCeilingTest(unittest.TestCase):
 
     def test_self_training_skill(self):
         """12,660 characters at 0.9.68, with the Audit mode line; 12,732 at 1.0.38 (the section
-        suffix of `query`)."""
+        suffix of `query`); 12,787 at 1.0.41 (its `not read:` line)."""
         self.assertLessEqual(
-            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 12732)
+            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 12787)
 
     def test_self_training_references(self):
         """1.0.31: each `references/*.md` of self-training-skills pinned at its measured length,

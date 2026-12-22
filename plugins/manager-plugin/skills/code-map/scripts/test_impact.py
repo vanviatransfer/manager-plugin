@@ -151,7 +151,93 @@ class ImpactTest(unittest.TestCase):
         self.assertIn("  (10 more)\n", plain)
         out = run("query", "many_", "--budget", "100000", "--root", self.root)[1].splitlines()
         self.assertEqual(len([line for line in out if " many_" in line]), 50)
-        self.assertEqual(out[-1], "\u2026 10 more (raise --budget)")
+        self.assertEqual(out[-1], "\u2026 10 more (narrow the term)")  # no budget shows them
+        out = run("query", "many_", "--budget", "100", "--root", self.root)[1]
+        self.assertLessEqual(len(out), 100 * 4)
+        shown = out.count(" many_")
+        self.assertTrue(0 < shown < 50, out)
+        self.assertTrue(out.endswith("\n\u2026 %d more (raise --budget for %d, narrow the term "
+                                     "for 10)\n" % (60 - shown, 50 - shown)), out)
+
+    def test_the_cap_line_counts_towards_the_budget(self):
+        """At every budget around the full size the output fits and its counts add up."""
+        self.write("pkg/many.py", "".join("def many_%02d():\n    pass\n" % n for n in range(60)))
+        self.git("add", "-A")
+        full = len(run("query", "many_", "--budget", "100000", "--root", self.root)[1])
+        cuts = set()
+        for budget in range(full // 4 - 12, full // 4 + 16):
+            out = run("query", "many_", "--budget", str(budget), "--root", self.root)[1]
+            self.assertLessEqual(len(out), budget * 4)
+            cut = 50 - out.count(" many_")
+            self.assertIn("\u2026 %d more (%s)\n" % (
+                cut + 10, "raise --budget for %d, narrow the term for 10" % cut if cut
+                else "narrow the term"), out)
+            cuts.add(cut)
+        self.assertIn(0, cuts)
+        self.assertGreater(max(cuts), 1)
+
+    def both(self, term, budget="100000"):
+        return [run("query", term, *extra, "--root", self.root)[1]
+                for extra in ((), ("--budget", budget))]
+
+    def test_a_cut_list_of_a_path_says_so(self):
+        """Importers, possible importers and mentions: 20 whole, 21 with a `(+1 more ...)`."""
+        self.write("pkg/hub.py", "X = 1\n")
+        self.write("odd/deep/far.h", "int far();\n")
+        for n in range(20):
+            self.write("use/u%02d.py" % n, "from pkg import hub\n")
+            self.write("cpp/c%02d.cpp" % n, "#include <deep/far.h>\n")
+        self.write("docs/vault/hub.md", "# H\n\n" + "`pkg/hub.py`\n" * 20)
+        self.git("add", "-A")
+        for term in ("pkg/hub.py", "far.h"):
+            for out in self.both(term):
+                self.assertEqual(max(out.count("    <- "), out.count("possibly imported")), 20)
+                self.assertNotIn("more", out)
+        self.write("use/u20.py", "from pkg import hub\n")
+        self.write("cpp/c20.cpp", "#include <deep/far.h>\n")
+        self.write("docs/vault/hub.md", "# H\n\n" + "`pkg/hub.py`\n" * 21)
+        self.git("add", "-A")
+        for out in self.both("pkg/hub.py"):
+            self.assertIn("    <- use/u19.py\n    (+1 more importers)\n    mentioned in ", out)
+            self.assertIn("    mentioned in docs/vault/hub.md:22\n    (+1 more mentions)\n", out)
+            self.assertEqual(out.count("more"), 2)
+        for out in self.both("far.h"):
+            self.assertIn("possibly imported by cpp/c19.cpp (not followed: an unresolved "
+                          "`#include` ends this path)\n    (+1 more possible importers)\n", out)
+            self.assertEqual(out.count("more"), 1)
+
+    NOT_READ = ("not read: %s (missing, too large, symlink or not text); grep them\n")
+
+    def test_query_counts_the_source_files_it_could_not_read(self):
+        self.write("big.bin", "x\0")
+        self.write("vendor/v.py", "x = '\0'\n")
+        self.git("add", "-A")
+        for out in self.both("zzz"):  # no source file, a vendored one: not counted
+            self.assertEqual(out, GOLDEN["zzz"])
+        self.write("pkg/zero.py", "def zzz():\n    return '\0'\n")
+        self.git("add", "-A")
+        for out in self.both("zzz"):
+            self.assertEqual(out, GOLDEN["zzz"] + self.NOT_READ % "1 source file")
+        self.write("pkg/big.py", "def zzz():\n    pass\n" + "#" * 512 * 1024)
+        self.write("pkg/gone.py", "def zzz():\n    pass\n")
+        self.git("add", "-A")
+        os.remove(os.path.join(self.root, "pkg", "gone.py"))
+        for out in self.both("zzz"):
+            self.assertEqual(out, GOLDEN["zzz"] + self.NOT_READ % "3 source files")
+        plain, cut = self.both("core", "80")
+        self.assertEqual(plain, GOLDEN["core"] + self.NOT_READ % "3 source files")
+        self.assertTrue(cut.endswith(" more (raise --budget)\n" + self.NOT_READ
+                                     % "3 source files"), cut)
+        self.assertLessEqual(len(cut), 80 * 4)
+
+    def test_query_counts_a_symlink_outside_git(self):
+        """In git a link (mode 120000) is no scanned file; without git the walk lists it."""
+        with portability.temp_dir() as root:
+            with open(os.path.join(root, "real.py"), "w", encoding="utf-8") as fh:
+                fh.write("def real():\n    pass\n")
+            portability.symlink(self, "real.py", os.path.join(root, "link.py"))
+            out = run("query", "real", "--root", root)[1]
+            self.assertTrue(out.endswith("\n" + self.NOT_READ % "1 source file"), out)
 
     def test_query_without_budget_is_unchanged(self):
         for term, expected in GOLDEN.items():

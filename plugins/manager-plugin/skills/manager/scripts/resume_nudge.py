@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""resume_nudge: asks once before a message resumes a subagent at a large, cold context.
+"""resume_nudge: asks once before a message resumes a subagent at a large context.
 
 Usage:
   resume_nudge.py < the hook input
@@ -15,8 +15,9 @@ untimed): the numbers of the manager skill's **Rotation** rule (`references/disp
 cache's life is 3,600 seconds when that last request wrote a 1-hour cache
 (`usage.cache_creation.ephemeral_1h_input_tokens` above 0), else 300: a request without that
 split, or that wrote none, counts as the 5-minute cache. The line gives the target's context and
-age, says that a resume re-writes its cache, and to prefer a fresh agent given a brief file or a
-handoff note (git and the PR are the state); sending the same message again is allowed.
+age, says that a resume re-reads it on every request and re-writes its cache once that has
+expired, and to prefer a fresh agent given a brief file or a handoff note (git and the PR are the
+state); sending the same message again is allowed.
 
 Hook input (measured on one session, not in Claude Code's docs, so every field may be absent):
 `tool_input.to` is the target agent id (`recipient` holds the same; `to` wins); the input's
@@ -55,17 +56,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)  # usage.py: beside this file
 import usage  # noqa: E402
 
-FULL = 150000  # a resume at or above this always re-writes too much (dispatch.md, Rotation)
+FULL = 150000  # a resume at or above this costs too much, warm or cold (dispatch.md, Rotation)
 COLD = 100000  # above this, a return older than the cache's life is costly too
 CACHE_SECONDS = 300  # a subagent's prompt cache: the 5-minute one
 HOUR_SECONDS = 3600  # its 1-hour one, when its last request wrote a 1-hour cache
 OFF = ("off", "0", "false", "no")
 HANDBACK = "SubagentHandback"
 LINE = ("manager-plugin: agent {agent} ended its turn {age} with {size:,} tokens of context; "
-        "a message now resumes it and re-writes its whole prompt cache (its cache lasts about "
-        "{life}). Prefer a fresh agent given a brief file or a handoff note (git and the "
-        "PR are the state; the manager skill's Rotation rule); to resume this one anyway, send the "
-        "same message again and it will be allowed.")
+        "a message now resumes it, re-reads all of that on every request and, once the cache has "
+        "expired (its cache lasts about {life}), re-writes its whole prompt cache. Prefer a "
+        "fresh agent given a brief file or a handoff note (git and the PR are the state; the "
+        "manager skill's Rotation rule); to resume this one anyway, send the same message again "
+        "and it will be allowed.")
 
 
 def target(data):
