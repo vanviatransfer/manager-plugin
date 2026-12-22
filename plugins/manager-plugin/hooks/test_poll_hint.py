@@ -178,7 +178,23 @@ class LineTest(unittest.TestCase):
         other = "for i in $(seq 1 9); do tail -1 r.log | grep -q OK && break; sleep 30; done"
         self.assertIsNone(poll_hint.line(data(other, agent_id="a1"), self.mark))
         self.assertEqual(poll_hint.line(data(poll, agent_id="a2"), self.mark), first)
-        self.assertEqual(poll_hint.line(data(poll), self.mark), first)  # the main agent
+
+    def test_the_main_session_gets_its_own_line(self):
+        """1.0.40: no `agent_id` in the input is the main session: no one to hand back to."""
+        poll = "until [ -s r.txt ]; do sleep 20; done"
+        sub = poll_hint.line(data(poll, agent_id="a1"), self.mark)
+        self.assertIn("hand back with the log path", sub)
+        self.assertNotIn("Monitor", sub)
+        main = poll_hint.line(data(poll), self.mark)
+        self.assertTrue(main.startswith("manager-plugin: a wait or poll loop: "), main)
+        self.assertEqual(len(main.splitlines()), 1)
+        self.assertIn("run the job itself in the background with the shell tool's own option, not `&` "
+                      "(you are notified when it ends), or wait for a condition with the Monitor "
+                      "tool if you have it.", main)
+        self.assertIn("Repeat the command to run it anyway.", main)
+        self.assertNotIn("hand back", main)
+        self.assertNotIn("end your turn", main)  # a manager run keeps one continuous turn
+        self.assertIsNone(poll_hint.line(data(poll), self.mark))  # once
 
     def test_silent_cases(self):
         poll = "until [ -s r.txt ]; do sleep 20; done"

@@ -17,6 +17,10 @@
 - Revisit when it leaves experimental or reaches the Desktop app. First step then: one CLI
   session, no manager run, a small task, and check that the plugin's hooks still fire; then
   measure context use against the same task without it.
+- Then also check that `stop_jobs.py` knows the script tool's own start wordings ("continues as
+  background task <id>", "in the background as <id>", "It went on as <id>"; read from the 2.1.352
+  binary, not seen in a run), and whether the `fallback` agent, which has only a deny list, should
+  be denied that tool.
 - Sources: InfoQ and MarkTechPost coverage (November 2026); check the official Claude Code docs
   before acting.
 
@@ -302,6 +306,16 @@
 - Each retro counts the `skills` calls and the reviewers' notes that came from a `skills:` line of
   `changed`. After 20 runs without such a note, remove the line and the clause in
   `reviewer-brief.md`; the `skills` command is judged by its own calls.
+
+### Read's default range in `usage.py` (1.0.40) — at the next `usage.py` change
+
+- `usage.py` assumes that a Read without `limit` returns 2,000 lines; the tool now has a token
+  limit, so the line ranges it compares can be wrong. Fix it with the next change there.
+
+### Built-in `claude` agent type (1.0.40) — on one measurement
+
+- The general-purpose block does not cover the built-in `claude` agent type. Measure its start
+  tokens once; block it only if they are near general-purpose's.
 
 ## Done
 
@@ -6134,6 +6148,22 @@ Each item in its smallest form.
 - Tests: `test_stop_jobs.py`, `test_skill_links.py` (both scripts) and `Release1039Test`
   (mutation-checked); the 1.0.38 version pin is relaxed. Ceilings raised by exactly the added
   texts: project-audit SKILL.md 6830 -> 7031, `audit.md` 5698 -> 5771 characters.
+
+### 160. Audit names the claude-api commands, truer job and poll messages (1.0.40)
+
+- **project-audit** step 6 names two commands for the owner to type, and runs neither:
+  `/claude-api update this project's prompts for <model id>` for a behavior that began with a new
+  model, and `/claude-api harness-audit <paths>` for the project's own hooks or agent code.
+- **Background-job check.** Its message said that the job is killed when the agent stops. That is
+  true of a foreground agent only: a background agent's job goes on and wakes it after its report
+  (https://code.claude.com/docs/en/tools-reference.md, "When a background command stops"). The
+  message now says both, and to stop a helper; when it blocks is unchanged.
+- **Polling hint.** The main session (no `agent_id` in the hook input) gets its own line:
+  `run_in_background` or the Monitor tool, no hand-back. A subagent's line and the detection are
+  unchanged.
+- Tests: `test_poll_hint.py`, `test_stop_jobs.py` and `Release1040Test` (mutation-checked); the
+  1.0.39 version pin is relaxed. Ceiling raised by exactly the added text: project-audit SKILL.md
+  7031 -> 7630 characters.
 
 ## Rejected
 

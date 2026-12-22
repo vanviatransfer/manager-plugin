@@ -477,9 +477,10 @@ blocks once per agent (session, agent id and transcript; exit 2, one line) a com
 `until`/`while` loop that sleeps, a `for` loop that sleeps and tests a file or log (a retry of a
 download or push is none), two such loops in one command, a PowerShell loop with `Start-Sleep`, and
 a `run_in_background` command that is only a wait loop (at any timeout; a background job that does
-real work passes). The line says to run the job in the foreground with the Bash tool's timeout set,
-or to detach a longer one with a log ending in an end-marker line and hand back; repeating the
-command runs it. Two foreground forms pass (an owner decision): one marker wait inside `timeout N`
+real work passes). A subagent's line says to run the job in the foreground with the Bash tool's
+timeout set, or to detach a longer one with a log ending in an end-marker line and hand back; the
+main session's (no `agent_id` in the input, since 1.0.40) says to run the job itself with
+`run_in_background`, or to wait with the Monitor tool. Repeating the command runs it. Two foreground forms pass (an owner decision): one marker wait inside `timeout N`
 with N <= 600 s, every sleep >= 10 s, testing a marker or summary file (`grep`, `test`, `[ -s`,
 `ls`, `cat`, `tail`), as the manager briefs' `timeout 540 sh -c 'until grep -qx <marker> <log>; do
 sleep 15; done'`; and a service readiness wait inside `timeout N` with N <= 300 s, every sleep <= 5
@@ -494,10 +495,11 @@ environment's variables turns it off.
 **Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh` with
 `skills/manager/scripts/stop_jobs.py`; 0.9.104). Claude Code kills a foreground agent's
 still-running background shell job when the agent stops (measured: within a second), so its result
-reaches no one. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while a
+reaches no one; when the agent runs in the background, the job goes on and its end wakes the agent
+after its report was sent. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while a
 `shell` task that it started is `running`, and `stop_hook_active` is false,
 the hook blocks the stop once (`decision: block`): wait for the job and report its result
-first. A second stop (`stop_hook_active` true) goes through; a `subagent`
+first, or stop a helper such as a dev server. A second stop (`stop_hook_active` true) goes through; a `subagent`
 entry (a background agent lists itself) never counts. The input's `background_tasks` lists the
 whole session's jobs, so since 1.0.39 only a job whose start is in a tool result of the agent's own
 transcript counts; without a readable transcript or a job id, every running one does. The sh script
