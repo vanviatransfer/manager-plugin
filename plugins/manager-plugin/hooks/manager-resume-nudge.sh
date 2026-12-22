@@ -1,8 +1,9 @@
 #!/bin/sh
 # manager-plugin PreToolUse hook on SendMessage: asks once before a message resumes a subagent at a
-# large, cold context. A subagent's prompt cache lasts 5 minutes, or 1 hour where its agent file
-# asks for it (the plugin's worker and implementer; Claude Code may ignore that), so a resume after
-# it re-writes its whole context. When the message's target (`tool_input.to`, else `recipient`) is
+# large context. A subagent's prompt cache lasts 5 minutes, or 1 hour where its agent file asks for
+# it (the plugin's worker and implementer; Claude Code may ignore that), so a resume re-reads its
+# context on every request and, once the cache has expired, re-writes it all. When the message's
+# target (`tool_input.to`, else `recipient`) is
 # an agent whose transcript (<session transcript without .jsonl>/subagents/agent-<id>.jsonl) shows
 # it has ended its turn with a last request of 150,000 tokens or more, or above 100,000 with its
 # return older than its cache's life (3,600 s when that request wrote a 1-hour cache, its usage's

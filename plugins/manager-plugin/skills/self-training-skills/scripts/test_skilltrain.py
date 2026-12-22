@@ -716,15 +716,35 @@ class SkilltrainTest(Fixture):
             1, "no self-training skills\n",
             "not read: .claude/skills/huge/SKILL.md is larger than 4194304 bytes\n"))
 
-    def test_query_names_symlinks(self):
+    def link_folder(self, source, link):
+        """A folder symlink, or a junction where Windows refuses one."""
+        try:
+            os.symlink(source, link, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            if not hasattr(os.path, "isjunction") or not portability.WINDOWS:
+                self.skipTest("no folder links here")
+            import _winapi
+            _winapi.CreateJunction(source, link)
+
+    def test_query_leaves_linked_skills_out_silently(self):
+        """A shared, unmarked skill and a second name of a marked one: a normal layout."""
+        self.write("shared/other/SKILL.md", "---\nname: other\ndescription: d\n---\nzebra\n")
+        skills = os.path.join(self.root, ".claude", "skills")
+        self.link_folder(os.path.join(self.root, "shared", "other"), os.path.join(skills, "other"))
+        self.link_folder(self.dir, os.path.join(skills, "alias"))
+        self.assertEqual(self.query_streams("zebra"),
+                         (1, "no hits for zebra in 1 marked skill\n", ""))
+
+    def test_query_names_a_marked_skills_symlinked_file(self):
         lessons = os.path.join(self.dir, "lessons.md")
         os.remove(lessons)
         portability.symlink(self, os.path.join(self.root, "docs", "vault", "releases.md"), lessons)
-        portability.symlink(self, self.dir, os.path.join(self.root, ".claude", "skills", "alias"),
-                            target_is_directory=True)
+        os.makedirs(os.path.join(self.root, ".claude", "skills", "alias"))  # its SKILL.md: silent
+        portability.symlink(self, os.path.join(self.dir, "SKILL.md"),
+                            os.path.join(self.root, ".claude", "skills", "alias", "SKILL.md"))
         self.assertEqual(self.query_streams("zebra")[2], (
-            "not read: .claude/skills/alias/SKILL.md is, or lies under, a symlink; refused; "
-            ".claude/skills/release-notes/lessons.md is, or lies under, a symlink; refused\n"))
+            "not read: .claude/skills/release-notes/lessons.md is, or lies under, a symlink; "
+            "refused\n"))
 
     def test_query_output_is_capped(self):
         self.write(".claude/skills/release-notes/references/long.md", "needle\n" * 70)

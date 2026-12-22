@@ -230,6 +230,15 @@ class ImpactTest(unittest.TestCase):
                                      % "3 source files"), cut)
         self.assertLessEqual(len(cut), 80 * 4)
 
+    def test_a_submodule_named_like_a_source_file_is_not_counted(self):
+        os.makedirs(os.path.join(self.root, "libs", "three.js"))
+        self.git("update-index", "--add", "--cacheinfo", "160000," + "1" * 40 + ",libs/three.js")
+        self.assertIn("libs/three.js", self.git("ls-files"))
+        for out in self.both("zzz"):
+            self.assertEqual(out, GOLDEN["zzz"])
+        for name in ("core", "zzz"):
+            self.assertNotIn("not read", run("explore", name, "--root", self.root)[1])
+
     def test_query_counts_a_symlink_outside_git(self):
         """In git a link (mode 120000) is no scanned file; without git the walk lists it."""
         with portability.temp_dir() as root:

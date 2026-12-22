@@ -6168,11 +6168,13 @@ Each item in its smallest form.
 ### 161. Queries name unread files and cut lists, truer resume message (1.0.41)
 
 - **`skilltrain.py query`** prints one `not read: ...` line on stderr with the reason for each file
-  it skipped (a symlink, missing, over 4 MB), a skill folder's own unreadable `SKILL.md` included.
+  of a marked skill it skipped (a symlink, missing, over 4 MB), and for a `SKILL.md` too large to
+  tell whether it is marked. A linked skill is left out silently: a normal layout.
   stdout and exit codes are unchanged. It used to say "no hits" as if it had read them.
 - **`codemap.py query`**, with and without `--budget`, ends with `not read: <k> source files ...`
   when the scan could not read some; before, their definitions were just absent. Tracked symlinks
-  are not counted: git lists them apart, and the scan never takes them.
+  are not counted: git lists them apart, and the scan never takes them. Nor are submodules, whose
+  folder name may end like a source file (`libs/three.js`); `explore` counted those too.
 - Importers, possible importers and mentions of a path (20 each) now end with `(+<k> more ...)`
   when cut. With `--budget`, items past the 50 per section say `narrow the term`, since no budget
   brings them back; items the budget cut keep `raise --budget`; both at once give both counts.

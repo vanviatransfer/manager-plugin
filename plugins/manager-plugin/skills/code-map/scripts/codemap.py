@@ -2414,7 +2414,7 @@ class SkillLinks:
 
 
 def without_submodules(tracked, index):
-    """The tracked files a skill can cite: a submodule's entry is a folder."""
+    """The tracked files without the submodules: a submodule's entry is a folder."""
     folders = {path for mode, _, _, path in index or () if mode.startswith("160000")}
     return [path for path in tracked if path not in folders]
 
@@ -5737,7 +5737,7 @@ def run_action(argv=None):
             print(re.sub(r"[\x00-\x1f\x7f]", "?", line))
         return 0
     if args.action == "explore":  # live like calls; prints source, so tabs stay
-        for line in explore_lines(root, args.terms, tracked, out_rel,
+        for line in explore_lines(root, args.terms, without_submodules(tracked, index), out_rel,
                                   args.budget or EXPLORE_BUDGET):
             print(line)
         return 0
@@ -5762,7 +5762,7 @@ def run_action(argv=None):
         if len(args.terms) != 1:
             ap.error("query needs one TERM")
         term = args.terms[0].lower()
-        unread = query_unread(files, info)
+        unread = query_unread(without_submodules(files, index), info)
         if args.budget is not None:
             for line in query_ranked(term, args.budget, info, importers, mentions, vault,
                                      unread):

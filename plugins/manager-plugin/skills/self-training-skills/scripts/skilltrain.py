@@ -1197,7 +1197,8 @@ def run_due(root):
 def marked_skills(root, unread=None):
     """[(name, rel dir)] of the marked worker skills under .claude/skills/ (sorted); [] when
     there is none or the folder is, or lies under, a symlink. `unread`: a list, filled with the
-    reason for each SKILL.md that could not be read (so not known to be marked)."""
+    reason for each SKILL.md that could not be read (so not known to be marked); a linked
+    skill is left out silently, a normal layout for shared skills."""
     base = ".claude/skills"
     folder = os.path.join(root, ".claude", "skills")
     if link_in_path(root, base) or not os.path.isdir(folder):
@@ -1205,7 +1206,8 @@ def marked_skills(root, unread=None):
     out = []
     for name in sorted(os.listdir(folder)):
         rel = base + "/" + name
-        if not os.path.isfile(os.path.join(folder, name, "SKILL.md")):
+        if link_in_path(root, rel + "/SKILL.md") or \
+                not os.path.isfile(os.path.join(folder, name, "SKILL.md")):
             continue
         try:
             text = read_rel(root, rel + "/SKILL.md")
