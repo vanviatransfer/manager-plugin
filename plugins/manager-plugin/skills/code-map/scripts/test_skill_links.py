@@ -173,6 +173,24 @@ class SkillsTest(Repo):
             self.assertIn("uses: %s (references/r.md:1%s)" % (path, how), self.skills("s"))
             self.assertEqual(sum(ln.startswith("uses:") for ln in self.skills("s")), 1)
 
+    def test_a_name_without_an_extension_is_matched_exactly_only(self):
+        self.assertEqual(self.uses("`Makefile`\n", "x/Makefile"), [], "a bare word: no `by name`")
+        self.assertEqual(self.skills(), ["s (s)"], "nor ambiguous")
+        self.assertEqual(self.uses("`./Makefile`\n"), [])
+        self.assertEqual(self.uses("`x/Makefile`\n"), ["x/Makefile (SKILL.md:1)"])
+        self.add({"s/SKILL.md": "x\n", "s/references/r.md": "`Makefile`\n"})
+        for path in ("Makefile", "s/references/Makefile", "s/Makefile"):  # each wins over the last
+            self.add({path: "x\n"})
+            self.assertEqual(self.skills(path), ['s references/r.md:1-1 "(top)" (line 1, exact)'])
+        for ref in ("`./run`", "`run`", "[x](../run)", "`run:3`", "`${CLAUDE_SKILL_DIR}/../run`"):
+            self.assertIn("run (SKILL.md:1)", self.uses(ref + "\n", "run"), ref)
+        for body in ("`make run`\n", "```\nrun\n```\n"):  # a command, a fence: script names only
+            self.assertFalse([ln for ln in self.uses(body, "run") if ln.startswith("run")], body)
+
+    def test_a_skill_name_that_is_also_a_file(self):
+        self.add({"s/SKILL.md": "`t`\n", "t/SKILL.md": "x\n", "s/t": "x\n"})
+        self.assertEqual(self.skills("s")[:2], ["names: t", "uses: s/t (SKILL.md:1)"])
+
     def test_by_name_needs_one_match_on_a_path_border_and_case(self):
         self.assertEqual(self.uses("`lib/a.py` `b.py` `C.py`\n", "x/lib/a.py", "x/c.py",
                                    "y/sublib/a.py", "x/sub_b.py"), ["x/lib/a.py (SKILL.md:1, by name)"])
@@ -299,6 +317,25 @@ class ChangedSkillsTest(Repo):
             "  skills: deploy references/notes.md:1, release SKILL.md:3 (by name)"], out)
         self.assertEqual(sum("notes.md" in ln for ln in out.splitlines()), 2,
                          "a skill's own file: no line")
+
+    def test_a_file_without_an_extension(self):
+        base = self.commit({"s/SKILL.md": "`Makefile` `Dockerfile`\n", "Makefile": "a:\n",
+                            "Dockerfile": "FROM x\n"})
+        os.remove(os.path.join(self.root, "Dockerfile"))
+        out = self.changed(base, self.commit({"Makefile": "b:\n"}))
+        self.assertEqual(out.count("  skills: s SKILL.md:1\n"), 2, out)
+
+    def test_a_deleted_nested_skill_owns_nothing(self):
+        """The surviving file next to it belongs to the outer skill again."""
+        base = self.commit({"s/SKILL.md": "x\n", "s/sub/SKILL.md": "x\n", "a.py": "A = 1\n",
+                            "s/sub/r.md": "`a.py`\n", "k/SKILL.md": "`s/sub/SKILL.md`\n"})
+        os.remove(os.path.join(self.root, "s", "sub", "SKILL.md"))
+        out = self.changed(base, self.commit({"a.py": "A = 2\n"}))
+        self.assertIn("  skills: s sub/r.md:1\n", out)
+        self.assertIn("  skills: k SKILL.md:1\n", out, "still a link target")
+        self.assertEqual(self.skills("s/sub/SKILL.md"),
+                         ['k SKILL.md:1-1 "(top)" (line 1, exact)'])
+        self.assertIn('s sub/r.md:1-1 "(top)" (line 1, exact)', self.skills("a.py"))
 
     def test_exact_first_and_at_most_max_symbols(self):
         count = codemap.MAX_SYMBOLS + 1

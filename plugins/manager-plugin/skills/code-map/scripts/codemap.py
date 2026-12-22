@@ -2294,13 +2294,14 @@ def skill_citations(text):
 
 
 class SkillLinks:
-    """The skills among `paths` (the tracked files, and deleted ones to match) by folder:
+    """The skills among the tracked files `paths`, by folder (`gone`: other paths, as deleted
+    files, that a citation may match but that are no skill and are not read):
     {folder: {"name", "label", "files": {path: sections}, "cites": [(target, path, line, how)],
     "ambiguous": set, "names": set of folders}}; `cites` in reading order, SKILL.md first."""
 
-    def __init__(self, root, paths, out_rel):
-        self.known, self.by_name, self.skills = set(paths), {}, {}
-        for path in sorted(self.known):
+    def __init__(self, root, paths, out_rel, gone=()):
+        self.known, self.by_name, self.skills = set(paths) | set(gone), {}, {}
+        for path in sorted(paths):
             if posixpath.basename(path) == SKILL_FILE and self.readable(path, out_rel):
                 folder = posixpath.dirname(path)
                 name = posixpath.basename(folder or os.path.abspath(root).replace(os.sep, "/"))
@@ -2316,7 +2317,7 @@ class SkillLinks:
                 self.skills[folder]["label"] += " (%s)" % (folder or ".")
         for path in sorted(self.known):
             self.by_name.setdefault(posixpath.basename(path), []).append(path)
-        own = [(self.owner(path), path) for path in self.known if path.lower().endswith(".md")]
+        own = [(self.owner(path), path) for path in paths if path.lower().endswith(".md")]
         for folder, path in sorted(((f, p) for f, p in own if f is not None),
                                    key=lambda x: (x[0], posixpath.basename(x[1]) != SKILL_FILE,
                                                   x[1])):
@@ -2359,13 +2360,13 @@ class SkillLinks:
         if ref.startswith(SKILL_VARIABLE):
             ref = ref[len(SKILL_VARIABLE):]
         ref = strip_dot_slash(ref.split("#")[0].split(":")[0])
-        if not ("/" in ref or "." in ref) or ref.startswith("/") or placeholder_path(ref):
+        if ref.startswith("/") or placeholder_path(ref):
             return None, None
         for base in (folder, posixpath.dirname(path), ""):
             target = posixpath.normpath(posixpath.join(base, ref))
             if target in self.known:
                 return target, "exact"
-        if ref in COMMON_NAMES:
+        if ref in COMMON_NAMES or not ("/" in ref or "." in ref):  # a bare word: exact only
             return None, None
         found = [p for p in self.by_name.get(posixpath.basename(ref), ())
                  if ("/" + p).endswith("/" + ref)]
@@ -2424,7 +2425,7 @@ def skills_lines(root, term, tracked, out_rel):
         except ValueError:  # another drive
             pass
     path = posixpath.normpath(path.replace("\\", "/"))
-    links = SkillLinks(root, tracked + [path], out_rel)
+    links = SkillLinks(root, tracked, out_rel, [path])
     lines, sections = [], []  # the links of every skill of this name first: the cap cuts sections
     for folder, skill in links.ordered():
         if skill["name"] != term:
@@ -5721,8 +5722,8 @@ def run_action(argv=None):
         return 0
 
     if args.action == "changed":
-        links = SkillLinks(root, tracked + [path for _, path, _, new in diff if new is None],
-                           out_rel)
+        links = SkillLinks(root, tracked, out_rel,
+                           [path for _, path, _, new in diff if new is None])
         try:
             lines = changed_lines(root, diff, revs[1], info, importers, mentions, out_rel, links)
         except (OSError, subprocess.CalledProcessError, ValueError, IndexError):
