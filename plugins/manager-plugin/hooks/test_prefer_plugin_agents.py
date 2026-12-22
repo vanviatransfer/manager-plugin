@@ -754,6 +754,101 @@ class RulesVersionHookTest(unittest.TestCase):
         self.assertTrue(out.endswith(" and commit the changes; run or edit each only on a yes.\n"),
                         out)
 
+    BROKEN = "%s: the code-map block's markers are broken; fix them by hand"
+    BYTES = "%s is not UTF-8; add the block by hand"
+    FOLDER = "%s is a symlink or a folder; codemap never writes through one"
+
+    def fixtures(self):
+        """(label, AGENTS.md, CLAUDE.md, the reasons in the note): bytes, None = no file, "/" = a
+        folder; reasons None: `rules-hint` runs, "": `--check` names the edit."""
+        old = self.old_block().encode()
+        cut = ("# R\n\n" + OLD_BEGIN.replace("begin (", "begin v8 (") + "\n- x\n").encode()
+        raw = old + b"\xff\n"
+        twice = old + (VIA_IMPORT + "\n").encode()
+        agents, claude = "AGENTS.md", "CLAUDE.md"
+        return (("plain", old, None, None), ("both", old, old, None),
+                ("no block", old, b"# C\n", None), ("import", old, b"@AGENTS.md\n", None),
+                ("folder", old, "/", ""), ("folder first", "/", old, ""),
+                ("a", cut, None, self.BROKEN % agents), ("b", raw, None, self.BYTES % agents),
+                ("c", old, b"\xff\n", self.BYTES % claude),
+                ("c cut", old, cut, self.BROKEN % claude),
+                ("d a", cut, "/", self.FOLDER % claude + "; " + self.BROKEN % agents),
+                ("d b", raw, "/", self.BYTES % agents),
+                ("two marks", twice, None, self.BROKEN % agents))
+
+    def lay(self, root, *files):
+        for name, data in zip(("AGENTS.md", "CLAUDE.md"), files):
+            path = os.path.join(root, name)
+            if os.path.isdir(path):
+                os.rmdir(path)
+            elif os.path.exists(path):
+                os.remove(path)
+            if data == "/":
+                os.makedirs(path)
+            elif data is not None:
+                with open(path, "wb") as fh:
+                    fh.write(data)
+
+    @needs_sh
+    def test_the_note_offers_rules_hint_exactly_where_it_runs(self):
+        """1.0.42: the hook asks `rules-hint`'s own planning step."""
+        for label, agents, claude, why in self.fixtures():
+            with self.subTest(label):
+                self.lay(self.root, agents, claude)
+                before = snapshot(self.tmp)
+                code, out, err = self.hook()
+                self.assertEqual((code, err, snapshot(self.tmp)), (0, "", before))
+                p = subprocess.run([sys.executable, CODEMAP, "rules-hint", "--root", self.root],
+                                   capture_output=True, env=self.env)
+                offered = re.search(r"whether to run `[^`]+ rules-hint --root [^`]+` and", out)
+                self.assertEqual(bool(offered), p.returncode == 0, out)
+                self.assertEqual(p.returncode, 0 if why is None else 2, p.stderr)
+                self.assertEqual("rules-hint --check --root" in out, why == "", out)
+                if why:
+                    self.assertTrue(out.endswith(
+                        " at your next reply to them, whether to first repair by hand what makes "
+                        "`rules-hint`, which updates the block, refuse (%s) and commit the change; "
+                        "edit only on a yes.\n" % why), out)
+                    self.assertIn(p.stderr.decode().strip().replace("error: ", ""), out)
+                    self.assertNotIn("--root", out)
+
+    def test_an_unreadable_file_is_a_refusal_without_its_path(self):
+        from unittest import mock
+        sys.path.insert(0, os.path.dirname(os.path.abspath(CODEMAP)))
+        import codemap
+        self.write("AGENTS.md", self.old_block())
+        self.write("CLAUDE.md", "# C\n")
+        real = open
+
+        def unreadable(path, *args, **kwargs):
+            if str(path).endswith("CLAUDE.md"):
+                raise PermissionError(13, "Permission denied", path)
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(codemap, "open", unreadable, create=True):
+            self.assertEqual(codemap.hint_refusal(self.root, ["AGENTS.md"]),
+                             (True, "AGENTS.md or CLAUDE.md can't be read"))
+
+    @needs_sh
+    def test_only_the_affected_repository_below_is_to_be_repaired(self):
+        other = os.path.join(self.tmp, "b repo")
+        os.makedirs(os.path.join(other, ".git"))
+        self.write("AGENTS.md", self.old_block())
+        for label, agents, claude, why in self.fixtures():
+            if why:
+                with self.subTest(label):
+                    self.lay(other, agents, claude)
+                    out = self.hook(cwd=self.tmp)[1]
+                    self.assertIn("; run `" if out.index("b repo") < out.index("my repo")
+                                  else "whether to run `", out)
+                    self.assertIn(" rules-hint --root \"%s\"` (AGENTS.md)"
+                                  % portability.slashed(self.root), out)
+                    self.assertIn("first repair by hand in `\"%s\"` what makes `rules-hint`, which "
+                                  "updates the block, refuse (%s)"
+                                  % (portability.slashed(other), why), out)
+                    self.assertEqual(out.count("--root"), 1, out)
+                    self.assertTrue(out.endswith("; run or edit each only on a yes.\n"), out)
+
     def test_without_python_it_is_silent(self):
         self.write("AGENTS.md", self.old_block())
         tools = os.path.join(self.tmp, "bin")

@@ -6205,15 +6205,18 @@ Each item in its smallest form.
 - **`codemap.py calls`** no longer counts a submodule as a tracked file it did not read, nor lists
   one named like a Python file under `not parsed:`. The Python `coverage:` line names submodules
   among what it does not see, since that count was their only trace.
-- **Session note.** When `AGENTS.md` or `CLAUDE.md` holds an old block and the other is a symlink
-  (also one git checked out as a text file) or a folder, the note offered `rules-hint`, which
-  refuses there. It now names `rules-hint --check` and an edit by hand, still only on a yes. Both
-  use one test, `rules_refused`; the hook runs it only for a repository already found old.
+- **Session note.** With an old block in `AGENTS.md` or `CLAUDE.md`, the note offered `rules-hint`
+  also where it refuses. The hook now runs that command's own planning step (`rules_plan`, which
+  writes nothing), only for a repository already found old, so the two cannot disagree. Where the
+  other file is a symlink (also one git checked out as a text file) or a folder, the note names
+  `rules-hint --check` and an edit by hand. Where that names no edit (broken block markers, a file
+  that is not UTF-8 or can't be read), it gives the reason and asks about the repair first. Still
+  only on a yes.
 - Left out: both files linking to a third file stay silent, on purpose: following a repository's
   link at every session start could reach a network path. The C/C++, JavaScript and other-language
   `coverage:` lines don't name submodules.
-- Tests: `test_skilltrain.py`, `test_calls.py`, `test_prefer_plugin_agents.py` and
-  `Release1042Test` (mutation-checked); the 1.0.41 version pin is relaxed. `test_cpp.py`
+- Tests: `test_skilltrain.py`, `test_calls.py` and `test_prefer_plugin_agents.py`
+  (mutation-checked), `Release1042Test` (not); the 1.0.41 version pin is relaxed. `test_cpp.py`
   keeps its old output hash: the new coverage word is taken out before hashing. No ceiling raised.
 
 ## Rejected

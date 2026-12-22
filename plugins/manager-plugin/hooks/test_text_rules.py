@@ -5785,13 +5785,12 @@ class Release1042Test(unittest.TestCase):
                      'src="https://img.shields.io/badge/version-1.0.42-blue">',),
                     self.read("README.md"))
         self.pinned(("since 1.0.42 also links under `references/`",
-                     "Since 1.0.42, where `rules-hint` refuses because one of the two files is a "
-                     "symlink or a folder, the line names `rules-hint --check`"),
+                     "Since 1.0.42 the line doesn't offer `rules-hint` where it would refuse"),
                     self.read("docs", "skills.md"))
-        self.pinned(("the line names `rules-hint --check` and a fix by hand",),
+        self.pinned(("or first repairing broken markers or a file that is not UTF-8",),
                     self.read("docs", "how-manager-works.md"))
-        self.pinned(("the line names `rules-hint --check` instead: its output says what to edit by "
-                     "hand. The hook never follows a link",),
+        self.pinned(("it names `rules-hint --check`, whose output says what to edit by hand",
+                     "it says what to repair by hand first. The hook never follows a link"),
                     self.read(SKILLS, "code-map", "references", "setup.md"))
         todo = self.read("docs", "TODO.md")
         entry = ("### 162. Linked references named, submodules not counted, rules note for linked "

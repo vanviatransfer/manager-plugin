@@ -101,9 +101,10 @@ A Claude Code plugin with ten skills:
     The block's marker carries a template version. When a plugin update changes the template, a
     session-start hook adds one line: unless a manager run is starting or under way (its setup PR
     does this), the session asks the user once whether to run the command that updates the block
-    (`rules-hint` again) and commit the change, and runs it only on a yes. Since 1.0.42, where
-    `rules-hint` refuses because one of the two files is a symlink or a folder, the line names
-    `rules-hint --check`, whose output says what to edit by hand. A block without a
+    (`rules-hint` again) and commit the change, and runs it only on a yes. Since 1.0.42 the
+    line doesn't offer `rules-hint` where it would refuse: for a symlink or a folder it names
+    `rules-hint --check`, whose output says what to edit by hand; for broken block markers or a
+    file that is not UTF-8 it says what to repair first. A block without a
     version (plugin 0.8.2 and earlier) whose text equals the template counts as current and needs
     no setup PR.
   - **Commit hooks (opt-in, off by default).** A git pre-commit hook, per clone

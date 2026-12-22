@@ -320,9 +320,10 @@ way. A `SessionStart` hook (startup, resume, clear) reads the repository's `AGEN
 `CLAUDE.md` and, when their code-map rules block is older than the plugin's template, adds one line
 to the session's context: unless a manager run is starting or under way (its setup PR does this),
 the session asks the user once, at its next reply, whether to run the `rules-hint` command that
-updates the block and commit the change, and runs it only on a yes (since 1.0.42, where one of the
-two files is a symlink or a folder, the line names `rules-hint --check` and a fix by hand, because
-`rules-hint` refuses those); otherwise it prints nothing.
+updates the block and commit the change, and runs it only on a yes (since 1.0.42, where
+`rules-hint` would refuse, the line asks about an edit by hand instead: as `rules-hint --check`
+says for a symlink or a folder, or first repairing broken markers or a file that is not UTF-8);
+otherwise it prints nothing.
 Since 1.0.2 it runs async, so a slow start no longer holds the session and the line can arrive
 after the first turns. It writes nothing and fails open
 too.

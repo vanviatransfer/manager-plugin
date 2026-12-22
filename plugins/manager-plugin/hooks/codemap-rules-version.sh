@@ -7,8 +7,9 @@
 # stdout is dropped, the JSON form is delivered. The note is an offer: unless a manager run is
 # starting or under way (its setup PR updates the block), the session asks the user once whether
 # to run the named `codemap.py rules-hint` command and commit the change, and runs it only on a
-# yes. Where that command refuses (one of the two files is a symlink or a folder), the note names
-# `rules-hint --check` instead, which says what to edit by hand. Silent
+# yes. Where that command would refuse, the note doesn't offer it: for a symlink or a folder it
+# names `rules-hint --check`, which says what to edit by hand; for broken block markers or a file
+# that is not UTF-8 it says what to repair first. Silent
 # everywhere else (no repository, no block, a current block, an unversioned block with the
 # template's text). Plain POSIX sh; it finds Python with find-python.sh, no forks (MANAGER_PYTHON,
 # python3, python, py -3; a python3 or python under WindowsApps last), reads those two files only
