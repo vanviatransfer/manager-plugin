@@ -7,10 +7,12 @@ import shutil
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(HERE))  # portability.py, in the plugin folder
+import portability  # noqa: E402
 from test_prefer_plugin_agents import ENV, MANAGER  # noqa: E402
 
 sys.path.insert(0, os.path.join(MANAGER, "scripts"))
@@ -91,6 +93,139 @@ class LogicTest(unittest.TestCase):
         text = stop_jobs.reason(stop([shell(command="x" * 200 + "\n`y`")]))
         self.assertIn("x" * 60 + "...", text)
         self.assertNotIn("\n", text)
+
+
+OUT = " Output is being written to: C:\\t\\tasks\\%s.output. You will be notified."
+RUNNING = "Command running in background with ID: %s." + OUT
+MOVED = "Command was moved to the background (ID: %s) after running for 180s." + OUT
+TIMED_OUT = ("Command did not complete within its 600s timeout and was moved to the background "
+             "(ID: %s)." + OUT)
+# Read from the 2.1.352 binary, not seen in a transcript.
+BY_USER = "Command was manually backgrounded by user with ID: %s." + OUT
+FOR_MESSAGE = ("Command was moved to the background (ID: %s) so that a message that arrived while "
+               "it was running can reach you; it was not interrupted." + OUT)
+
+
+def result(content, **more):
+    """A transcript line with one tool result, as Claude Code writes it."""
+    return dict({"type": "user", "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": content}]}}, **more)
+
+
+def started(ident, wording=RUNNING):
+    return result(wording % (ident, ident))
+
+
+class OwnerTest(unittest.TestCase):
+    """1.0.39: only a job whose start is in the agent's own transcript holds it back."""
+
+    def setUp(self):
+        tmp = portability.temp_dir()
+        self.addCleanup(tmp.cleanup)
+        folder = os.path.join(tmp.name, "\u00f6zel klas\u00f6r")
+        os.makedirs(folder)
+        self.path = os.path.join(folder, "agent-a1.jsonl")
+
+    def transcript(self, *lines):
+        """`lines`: objects, or bytes for a raw line."""
+        with open(self.path, "wb") as fh:
+            for line in lines:
+                fh.write(line if isinstance(line, bytes) else
+                         json.dumps(line, ensure_ascii=False).encode("utf-8") + b"\n")
+
+    def reason(self, *jobs):
+        return stop_jobs.reason(dict(stop(list(jobs)), agent_transcript_path=self.path))
+
+    def test_each_start_message(self):
+        for wording in (RUNNING, MOVED, TIMED_OUT, BY_USER, FOR_MESSAGE):
+            for before in ("", "some output\n", "x" * 5000 + "\r\n", "b5q87zp1z first\n"):
+                text = before + wording % ("b5q87zp1z", "b5q87zp1z")
+                for content in (text, [{"type": "image"}, {"type": "text", "text": text}]):
+                    self.transcript(result("\u00e7"), result(content))
+                    self.assertIsNotNone(self.reason(shell()), text[-150:])
+
+    def test_a_structured_id(self):
+        self.transcript(result("", toolUseResult={"backgroundTaskId": "b5q87zp1z"}))
+        self.assertIsNotNone(self.reason(shell()))
+        self.transcript(result("", toolUseResult={"backgroundTaskId": "bother"}))
+        self.assertIsNone(self.reason(shell()))
+
+    def test_a_mention_is_no_start(self):
+        text = RUNNING % ("b5q87zp1z", "b5q87zp1z")
+        hold = stop_jobs.reason(stop([shell()]))
+        self.assertIn("(b5q87zp1z)", hold)
+        for line in (
+                {"type": "user", "message": {"role": "user", "content": text}},  # a prompt
+                {"type": "user", "message": {"role": "user", "content": [
+                    {"type": "text", "text": text}, {"type": "other", "content": text}]}},
+                {"type": "user", "message": {"role": "user", "content": hold}},
+                {"type": "user", "message": {"role": "user", "content":
+                    "<task-notification><task-id>b5q87zp1z</task-id></task-notification>"}},
+                {"type": "assistant", "message": {"role": "assistant", "content": [
+                    {"type": "tool_use", "name": "Bash", "input": {"command": text}}]}},
+                {"type": "attachment", "message": {"content": [
+                    {"type": "tool_result", "content": text}]}},
+                result(hold), result("C:\\t\\tasks\\b5q87zp1z.output"), result("b5q87zp1z"),
+                result("In the background: b5q87zp1z"),
+                result(json.dumps(started("b5q87zp1z"))),  # another transcript, printed
+                result("see `%s`" % text),
+                result("   1\t" + text), result("a.log:12:" + text),  # a file read, grep
+                result("Command `x` in background with ID: b5q87zp1z"),
+                result("Command background " + "x" * 300 + " ID: b5q87zp1z"),
+                started("b5q87zp1z9"), started("b5q87zp1z-2"), started("xb5q87zp1z"),
+                started("another")):
+            self.transcript(line)
+            self.assertIsNone(self.reason(shell()), line)
+
+    def test_only_own_jobs_are_named(self):
+        self.transcript(started("bown"), result("C:\\t\\tasks\\bforeign.output"))
+        text = self.reason(shell(command="theirs", ident="bforeign"),
+                           shell(command="mine", ident="bown"))
+        self.assertIn("job `mine` (bown) is", text)
+        self.assertNotIn("theirs", text)
+        self.assertNotIn("more", text)
+        self.assertIsNone(self.reason(shell(ident="bforeign")))
+
+    def test_an_unknown_owner_holds_back(self):
+        self.assertIsNotNone(self.reason(shell()), "no such file")
+        for path in (None, "", 0, 7, [], os.path.dirname(self.path)):
+            self.assertIsNotNone(stop_jobs.reason(
+                dict(stop([shell()]), agent_transcript_path=path)), path)
+        data = stop([shell()])
+        del data["agent_transcript_path"]
+        self.assertIsNotNone(stop_jobs.reason(data))
+        self.transcript(result("x"))
+        with mock.patch("builtins.open", side_effect=PermissionError):
+            self.assertIsNotNone(self.reason(shell()), "unreadable")
+        for ident in (None, "", 5, [], "a b"):
+            text = self.reason(shell(command="mine", ident=ident), shell(command="theirs"))
+            self.assertIn("`mine`", text)
+            self.assertNotIn("theirs", text)
+
+    def test_odd_lines(self):
+        """A line that can't be parsed may be the start; one that parses to no message is none."""
+        self.transcript(json.dumps(started("b5q87zp1z")).encode("utf-8")[:-9])
+        self.assertIsNotNone(self.reason(shell()))
+        for line in (b'["b5q87zp1z"]\n', b'"b5q87zp1z"\n', b"{cut\n", b"\xff\n", b"",
+                     {"type": "user", "id": "b5q87zp1z"},
+                     {"type": "user", "message": {"content": ["b5q87zp1z", None]}},
+                     result(None, id="b5q87zp1z"), result([None, "x"], id="b5q87zp1z")):
+            self.transcript(line)
+            self.assertIsNone(self.reason(shell()), line)
+
+    @unittest.skipIf(shutil.which("sh") is None, "no sh on PATH: the hook cannot run here")
+    def test_the_hook_reads_the_transcript(self):
+        """The path has a space and non-ASCII letters, and on Windows backslashes."""
+        self.transcript(started("bown"))
+        for ident, held in (("bown", True), ("bforeign", False)):
+            for ascii_only in (True, False):
+                data = json.dumps(dict(stop([shell(ident=ident)]),
+                                       agent_transcript_path=self.path), ensure_ascii=ascii_only)
+                p = subprocess.run(["sh", HOOK], input=data.encode("utf-8"), capture_output=True,
+                                   env=ENV, timeout=60)
+                self.assertEqual((p.returncode, p.stderr), (0, b""))
+                self.assertEqual(b"(bown)" in p.stdout, held)
+                self.assertEqual(bool(p.stdout), held)
 
 
 @unittest.skipIf(shutil.which("sh") is None, "no sh on PATH: the hook cannot run here")

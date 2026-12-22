@@ -48,8 +48,10 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - Behind the plugin: run `<map cmd> detect`, `<map cmd> check --quiet` if the map file it names
   exists, `<map cmd> rules-hint --check`, `<map cmd> skills` and `<cmd> rules-hint <repo root>
   --check`. `<map cmd>` is `<python> "${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py"`. Old or
-  stale → a finding whose fix is the command that updates it; `not checked` → one fixed by hand.
-  Not set up → an optional item, never a fault: the project works without it.
+  stale → a finding whose fix is the command that updates it, or the hand fix its line names;
+  `not checked` → one fixed by hand. Not set up → an optional item, never a fault: the project
+  works without it. A rules file that is a symlink is normal: one item with its target, and
+  `rules-hint` refuses it, so set up by hand in the target.
 - A path, flag, default or tool name that a rule or skill states and the repository contradicts is
   a finding, with both places as evidence.
 - `audit.md` steps 1-4, without asking the owner to run prompt-audit; buckets and proposals wait
@@ -115,8 +117,8 @@ on → the outcome line of second-opinion's step 5.
 
 - Change anything, or train, rename or move a skill, before the owner picks that item.
 - Delete a skill, or archive one except as `audit.md`'s **Retire**.
-- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's `rules-hint` for
-  an item the owner chose.
+- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's `rules-hint`, or
+  by hand in a symlink's target, for an item the owner chose.
 - Call something unused without records, or remove a rule or skill only because "a good model would
   do this anyway".
 - Run paid on/off comparisons, merge unasked, force-push, or require CI.

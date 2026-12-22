@@ -91,6 +91,9 @@ SKIP_DIRS = {
 }
 # Folders of other projects' code kept in the repository: the map page counts what it skipped.
 VENDORED = {"node_modules", "vendor", "third_party", "thirdparty", "ThirdParty", "3rdparty"}
+# The skipped names a skill's own folder may have, directly under a `skills` folder: `skills` and
+# `changed`'s `skills:` line read such a skill, the map does not.
+SKILL_DIRS = SKIP_DIRS - {".git", "node_modules", "__pycache__", ".venv", "venv"}
 SKIP_SUFFIXES = (".min.js", ".min.css", ".map", ".lock", ".snap")
 # Files that may hold secrets are never read.
 SENSITIVE = re.compile(r"(^|/)(\.env(\..*)?|\.envrc|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|\.netrc|"
@@ -177,9 +180,10 @@ def git_index(root):
     return entries
 
 
-def git_files(root, entries=None, vendored=None):
+def git_files(root, entries=None, vendored=None, skills=False):
     """The tracked files; outside git, the files on disk. `vendored`: a list, filled outside git
-    with the `VENDORED` folders the walk left out."""
+    with the `VENDORED` folders the walk left out. `skills`: the walk enters a skill's folder
+    named as in `SKILL_DIRS`."""
     if entries is None:
         entries = git_index(root)
     if entries is not None:  # symlinks (mode 120000) are skipped on every OS
@@ -191,7 +195,9 @@ def git_files(root, entries=None, vendored=None):
                 rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
                 vendored += [d if rel == "." else rel + "/" + d for d in dirnames
                              if d in VENDORED and not os.path.islink(os.path.join(dirpath, d))]
-            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS or (
+                skills and d in SKILL_DIRS and os.path.basename(dirpath) == "skills"
+                and os.path.isfile(os.path.join(dirpath, d, SKILL_FILE))))
             for name in filenames:
                 rel = os.path.relpath(os.path.join(dirpath, name), root)
                 files.append(rel.replace(os.sep, "/"))
@@ -2301,7 +2307,8 @@ class SkillLinks:
     "ambiguous": set, "names": set of folders}}; `cites` in reading order, SKILL.md first."""
 
     def __init__(self, root, paths, out_rel, gone=(), term=None):
-        self.known, self.by_name, self.skills = set(paths) | set(gone), {}, {}
+        self.paths = set(paths)
+        self.known, self.by_name, self.skills = self.paths | set(gone), {}, {}
         for path in sorted(paths):
             if posixpath.basename(path) == SKILL_FILE and self.readable(path, out_rel):
                 folder = posixpath.dirname(path)
@@ -2328,9 +2335,20 @@ class SkillLinks:
             if text is not None and not RECORDS_TABLE.search(text):
                 self.read(folder, path, text[1:] if text.startswith("\ufeff") else text)
 
-    @staticmethod
-    def readable(path, out_rel):
-        return not (("/" + path).find("/" + SKILLS_ARCHIVE) >= 0 or skipped(path, out_rel)
+    def unskipped(self, path):
+        """The path as `skipped` should judge it: the folder of the nearest skill above it gets a
+        plain name when it has one of `SKILL_DIRS` directly under `skills`."""
+        folder = posixpath.dirname(path)
+        while folder and folder + "/" + SKILL_FILE not in self.paths:
+            folder = posixpath.dirname(folder)
+        above, name = posixpath.split(folder)
+        if name in SKILL_DIRS and posixpath.basename(above) == "skills":
+            return above + "/skill" + path[len(folder):]
+        return path
+
+    def readable(self, path, out_rel):
+        return not (("/" + path).find("/" + SKILLS_ARCHIVE) >= 0
+                    or skipped(self.unskipped(path), out_rel)
                     or is_map_page(path, out_rel)
                     or posixpath.basename(path).lower() in SKILL_LOGS)
 
@@ -5298,12 +5316,68 @@ def rules_update(text, name, remove=False):
     return result
 
 
+def stored_link(root, rel):
+    """The target text of a link that git checked out as a small text file (Windows without
+    `core.symlinks`), else None: git's index says symlink and the file is one unended line."""
+    path = os.path.join(root, rel)
+    if is_link(path) or not os.path.isfile(path) or not 0 < os.path.getsize(path) <= 4096:
+        return None
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if b"\n" in data:
+        return None
+    try:
+        out = subprocess.run(["git", "-C", root, "ls-files", "-s", "--", rel],
+                             stdin=subprocess.DEVNULL, capture_output=True).stdout
+    except OSError:
+        return None
+    return data.decode("utf-8", "replace") if out.startswith(b"120000 ") else None
+
+
+def rules_link(root, name):
+    """(target, None) of a rules file that is a link to a file in the repository, (None, reason)
+    of any other link, None when it is no link."""
+    root = os.path.realpath(root)
+    path, linked, seen = os.path.join(root, name), is_link(os.path.join(root, name)), set()
+    while True:
+        real = os.path.realpath(path)
+        if linked and (real in seen or not os.path.exists(real)):
+            return None, "a broken symlink"
+        seen.add(real)
+        try:
+            rel = os.path.relpath(real, root).replace(os.sep, "/")
+        except ValueError:  # Windows: another drive
+            rel = ".."
+        if linked and rel.split("/")[0] == "..":
+            return None, "a symlink out of the repository"
+        if linked and not os.path.isfile(real):
+            return None, "a symlink to a folder"
+        text = stored_link(root, rel)
+        if text is None:
+            return (rel, None) if linked else None
+        path, linked = os.path.join(os.path.dirname(real), text), True
+
+
+def by_hand(root, states, now):
+    """The lines of `rules-hint --check` from {file: (state, its link's target or None)}: where
+    `rules-hint` refuses to run because of a link or a folder, an old state names the file to
+    edit and `now`, what belongs there."""
+    refused = any(os.path.isdir(os.path.join(root, name)) or rules_link(root, name)
+                  for name in states)
+    return ["%s: %s%s%s" % (
+        name, state, ", a symlink to " + target if target else "",
+        "; fix by hand in %s (rules-hint refuses a symlink or a folder): replace it with %s" % (
+            target or name, now)
+        if refused and state.startswith("old") else "")
+        for name, (state, target) in states.items()]
+
+
 def rules_hint(root, remove=False):
     """Both files are read and checked before either is written."""
     plans = []
     for name in ("AGENTS.md", "CLAUDE.md"):
         path = os.path.join(root, name)
-        if is_link(path) or os.path.isdir(path):
+        if is_link(path) or os.path.isdir(path) or stored_link(root, name) is not None:
             raise LayoutError("%s is a symlink or a folder; codemap never writes through one"
                               % name)
         raw = None
@@ -5334,11 +5408,12 @@ def rules_hint(root, remove=False):
 
 def rules_check(root):
     """`rules-hint --check`: the state of the block in each rules file; writes nothing."""
-    msgs = []
+    states = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
-        path = os.path.join(root, name)
-        if is_link(path) or os.path.isdir(path):  # rules-hint refuses it too
-            msgs.append("%s: not checked (a symlink or a folder)" % name)
+        target, reason = rules_link(root, name) or (None, None)
+        path = os.path.join(os.path.realpath(root), target or name)
+        if reason or os.path.isdir(path):  # rules-hint refuses it too
+            states[name] = "not checked (%s)" % (reason or "a symlink or a folder"), None
             continue
         text = ""
         if os.path.lexists(path):
@@ -5348,8 +5423,8 @@ def rules_check(root):
                 text = raw.decode("utf-8")
                 rules_update(text, name)
             except (UnicodeDecodeError, LayoutError) as error:  # rules-hint refuses it too
-                msgs.append("%s: not checked (%s)" % (
-                    name, "broken markers" if isinstance(error, LayoutError) else "not UTF-8"))
+                states[name] = "not checked (%s)" % (
+                    "broken markers" if isinstance(error, LayoutError) else "not UTF-8"), target
                 continue
         version = rules_block_version(text)
         if version is not None:  # a newer plugin's block is left alone: current
@@ -5358,8 +5433,8 @@ def rules_check(root):
         else:
             state = "via AGENTS.md" if any(line.startswith(RULES_VIA_IMPORT)
                                            for line in text.splitlines()) else "none"
-        msgs.append("%s: %s" % (name, state))
-    return msgs
+        states[name] = state, target
+    return by_hand(root, states, "the block in the code-map skill's references/setup.md")
 
 
 def session_hook(python, stdin_text=None):
@@ -5594,7 +5669,7 @@ def run_action(argv=None):
             return 2
     try:
         index, walked = git_index(root), []
-        tracked = git_files(root, index, walked)
+        tracked = git_files(root, index, walked, args.action == "skills")
     except GitError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2

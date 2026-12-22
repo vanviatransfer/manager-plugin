@@ -59,7 +59,11 @@ A Claude Code plugin with ten skills:
     vault is needed. A link found by name alone is marked `by name`, a name that fits several files is
     only counted as ambiguous, and nothing is reported as stale or broken.
     `rules-hint --check` prints whether the rules block is current and writes nothing;
-    `skilltrain.py rules-hint <repo root> --check` does the same for its line.
+    `skilltrain.py rules-hint <repo root> --check` does the same for its line. Since 1.0.39 both
+    read through a symlink to a file in the repository (`CLAUDE.md` linking to `AGENTS.md`) and name
+    it; `rules-hint` itself still refuses a link, so an old block there is fixed by hand in the
+    target. Also since 1.0.39 `skills` reads a skill whose own folder, directly under `skills/`, has
+    a name the map skips, such as `coverage` or `dist`; the map still skips it.
   - **`calls <name>` (run only when asked).** Who calls a Python function, before changing it:
     its definitions, the call sites it resolves with confidence (same file, or through an import
     of the defining file, with re-exports, also under another name: `import ... as`, a

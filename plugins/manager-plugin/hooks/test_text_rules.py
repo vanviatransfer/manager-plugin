@@ -5436,7 +5436,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 6830)  # 1.0.38: 6224 + the upgrade check
+        self.assertLessEqual(len(self.raw), 7031)  # 1.0.39: 6830 + the linked rules file
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5561,7 +5561,7 @@ class Release1037Test(unittest.TestCase):
             "item.",
             "- Delete a skill, or archive one except as `audit.md`'s **Retire**.",
             "- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's "
-            "`rules-hint` for an item the owner chose.",
+            "`rules-hint`, or by hand in a symlink's target, for an item the owner chose.",
             "- Call something unused without records, or remove a rule or skill only because \"a "
             "good model would do this anyway\".",
             "- Run paid on/off comparisons, merge unasked, force-push, or require CI.",
@@ -5603,10 +5603,8 @@ class Release1038Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.38")
-        self.pinned(('<img alt="version 1.0.38" '
-                     'src="https://img.shields.io/badge/version-1.0.38-blue">',
-                     "`skills` (which skills use which files)"), self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1039Test
+        self.pinned(("`skills` (which skills use which files)",), self.read("README.md"))
         self.pinned(("**`skills [<skill>|<path>]` (since 1.0.38; run only when asked).**",
                      "and since 1.0.38 the other skills that cite it;"),
                     self.read("docs", "skills.md"))
@@ -5614,8 +5612,7 @@ class Release1038Test(unittest.TestCase):
         entry = "### 158. Skill link map and upgrade check (1.0.38)"
         self.pinned((entry, "Trigger: the owner asks for the page.",
                      "After 20 runs without such a note, remove the line and the clause in "
-                     "`reviewer-brief.md`;", "To find out: whether an entry names its owner."),
-                    todo)
+                     "`reviewer-brief.md`;"), todo)
         self.assertLess(todo.index("### 157. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         self.assertLess(todo.index("### Kill rule for the `skills:` line"),
@@ -5644,20 +5641,60 @@ class Release1038Test(unittest.TestCase):
                      "the map file it names exists, `<map cmd> rules-hint --check`, `<map cmd> "
                      "skills` and `<cmd> rules-hint <repo root> --check`. `<map cmd>` is "
                      "`<python> \"${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py\"`. Old or "
-                     "stale → a finding whose fix is the command that updates it; `not checked` → "
-                     "one fixed by hand. Not set up → an optional item, never a fault: the project "
-                     "works without it.",), audit)
+                     "stale → a finding whose fix is the command that updates it, or the hand "
+                     "fix its line names; `not checked` → one fixed by hand. Not set up → an "
+                     "optional item, never a fault: the project works without it. A rules file "
+                     "that is a symlink is normal: one item with its target, and `rules-hint` "
+                     "refuses it, so set up by hand in the target.",), audit)
         self.assertLess(audit.index("## 1. "), audit.index("Behind the plugin:"))
         self.assertLess(audit.index("Behind the plugin:"), audit.index("## 2. "))
         self.assertLess(audit.index("No path left →"), audit.index("`git diff --stat <SHA>"),
                         "an empty path list would compare the whole tree")
         self.pinned(("The plugin's own `rules-hint` commands may update that line and block, on "
-                     "the owner's yes for that item.",),
+                     "the owner's yes for that item; where they refuse a symlink, the same text "
+                     "goes into its target by hand.",),
                     self.read(SKILLS, "self-training-skills", "references", "audit.md"))
 
     def test_pipeline_names_the_reconcile_file(self):
         self.pinned(("a `Reconcile` section appended to the answer file, or its own file next to "
                      "it.",), self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+
+
+class Release1039Test(unittest.TestCase):
+    """1.0.39: the background-job check counts only the agent's own jobs, `rules-hint --check`
+    reads through a link, `codemap.py skills` reads skills in folders with a skipped name."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.39")
+        self.pinned(('<img alt="version 1.0.39" '
+                     'src="https://img.shields.io/badge/version-1.0.39-blue">',),
+                    self.read("README.md"))
+        self.pinned(("Since 1.0.39 both read through a symlink to a file in the repository",
+                     "Also since 1.0.39 `skills` reads a skill whose own folder,"),
+                    self.read("docs", "skills.md"))
+        self.pinned(("since 1.0.39 only a job whose start is in a tool result of the agent's own "
+                     "transcript counts;",), self.read("docs", "how-manager-works.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 159. Own background jobs only, linked CLAUDE.md, skills in skipped folder "
+                 "names (1.0.39)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 158. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertNotIn("Background-job check blocks on another agent's jobs", todo)
+
+    def test_the_job_check_says_whose_jobs_the_list_holds(self):
+        script = self.read(SKILLS, "manager", "scripts", "stop_jobs.py")
+        self.pinned(('is "scoped to the parent session, not the subagent" '
+                     "(https://code.claude.com/docs/en/hooks.md, SubagentStop)",
+                     "The message is not documented; measured on 2.1.345-2.1.353 (Windows)"),
+                    script)
+        self.assertNotIn("lists the stopping agent's", script)
+        self.assertIn("lists the # whole session's jobs",
+                      self.read(SKILLS, "..", "hooks", "stop-jobs.sh"))
 
 
 if __name__ == "__main__":
