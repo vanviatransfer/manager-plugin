@@ -18,10 +18,14 @@ Whose job: the input's `background_tasks` (`{"id": ..., "type": "shell", "status
 (https://code.claude.com/docs/en/hooks.md, SubagentStop), and no field that names a job's owner is
 documented. The agent's own transcript (`agent_transcript_path`) decides: a job is its own when a
 tool result there holds the message that started it, or a structured `backgroundTaskId`. The
-message is not documented; measured on 2.1.345-2.1.353 (Windows), at the start of a line:
+message is not documented; measured on 2.1.345-2.1.353 (Windows), at the start of a line in
+transcripts:
   Command running in background with ID: <id>. ...
   Command was moved to the background (ID: <id>) after running for 180s. ...
   Command did not complete within its 600s timeout and was moved to the background (ID: <id>). ...
+Only read from the strings of the 2.1.352 binary, not seen in a transcript:
+  Command was manually backgrounded by user with ID: <id>. ...
+  Command was moved to the background (ID: <id>) so that a message that arrived ...
 Ownership that can't be determined (no readable transcript, a job without an id) counts as its own:
 a needless wait costs less than a lost result.
 
@@ -36,9 +40,10 @@ import sys
 AGENTS = {"manager-plugin:" + name for name in ("implementer", "worker", "reviewer",
                                                  "researcher", "fallback")}
 JOB_ID = re.compile(r"[A-Za-z0-9_-]+")
-# The text between the start of a line and the job's id in a message that a job started; no quote
-# in it, so a printed transcript line or a quoted message is none.
-START = re.compile(r"[^\"'`]*\bbackground\b[^\"'`]*\bID:\s*", re.I)
+# The text between the start of a line and the job's id in a message that a job started. The line
+# starts with `Command `, so one printed with a line number or a file name before it is none; no
+# quote in it, so a quoted message is none.
+START = re.compile(r"Command [^\"'`]*\bbackground(?:ed)?\b[^\"'`]*\bID:\s*")
 MAX_START = 200  # characters of that text
 
 

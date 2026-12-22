@@ -100,6 +100,10 @@ RUNNING = "Command running in background with ID: %s." + OUT
 MOVED = "Command was moved to the background (ID: %s) after running for 180s." + OUT
 TIMED_OUT = ("Command did not complete within its 600s timeout and was moved to the background "
              "(ID: %s)." + OUT)
+# Read from the 2.1.352 binary, not seen in a transcript.
+BY_USER = "Command was manually backgrounded by user with ID: %s." + OUT
+FOR_MESSAGE = ("Command was moved to the background (ID: %s) so that a message that arrived while "
+               "it was running can reach you; it was not interrupted." + OUT)
 
 
 def result(content, **more):
@@ -133,7 +137,7 @@ class OwnerTest(unittest.TestCase):
         return stop_jobs.reason(dict(stop(list(jobs)), agent_transcript_path=self.path))
 
     def test_each_start_message(self):
-        for wording in (RUNNING, MOVED, TIMED_OUT):
+        for wording in (RUNNING, MOVED, TIMED_OUT, BY_USER, FOR_MESSAGE):
             for before in ("", "some output\n", "x" * 5000 + "\r\n", "b5q87zp1z first\n"):
                 text = before + wording % ("b5q87zp1z", "b5q87zp1z")
                 for content in (text, [{"type": "image"}, {"type": "text", "text": text}]):
@@ -165,7 +169,9 @@ class OwnerTest(unittest.TestCase):
                 result("In the background: b5q87zp1z"),
                 result(json.dumps(started("b5q87zp1z"))),  # another transcript, printed
                 result("see `%s`" % text),
-                result("background " + "x" * 300 + " ID: b5q87zp1z"),
+                result("   1\t" + text), result("a.log:12:" + text),  # a file read, grep
+                result("Command `x` in background with ID: b5q87zp1z"),
+                result("Command background " + "x" * 300 + " ID: b5q87zp1z"),
                 started("b5q87zp1z9"), started("b5q87zp1z-2"), started("xb5q87zp1z"),
                 started("another")):
             self.transcript(line)

@@ -6119,9 +6119,9 @@ Each item in its smallest form.
   `background_tasks` and `session_crons`: "Both arrays are scoped to the parent session, not the
   subagent." It documents no field that names a job's owner, so the agent's own transcript
   (`agent_transcript_path`) decides: only a job whose start message is in a tool result there, or
-  that has a structured `backgroundTaskId` there, holds the agent back. The three start wordings
-  are measured (Claude Code 2.1.345-2.1.353, Windows), not documented. No readable transcript or
-  no job id: held back as before.
+  that has a structured `backgroundTaskId` there, holds the agent back. The start wordings
+  are not documented: three are measured (Claude Code 2.1.345-2.1.353, Windows), two only read from
+  the 2.1.352 binary. No readable transcript or no job id: held back as before.
 - **`rules-hint --check`** in both scripts reads through a symlink to a file in the repository and
   names it; a broken link, a loop, a folder or a link out of the repository stays `not checked`.
   `rules-hint` refuses any link, so an old state then names the file to edit and the text that
