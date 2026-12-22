@@ -7,8 +7,7 @@ disable-model-invocation: true
 
 # Audit this project's rules and skills
 
-Talk and report in the owner's language. This audits instructions, not code. This file holds only
-the order, cost, consult and report location; the audit rules are in
+Talk and report in the owner's language. This audits instructions, not code. The audit rules are in
 `${CLAUDE_SKILL_DIR}/../self-training-skills/references/audit.md` (`audit.md` below), the consult
 in `${CLAUDE_SKILL_DIR}/../second-opinion/SKILL.md`. Read both first.
 
@@ -24,11 +23,15 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - Fetch. Audited SHA = `origin/<default>`, or HEAD with no remote.
 - Paths = the `CLAUDE.md`, `AGENTS.md` and `.claude/{rules,skills,agents,commands}` that exist,
   plus the files the rules files import with `@path` (inside the repository only); never
-  `.claude/` whole. They differ from the SHA, untracked files included → stop and say which.
+  `.claude/` whole. Check them with `git status --ignored`: git-ignored files are left out and
+  named in the report as not audited (a folder that holds one is listed by its other entries);
+  any other difference from the SHA, untracked files included → stop and say which.
+- No path left → no cost question; skip step 2 and the consult, and say so in the report.
 - A number typed with the command is the cap and the yes. Otherwise ask once: the characters to
   audit; the reference, one measurement and no prediction ($6.00 at list price for about 370,000
   characters, this plugin's own text on Opus 5.6); one consult and its resume, unmeasured; a
-  proposed cap, which covers only the headless run of step 2; yes or no.
+  proposed cap, which covers only the prompt-audit run; `/skill-doctor` adds at most $0.50 (its
+  cost in `-p` is not verified); yes or no.
 - No → skip step 2 and the consult; the free steps and the report still run.
 
 ## 1. Measure, free
@@ -39,7 +42,6 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - `<cmd> check <skill dir>` per marked skill and `<cmd> due <repo root>`. `<cmd>` is `<python>
   "${CLAUDE_SKILL_DIR}/../self-training-skills/scripts/skilltrain.py"`, `<python>` the first of
   `python3`, `python` and `py -3` that is 3.8 or later.
-- `MSYS_NO_PATHCONV=1 claude -p "/skill-doctor"`: a hint, never proof that a skill is unused.
 - A path, flag, default or tool name that a rule or skill states and the repository contradicts is
   a finding, with both places as evidence.
 - `audit.md` steps 1-4, without asking the owner to run prompt-audit; buckets and proposals wait
@@ -47,12 +49,15 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 
 ## 2. Measure, paid
 
-Run in the background with the Bash tool, output to a file, at most 1 hour (no `timeout`:
-`gtimeout`, or stop the run yourself):
+In the background with the Bash tool, one after the other, each output to its own file. No
+`timeout` → `gtimeout`, or stop the run yourself at that limit.
 
-`MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" --output-format json
---max-budget-usd <cap> --disallowedTools "Edit,Write,NotebookEdit"`
+```
+MSYS_NO_PATHCONV=1 timeout 600 claude -p "/skill-doctor" --max-budget-usd 0.50 --disallowedTools "Edit,Write,NotebookEdit" --output-format json
+MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" --max-budget-usd <cap> --disallowedTools "Edit,Write,NotebookEdit" --output-format json
+```
 
+`/skill-doctor` is a hint, never proof that a skill is unused.
 HEAD and `git status` must match before and after; a difference is reported, not reverted.
 
 ## 3. Findings file
@@ -73,7 +78,7 @@ finding: fix now, later or drop; why; the smallest change. Scale the word limit 
 proposed change → skip the consult and say so.
 
 Pass no model or effort: the consult inherits the session's. A model the owner named goes to the
-consult, and to step 2 as `--model`.
+consult, and to prompt-audit as `--model`.
 
 ## 6. Report
 
@@ -85,6 +90,7 @@ consult, and to step 2 as `--model`.
 2. The findings as in `audit.md` step 5, in one numbering: proposed fixes; questions only the
    owner can answer; findings to leave alone. Against the previous audit: gone, still there, new.
 3. Disagreements left after the consult, both sides; what did not run; the actual cost.
+   No remote → applying items needs one, for the PR.
 4. Last line: the owner can add "merge on PASS" to their choice of items.
 
 Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`), headed `Repo:`

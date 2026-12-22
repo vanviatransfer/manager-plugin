@@ -285,7 +285,8 @@
   for that one project.
 - Still open: the cost in ordinary projects (the only measurement is this plugin's own text) and
   of the consult; whether several paths work in one `/doctor prompt-audit` command; whether
-  denying Edit and Write harms its output; whether `/skill-doctor` is free in `-p`.
+  denying Edit and Write harms its output; what `/skill-doctor` costs in `-p` (it runs in the paid
+  step under its own $0.50 cap; free → move it to the free steps).
 - If the first runs' shared-rule items mostly end in "keep the copies", cut that text back to the
   duplicate list of `audit.md` step 3. If the Adopt group is too long to use, add a limit.
 - Trigger: the first two or three `project-audit` reports.
@@ -6069,7 +6070,7 @@ Each item in its smallest form.
 - Tests: `Release1037Test` (mutation-checked); the 1.0.36 version pin is relaxed; the audit.md
   step 4 pin moved to the path list. The marketplace description lost seven words to stay under
   its ceiling. Ceilings raised by exactly the added texts: `audit.md`
-  4319 -> 5593, `adopt.md` 1025 -> 1278. New ceiling: project-audit SKILL.md, 5664.
+  4319 -> 5593, `adopt.md` 1025 -> 1278. New ceiling: project-audit SKILL.md, 6139.
 
 ## Rejected
 

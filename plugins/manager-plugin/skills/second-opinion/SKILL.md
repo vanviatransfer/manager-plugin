@@ -14,7 +14,7 @@ seeing the session's view, then weighs that view once. The user still decides.
   about to ask the user a decision: one that is costly or hard to reverse, one the user asked the
   best way for, or one a research report feeds. A hard task alone is no trigger. (living-plan
   offers it once on each new or rebuilt plan, before the owner's review.) project-audit runs the
-  Procedure as a step, with no offer: the typed command is the yes.
+  Procedure as a step and asks for its cost itself: no offer there.
 - Never for lookups, reversible or cosmetic choices, a decision already made, a second consult on
   the same question, every question round, or inside a manager phase (a manager run offers it
   only in its owner batch: the manager skill's owner-decisions reference, **Asking the batch**).

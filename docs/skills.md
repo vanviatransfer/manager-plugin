@@ -186,10 +186,10 @@ A Claude Code plugin with ten skills:
   does the task itself.
 - **`project-audit`** — audits a project's rules and skills, not its code (since 1.0.37). Only you
   start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a manager run. It
-  measures (sizes, `skilltrain.py`, `/skill-doctor`, the self-training skill's Audit steps, a
-  headless `/doctor prompt-audit`), runs one `second-opinion` consult on all findings, and ends
+  measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps; paid: headless
+  `/skill-doctor` and `/doctor prompt-audit` runs), runs one `second-opinion` consult on all findings, and ends
   with a report: one line per project skill, then numbered findings to choose from. It can cost
-  money, so it asks first, once, with a spending cap for the headless run (a number typed with the
-  command is that cap and the yes; the consult is not capped); on a no, only the free steps and
-  the report run. The report is saved under `~/.claude/project-audits/`, outside the repository.
+  money, so it asks first, once, with a spending cap for the prompt-audit run (a number typed with
+  the command is that cap and the yes; `/skill-doctor` adds at most $0.50, the consult is not
+  capped); on a no, or with nothing to audit, only the free steps and the report run. The report is saved under `~/.claude/project-audits/`, outside the repository.
   It changes nothing until you pick items, which then land through a reviewed PR.

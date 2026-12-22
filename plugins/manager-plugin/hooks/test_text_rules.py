@@ -5435,7 +5435,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 5664)
+        self.assertLessEqual(len(self.raw), 6139)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5453,8 +5453,8 @@ class Release1037Test(unittest.TestCase):
                      "4. **Earning its place.**", "Propose **Adopt**", "5. **Report.**",
                      "6. **Apply.**", "**Retire**"), audit)
         self.pinned(("1. **Inputs as produced.**", "4. **One reconcile.**",
-                     "5. **To the user.**", "project-audit runs the Procedure as a step, with no "
-                     "offer: the typed command is the yes."),
+                     "5. **To the user.**", "project-audit runs the Procedure as a step and asks "
+                     "for its cost itself: no offer there."),
                     self.read(SKILLS, "second-opinion", "SKILL.md"))
         train = self.read(SKILLS, "self-training-skills", "SKILL.md")
         self.assertIn("Run fix rounds with a new reviewer, at most 3, then stop and report.",
@@ -5467,9 +5467,16 @@ class Release1037Test(unittest.TestCase):
                      "Read the project's rules: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and "
                      "their `@path` imports.",
                      "with `@path` (inside the repository only); never `.claude/` whole.",
+                     "Check them with `git status --ignored`: git-ignored files are left out and "
+                     "named in the report as not audited",
+                     "any other difference from the SHA, untracked files included → stop and say "
+                     "which.",
+                     "No path left → no cost question; skip step 2 and the consult, and say so in "
+                     "the report.",
                      "A number typed with the command is the cap and the yes. Otherwise ask once:",
                      "one measurement and no prediction ($6.00 at list price for about 370,000 "
-                     "characters,", "which covers only the headless run of step 2;",
+                     "characters,", "which covers only the prompt-audit run; `/skill-doctor` "
+                     "adds at most $0.50 (its cost in `-p` is not verified); yes or no.",
                      "No → skip step 2 and the consult; the free steps and the report still run."),
                     gate)
         self.pinned(("At most one question before the report: the cost, in step 0.",
@@ -5478,16 +5485,24 @@ class Release1037Test(unittest.TestCase):
 
     def test_measures(self):
         self.pinned(("`python3`, `python` and `py -3` that is 3.8 or later",
-                     "claude -p \"/skill-doctor\"`: a hint, never proof",
                      "A path, flag, default or tool name that a rule or skill states and the "
                      "repository contradicts is a finding, with both places as evidence."),
                     self.section("1. Measure, free"))
-        self.pinned(("Run in the background", "at most 1 hour",
-                     "`MSYS_NO_PATHCONV=1 timeout 3600 claude -p \"/doctor prompt-audit <paths>\" "
-                     "--output-format json --max-budget-usd <cap> --disallowedTools "
-                     "\"Edit,Write,NotebookEdit\"`",
+        self.assertNotIn("claude -p", self.raw.split("\n## 2. ")[0], "nothing free starts claude")
+        self.pinned(("In the background with the Bash tool, one after the other,",
+                     "`/skill-doctor` is a hint, never proof that a skill is unused.",
                      "HEAD and `git status` must match before and after;"),
                     self.section("2. Measure, paid"))
+
+    def test_paid_commands_are_safe_to_copy(self):
+        """Each command is one whole line of one fence: no line runs without its cap."""
+        fences = re.findall(r"^```\n(.*?)^```$", self.raw, re.M | re.S)
+        tail = ' --disallowedTools "Edit,Write,NotebookEdit" --output-format json'
+        self.assertEqual([fence.splitlines() for fence in fences], [[
+            'MSYS_NO_PATHCONV=1 timeout 600 claude -p "/skill-doctor" --max-budget-usd 0.50' + tail,
+            'MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" '
+            '--max-budget-usd <cap>' + tail]])
+        self.assertEqual(self.raw.count("claude -p"), 2, "no command outside the fence")
 
     def test_view_and_consult(self):
         self.assertIn("evidence only, no buckets and no proposed fixes.",
@@ -5509,6 +5524,7 @@ class Release1037Test(unittest.TestCase):
                      "content), else unknown.",
                      "in one numbering: proposed fixes; questions only the owner can answer; "
                      "findings to leave alone.",
+                     "No remote → applying items needs one, for the PR.",
                      "Last line: the owner can add \"merge on PASS\" to their choice of items.",
                      "`~/.claude/project-audits/<repo>/<date>-<sha7>.md`", "End the turn."),
                     self.section("6. Report"))
