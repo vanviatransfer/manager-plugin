@@ -66,9 +66,13 @@ No Python → read `references/python-install.md` first (the install offer).
   at most 60 lines, then a cut count. Per changed file (map pages left out): the
   top-level definitions whose text differs (approximate: a change between two names the one
   above; `(module level)`: above the first), its importers, its tests (importing or named after
-  it) and the vault lines mentioning it. Beyond the definitions it reads the working tree, so
-  run it at `<head>`. Writes nothing; pointers only, never a filter (guard flags:
-  `references/changed-flags.md`).
+  it) and the vault lines mentioning it, and the skills citing it. Beyond the definitions it reads
+  the working tree, so run it at `<head>`. Writes nothing; pointers only, never a filter (guard
+  flags: `references/changed-flags.md`).
+- `<cmd> skills [<skill>|<path>]`: which skills use which files and name each other; one skill's
+  links, then its sections with line ranges; or the skills citing a file. Read only the range
+  needed. Only code spans and links count, so no result is no proof. A word inside marked skills:
+  `skilltrain.py query`; code and vault: `query`.
 - `<cmd> impact <path>...` (or `--base <sha>`): what depends on a file, before editing a widely
   used file; `query <term> --budget <n>`: a ranked, cut query, when a query is long. Using
   either: read `references/impact-budget.md` first.

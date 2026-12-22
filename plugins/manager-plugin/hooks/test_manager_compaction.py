@@ -599,18 +599,20 @@ class SizeCeilingTest(unittest.TestCase):
         self.assertLessEqual(len(read(os.path.join(SKILLS, "code-map", "SKILL.md"))), 9615)
 
     def test_self_training_skill(self):
-        """12,660 characters at 0.9.68, with the Audit mode line."""
+        """12,660 characters at 0.9.68, with the Audit mode line; 12,732 at 1.0.38 (the section
+        suffix of `query`)."""
         self.assertLessEqual(
-            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 12660)
+            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 12732)
 
     def test_self_training_references(self):
         """1.0.31: each `references/*.md` of self-training-skills pinned at its measured length,
         in characters as the SKILL.md ceilings count; a new reference file needs its own pin.
         1.0.37, raised to the measured new lengths: the owner-requested Shared rule and Adopt
         texts and the prompt-audit path list (audit.md 4319 -> 5593), adopt.md's kept rules and
-        invocation settings (1025 -> 1278)."""
+        invocation settings (1025 -> 1278). 1.0.38: the owner's yes for the plugin's own
+        `rules-hint` (audit.md 5593 -> 5698)."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1278, "audit.md": 5593, "evidence-rules.md": 2286,
+        ceilings = {"adopt.md": 1278, "audit.md": 5698, "evidence-rules.md": 2286,
                     "lessons-format.md": 4431, "records-format.md": 1801,
                     "skill-template.md": 3587}
         self.assertEqual(sorted(os.listdir(folder)), sorted(ceilings))
@@ -678,7 +680,9 @@ class SizeCeilingTest(unittest.TestCase):
         # 1.0.29 fix round 1, raised by the exact overflow: invariants in the implementer's
         # `Plan records` slot ("invariant changes (owner-ruled only)") and in step 4's "no other
         # ... edit" list (+5; no safe cut nearby): 1801 -> 1806, the measured new count
-        for name, words in (("implementer-brief.md", 1806), ("reviewer-brief.md", 1602)):
+        # 1.0.38, raised by the exact overflow: the reviewer's `skills:` line clause (+21):
+        # 1602 -> 1623, the measured new count
+        for name, words in (("implementer-brief.md", 1806), ("reviewer-brief.md", 1623)):
             self.assertLessEqual(len(read(os.path.join(REFS, name)).split()), words, name)
 
     def test_briefs_keep_the_zero_tests_rule(self):

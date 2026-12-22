@@ -72,6 +72,8 @@ verdict lines, the details stay in their files.
   only with evidence. The orchestrator's view is weighed, not dropped.
 - If that researcher cannot be resumed, give a fresh researcher the consult's output and the sealed
   view, under the same rule: change the verdict only with evidence.
+- The reconcile's output goes to disk like the answer: a `Reconcile` section appended to the answer
+  file, or its own file next to it.
 - Material disagreement left: park it for the owner, or run one tie-break consult that gets only
   the disputed question and neither earlier opinion.
 

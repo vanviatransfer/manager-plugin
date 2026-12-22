@@ -66,9 +66,10 @@ add the pathspecs `:!<map>` and `:!<map dir>/`; `<map>`: `.codemap.json`'s
 code its correctness depends on. Diff: `--stat` first, then every hunk by path; resume
 after a compaction from notes outside the repo (findings, files done). Not PR comments or
 reviews, the PR description or commit messages. With a `Code map` command: `<code map> changed
---base <base> --head <candidate>` (pointers only, never a filter); before broad searches,
-`<code map> query <term>` and vault index; changed functions' callers: `<code map> calls <name>`
-plus grep.
+--base <base> --head <candidate>` (pointers only, never a filter; `skills:` line: read the cited
+section; the diff makes it false → a note naming skill and line, never a blocker); before broad
+searches, `<code map> query <term>` and vault index; changed functions' callers: `<code map>
+calls <name>` plus grep.
 
 **Review for.** Phase PR: acceptance criteria; bugs,
 edge cases, broken invariants in touched code and its callers; security and data safety; project

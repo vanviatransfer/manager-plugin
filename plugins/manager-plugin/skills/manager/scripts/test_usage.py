@@ -1335,6 +1335,8 @@ class Release0930Test(Fixture):
                 ("CM=/x/codemap.py; python3 \"$CM\" explore z", False),
                 ('CM="python3 /x/codemap.py"\n${CM} mentions f', True),
                 ("export CM=/x/codemap.py && python3 $CM calls f", False),
+                ("python3 /x/codemap.py skills deploy", True),
+                ('CM="py -3 /x/codemap.py"; $CM skills', True),
                 ("CM=/x/codemap.py", None),  # assigned, never run
                 ("echo $CM query", None),  # not assigned in this command
                 ("python3 /x/codemap.py build; python3 /x/codemap.py query x", True),

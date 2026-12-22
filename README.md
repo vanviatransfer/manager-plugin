@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.37" src="https://img.shields.io/badge/version-1.0.37-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.38" src="https://img.shields.io/badge/version-1.0.38-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -51,13 +51,13 @@
 | `living-plan` | Writes a phased plan (goal, decisions, PR-sized phases with acceptance and validation) and checks it with a script. |
 | `manager` | Runs the plan to completion: implementer, exact-SHA reviewer, braked fix loop, pinned merge, next phase. |
 | `create-vault` | Creates or adopts a project vault of short, sourced pages that implementers keep current. |
-| `code-map` | A dependency-free map of the repository with `query`, `calls`, `explore` and reviewer pointers into a diff. |
+| `code-map` | A dependency-free map of the repository with `query`, `calls`, `explore`, `skills` (which skills use which files) and reviewer pointers into a diff. |
 | `self-training-skills` | Skills for recurring project work that improve from their own records, through reviewed PRs. |
 | `manager-retro` | Improves the plugin from opt-in run records, through a reviewed PR. |
 | `second-opinion` | An opt-in, blind consult before a costly or hard-to-reverse decision. |
 | `session-handoff` | Writes a handoff note and a ready prompt for a new session. |
 | `think-first` | Turns a request you can't fully state into a short brief you confirm, before the work starts. |
-| `project-audit` | Audits a project's rules and skills when you type it: measures, one blind consult, a numbered report. Part of it can cost money; it asks first. |
+| `project-audit` | Audits a project's rules and skills when you type it: measures, checks what is behind the plugin, one blind consult, a numbered report. Part of it can cost money; it asks first. |
 | Agents | `implementer`, `reviewer`, `worker` and `researcher` agents to delegate to instead of `general-purpose`, plus a lean `fallback`. |
 | Hooks | Steer spawns away from `general-purpose`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction. |
 

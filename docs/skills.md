@@ -38,8 +38,9 @@ A Claude Code plugin with ten skills:
   where a name is defined, who imports a file and which vault pages mention it; `mentions` lists the
   vault pages to check after a change; `changed` gives a reviewer pointers into a diff (the changed
   files, each with the top-level definitions whose text differs, its importers, its tests and the
-  vault lines that mention it; at most 60 lines; then, only when it finds one, possible weakened
-  guards: test files deleted or moved, skip markers or suppressions added, assert lines removed,
+  vault lines that mention it, and since 1.0.38 the other skills that cite it; at most 60 lines;
+  then, only when it finds one, possible weakened guards: test files deleted or moved, skip
+  markers or suppressions added, assert lines removed,
   lint or CI configuration edited; approximate, so never a filter on what is reviewed). Two more
   run only when asked: `impact` lists what depends on files (importers up to a depth, their
   tests, the files naming their definitions) and `query --budget` ranks a long
@@ -51,6 +52,14 @@ A Claude Code plugin with ten skills:
   secrets are never read). A map always comes with a vault: in a repository without one, the skill
   first creates it (`create-vault`, Create mode) in the same PR. Without Python it offers the
   install command and skips the map only if you decline.
+  - **`skills [<skill>|<path>]` (since 1.0.38; run only when asked).** Which skills use which
+    files and name each other, from the code spans and links in their tracked Markdown files; one
+    skill's links, then its sections with line ranges (at most 120 lines, so a cut takes sections
+    first); or the sections citing a file. Live, so nothing is stored and no map or
+    vault is needed. A link found by name alone is marked `by name`, a name that fits several files is
+    only counted as ambiguous, and nothing is reported as stale or broken.
+    `rules-hint --check` prints whether the rules block is current and writes nothing;
+    `skilltrain.py rules-hint <repo root> --check` does the same for its line.
   - **`calls <name>` (run only when asked).** Who calls a Python function, before changing it:
     its definitions, the call sites it resolves with confidence (same file, or through an import
     of the defining file, with re-exports, also under another name: `import ... as`, a
@@ -186,7 +195,8 @@ A Claude Code plugin with ten skills:
   does the task itself.
 - **`project-audit`** — audits a project's rules and skills, not its code (since 1.0.37). Only you
   start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a manager run. It
-  measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps; paid: headless
+  measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and since 1.0.38
+  what is behind the plugin: a stale map, old rules lines; paid: headless
   `/skill-doctor` and `/doctor prompt-audit` runs), runs one `second-opinion` consult on all findings, and ends
   with a report: one line per project skill, then numbered findings to choose from. It can cost
   money, so it asks first, once, with a spending cap for the prompt-audit run (a number typed with

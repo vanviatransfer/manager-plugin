@@ -71,8 +71,9 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
 
 ## 2. Measure
 
-Aggregate by plugin version (a `version` line sets it for the rows below) and model (the `usage`
-line's id, never guessed from the row's alias; no line: "model id unknown"): phases; context sizes
+Aggregate by plugin version (a `version` line sets it for the rows below) and model (each
+role's own `usage` line's id, without a `!=` ending, never guessed from the row's alias; no line:
+"model id unknown"): phases; context sizes
 per phase for implementer and reviewer (`impl context` / `review context per round`, before plugin
 0.8.3 `impl tokens` / `review tokens`: an agent's context size at its last request); review rounds
 per phase and the share needing a second round; blocker classes with counts (`unclassified` apart)

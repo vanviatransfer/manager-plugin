@@ -12,8 +12,9 @@ Usage:
   codemap.py changed --base SHA --head SHA     pointers for a review of `git diff SHA...SHA`: the
                                                changed files, the top-level definitions whose text
                                                differs (`(module level)`: the text above them),
-                                               who imports them, their tests and the vault pages
-                                               that mention them (60 lines at most); then,
+                                               who imports them, their tests, the vault pages
+                                               that mention them and the skills that cite them
+                                               (60 lines at most); then,
                                                only when found, possible weakened guards
   codemap.py query TERM --budget N             the same, ranked (exact matches, then the most
                                                imported or linked) and cut at about N tokens
@@ -23,12 +24,17 @@ Usage:
   codemap.py calls NAME... [--all]             where these Python functions are defined, who
                                                calls them (resolved), other possible uses, a
                                                text count and what it cannot see (live, `ast`)
+  codemap.py skills [SKILL|PATH]               which skills use which files and name each other;
+                                               one skill's links, then its sections with line
+                                               ranges (120 lines at most); or the skills
+                                               citing a file, also a deleted one (live)
   codemap.py detect [--root DIR]               where the vault and the map are, and why
   codemap.py check --quiet                     the same check: one line when stale, else none
   codemap.py install-hook | uninstall-hook     the opt-in git pre-commit hook for this clone
   codemap.py pre-commit                        what that hook runs (refresh and stage the map)
   codemap.py claude-hook                       the opt-in Claude Code hook (JSON on stdin)
-  codemap.py rules-hint [--remove]             the marked block in AGENTS.md and CLAUDE.md
+  codemap.py rules-hint [--remove | --check]   the marked block in AGENTS.md and CLAUDE.md
+                                               (--check: its state in each, nothing written)
   codemap.py session-hook                      the SessionStart hook: one line when that block
                                                is older than this template (JSON on stdin)
 
@@ -2201,8 +2207,289 @@ def worktree_differs(root, paths, blobs):
     return changed
 
 
+# `skills`, and the `skills:` line of `changed`: which files the repository's skills cite, read live
+# (nothing is stored). A skill is a folder with a tracked SKILL.md; its text is its tracked .md
+# files. A citation is a code span or a markdown link outside fences, and in a fence or a span that
+# holds a command, a word ending in a LANG extension. It links to a tracked file only, never a
+# folder: `exact` from the skill's folder, the citing file's folder or the root, else `by name`
+# when one path alone ends with it. Several: counted as ambiguous. None: ignored, never reported.
+SKILL_FILE = "SKILL.md"
+SKILLS_ARCHIVE = ".claude/skills-archive/"
+SKILL_VARIABLE = "${CLAUDE_SKILL_DIR}/"
+SKILL_LOGS = ("lessons.md", "records.md")  # histories: a path there is no instruction
+RECORDS_TABLE = re.compile(r"^[ \t]*\|[ \t]*date[ \t]*\|[ \t]*context[ \t]*\|[ \t]*outcome[ \t]*\|"
+                           r"[ \t]*tags[ \t]*\|[ \t]*note[ \t]*\|", re.M)
+MANIFESTS = ("plugin.json", "marketplace.json", "package.json")
+COMMON_NAMES = (SKILL_FILE, "CLAUDE.md", "AGENTS.md", "README.md", "index.md") + MANIFESTS
+BLOCK_SPAN = re.compile(r"`([^`]+)`")  # CODE_SPAN, also over a line break inside a paragraph
+BLOCK_START = re.compile(r"\s*(?:[-*+]|\d+[.)])\s|\s*\|| {0,3}#{1,6}(?:\s|$)")
+SKILL_SPAN = re.compile(r"/?(?:[\w.-]+:)?([\w.-]+)$")  # `name`, `/name`, `plugin:name`
+MAX_SKILLS = 60
+MAX_SKILL_LINES = 120
+MAX_CITING_LINES = 60
+MAX_CITING_SKILLS = 10  # `changed`: above this only their number
+
+
+def heading(line):
+    """The title of an ATX heading line ("" when empty), else None."""
+    m = re.match(r" {0,3}#{1,6}(?=[ \t]|$)", line)
+    return re.sub(r"(?:^|[ \t])#+$", "", line[m.end():].strip()).strip() if m else None
+
+
+def md_sections(text):
+    """[(title, first line, last line)]: each ATX heading outside fences and frontmatter, up to
+    the line before the next one of any level. `(top)`: the text before the first, if any."""
+    lines = text.split("\n")
+    if len(lines) > 1 and not lines[-1]:
+        lines.pop()  # the final newline starts no line
+    front = 0
+    if lines[0].strip() == "---":
+        front = next((n for n, line in enumerate(lines[1:], 2) if line.strip() == "---"), 0)
+    heads = [(n, heading(line)) for n, line in prose_lines(text) if n > front]
+    heads = [(n, title) for n, title in heads if title is not None]
+    if "".join(lines[:heads[0][0] - 1] if heads else lines).strip():
+        heads.insert(0, (1, "(top)"))
+    ends = [n - 1 for n, _ in heads[1:]] + [len(lines)]
+    return [(title, n, end) for (n, title), end in zip(heads, ends)]
+
+
+def script_words(text):
+    """[(offset, word)] of the words that end in a source file's extension."""
+    found = []
+    for m in re.finditer(r"\S+", text):
+        word = m.group().strip("\"'`(),;")
+        if posixpath.splitext(word)[1].lower() in LANG:
+            found.append((m.start(), word))
+    return found
+
+
+def skill_citations(text):
+    """[(line, text, is a whole code span)] of what a skill's file may cite, in reading order."""
+    prose, found, blocks, last = dict(prose_lines(text)), [], [], -1
+    for n, line in enumerate(text.split("\n"), 1):
+        if n not in prose:
+            if not FENCE.match(line):
+                found += [(n, word, False) for _, word in script_words(line)]
+        elif line.strip():  # a paragraph, list item, table row or heading is one block
+            if n != last + 1 or BLOCK_START.match(line):
+                blocks.append((n, []))
+            blocks[-1][1].append(line)
+            last = n
+    for first, lines in blocks:
+        block = "\n".join(lines)
+        for m in BLOCK_SPAN.finditer(block):
+            span = m.group(1).strip()
+            if re.search(r"\s", span):  # a command
+                cited = [(m.start(1) + at, word, False) for at, word in script_words(m.group(1))]
+            else:
+                cited = [(m.start(1), span.strip("\"'"), True)]
+            found += [(first + block.count("\n", 0, at), ref, whole) for at, ref, whole in cited]
+        bare = BLOCK_SPAN.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), block)
+        for m in MD_LINK.finditer(bare):
+            target = m.group(1) or m.group(2)
+            if not re.match(r"[a-z][a-z0-9+.-]*:(?!\d)", target, re.I):  # not `a.py:12`
+                found.append((first + block.count("\n", 0, m.start(1 if m.group(1) else 2)),
+                              unquote(target.split("#")[0]), False))
+    return sorted(found, key=lambda cite: cite[0])
+
+
+class SkillLinks:
+    """The skills among the tracked files `paths`, by folder (`gone`: other paths, as deleted
+    files, that a citation may match but that are no skill and are not read; `term`: one more,
+    unless it is a skill's name):
+    {folder: {"name", "label", "files": {path: sections}, "cites": [(target, path, line, how)],
+    "ambiguous": set, "names": set of folders}}; `cites` in reading order, SKILL.md first."""
+
+    def __init__(self, root, paths, out_rel, gone=(), term=None):
+        self.known, self.by_name, self.skills = set(paths) | set(gone), {}, {}
+        for path in sorted(paths):
+            if posixpath.basename(path) == SKILL_FILE and self.readable(path, out_rel):
+                folder = posixpath.dirname(path)
+                name = posixpath.basename(folder or os.path.abspath(root).replace(os.sep, "/"))
+                self.skills[folder] = {"name": name, "label": name, "files": {}, "cites": [],
+                                       "ambiguous": set(), "names": set()}
+        if not self.skills:
+            return
+        self.named = {}
+        for folder, skill in self.skills.items():
+            self.named.setdefault(skill["name"], []).append(folder)
+        if term and term not in self.named:
+            self.known.add(term)
+        for folders in self.named.values():
+            for folder in folders if len(folders) > 1 else ():
+                self.skills[folder]["label"] += " (%s)" % (folder or ".")
+        for path in sorted(self.known):
+            self.by_name.setdefault(posixpath.basename(path), []).append(path)
+        own = [(self.owner(path), path) for path in paths if path.lower().endswith(".md")]
+        for folder, path in sorted(((f, p) for f, p in own if f is not None),
+                                   key=lambda x: (x[0], posixpath.basename(x[1]) != SKILL_FILE,
+                                                  x[1])):
+            text = read_text(root, path) if self.readable(path, out_rel) else None
+            if text is not None and not RECORDS_TABLE.search(text):
+                self.read(folder, path, text[1:] if text.startswith("\ufeff") else text)
+
+    @staticmethod
+    def readable(path, out_rel):
+        return not (("/" + path).find("/" + SKILLS_ARCHIVE) >= 0 or skipped(path, out_rel)
+                    or is_map_page(path, out_rel)
+                    or posixpath.basename(path).lower() in SKILL_LOGS)
+
+    def owner(self, path):
+        """The nearest folder above a path that is a skill, or None."""
+        while path:
+            path = posixpath.dirname(path)
+            if path in self.skills:
+                return path
+        return None
+
+    def read(self, folder, path, text):
+        skill = self.skills[folder]
+        skill["files"][path] = [(title, first, last, len("\n".join(
+            text.split("\n")[first - 1:last]))) for title, first, last in md_sections(text)]
+        for line, cited, whole in skill_citations(text):
+            m = SKILL_SPAN.match(cited) if whole else None
+            if m and m.group(1) in self.named and m.group(1) != skill["name"]:
+                skill["names"].update(self.named[m.group(1)])
+            target, how = self.resolve(folder, path, cited)
+            if target and target != path:  # a file naming itself is no link
+                skill["cites"].append((target, path, line, how))
+                if self.owner(target) not in (None, folder):
+                    skill["names"].add(self.owner(target))
+            elif how == "ambiguous":
+                skill["ambiguous"].add(cited)
+
+    def resolve(self, folder, path, ref):
+        """(file, "exact" or "by name"), (None, "ambiguous") or (None, None)."""
+        if ref.startswith(SKILL_VARIABLE):
+            ref = ref[len(SKILL_VARIABLE):]
+        ref, _, line = ref.split("#")[0].partition(":")
+        ref = strip_dot_slash(ref)
+        bare = not ("/" in ref or "." in ref)
+        if ref.startswith("/") or posixpath.basename(ref) in ("", ".", "..") or (
+                bare and line and not line[0].isdigit()) or placeholder_path(ref):
+            return None, None  # absolute, a folder, `https://x` or `plugin:name`, a placeholder
+        for base in (folder, posixpath.dirname(path), ""):
+            target = posixpath.normpath(posixpath.join(base, ref))
+            if target in self.known:
+                return target, "exact"
+        if ref in COMMON_NAMES or bare:  # a bare word: exact only
+            return None, None
+        found = [p for p in self.by_name.get(posixpath.basename(ref), ())
+                 if ("/" + p).endswith("/" + ref)]
+        return (found[0], "by name") if len(found) == 1 else (None, found and "ambiguous" or None)
+
+    def ordered(self):
+        return sorted(self.skills.items(), key=lambda item: (item[1]["name"], item[0]))
+
+    def labels(self, folders):
+        return ", ".join(skill["label"] for folder, skill in self.ordered() if folder in folders)
+
+    def named_by(self, folder):
+        return {other for other, skill in self.skills.items() if folder in skill["names"]}
+
+    def citing(self, target):
+        """[(folder, skill, [(path, line, how)])] of the skills that cite a file."""
+        found = [(folder, skill, [cite[1:] for cite in skill["cites"] if cite[0] == target])
+                 for folder, skill in self.ordered()]
+        return [item for item in found if item[2]]
+
+
+def without_submodules(tracked, index):
+    """The tracked files a skill can cite: a submodule's entry is a folder."""
+    folders = {path for mode, _, _, path in index or () if mode.startswith("160000")}
+    return [path for path in tracked if path not in folders]
+
+
+def in_skill(folder, path):
+    """A skill's file as printed: from the skill's folder."""
+    return path[len(folder) + 1:] if folder else path
+
+
+def best_cite(cites):
+    """The first exact citation, else the first."""
+    return next((cite for cite in cites if cite[-1] == "exact"), cites[0])
+
+
+def cut_lines(lines, limit, what):
+    more = len(lines) - limit
+    return lines[:limit] + ["(cut: %d more %s)" % (more, what)] if more > 0 else lines
+
+
+def skills_lines(root, term, tracked, out_rel):
+    """The lines `skills` prints: every skill, one skill, or the sections citing a file."""
+    if term is None:
+        links = SkillLinks(root, tracked, out_rel)
+        lines = []
+        for folder, skill in links.ordered():
+            count = len({cite[0] for cite in skill["cites"]})
+            counts = ["%d file%s" % (count, "" if count == 1 else "s")] if count else []
+            counts += ["%d ambiguous" % len(skill["ambiguous"])] if skill["ambiguous"] else []
+            parts = [", ".join(counts)] if counts else []
+            parts += ["%s: %s" % (label, links.labels(folders)) for label, folders in (
+                ("names", skill["names"]), ("named by", links.named_by(folder))) if folders]
+            lines.append("%s (%s)%s" % (skill["name"], folder or ".",
+                                        ": " + "; ".join(parts) if parts else ""))
+        return cut_lines(lines, MAX_SKILLS, "skills") or ["no skills"]
+    path = term
+    if os.path.isabs(term):  # a file under the root; on Windows also a drive path
+        try:
+            path = os.path.relpath(os.path.abspath(term), root)
+        except ValueError:  # another drive
+            pass
+    path = posixpath.normpath(path.replace("\\", "/"))
+    if (path in (".", "..") or path.startswith(("/", "../")) or ":" in path
+            or term.endswith(("/", "\\")) or os.path.isdir(os.path.join(root, path))
+            or any(name.startswith(path + "/") for name in tracked)):
+        path = None  # a folder, or outside the repository: only a file is cited
+    links = SkillLinks(root, tracked, out_rel, term=path)
+    lines, sections = [], []  # the links of every skill of this name first: the cap cuts sections
+    for folder, skill in links.ordered():
+        if skill["name"] != term:
+            continue
+        label = [skill["label"]] if skill["label"] != skill["name"] else []
+        sections += label + ["%s:%d-%d %s (%d chars)" % (
+            in_skill(folder, name), first, last, title, size)
+            for name, found in skill["files"].items() for title, first, last, size in found]
+        lines += label + ["%s: %s" % (word, links.labels(folders)) for word, folders in (
+            ("names", skill["names"]), ("named by", links.named_by(folder))) if folders]
+        used = {}
+        for target, *cite in skill["cites"]:
+            used.setdefault(target, []).append(cite)
+        for target in sorted(used):
+            name, line, how = best_cite(used[target])
+            lines.append("uses: %s (%s:%d%s)" % (target, in_skill(folder, name), line,
+                                                 "" if how == "exact" else ", by name"))
+    if lines or sections:
+        return cut_lines(lines + sections, MAX_SKILL_LINES, "lines")
+    for folder, skill, cites in links.citing(path):
+        for name, found in skill["files"].items():
+            for title, first, last, _ in found:
+                here = [cite for cite in cites if cite[0] == name and first <= cite[1] <= last]
+                if here:
+                    lines.append('%s %s:%d-%d "%s" (line %d, %s)' % (
+                        (skill["label"], in_skill(folder, name), first, last, title)
+                        + tuple(best_cite(here)[1:])))
+    return cut_lines(lines, MAX_CITING_LINES, "lines") or ["no skill names %s" % term]
+
+
+def skills_of(links, path):
+    """The text of a changed file's `skills:` line: the other skills that cite it, or None."""
+    citing = [item for item in links.citing(path) if item[0] != links.owner(path)]
+    if not citing:
+        return None
+    if len(citing) > MAX_CITING_SKILLS or posixpath.basename(path) in MANIFESTS:
+        return "%d cite%s this file" % (len(citing), "s" if len(citing) == 1 else "")
+    found = [(skill["label"], in_skill(folder, name), line, how) for folder, skill, cites in citing
+             for name, line, how in [best_cite(cites)]]
+    found.sort(key=lambda x: x[3] != "exact")
+    more = len(found) - MAX_SYMBOLS
+    return ", ".join("%s %s:%d%s" % (label, name, line, "" if how == "exact" else " (by name)")
+                     for label, name, line, how in found[:MAX_SYMBOLS]) + (
+                         " (+%d more)" % more if more > 0 else "")
+
+
 # `changed`: pointers for a review of `git diff base...head`. Definitions are read from the two
-# commits; importers, tests and vault mentions from the scan of the working tree.
+# commits; importers, tests, vault mentions and skills from the scan of the working tree.
 TEST_AFFIX = re.compile(r"^test_|(?:_test|_spec|\.test|\.spec|Tests?)$")
 
 
@@ -2247,13 +2534,14 @@ def definitions(path, data):
     return found
 
 
-def changed_lines(root, diff, head, info, importers, mentions, out_rel):
+def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
     """The lines `changed` prints, before the cap: per file of `diff`, the `diff_entries` of
     `git diff base...head` (map pages left out), its status and path, then what there is of: the
     top-level definitions whose text differs between the two commits (first MODULE_LEVEL, when
     the text above them differs), the files that import it (a deleted file: `scan` was given
-    its path), its tests (they import it, or a source file gives them its name) and the vault
-    lines that mention it. Files that may hold secrets are never read."""
+    its path), its tests (they import it, or a source file gives them its name), the vault
+    lines that mention it and the other skills that cite it (`links`: a SkillLinks). Files that
+    may hold secrets are never read."""
     def parsed(path):
         ext = posixpath.splitext(path)[1].lower()
         return (ext == ".py" or ext in PATTERN_KEY or ext in C_EXT) and not skipped(path, out_rel)
@@ -2293,6 +2581,9 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel):
                 more = len(items) - (MAX_CHANGED_NAMES if label == "definitions" else MAX_SYMBOLS)
                 lines.append("  %s: %s%s" % (label, ", ".join(items[:len(items) - max(more, 0)]),
                                              " (+%d more)" % more if more > 0 else ""))
+        cited = skills_of(links, path)
+        if cited:
+            lines.append("  skills: " + cited)
     return lines
 
 
@@ -5041,6 +5332,36 @@ def rules_hint(root, remove=False):
     return msgs
 
 
+def rules_check(root):
+    """`rules-hint --check`: the state of the block in each rules file; writes nothing."""
+    msgs = []
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        path = os.path.join(root, name)
+        if is_link(path) or os.path.isdir(path):  # rules-hint refuses it too
+            msgs.append("%s: not checked (a symlink or a folder)" % name)
+            continue
+        text = ""
+        if os.path.lexists(path):
+            with open(path, "rb") as fh:
+                raw = fh.read()
+            try:
+                text = raw.decode("utf-8")
+                rules_update(text, name)
+            except (UnicodeDecodeError, LayoutError) as error:  # rules-hint refuses it too
+                msgs.append("%s: not checked (%s)" % (
+                    name, "broken markers" if isinstance(error, LayoutError) else "not UTF-8"))
+                continue
+        version = rules_block_version(text)
+        if version is not None:  # a newer plugin's block is left alone: current
+            state = "current" if version >= RULES_VERSION else "old (v%d, now v%d)" % (
+                version, RULES_VERSION)
+        else:
+            state = "via AGENTS.md" if any(line.startswith(RULES_VIA_IMPORT)
+                                           for line in text.splitlines()) else "none"
+        msgs.append("%s: %s" % (name, state))
+    return msgs
+
+
 def session_hook(python, stdin_text=None):
     """The SessionStart hook (async: its line can reach the session after its first turns).
     When the block in AGENTS.md or CLAUDE.md at the top of the session's repository is older
@@ -5178,9 +5499,9 @@ def main(argv=None):
 def run_action(argv=None):
     ap = argparse.ArgumentParser(prog="codemap.py", description="Deterministic code map.")
     ap.add_argument("action", choices=["build", "check", "query", "mentions", "changed", "impact",
-                                       "calls", "explore", "detect", "install-hook",
-                                       "uninstall-hook", "pre-commit", "claude-hook", "rules-hint",
-                                       "session-hook"])
+                                       "calls", "explore", "skills", "detect",
+                                       "install-hook", "uninstall-hook", "pre-commit",
+                                       "claude-hook", "rules-hint", "session-hook"])
     ap.add_argument("terms", nargs="*")
     ap.add_argument("--root", default=".")
     ap.add_argument("--out", help="map path (default: from %s, else detected)" % CONFIG)
@@ -5202,6 +5523,8 @@ def run_action(argv=None):
     ap.add_argument("--quiet", action="store_true",
                     help="check: print nothing when current, one line otherwise")
     ap.add_argument("--remove", action="store_true", help="rules-hint: remove the block")
+    ap.add_argument("--check", action="store_true",
+                    help="rules-hint: print the block's state in each file, write nothing")
     ap.add_argument("--shared", action="store_true",
                     help="install-hook: allow a core.hooksPath folder outside the repository")
     ap.add_argument("--python", default="python3",
@@ -5214,6 +5537,10 @@ def run_action(argv=None):
         ap.error("--depth must be 1 or more")
     if args.all and args.action != "calls":
         ap.error("--all goes with calls only")
+    if args.check and (args.action != "rules-hint" or args.remove):
+        ap.error("--check goes with rules-hint only, without --remove")
+    if args.action == "skills" and len(args.terms) > 1:
+        ap.error("skills takes one TERM at most: a skill's name or a file's path")
     if args.action in ("calls", "explore"):  # `~ X`, `operator ==`: as the map stores them
         args.terms = [re.sub(r"\boperator\s+(?=\w)", "operator ", re.sub(
             r"\boperator\s+(?=[^\w\s])", "operator", re.sub(r"~\s+", "~", t)))
@@ -5246,7 +5573,7 @@ def run_action(argv=None):
             elif args.action == "uninstall-hook":
                 msgs = uninstall_hook(root)
             else:
-                msgs = rules_hint(root, args.remove)
+                msgs = rules_check(root) if args.check else rules_hint(root, args.remove)
         except (HookError, LayoutError, OSError) as exc:
             print("error: %s" % exc, file=sys.stderr)
             return 2
@@ -5298,6 +5625,11 @@ def run_action(argv=None):
     if args.action == "calls":  # live, before the full scan: it needs only the file list
         links = sum(1 for mode, _, _, _ in index or () if mode.startswith("120000"))
         for line in calls_lines(root, args.terms, tracked, out_rel, args.all, links):
+            print(re.sub(r"[\x00-\x1f\x7f]", "?", line))
+        return 0
+    if args.action == "skills":  # live like calls
+        for line in skills_lines(root, args.terms[0] if args.terms else None,
+                                 without_submodules(tracked, index), out_rel):
             print(re.sub(r"[\x00-\x1f\x7f]", "?", line))
         return 0
     if args.action == "explore":  # live like calls; prints source, so tabs stay
@@ -5414,8 +5746,10 @@ def run_action(argv=None):
         return 0
 
     if args.action == "changed":
+        links = SkillLinks(root, without_submodules(tracked, index), out_rel,
+                           [path for status, path, old, _ in diff if status == "D" and old])
         try:
-            lines = changed_lines(root, diff, revs[1], info, importers, mentions, out_rel)
+            lines = changed_lines(root, diff, revs[1], info, importers, mentions, out_rel, links)
         except (OSError, subprocess.CalledProcessError, ValueError, IndexError):
             ap.error("cannot diff %s...%s" % revs)
         cut = lines[MAX_CHANGED_LINES - 1:]
