@@ -6292,6 +6292,24 @@ Each item in its smallest form.
 - Tests: `Release1045Test` and the pins of the changed texts (mutation-checked); the 1.0.44
   version pin is relaxed. No ceiling raised; audit.md's lowered 5713 -> 5710 characters.
 
+### 166. Skill training decided by a second opinion, opt-in per project (1.0.46)
+
+- **Train**: with one fixed line in the project's root `CLAUDE.md` or `AGENTS.md` on the default
+  branch (the owner's words and the date in it), or the owner's words in the conversation for one
+  training, the proposals of all skills trained together go to one second opinion. What both sides
+  agree on, to the same text, is applied without asking; the PR and the independent review stay.
+  Without the switch, training asks as before.
+- Always the owner's: rules and lessons resting on their words, anything against their verdict or
+  about taste, a declined proposal, a step that asks them, a forced migration.
+- What is not applied goes into one `open` changelog entry and the report, never recorded as
+  declined; `due` resets.
+- Text only: `references/auto-train.md`, pointers in Train steps 6 and 8 and the hard limit, one
+  sentence in second-opinion. No script, hook or stored file changed.
+- Tests: `Release1046Test` (mutation-checked), and `test_skilltrain.py` on the record formats; the
+  1.0.45 version pin is relaxed.
+  Ceilings: self-training-skills SKILL.md 12787 -> 13044 characters (the pointers); auto-train.md
+  pinned at 4014.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -6317,6 +6335,8 @@ under Done; this section stays last.
 - Two parallel reviewers (mattpocock/skills): as the second reviewer above.
 - A chief-of-staff agent that acts on its own retro (mattpocock/skills): retro changes need the
   owner's approval and an independent review; an agent applying its own findings bypasses both.
+  Skill training's opt-in (entry 166) is no reopening: the owner switches it on per project, a
+  second agent must agree, and the independent review stays; manager-retro still asks.
 - An out-of-scope directory (mattpocock/skills): this section replaces it.
 - Rendering prompts at runtime with Jinja through `uv` (bmad-code-org/BMAD-METHOD): the plugin's
   code is Python standard library only and its text is static.
