@@ -463,9 +463,10 @@ lifetime or untimed (3,600 s when that request wrote a 1-hour cache, its usage's
 `cache_creation.ephemeral_1h_input_tokens` above 0, else 300 s; the manager's **Rotation**
 numbers), the hook blocks the message once per return of that
 target (its last request's message id; exit 2, one line: the target's context and age, that a resume
-re-writes its cache, and to prefer a fresh agent with a brief file or handoff note); sending the
-same message again goes through. A message that starts with `Handoff:` (the Rotation rule's request
-for a handoff note) always passes. It reads only the end of the target's transcript (`<session
+re-reads all of it on every request and, once the cache has expired, re-writes it, and to prefer a
+fresh agent with a brief file or handoff note); sending the same message
+again goes through. A message that starts with `Handoff:` (the Rotation rule's request for a handoff
+note) always passes. It reads only the end of the target's transcript (`<session
 transcript>/subagents/agent-<id>.jsonl`, a layout seen on Linux and Windows, not in Claude Code's
 docs), keeps its once-per-return marker in the search nudge's folder under the OS temp dir, and is
 silent with no Python, no transcript, a running target, a non-agent target (a pipe, a session, a

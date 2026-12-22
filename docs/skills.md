@@ -35,8 +35,9 @@ A Claude Code plugin with ten skills:
 - **`code-map`** — a generated map of the repository: directories, entry points, most imported files
   and top-level symbols per file, plus a vault index (every page with its title, size and inbound
   links), broken links and orphan pages, so agents read one page instead of exploring. `query` finds
-  where a name is defined, who imports a file and which vault pages mention it; `mentions` lists the
-  vault pages to check after a change; `changed` gives a reviewer pointers into a diff (the changed
+  where a name is defined, who imports a file and which vault pages mention it (since
+  1.0.41 it also says how many source files it could not read, and where a list is cut);
+  `mentions` lists the vault pages to check after a change; `changed` gives a reviewer pointers into a diff (the changed
   files, each with the top-level definitions whose text differs, its importers, its tests and the
   vault lines that mention it, and since 1.0.38 the other skills that cite it; at most 60 lines;
   then, only when it finds one, possible weakened guards: test files deleted or moved, skip
@@ -156,8 +157,8 @@ A Claude Code plugin with ten skills:
   `--triggers-from <ref>` the description's quoted trigger phrases, including a retired
   trainer's; invisible or direction-changing Unicode characters in the skill's files and its
   `references/**/*.md` are reported), flags stale
-  lessons for the next training, finds a term in every skill's files (`query`), writes one
-  instruction line into `CLAUDE.md` (`rules-hint`), and tells
+  lessons for the next training, finds a term in every skill's files (`query`; since 1.0.41 it
+  names the files it could not read), writes one instruction line into `CLAUDE.md` (`rules-hint`), and tells
   the manager which skills are due for training and which fail their check.
   Since 0.9.55, `check --migrate` (old five-column lessons table) writes nothing while any
   evidence note would become a problem, unless `--force`: a skill is migrated at its own next

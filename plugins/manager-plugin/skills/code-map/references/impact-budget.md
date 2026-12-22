@@ -26,6 +26,10 @@ cut at about `<n>` tokens, estimated as characters / 4. Exact matches first (a d
 `<term>`, a path, file name or file stem equal to it, a vault page with that name or title), then by
 how many files import the file (for a definition, its file) or link to the page, then in `query`'s
 order. The first item is always kept; an item that doesn't fit is skipped and later, smaller ones
-still go in; a cut ends with `… <k> more (raise --budget)`. Sections keep their order (definitions,
+still go in; a cut ends with `… <k> more (raise --budget)`, or `(narrow the term)` for items past
+the 50 per section, which no budget brings back, or both with their counts. As in plain `query`, a
+path shows 20 importers, possible importers and mentions each, then `(+<k> more ...)`, and a last
+line `not read: <k> source files (missing, too large, symlink or not text); grep them` counts the
+source files the map could not read. Sections keep their order (definitions,
 paths, vault pages); one whose items were all cut is left out. Without `--budget`, `query` is
 unchanged.

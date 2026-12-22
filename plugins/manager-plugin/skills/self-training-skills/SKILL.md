@@ -67,7 +67,7 @@ no project code and reads nothing through a symlink.
   case), as `<skill>: <file>:<line>[ L<n>]: <text>`, then ` [<heading>, <first>-<last>]` for a
   skill or reference file: read only that range; at most 50, then a `(cut: ...)` line. Exit 0
   with hits, 1 with none, 2 for a bad path or an empty term (`--` before a term that starts with
-  `-`). It reads the files on every call and writes nothing.
+  `-`). `not read:` on stderr names files left out: grep them. It reads the files on every call and writes nothing.
 - `<cmd> rules-hint <repo root>` (`--remove` takes it out): puts the instruction line below into
   `CLAUDE.md` once (created with a title if missing), or updates it in place in `AGENTS.md` or
   `CLAUDE.md` where it already is (a second copy is dropped); with no marked skill it writes

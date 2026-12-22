@@ -1194,9 +1194,11 @@ def run_due(root):
     return 0
 
 
-def marked_skills(root):
+def marked_skills(root, unread=None):
     """[(name, rel dir)] of the marked worker skills under .claude/skills/ (sorted); [] when
-    there is none or the folder is, or lies under, a symlink."""
+    there is none or the folder is, or lies under, a symlink. `unread`: a list, filled with the
+    reason for each SKILL.md that could not be read (so not known to be marked); a linked
+    skill is left out silently, a normal layout for shared skills."""
     base = ".claude/skills"
     folder = os.path.join(root, ".claude", "skills")
     if link_in_path(root, base) or not os.path.isdir(folder):
@@ -1209,7 +1211,9 @@ def marked_skills(root):
             continue
         try:
             text = read_rel(root, rel + "/SKILL.md")
-        except ValueError:
+        except ValueError as exc:
+            if unread is not None:
+                unread.append(str(exc))
             continue
         if marker_kind(split_frontmatter(text)[1]) == "skill":
             out.append((name, rel))
@@ -1297,19 +1301,22 @@ def run_query(root, term):
         print("error: .claude/skills is, or lies under, a symlink; refused", file=sys.stderr)
         return 2
     needle = term.lower()
-    skills = marked_skills(root)
+    unread = []
+    skills = marked_skills(root, unread)
     hits = []
     for name, rel in skills:
         try:
             sk = Skill(root, rel)
-        except ValueError:
+        except ValueError as exc:
+            unread.append(str(exc))
             continue
         records = section_paths(section(sk.secs, "Record") or []).get("Records")
         logs = (rel + "/lessons.md", safe_rel(records) if records else None)
         for label, frel in query_files(sk):
             try:
                 text = read_rel(root, frel)
-            except ValueError:
+            except ValueError as exc:
+                unread.append(str(exc))
                 continue
             is_lessons = frel == rel + "/lessons.md"
             ranges = None if frel in logs else md_sections(text)
@@ -1324,6 +1331,8 @@ def run_query(root, term):
                         lid = " " + row[0]
                 hits.append("%s: %s:%d%s: %s%s" % (name, label, n, lid, snippet(line, needle),
                                                    section_suffix(ranges, n) if ranges else ""))
+    if unread:
+        print("not read: %s" % "; ".join(unread), file=sys.stderr)
     if not skills:
         print("no self-training skills")
         return 1

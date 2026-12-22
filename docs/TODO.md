@@ -6165,6 +6165,29 @@ Each item in its smallest form.
   1.0.39 version pin is relaxed. Ceiling raised by exactly the added text: project-audit SKILL.md
   7031 -> 7630 characters.
 
+### 161. Queries name unread files and cut lists, truer resume message (1.0.41)
+
+- **`skilltrain.py query`** prints one `not read: ...` line on stderr with the reason for each file
+  of a marked skill it skipped (a symlink, missing, over 4 MB), and for a `SKILL.md` too large to
+  tell whether it is marked. A linked skill is left out silently: a normal layout.
+  stdout and exit codes are unchanged. It used to say "no hits" as if it had read them.
+- **`codemap.py query`**, with and without `--budget`, ends with `not read: <k> source files ...`
+  when the scan could not read some; before, their definitions were just absent. Tracked symlinks
+  are not counted: git lists them apart, and the scan never takes them. Nor are submodules, whose
+  folder name may end like a source file (`libs/three.js`); `explore` counted those too.
+- Importers, possible importers and mentions of a path (20 each) now end with `(+<k> more ...)`
+  when cut. With `--budget`, items past the 50 per section say `narrow the term`, since no budget
+  brings them back; items the budget cut keep `raise --budget`; both at once give both counts.
+- **Resume nudge.** Its message said that a resume re-writes the cache, which is false while the
+  cache is warm. It now says that a resume re-reads the context on every request and re-writes it
+  once the cache has expired; when it blocks is unchanged.
+- Left out: the 50 cap and the scan's own limits, both on purpose; files `query` never lists
+  (symlinks under a skill's `references/`).
+- Tests: `test_impact.py` (the wrong `raise --budget` pin is changed), `test_skilltrain.py`,
+  `test_resume_nudge.py` and `Release1041Test` (mutation-checked); the 1.0.40 version pin is
+  relaxed. Ceiling raised by exactly the added text: self-training-skills SKILL.md
+  12732 -> 12787 characters.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
