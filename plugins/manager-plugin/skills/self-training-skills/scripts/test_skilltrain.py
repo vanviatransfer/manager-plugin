@@ -732,6 +732,12 @@ class SkilltrainTest(Fixture):
                         self.assertEqual(fh.read(), before)
                     os.remove(path)
                     self.assertFalse(os.path.exists(os.path.join(self.root, other)))
+        with open(os.path.join(self.root, "CLAUDE.md"), "wb") as fh:
+            fh.write(line.encode("utf-8") + b"\n\xff\n")  # rules-hint refuses it
+        self.assertEqual(run("rules-hint", self.root, "--check"),
+                         (0, "AGENTS.md: none\nCLAUDE.md: not checked (not UTF-8)\n"))
+        self.assertEqual(run("rules-hint", self.root)[0], 2)
+        os.remove(os.path.join(self.root, "CLAUDE.md"))
         os.makedirs(os.path.join(self.root, "AGENTS.md"))
         self.assertEqual(run("rules-hint", self.root, "--check")[1], "AGENTS.md: not checked "
                          "(a symlink or a folder)\nCLAUDE.md: none\n")

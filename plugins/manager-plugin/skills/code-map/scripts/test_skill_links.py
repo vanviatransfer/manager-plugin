@@ -3,11 +3,15 @@
 python3 -m unittest discover -s <this folder>
 """
 import contextlib
+import functools
 import io
 import os
+import posixpath
+import re
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -48,6 +52,33 @@ FILES = {
     "tools/undo.py": "D = 1\n",
     "docs/guide.md": "# Guide\n",
 }
+
+# (reference, its target or None, how), cited from k/r<n>/SKILL.md as a code span and as a link.
+# Tracked: run, a/b.py, docs/x.md, C, https; `mod`: a submodule; deleted in the diff: gone, old.py,
+# lib/old2.py; `later` and `later.py`: named by the TERM only.
+REFERENCE_CASES = (
+    ("run", "run", "exact"), ("./run", "run", "exact"), ("run/", None, None),
+    ("a/b.py", "a/b.py", "exact"), ("./a/b.py", "a/b.py", "exact"), ("a/b.py/", None, None),
+    ("b.py", "a/b.py", "by name"), ("b.py/", None, None), ("../run", None, None),
+    ("../../run", "run", "exact"), ("a/../run", "run", "exact"), ("../../../run", None, None),
+    ("${CLAUDE_SKILL_DIR}/../../run", "run", "exact"), ("${CLAUDE_SKILL_DIR}/", None, None),
+    ("run#a", "run", "exact"), ("a/b.py#a", "a/b.py", "exact"), ("#a", None, None),
+    ("run:12", "run", "exact"), ("a/b.py:12", "a/b.py", "exact"), ("b.py:12", "a/b.py", "by name"),
+    ("run:x", None, None), (".", None, None), ("./", None, None), ("..", None, None),
+    ("../", None, None), ("/run", None, None), ("<root>/run", None, None),
+    ("https://e.org/run", None, None), ("https://e.org/a/b.py", None, None),
+    ("C:/run", None, None), ("C:\\run", None, None), ("a\\b.py", None, None),
+    ("docs", None, None), ("./docs", None, None), ("docs/", None, None), ("docs#a", None, None),
+    ("docs:12", None, None), ("../../docs", None, None), ("mod", None, None), ("mod/", None, None),
+    ("<self>", None, None), ("./<self>", None, None), ("../<self>", None, None),
+    ("k/<self>", None, None), ("other", None, None), ("other/", None, None),
+    ("./other", None, None), ("../other", None, None), ("k/other/", None, None),
+    ("../other/SKILL.md", "k/other/SKILL.md", "exact"),
+    ("gone", "gone", "exact"), ("./gone", "gone", "exact"), ("gone/", None, None),
+    ("old.py", "old.py", "exact"), ("../../old.py:3", "old.py", "exact"),
+    ("old2.py#a", "lib/old2.py", "by name"), ("later", "later", "exact"),
+    ("./later.py", "later.py", "exact"), ("later.py/", None, None),
+    ("nope", None, None), ("nope/x.py", None, None), ("x.py", None, None))
 
 # text, [(title, first, last)]: the same cases for both scripts' `md_sections`.
 SECTION_CASES = (
@@ -373,15 +404,103 @@ class ChangedSkillsTest(Repo):
         self.assertNotIn("SKILL.md", out)
 
 
+class ReferenceTableTest(Repo):
+    """Every reference form times what it names, through `skills`, `skills TERM` and `changed`."""
+
+    def setUp(self):
+        super().setUp()
+        caps = mock.patch.multiple(codemap, **dict.fromkeys((
+            "MAX_SKILLS", "MAX_SYMBOLS", "MAX_CITING_SKILLS", "MAX_CITING_LINES",
+            "MAX_CHANGED_LINES"), 999),
+            read_text=functools.lru_cache(None)(codemap.read_text))  # no file changes in a test
+        caps.start()
+        self.addCleanup(caps.stop)
+        self.cases, self.maxDiff = {}, None
+        files = {"k/other/SKILL.md": "x\n"}
+        for wrap in ("`%s`", "[x](%s)"):
+            for ref, target, how in REFERENCE_CASES:
+                name = "r%03d" % len(self.cases)
+                ref = ref.replace("<self>", name).replace("<root>", self.root.replace("\\", "/"))
+                self.cases[name] = (wrap % ref, target, how)
+                files["k/%s/SKILL.md" % name] = wrap % ref + "\n"
+        self.tracked = ("run", "a/b.py", "docs/x.md", "C", "https")
+        files.update({path: "1\n" for path in self.tracked + ("gone", "old.py", "lib/old2.py")})
+        # these skills' folders are files in the base commit: a deleted path, never a link's target
+        skills = {"k/%s/SKILL.md" % name: files.pop("k/%s/SKILL.md" % name)
+                  for name, (body, _, _) in self.cases.items()
+                  if re.search(r"[`(](\.|\./|#a|\$\{CLAUDE_SKILL_DIR\}/)[`)]$", body)}
+        files.update({posixpath.dirname(path): "1\n" for path in skills})
+        self.base = self.commit(files)
+        for path in ["gone", "old.py", "lib/old2.py"] + [posixpath.dirname(p) for p in skills]:
+            os.remove(os.path.join(self.root, *path.split("/")))
+        self.add(skills)
+        self.add({path: "2\n" for path in self.tracked + ("k/other/SKILL.md",)})
+        os.makedirs(os.path.join(self.root, "mod"))
+        self.git("update-index", "--add", "--cacheinfo", "160000,%s,mod" % self.base)
+        self.git("commit", "-q", "-m", "head")
+        self.tracked += ("k/other/SKILL.md",)
+
+    def cites(self, target):
+        """{(skill, how)} the table expects for a target."""
+        return {(name, how) for name, (_, found, how) in self.cases.items() if found == target}
+
+    def test_list_and_single_skill(self):
+        listed = {ln.split(" (")[0]: ln.split("): ", 1)[-1] for ln in self.skills()}
+        self.assertEqual(set(listed), set(self.cases) | {"other"})
+        for name, (body, target, how) in self.cases.items():
+            with self.subTest(body):
+                lines = [ln for ln in self.skills(name) if not ln.startswith("SKILL.md")]
+                expected = []
+                if body == "`other`" or target == "k/other/SKILL.md":
+                    expected.append("names: other")
+                if target in self.tracked:
+                    expected.append("uses: %s (SKILL.md:1%s)" % (
+                        target, "" if how == "exact" else ", by name"))
+                self.assertEqual(lines, expected, body)
+                parts = (["1 file"] if target in self.tracked else []) + [
+                    ln for ln in lines if ln.startswith("names:")]
+                self.assertEqual(listed[name], "; ".join(parts) or "%s (k/%s)" % (name, name), body)
+
+    def test_a_path(self):
+        for target in {target for _, target, _ in REFERENCE_CASES if target}:
+            for term in (target, "./" + target, os.path.join(self.root, *target.split("/"))):
+                with self.subTest(term):
+                    self.assertEqual({(ln.split()[0], ln.rsplit(", ", 1)[1][:-1])
+                                      for ln in self.skills(term)}, self.cites(target))
+
+    def test_a_folder_or_a_skill_is_no_path(self):
+        for term in ("docs", "docs/", "./docs", ".", "./", "..", "k", "k/other", "mod", "other/",
+                     "./other", "k/r000", "./r000", "gone/", "later/", "../run", "../../run", "",
+                     self.root, os.path.dirname(self.root),
+                     os.path.join(os.path.dirname(self.root), "run")):
+            with self.subTest(term):
+                self.assertEqual(self.skills(term), ["no skill names %s" % term])
+
+    def test_changed(self):
+        code, out = run("changed", "--base", self.base, "--head", "HEAD", "--root", self.root)
+        self.assertEqual(code, 0, out)
+        found, path = {}, None
+        for line in out.splitlines()[1:]:
+            if line[0] != " ":
+                path = line[2:]
+            elif line.startswith("  skills: "):
+                found[path] = {(part.split()[0], "by name" if "(by name)" in part else "exact")
+                               for part in line[10:].split(", ")}
+        expected = {target: self.cites(target) for _, target, _ in REFERENCE_CASES
+                    if target and not target.startswith("later")}
+        self.assertEqual(found, expected)
+
+
 class RulesCheckTest(Repo):
     def state(self, name, text):
         path = os.path.join(self.root, name)
         with open(path, "wb") as fh:
-            fh.write(text.encode("utf-8"))
+            fh.write(text.encode("utf-8", "surrogateescape"))
         code, out = run("rules-hint", "--check", "--root", self.root)
         self.assertEqual(code, 0, out)
         with open(path, "rb") as fh:
-            self.assertEqual(fh.read(), text.encode("utf-8"), "nothing written")
+            self.assertEqual(fh.read(), text.encode("utf-8", "surrogateescape"),
+                             "nothing written")
         os.remove(path)
         self.assertEqual(os.listdir(self.root), [".git"])
         return next(ln for ln in out.splitlines() if ln.startswith(name))
@@ -398,6 +517,22 @@ class RulesCheckTest(Repo):
                     (block.replace("begin v%d " % now, "begin v%d " % (now + 1)), "current"),
                     ("@AGENTS.md\n\n" + codemap.RULES_VIA_IMPORT + "\n", "via AGENTS.md")):
                 self.assertEqual(self.state(name, text), "%s: %s" % (name, state))
+
+    def test_what_rules_hint_refuses_is_not_checked(self):
+        block, end = "\n".join(codemap.RULES_BLOCK) + "\n", codemap.RULES_END + "\n"
+        broken = "not checked (broken markers)"
+        for text, state in (
+                (block.replace(end, ""), broken), (block + end, broken), (block + block, broken),
+                (end + block, broken), (block + codemap.RULES_VIA_IMPORT + "\n", broken),
+                (block.replace("code-map:begin", "code-map:begn"), broken),
+                (block + "\udcff", "not checked (not UTF-8)")):
+            for name in ("AGENTS.md", "CLAUDE.md"):
+                self.assertEqual(self.state(name, text), "%s: %s" % (name, state))
+                with open(os.path.join(self.root, name), "wb") as fh:
+                    fh.write(text.encode("utf-8", "surrogateescape"))
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(run("rules-hint", "--root", self.root)[0], 2, "refused")
+                os.remove(os.path.join(self.root, name))
 
     def test_missing_files_and_a_folder(self):
         self.assertEqual(run("rules-hint", "--check", "--root", self.root),

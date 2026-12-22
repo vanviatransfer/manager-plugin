@@ -6117,7 +6117,7 @@ Each item in its smallest form.
 - Tests: `test_skill_links.py`, `Release1038Test` and cases in the existing suites
   (mutation-checked); the 1.0.37 version pin is relaxed. Ceilings raised by exactly the added
   texts: `reviewer-brief.md` 1602 -> 1623 words, self-training-skills SKILL.md 12660 -> 12732,
-  `audit.md` 5593 -> 5698, project-audit SKILL.md 6224 -> 6795,
+  `audit.md` 5593 -> 5698, project-audit SKILL.md 6224 -> 6830,
   manager-retro SKILL.md 10073 -> 10105 characters.
 
 ## Rejected

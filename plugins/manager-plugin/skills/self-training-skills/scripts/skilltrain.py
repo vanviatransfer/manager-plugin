@@ -1432,7 +1432,12 @@ def run_rules_check(root):
         text = ""
         if os.path.lexists(path):
             with open(path, "rb") as fh:
-                text = fh.read().decode("utf-8", "replace")
+                raw = fh.read()
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:  # rules-hint refuses it too
+                print("%s: not checked (not UTF-8)" % name)
+                continue
         marked = [ln for ln in text.splitlines() if RULES_PREFIX in ln]
         print("%s: %s" % (name, "none" if not marked else "current" if all(
             ln in (RULES_LINE, RULES_LINE_CREATED) for ln in marked) else "old"))

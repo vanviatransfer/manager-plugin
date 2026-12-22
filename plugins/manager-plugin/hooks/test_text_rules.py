@@ -5436,7 +5436,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 6795)  # 1.0.38: 6224 + the upgrade check
+        self.assertLessEqual(len(self.raw), 6830)  # 1.0.38: 6224 + the upgrade check
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5644,8 +5644,9 @@ class Release1038Test(unittest.TestCase):
                      "the map file it names exists, `<map cmd> rules-hint --check`, `<map cmd> "
                      "skills` and `<cmd> rules-hint <repo root> --check`. `<map cmd>` is "
                      "`<python> \"${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py\"`. Old or "
-                     "stale → a finding whose fix is the command that updates it. Not set up → an "
-                     "optional item, never a fault: the project works without it.",), audit)
+                     "stale → a finding whose fix is the command that updates it; `not checked` → "
+                     "one fixed by hand. Not set up → an optional item, never a fault: the project "
+                     "works without it.",), audit)
         self.assertLess(audit.index("## 1. "), audit.index("Behind the plugin:"))
         self.assertLess(audit.index("Behind the plugin:"), audit.index("## 2. "))
         self.assertLess(audit.index("No path left →"), audit.index("`git diff --stat <SHA>"),

@@ -2287,7 +2287,7 @@ def skill_citations(text):
         bare = BLOCK_SPAN.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), block)
         for m in MD_LINK.finditer(bare):
             target = m.group(1) or m.group(2)
-            if not re.match(r"[a-z][a-z0-9+.-]*:", target, re.I):
+            if not re.match(r"[a-z][a-z0-9+.-]*:(?!\d)", target, re.I):  # not `a.py:12`
                 found.append((first + block.count("\n", 0, m.start(1 if m.group(1) else 2)),
                               unquote(target.split("#")[0]), False))
     return sorted(found, key=lambda cite: cite[0])
@@ -2295,11 +2295,12 @@ def skill_citations(text):
 
 class SkillLinks:
     """The skills among the tracked files `paths`, by folder (`gone`: other paths, as deleted
-    files, that a citation may match but that are no skill and are not read):
+    files, that a citation may match but that are no skill and are not read; `term`: one more,
+    unless it is a skill's name):
     {folder: {"name", "label", "files": {path: sections}, "cites": [(target, path, line, how)],
     "ambiguous": set, "names": set of folders}}; `cites` in reading order, SKILL.md first."""
 
-    def __init__(self, root, paths, out_rel, gone=()):
+    def __init__(self, root, paths, out_rel, gone=(), term=None):
         self.known, self.by_name, self.skills = set(paths) | set(gone), {}, {}
         for path in sorted(paths):
             if posixpath.basename(path) == SKILL_FILE and self.readable(path, out_rel):
@@ -2312,6 +2313,8 @@ class SkillLinks:
         self.named = {}
         for folder, skill in self.skills.items():
             self.named.setdefault(skill["name"], []).append(folder)
+        if term and term not in self.named:
+            self.known.add(term)
         for folders in self.named.values():
             for folder in folders if len(folders) > 1 else ():
                 self.skills[folder]["label"] += " (%s)" % (folder or ".")
@@ -2359,14 +2362,17 @@ class SkillLinks:
         """(file, "exact" or "by name"), (None, "ambiguous") or (None, None)."""
         if ref.startswith(SKILL_VARIABLE):
             ref = ref[len(SKILL_VARIABLE):]
-        ref = strip_dot_slash(ref.split("#")[0].split(":")[0])
-        if ref.startswith("/") or placeholder_path(ref):
-            return None, None
+        ref, _, line = ref.split("#")[0].partition(":")
+        ref = strip_dot_slash(ref)
+        bare = not ("/" in ref or "." in ref)
+        if ref.startswith("/") or posixpath.basename(ref) in ("", ".", "..") or (
+                bare and line and not line[0].isdigit()) or placeholder_path(ref):
+            return None, None  # absolute, a folder, `https://x` or `plugin:name`, a placeholder
         for base in (folder, posixpath.dirname(path), ""):
             target = posixpath.normpath(posixpath.join(base, ref))
             if target in self.known:
                 return target, "exact"
-        if ref in COMMON_NAMES or not ("/" in ref or "." in ref):  # a bare word: exact only
+        if ref in COMMON_NAMES or bare:  # a bare word: exact only
             return None, None
         found = [p for p in self.by_name.get(posixpath.basename(ref), ())
                  if ("/" + p).endswith("/" + ref)]
@@ -2386,6 +2392,12 @@ class SkillLinks:
         found = [(folder, skill, [cite[1:] for cite in skill["cites"] if cite[0] == target])
                  for folder, skill in self.ordered()]
         return [item for item in found if item[2]]
+
+
+def without_submodules(tracked, index):
+    """The tracked files a skill can cite: a submodule's entry is a folder."""
+    folders = {path for mode, _, _, path in index or () if mode.startswith("160000")}
+    return [path for path in tracked if path not in folders]
 
 
 def in_skill(folder, path):
@@ -2425,7 +2437,11 @@ def skills_lines(root, term, tracked, out_rel):
         except ValueError:  # another drive
             pass
     path = posixpath.normpath(path.replace("\\", "/"))
-    links = SkillLinks(root, tracked, out_rel, [path])
+    if (path in (".", "..") or path.startswith(("/", "../")) or ":" in path
+            or term.endswith(("/", "\\")) or os.path.isdir(os.path.join(root, path))
+            or any(name.startswith(path + "/") for name in tracked)):
+        path = None  # a folder, or outside the repository: only a file is cited
+    links = SkillLinks(root, tracked, out_rel, term=path)
     lines, sections = [], []  # the links of every skill of this name first: the cap cuts sections
     for folder, skill in links.ordered():
         if skill["name"] != term:
@@ -5327,7 +5343,14 @@ def rules_check(root):
         text = ""
         if os.path.lexists(path):
             with open(path, "rb") as fh:
-                text = fh.read().decode("utf-8", "replace")
+                raw = fh.read()
+            try:
+                text = raw.decode("utf-8")
+                rules_update(text, name)
+            except (UnicodeDecodeError, LayoutError) as error:  # rules-hint refuses it too
+                msgs.append("%s: not checked (%s)" % (
+                    name, "broken markers" if isinstance(error, LayoutError) else "not UTF-8"))
+                continue
         version = rules_block_version(text)
         if version is not None:  # a newer plugin's block is left alone: current
             state = "current" if version >= RULES_VERSION else "old (v%d, now v%d)" % (
@@ -5605,7 +5628,8 @@ def run_action(argv=None):
             print(re.sub(r"[\x00-\x1f\x7f]", "?", line))
         return 0
     if args.action == "skills":  # live like calls
-        for line in skills_lines(root, args.terms[0] if args.terms else None, tracked, out_rel):
+        for line in skills_lines(root, args.terms[0] if args.terms else None,
+                                 without_submodules(tracked, index), out_rel):
             print(re.sub(r"[\x00-\x1f\x7f]", "?", line))
         return 0
     if args.action == "explore":  # live like calls; prints source, so tabs stay
@@ -5722,8 +5746,8 @@ def run_action(argv=None):
         return 0
 
     if args.action == "changed":
-        links = SkillLinks(root, tracked, out_rel,
-                           [path for _, path, _, new in diff if new is None])
+        links = SkillLinks(root, without_submodules(tracked, index), out_rel,
+                           [path for status, path, old, _ in diff if status == "D" and old])
         try:
             lines = changed_lines(root, diff, revs[1], info, importers, mentions, out_rel, links)
         except (OSError, subprocess.CalledProcessError, ValueError, IndexError):

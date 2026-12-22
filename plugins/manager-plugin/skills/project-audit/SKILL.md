@@ -48,8 +48,8 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - Behind the plugin: run `<map cmd> detect`, `<map cmd> check --quiet` if the map file it names
   exists, `<map cmd> rules-hint --check`, `<map cmd> skills` and `<cmd> rules-hint <repo root>
   --check`. `<map cmd>` is `<python> "${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py"`. Old or
-  stale → a finding whose fix is the command that updates it. Not set up → an optional item, never
-  a fault: the project works without it.
+  stale → a finding whose fix is the command that updates it; `not checked` → one fixed by hand.
+  Not set up → an optional item, never a fault: the project works without it.
 - A path, flag, default or tool name that a rule or skill states and the repository contradicts is
   a finding, with both places as evidence.
 - `audit.md` steps 1-4, without asking the owner to run prompt-audit; buckets and proposals wait
