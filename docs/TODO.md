@@ -6279,6 +6279,19 @@ Each item in its smallest form.
   the 1.0.43 version pin is relaxed. No ceiling raised; audit.md's lowered 5771 -> 5713
   characters.
 
+### 165. Audit scope ends at the repository, junction note without a Python version (1.0.45)
+
+- **Audit mode**: an `@path` import or a link out of the repository is out of scope,
+  never changed. Scope says it once, so step 4's path list no longer does.
+- "On Windows also a junction, with Python 3.12+" was outdated in the code map's `layout.md` and
+  in `skilltrain.py`: neither script itself opens a file through a junction on older Pythons either
+  (checked with 3.10 and 3.13). On every Python, `codemap.py`'s listing of file names and the git
+  commands it runs can still go through one (Git for Windows enters it, and a `git diff` against
+  the working tree reads the files behind it); `layout.md` now says so. `skilltrain.py` runs only
+  git commands that read the index or commits. No script behaviour changed.
+- Tests: `Release1045Test` and the pins of the changed texts (mutation-checked); the 1.0.44
+  version pin is relaxed. No ceiling raised; audit.md's lowered 5713 -> 5710 characters.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

@@ -12,9 +12,10 @@ Out of scope, never changed: plugin-owned text (the rules-hint line ending in
 `<!-- manager-plugin:self-training-skills -->`; the code-map block, every line from
 `<!-- manager-plugin:code-map:begin` through `<!-- manager-plugin:code-map:end -->`, and its
 single-line form `<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`),
-plugin skills, personal `~/.claude` files, hooks and scheduled tasks. The code-map block is
-rewritten on the next map refresh, so an edit there is lost and a broken marker fails the
-refresh; a duplicate between it and a project rule is never fixed by deleting the project's copy.
+plugin skills, personal `~/.claude` files, imports and links out of the repository, hooks and
+scheduled tasks. The code-map block is rewritten on the next map refresh, so an edit there is lost
+and a broken marker fails the refresh; a duplicate between it and a project rule is never
+fixed by deleting the project's copy.
 The plugin's own `rules-hint` commands may update that line and block, on the owner's yes for
 that item; where they refuse, the same text goes in by hand (a symlink: into its target),
 only inside the repository.
@@ -47,11 +48,10 @@ only inside the repository.
    records to tell") and whose result can be judged good or bad; not for reference or one-off
    skills, saying so. List them most used first, as one group whose members the owner can pick
    singly. Each names its body lines, its rules with no lesson or owner quote, and any shared-rule
-   move to make first. Ask the owner to run `/doctor prompt-audit <paths>`, the paths being
-   Scope's rules files and imports in the repository and the
-   `.claude/{rules,skills,agents,commands}` that exist, never `.claude/` whole (they keep personal
-   `~/.claude`, worktrees and archived skills out of scope), and paste its output, for rules
-   written for older models. Records stay the main evidence.
+   move to make first. Ask the owner to run `/doctor prompt-audit <paths>` on Scope's rules
+   files, imports and existing `.claude/{rules,skills,agents,commands}`, never `.claude/` whole
+   (they keep personal `~/.claude`, worktrees and archived skills out of scope), and paste its
+   output, for rules written for older models. Records stay the main evidence.
 5. **Report.** One page of findings, numbered so the owner can choose per item, each with its
    evidence and the proposed change. End the turn.
 6. **Apply.** Change nothing without the owner's approval of that item; an approval covers only

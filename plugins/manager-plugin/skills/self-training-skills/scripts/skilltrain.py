@@ -65,8 +65,8 @@ as `records: <n>`, or, for an entry without one, the rows dated strictly after i
 
 Only the Python standard library is used (Python 3.8+). Nothing is executed but git (read-only,
 for --triggers-from) and nothing is sent anywhere. Nothing is read through a symlink (on Windows
-also a junction, with Python 3.12+), except by rules-hint --check: a rules file whose link stays
-in the repository. CRLF files are accepted.
+also a junction), except by rules-hint --check: a rules file whose link stays in the repository.
+CRLF files are accepted.
 """
 import argparse
 import datetime

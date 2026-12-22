@@ -1342,7 +1342,8 @@ class Release0968Test(unittest.TestCase):
                       "the code-map block, every line from `<!-- manager-plugin:code-map:begin` "
                       "through `<!-- manager-plugin:code-map:end -->`, and its single-line form "
                       "`<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`"
-                      "), plugin skills, personal `~/.claude` files, hooks and scheduled tasks.",
+                      "), plugin skills, personal `~/.claude` files, imports and links out of the "
+                      "repository, hooks and scheduled tasks.",
                       audit)
         self.assertIn("The code-map block is rewritten on the next map refresh, so an edit there "
                       "is lost and a broken marker fails the refresh; a duplicate between it and "
@@ -4388,9 +4389,9 @@ class Release1022Test(unittest.TestCase):
                        "Each bucket names the record window and how often the job is expected "
                        "to recur: a job that recurs rarely is not dead on a short window.",
                        "Unmarked skills: \"no records\".",
-                       "Ask the owner to run `/doctor prompt-audit <paths>`, the paths being "
-                       "Scope's rules files and imports in the repository and the "
-                       "`.claude/{rules,skills,agents,commands}` that exist, never "
+                       "Ask the owner to run `/doctor prompt-audit <paths>` on "
+                       "Scope's rules files, imports and existing "
+                       "`.claude/{rules,skills,agents,commands}`, never "
                        "`.claude/` whole (they keep personal `~/.claude`, "
                        "worktrees and archived skills out of scope), and paste its output"):
             self.assertIn(needle, step)
@@ -5843,10 +5844,7 @@ class Release1044Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.44")
-        self.pinned(('<img alt="version 1.0.44" '
-                     'src="https://img.shields.io/badge/version-1.0.44-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1045Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 164. Audits stay in the repository and cover their scope, code-map texts name "
                  "a step that works (1.0.44)")
@@ -5876,6 +5874,44 @@ class Release1044Test(unittest.TestCase):
         self.pinned(("the owner's idea as stated. With a retro output, also the `docs/TODO.md` "
                      "entries that wait for a retro.",),
                     self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+
+
+class Release1045Test(unittest.TestCase):
+    """1.0.45: Audit's Scope ends at the repository; the junction notes name no Python version."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.45")
+        self.pinned(('<img alt="version 1.0.45" '
+                     'src="https://img.shields.io/badge/version-1.0.45-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 165. Audit scope ends at the repository, junction note without a Python "
+                 "version (1.0.45)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 164. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_audit_scope_ends_at_the_repository(self):
+        audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
+        self.pinned(("plugin skills, personal `~/.claude` files, imports and links out of the "
+                     "repository, hooks and scheduled tasks.",), audit)
+        self.assertNotIn("imports in the repository", " ".join(audit.split()))
+        self.assertLess(audit.index("Out of scope, never changed:"),
+                        audit.index("imports and links out"))
+
+    def test_junction_notes_name_no_python_version(self):
+        self.pinned(("inside the repository the script itself opens no file through a symlink (on "
+                     "Windows also a junction), `.codemap.json` included;",
+                     "The git commands it runs and its listing of file names can still go through "
+                     "a junction."),
+                    self.read(SKILLS, "code-map", "references", "layout.md"))
+        self.pinned(("Nothing is read through a symlink (on Windows also a junction), except by "
+                     "rules-hint --check:",),
+                    self.read(SKILLS, "self-training-skills", "scripts", "skilltrain.py"))
 
 
 if __name__ == "__main__":
