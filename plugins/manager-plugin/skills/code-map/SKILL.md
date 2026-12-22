@@ -70,9 +70,9 @@ No Python → read `references/python-install.md` first (the install offer).
   the working tree, so run it at `<head>`. Writes nothing; pointers only, never a filter (guard
   flags: `references/changed-flags.md`).
 - `<cmd> skills [<skill>|<path>]`: which skills use which files and name each other; one skill's
-  sections with line ranges; or the skills citing a file. Read only the range needed. Only code
-  spans and links count, so no result is no proof. A word inside marked skills: `skilltrain.py
-  query`; code and vault: `query`.
+  links, then its sections with line ranges; or the skills citing a file. Read only the range
+  needed. Only code spans and links count, so no result is no proof. A word inside marked skills:
+  `skilltrain.py query`; code and vault: `query`.
 - `<cmd> impact <path>...` (or `--base <sha>`): what depends on a file, before editing a widely
   used file; `query <term> --budget <n>`: a ranked, cut query, when a query is long. Using
   either: read `references/impact-budget.md` first.

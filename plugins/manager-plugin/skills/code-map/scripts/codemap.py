@@ -25,8 +25,9 @@ Usage:
                                                calls them (resolved), other possible uses, a
                                                text count and what it cannot see (live, `ast`)
   codemap.py skills [SKILL|PATH]               which skills use which files and name each other;
-                                               one skill's sections with line ranges; or the
-                                               skills citing a file, also a deleted one (live)
+                                               one skill's links, then its sections with line
+                                               ranges (120 lines at most); or the skills
+                                               citing a file, also a deleted one (live)
   codemap.py detect [--root DIR]               where the vault and the map are, and why
   codemap.py check --quiet                     the same check: one line when stale, else none
   codemap.py install-hook | uninstall-hook     the opt-in git pre-commit hook for this clone
@@ -2424,14 +2425,16 @@ def skills_lines(root, term, tracked, out_rel):
             pass
     path = posixpath.normpath(path.replace("\\", "/"))
     links = SkillLinks(root, tracked + [path], out_rel)
-    lines = []
+    lines, sections = [], []  # the links of every skill of this name first: the cap cuts sections
     for folder, skill in links.ordered():
         if skill["name"] != term:
             continue
-        if skill["label"] != skill["name"]:
-            lines.append(skill["label"])
-        lines += ["%s:%d-%d %s (%d chars)" % ((in_skill(folder, name), first, last, title, size))
-                  for name, found in skill["files"].items() for title, first, last, size in found]
+        label = [skill["label"]] if skill["label"] != skill["name"] else []
+        sections += label + ["%s:%d-%d %s (%d chars)" % (
+            in_skill(folder, name), first, last, title, size)
+            for name, found in skill["files"].items() for title, first, last, size in found]
+        lines += label + ["%s: %s" % (word, links.labels(folders)) for word, folders in (
+            ("names", skill["names"]), ("named by", links.named_by(folder))) if folders]
         used = {}
         for target, *cite in skill["cites"]:
             used.setdefault(target, []).append(cite)
@@ -2439,10 +2442,8 @@ def skills_lines(root, term, tracked, out_rel):
             name, line, how = best_cite(used[target])
             lines.append("uses: %s (%s:%d%s)" % (target, in_skill(folder, name), line,
                                                  "" if how == "exact" else ", by name"))
-        lines += ["%s: %s" % (label, links.labels(folders)) for label, folders in (
-            ("names", skill["names"]), ("named by", links.named_by(folder))) if folders]
-    if lines:
-        return cut_lines(lines, MAX_SKILL_LINES, "lines")
+    if lines or sections:
+        return cut_lines(lines + sections, MAX_SKILL_LINES, "lines")
     for folder, skill, cites in links.citing(path):
         for name, found in skill["files"].items():
             for title, first, last, _ in found:

@@ -54,9 +54,9 @@ A Claude Code plugin with ten skills:
   install command and skips the map only if you decline.
   - **`skills [<skill>|<path>]` (since 1.0.38; run only when asked).** Which skills use which
     files and name each other, from the code spans and links in their tracked Markdown files; one
-    skill's sections with line ranges; or the sections citing a file. Live, so nothing is stored
-    and no map or vault is needed. A link found by name alone is marked `by name`, a name that
-    fits several files is only counted as ambiguous, and nothing is reported as stale or broken.
+    skill's links, then its sections with line ranges (at most 120 lines, so a cut takes sections
+    first); or the sections citing a file. Live, so nothing is stored and no map or
+    vault is needed. A link found by name alone is marked `by name`, a name that fits several files is only counted as ambiguous, and nothing is reported as stale or broken.
     `rules-hint --check` prints whether the rules block is current and writes nothing;
     `skilltrain.py rules-hint <repo root> --check` does the same for its line.
   - **`calls <name>` (run only when asked).** Who calls a Python function, before changing it:

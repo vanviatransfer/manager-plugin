@@ -5629,8 +5629,9 @@ class Release1038Test(unittest.TestCase):
     def test_skill_texts(self):
         self.pinned(("the vault lines mentioning it, and the skills citing it.",
                      "- `<cmd> skills [<skill>|<path>]`: which skills use which files and name "
-                     "each other; one skill's sections with line ranges; or the skills citing a "
-                     "file. Read only the range needed. Only code spans and links count, so no "
+                     "each other; one skill's links, then its sections with line ranges; or the "
+                     "skills citing a file. Read only the range needed. Only code spans and links "
+                     "count, so no "
                      "result is no proof. A word inside marked skills: `skilltrain.py query`; "
                      "code and vault: `query`."), self.read(SKILLS, "code-map", "SKILL.md"))
         self.pinned(("`<skill>: <file>:<line>[ L<n>]: <text>`, then ` [<heading>, <first>-"

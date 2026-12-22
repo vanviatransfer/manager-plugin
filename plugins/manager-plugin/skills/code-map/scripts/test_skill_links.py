@@ -121,18 +121,19 @@ class SkillsTest(Repo):
     def test_one_skill(self):
         self.add(FILES)
         at, back = DEPLOY.index("# Deploy"), DEPLOY.index("## Rollback")
-        self.assertEqual(self.skills("deploy"), [  # sizes without the last line's newline
-            "SKILL.md:1-5 (top) (%d chars)" % (at - 1),
-            "SKILL.md:6-9 Deploy (%d chars)" % (back - at - 1),
-            "SKILL.md:10-18 Rollback (%d chars)" % (len(DEPLOY) - back - 1),
-            "references/notes.md:1-1 (top) (19 chars)",
+        self.assertEqual(self.skills("deploy"), [
+            "names: release",
             "uses: .claude/skills/deploy/references/notes.md (SKILL.md:12)",
             "uses: .claude/skills/deploy/scripts/go.sh (SKILL.md:8)",
             "uses: src/app.py (SKILL.md:12)",
             "uses: src/fenced.py (SKILL.md:15)",
             "uses: src/lib.py (references/notes.md:1)",
             "uses: tools/undo.py (SKILL.md:16)",
-            "names: release"], "in a fence only words with a source extension count")
+            "SKILL.md:1-5 (top) (%d chars)" % (at - 1),  # without the last line's newline
+            "SKILL.md:6-9 Deploy (%d chars)" % (back - at - 1),
+            "SKILL.md:10-18 Rollback (%d chars)" % (len(DEPLOY) - back - 1),
+            "references/notes.md:1-1 (top) (19 chars)"],
+            "in a fence only words with a source extension count")
 
     def test_a_path(self):
         self.add(FILES)
@@ -225,7 +226,7 @@ class SkillsTest(Repo):
         self.assertEqual(self.skills(), [
             "x (a/x)", "x (b/x): names: y", "y (a/x/sub/y): 1 file; named by: x (b/x)"])
         self.assertEqual([ln for ln in self.skills("x") if ln.startswith("x (")],
-                         ["x (a/x)", "x (b/x)"])
+                         ["x (a/x)", "x (b/x)", "x (a/x)", "x (b/x)"], "links, then sections")
 
     def test_skill_names(self):
         for body in ("`t`", "`/t`", "`plug:t`", "`/plug:t`", "[t](../t/SKILL.md)", "`t/deep.md`"):
@@ -246,6 +247,19 @@ class SkillsTest(Repo):
         self.add({"big/SKILL.md": "".join("# H%d\n" % n for n in range(123))})
         lines = self.skills("big")
         self.assertEqual((len(lines), lines[-1]), (121, "(cut: 3 more lines)"))
+
+    def test_the_cap_cuts_sections_never_links(self):
+        """Also with a second skill of the same name, whose links come before any section."""
+        long = "`t` `a.py`\n" + "".join("# H%d\n" % n for n in range(130))
+        self.add({"big/SKILL.md": long, "t/SKILL.md": "`big`\n", "a.py": "x\n"})
+        lines = self.skills("big")
+        self.assertEqual(lines[:4], ["names: t", "named by: t", "uses: a.py (SKILL.md:1)",
+                                     "SKILL.md:1-1 (top) (10 chars)"])
+        self.assertEqual((len(lines), lines[-1]), (121, "(cut: 14 more lines)"))
+        self.add({"z/big/SKILL.md": "`t`\n"})
+        lines = self.skills("big")
+        self.assertEqual(lines[4:8], ["big (z/big)", "names: t", "named by: t", "big (big)"])
+        self.assertEqual((len(lines), lines[-1]), (121, "(cut: 21 more lines)"))
 
     def test_control_characters(self):
         self.add({"s/SKILL.md": "# A\x1b[31m\tB\n"})

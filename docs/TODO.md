@@ -6095,7 +6095,8 @@ Each item in its smallest form.
 ### 158. Skill link map and upgrade check (1.0.38)
 
 - **`codemap.py skills [<skill>|<path>]`.** Which skills use which files and name each other, one
-  skill's sections with line ranges, or the sections citing a file. Computed live from code spans
+  skill's links and then its sections with line ranges (so the 120-line cap cuts sections before
+  links), or the sections citing a file. Computed live from code spans
   and links in the skills' tracked Markdown files; nothing is stored. It never says that a skill
   is stale or a path broken: a name that fits several files is counted as ambiguous, one that fits
   none is ignored.
