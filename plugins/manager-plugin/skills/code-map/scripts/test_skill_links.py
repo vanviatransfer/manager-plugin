@@ -862,7 +862,7 @@ class LinkedRulesTest(Repo):
                  (os.path.join(self.root, "docs", "x.md"), "docs/x.md"),
                  (os.path.join(os.path.realpath(self.root), "docs", "x.md"), "docs/x.md"),
                  ("docs/gone.md", None), ("CLAUDE.md", None)]
-        if os.name == "nt":
+        if os.name == "nt" and link == self.stored:  # a real link is stored as an absolute one
             cases.append((os.path.splitdrive(self.root)[0] + "docs\\x.md", "docs/x.md"))
         for target, end in cases:
             link(target)
