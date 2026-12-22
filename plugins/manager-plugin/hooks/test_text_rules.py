@@ -5435,7 +5435,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 6139)
+        self.assertLessEqual(len(self.raw), 6224)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5449,7 +5449,9 @@ class Release1037Test(unittest.TestCase):
         for path in paths:
             self.assertTrue(os.path.isfile(os.path.join(SKILLS, "project-audit", path)), path)
         audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
-        self.pinned(("3. **Duplicates and conflicts.**", "**Shared rule.**",
+        self.pinned(("Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth (vendored "
+                     "dirs aside), `.claude/rules/*.md`, the files they import with `@path`,",
+                     "3. **Duplicates and conflicts.**", "**Shared rule.**",
                      "4. **Earning its place.**", "Propose **Adopt**", "5. **Report.**",
                      "6. **Apply.**", "**Retire**"), audit)
         self.pinned(("1. **Inputs as produced.**", "4. **One reconcile.**",
@@ -5466,17 +5468,20 @@ class Release1037Test(unittest.TestCase):
                      "→ stop.",
                      "Read the project's rules: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and "
                      "their `@path` imports.",
-                     "with `@path` (inside the repository only); never `.claude/` whole.",
-                     "Check them with `git status --ignored`: git-ignored files are left out and "
-                     "named in the report as not audited",
-                     "any other difference from the SHA, untracked files included → stop and say "
-                     "which.",
+                     "Paths = the rules files and imports in `audit.md`'s Scope (nested ones too, "
+                     "inside the repository only) and "
+                     "`.claude/{rules,skills,agents,commands}`, where they exist here or at the "
+                     "SHA; never `.claude/` whole.",
+                     "Check them with `git diff --stat <SHA> -- <paths>` (committed "
+                     "differences too) and `git status --ignored -- <paths>`: git-ignored files "
+                     "are left out and named in the report as not audited",
+                     "any other difference, untracked files included → stop and say which.",
                      "No path left → no cost question; skip step 2 and the consult, and say so in "
                      "the report.",
                      "A number typed with the command is the cap and the yes. Otherwise ask once:",
-                     "one measurement and no prediction ($6.00 at list price for about 370,000 "
+                     "one measurement and no prediction (6.00 USD at list price for about 370,000 "
                      "characters,", "which covers only the prompt-audit run; `/skill-doctor` "
-                     "adds at most $0.50 (its cost in `-p` is not verified); yes or no.",
+                     "adds at most 0.50 USD (its cost in `-p` is not verified); yes or no.",
                      "No → skip step 2 and the consult; the free steps and the report still run."),
                     gate)
         self.pinned(("At most one question before the report: the cost, in step 0.",
@@ -5503,6 +5508,21 @@ class Release1037Test(unittest.TestCase):
             'MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" '
             '--max-budget-usd <cap>' + tail]])
         self.assertEqual(self.raw.count("claude -p"), 2, "no command outside the fence")
+
+    def test_no_skill_text_holds_a_dollar_digit(self):
+        """Claude Code replaces `$N` in a SKILL.md with the N-th typed argument, so an amount
+        reads "0.50 USD". No skill uses `$N` for an argument; one that does is listed here."""
+        means_the_argument = ()
+        checked = 0
+        for folder in (SKILLS, os.path.join(self.root, ".claude", "skills")):
+            for name in sorted(os.listdir(folder)):
+                path = os.path.join(folder, name, "SKILL.md")
+                if name in means_the_argument or not os.path.isfile(path):
+                    continue
+                with open(path, encoding="utf-8") as fh:
+                    self.assertEqual(re.findall(r"(?<!\\)\$\d.*", fh.read()), [], path)
+                checked += 1
+        self.assertGreaterEqual(checked, 11)
 
     def test_view_and_consult(self):
         self.assertIn("evidence only, no buckets and no proposed fixes.",

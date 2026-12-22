@@ -21,16 +21,17 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists (a manager run) → stop.
 - Read the project's rules: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and their `@path` imports.
 - Fetch. Audited SHA = `origin/<default>`, or HEAD with no remote.
-- Paths = the `CLAUDE.md`, `AGENTS.md` and `.claude/{rules,skills,agents,commands}` that exist,
-  plus the files the rules files import with `@path` (inside the repository only); never
-  `.claude/` whole. Check them with `git status --ignored`: git-ignored files are left out and
-  named in the report as not audited (a folder that holds one is listed by its other entries);
-  any other difference from the SHA, untracked files included → stop and say which.
+- Paths = the rules files and imports in `audit.md`'s Scope (nested ones too, inside the repository
+  only) and `.claude/{rules,skills,agents,commands}`, where they exist here or at the SHA; never
+  `.claude/` whole. Check them with `git diff --stat <SHA> -- <paths>` (committed differences too)
+  and `git status --ignored -- <paths>`: git-ignored files are left out and named in the report as
+  not audited (a folder that holds one is listed by its other entries); any other difference,
+  untracked files included → stop and say which.
 - No path left → no cost question; skip step 2 and the consult, and say so in the report.
 - A number typed with the command is the cap and the yes. Otherwise ask once: the characters to
-  audit; the reference, one measurement and no prediction ($6.00 at list price for about 370,000
+  audit; the reference, one measurement and no prediction (6.00 USD at list price for about 370,000
   characters, this plugin's own text on Opus 5.6); one consult and its resume, unmeasured; a
-  proposed cap, which covers only the prompt-audit run; `/skill-doctor` adds at most $0.50 (its
+  proposed cap, which covers only the prompt-audit run; `/skill-doctor` adds at most 0.50 USD (its
   cost in `-p` is not verified); yes or no.
 - No → skip step 2 and the consult; the free steps and the report still run.
 
