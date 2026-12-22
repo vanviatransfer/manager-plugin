@@ -480,7 +480,9 @@ class CompletenessTest(Fixture):
         self.write("secrets.py", "f()\n")
         self.git("add", "secrets.py")
         self.assertIn("; 1 tracked file not read", self.text("f")[0])
-        self.assertIn("untracked files, submodules, and tracked files", codemap.CALLS_COVERAGE)
+        for text in (codemap.CALLS_COVERAGE, codemap.CPP_COVERAGE, codemap.JS_COVERAGE,
+                     codemap.PATTERN_COVERAGE):
+            self.assertIn("untracked files, submodules, and tracked files", text)
 
 
 IMPLICIT = "; called implicitly (operators, protocols, base classes, frameworks);"

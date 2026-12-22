@@ -5436,7 +5436,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 7630)  # 1.0.40: 7031 + the claude-api commands
+        self.assertLessEqual(len(self.raw), 7848)  # 1.0.43: 7630 + the report's first line
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5780,10 +5780,7 @@ class Release1042Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.42")
-        self.pinned(('<img alt="version 1.0.42" '
-                     'src="https://img.shields.io/badge/version-1.0.42-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1043Test
         self.pinned(("since 1.0.42 also links under `references/`",
                      "Since 1.0.42 the line doesn't offer `rules-hint` where it would refuse"),
                     self.read("docs", "skills.md"))
@@ -5800,6 +5797,41 @@ class Release1042Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         self.assertLess(todo.index("### Run markers left behind (1.0.42)"),
                         todo.index("## Done"))
+
+
+class Release1043Test(unittest.TestCase):
+    """1.0.43: the audit report's first line says how the second opinion came out, `rules-hint
+    --check` asks nothing about a link's target outside the repository, every `calls` coverage
+    line names submodules."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.43")
+        self.pinned(('<img alt="version 1.0.43" '
+                     'src="https://img.shields.io/badge/version-1.0.43-blue">',),
+                    self.read("README.md"))
+        self.pinned(("how the second opinion came out (its first line since 1.0.43)",),
+                    self.read("docs", "skills.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 163. Second opinion on the report's first line, outside links never "
+                 "touched, submodules in every coverage line (1.0.43)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 162. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_audit_report_starts_with_the_second_opinion(self):
+        audit = self.read(SKILLS, "project-audit", "SKILL.md")
+        self.pinned(("## 6. Report First line, in the chat and in the saved file: `Second "
+                     "opinion:` and how it came out, by this report's item numbers (agreed, the "
+                     "consult's view taken, still disputed), or `partial` or `not run` and why. "
+                     "1. One line per project skill",
+                     "after its first line `Repo:` (the remote URL without credentials, or the "
+                     "path) and `Audited SHA:`, raw outputs beside it.",
+                     "The previous audit is the newest report (step 6) with the same `Repo:`."),
+                    audit)
 
 
 if __name__ == "__main__":

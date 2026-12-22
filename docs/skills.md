@@ -206,7 +206,8 @@ A Claude Code plugin with ten skills:
   measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and since 1.0.38
   what is behind the plugin: a stale map, old rules lines; paid: headless
   `/skill-doctor` and `/doctor prompt-audit` runs), runs one `second-opinion` consult on all findings, and ends
-  with a report: one line per project skill, then numbered findings to choose from. It can cost
+  with a report: how the second opinion came out (its first line since 1.0.43), one line per project
+  skill, then numbered findings to choose from. It can cost
   money, so it asks first, once, with a spending cap for the prompt-audit run (a number typed with
   the command is that cap and the yes; `/skill-doctor` adds at most $0.50, the consult is not
   capped); on a no, or with nothing to audit, only the free steps and the report run. The report is saved under `~/.claude/project-audits/`, outside the repository.

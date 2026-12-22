@@ -1405,12 +1405,62 @@ def stored_link(root, rel):
     return data.decode("utf-8", "replace") if out.startswith(b"120000 ") else None
 
 
+def path_parts(path):
+    """The drive and the names of an absolute path, from its text alone. Windows drops a name
+    before `..` when it opens a path, a link too; elsewhere `..` stays, for the walk."""
+    if os.name == "nt":
+        path = path.replace("/", "\\")
+        path = re.sub(r"(?i)^\\\\\?\\UNC\\", r"\\\\", path)
+        path = os.path.normpath(re.sub(r"(?i)^\\\\\?\\(?=[A-Z]:)", "", path))
+    drive, rest = os.path.splitdrive(path)
+    return [drive] + [part for part in rest.split(os.sep) if part not in ("", ".")]
+
+
+def link_refusal(root, given, path):
+    """Why `path`, a link or its target, must not be opened, else None. Walks it part by part and
+    asks the file system only about paths below `root` (a real path; `given` is the same folder as
+    the caller named it): a link's target can be a network path."""
+    home, given = ([os.path.normcase(part) for part in path_parts(p)]
+                   for p in (root, os.path.abspath(given)))
+    here, todo, links = [], path_parts(path), 0
+    while todo:
+        part = todo.pop(0)
+        if part == "..":
+            here = here[:-1] or here
+            continue
+        here.append(part)
+        at = [os.path.normcase(p) for p in here]
+        if at == given:
+            here = path_parts(root)
+        elif at[:len(home)] != home:
+            if at not in (home[:len(at)], given[:len(at)]):  # not on the way to the root either
+                return "a symlink out of the repository"
+        elif len(at) > len(home):
+            spot = os.path.join(root, *here[len(home):])
+            if is_link(spot):
+                try:
+                    text = os.readlink(spot)
+                except OSError:
+                    return "a broken symlink"
+            else:
+                text = stored_link(root, "/".join(here[len(home):]))
+            if text is not None:
+                links += 1
+                if links > 40:
+                    return "a broken symlink"
+                here, todo = [], path_parts(os.path.join(os.path.dirname(spot), text)) + todo
+    return None if len(here) >= len(home) else "a symlink out of the repository"
+
+
 def rules_link(root, name):
     """(target, None) of a rules file that is a link to a file in the repository, (None, reason)
     of any other link, None when it is no link."""
-    root = os.path.realpath(root)
+    given, root = root, os.path.realpath(root)
     path, linked, seen = os.path.join(root, name), is_link(os.path.join(root, name)), set()
     while True:
+        refusal = link_refusal(root, given, path) if linked else None
+        if refusal:
+            return None, refusal
         real = os.path.realpath(path)
         if linked and (real in seen or not os.path.exists(real)):
             return None, "a broken symlink"
@@ -1433,7 +1483,7 @@ def by_hand(root, states, now):
     """The lines of `rules-hint --check` from {file: (state, its link's target or None)}: where
     `rules-hint` refuses to run because of a link or a folder, an old state names the file to
     edit and `now`, what belongs there."""
-    refused = any(os.path.isdir(os.path.join(root, name)) or rules_link(root, name)
+    refused = any(rules_link(root, name) or os.path.isdir(os.path.join(root, name))
                   for name in states)
     return ["%s: %s%s%s" % (
         name, state, ", a symlink to " + target if target else "",
