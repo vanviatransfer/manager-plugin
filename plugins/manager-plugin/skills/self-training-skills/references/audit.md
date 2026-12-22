@@ -16,7 +16,8 @@ plugin skills, personal `~/.claude` files, hooks and scheduled tasks. The code-m
 rewritten on the next map refresh, so an edit there is lost and a broken marker fails the
 refresh; a duplicate between it and a project rule is never fixed by deleting the project's copy.
 The plugin's own `rules-hint` commands may update that line and block, on the owner's yes for
-that item; where they refuse a symlink, the same text goes into its target by hand.
+that item; where they refuse, the same text goes in by hand (a symlink: into its target),
+only inside the repository.
 
 1. **Size.** Measure each `.claude/skills/*/SKILL.md` in characters. Flag one over about 14,000
    characters: that is an estimate of the 5,000-token cap on what is re-injected of a skill after
@@ -25,9 +26,8 @@ that item; where they refuse a symlink, the same text goes into its target by ha
 2. **Rules only in references.** List the binding rules that live only in a skill's `references/`
    files: a file read during a session is summarized at compaction, not re-injected, so such a
    rule can be lost. A list, not a diff.
-3. **Duplicates and conflicts.** List duplicate or conflicting lines across `CLAUDE.md`
-   and `AGENTS.md` at any depth (vendored dirs aside), `.claude/rules/*.md`, their `@path` imports
-   and the project skills, each with its evidence (file:line of every copy) and a proposed fix.
+3. **Duplicates and conflicts.** List duplicate or conflicting lines across Scope's files, each with
+   its evidence (file:line of every copy) and a proposed fix.
    Call nothing "unused" without records: only marked worker skills have records (`<cmd> stats`);
    for anything else, say there are no records to tell.
    **Shared rule.** The same rule in 3 or more project skills is a numbered item that proposes one
@@ -47,10 +47,11 @@ that item; where they refuse a symlink, the same text goes into its target by ha
    records to tell") and whose result can be judged good or bad; not for reference or one-off
    skills, saying so. List them most used first, as one group whose members the owner can pick
    singly. Each names its body lines, its rules with no lesson or owner quote, and any shared-rule
-   move to make first. Ask the owner to run `/doctor prompt-audit <paths>`, the paths being the
-   `CLAUDE.md`, `AGENTS.md` and `.claude/{rules,skills,agents,commands}` that exist, never
-   `.claude/` whole (they keep personal `~/.claude`, worktrees and archived skills out of scope),
-   and paste its output, for rules written for older models. Records stay the main evidence.
+   move to make first. Ask the owner to run `/doctor prompt-audit <paths>`, the paths being
+   Scope's rules files and imports in the repository and the
+   `.claude/{rules,skills,agents,commands}` that exist, never `.claude/` whole (they keep personal
+   `~/.claude`, worktrees and archived skills out of scope), and paste its output, for rules
+   written for older models. Records stay the main evidence.
 5. **Report.** One page of findings, numbered so the owner can choose per item, each with its
    evidence and the proposed change. End the turn.
 6. **Apply.** Change nothing without the owner's approval of that item; an approval covers only

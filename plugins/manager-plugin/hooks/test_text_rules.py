@@ -1471,8 +1471,8 @@ class Release0969Test(unittest.TestCase):
                       "dirs aside), "
                       "`.claude/rules/*.md`, the files they import with `@path`, and its own "
                       "skills", audit)
-        self.assertIn("across `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside), "
-                      "`.claude/rules/*.md`, their `@path` imports and the project skills", audit)
+        self.assertIn("List duplicate or conflicting lines across Scope's files, each with its "
+                      "evidence (file:line of every copy)", audit)
         self.assertNotIn("never read for findings", audit)
 
     def test_living_plan_lands_before_it_stops(self):
@@ -3880,7 +3880,7 @@ class Release1015Test(unittest.TestCase):
 
     def test_code_map_docs(self):
         calls = self.read(SKILLS, "code-map", "references", "calls.md")
-        self.assertIn("**JavaScript and TypeScript callers** (since 1.0.15)", calls)
+        self.assertIn("**JavaScript and TypeScript callers**, read at query time", calls)
         self.assertNotIn("is not built yet", calls)
         skill = self.read(SKILLS, "code-map", "SKILL.md")
         self.assertIn("(JavaScript and TypeScript: callers by relative import, under possible: "
@@ -4388,9 +4388,10 @@ class Release1022Test(unittest.TestCase):
                        "Each bucket names the record window and how often the job is expected "
                        "to recur: a job that recurs rarely is not dead on a short window.",
                        "Unmarked skills: \"no records\".",
-                       "Ask the owner to run `/doctor prompt-audit <paths>`, the paths being the "
-                       "`CLAUDE.md`, `AGENTS.md` and `.claude/{rules,skills,agents,commands}` "
-                       "that exist, never `.claude/` whole (they keep personal `~/.claude`, "
+                       "Ask the owner to run `/doctor prompt-audit <paths>`, the paths being "
+                       "Scope's rules files and imports in the repository and the "
+                       "`.claude/{rules,skills,agents,commands}` that exist, never "
+                       "`.claude/` whole (they keep personal `~/.claude`, "
                        "worktrees and archived skills out of scope), and paste its output"):
             self.assertIn(needle, step)
 
@@ -5561,7 +5562,8 @@ class Release1037Test(unittest.TestCase):
             "item.",
             "- Delete a skill, or archive one except as `audit.md`'s **Retire**.",
             "- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's "
-            "`rules-hint`, or by hand in a symlink's target, for an item the owner chose.",
+            "`rules-hint`, or by hand in the repository where it refuses, for an item the owner "
+            "chose.",
             "- Call something unused without records, or remove a rule or skill only because \"a "
             "good model would do this anyway\".",
             "- Run paid on/off comparisons, merge unasked, force-push, or require CI.",
@@ -5611,8 +5613,9 @@ class Release1038Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         entry = "### 158. Skill link map and upgrade check (1.0.38)"
         self.pinned((entry, "Trigger: the owner asks for the page.",
-                     "After 20 runs without such a note, remove the line and the clause in "
-                     "`reviewer-brief.md`;"), todo)
+                     "Its clause on the `skills:` line of `changed` is the first cut, and the "
+                     "line goes with it, unless a saved full review holds a note that came from "
+                     "it."), todo)
         self.assertLess(todo.index("### 157. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         self.assertLess(todo.index("### Kill rule for the `skills:` line"),
@@ -5642,17 +5645,17 @@ class Release1038Test(unittest.TestCase):
                      "skills` and `<cmd> rules-hint <repo root> --check`. `<map cmd>` is "
                      "`<python> \"${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py\"`. Old or "
                      "stale → a finding whose fix is the command that updates it, or the hand "
-                     "fix its line names; `not checked` → one fixed by hand. Not set up → an "
-                     "optional item, never a fault: the project works without it. A rules file "
-                     "that is a symlink is normal: one item with its target, and `rules-hint` "
-                     "refuses it, so set up by hand in the target.",), audit)
+                     "fix its line names; `not checked` → one fixed by hand; a link out of the "
+                     "repository: only named. A rules file linked inside it is normal: one item, "
+                     "set up by hand in its target. Not set up → an optional item (skill line: "
+                     "only with marked skills).",), audit)
         self.assertLess(audit.index("## 1. "), audit.index("Behind the plugin:"))
         self.assertLess(audit.index("Behind the plugin:"), audit.index("## 2. "))
         self.assertLess(audit.index("No path left →"), audit.index("`git diff --stat <SHA>"),
                         "an empty path list would compare the whole tree")
         self.pinned(("The plugin's own `rules-hint` commands may update that line and block, on "
-                     "the owner's yes for that item; where they refuse a symlink, the same text "
-                     "goes into its target by hand.",),
+                     "the owner's yes for that item; where they refuse, the same text goes in "
+                     "by hand (a symlink: into its target), only inside the repository.",),
                     self.read(SKILLS, "self-training-skills", "references", "audit.md"))
 
     def test_pipeline_names_the_reconcile_file(self):
@@ -5760,12 +5763,12 @@ class Release1041Test(unittest.TestCase):
 
     def test_the_references_describe_the_new_lines(self):
         self.pinned(("`(+<k> more ...)` marks a cut list, a last `not read:` line source files "
-                     "the map could not read (grep those)",),
+                     "the map could not read (grep for the term)",),
                     self.read(SKILLS, "code-map", "SKILL.md"))
         self.pinned(("or `(narrow the term)` for items past the 50 per section, which no budget "
                      "brings back, or both with their counts",
                      "`not read: <k> source files (missing, too large, symlink or not text); grep "
-                     "them`"),
+                     "for the term`"),
                     self.read(SKILLS, "code-map", "references", "impact-budget.md"))
         self.pinned(("`not read:` on stderr names files left out: grep them.",),
                     self.read(SKILLS, "self-training-skills", "SKILL.md"))
@@ -5809,10 +5812,7 @@ class Release1043Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.43")
-        self.pinned(('<img alt="version 1.0.43" '
-                     'src="https://img.shields.io/badge/version-1.0.43-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1044Test
         self.pinned(("how the second opinion came out (its first line since 1.0.43)",),
                     self.read("docs", "skills.md"))
         todo = self.read("docs", "TODO.md")
@@ -5832,6 +5832,50 @@ class Release1043Test(unittest.TestCase):
                      "or the path) and `Audited SHA:`; raw outputs beside it.",
                      "The previous audit is the newest report (step 6) with the same `Repo:`."),
                     audit)
+
+
+class Release1044Test(unittest.TestCase):
+    """1.0.44: audits edit nothing outside the repository and cover their whole Scope, the
+    symlink sentence names its exception, code-map texts name a step that works."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.44")
+        self.pinned(('<img alt="version 1.0.44" '
+                     'src="https://img.shields.io/badge/version-1.0.44-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 164. Audits stay in the repository and cover their scope, code-map texts name "
+                 "a step that works (1.0.44)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 163. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_symlink_sentence_names_its_exception(self):
+        self.pinned(("reads nothing through a symlink (`rules-hint --check`: only one in the "
+                     "repository).",), self.read(SKILLS, "self-training-skills", "SKILL.md"))
+        self.pinned(("except by rules-hint --check: a rules file whose link stays in the "
+                     "repository.",),
+                    self.read(SKILLS, "self-training-skills", "scripts", "skilltrain.py"))
+        self.pinned(("only `rules-hint --check` reads a rules file through a link that stays in "
+                     "the repository.",),
+                    self.read(SKILLS, "code-map", "references", "layout.md"))
+
+    def test_code_map_references_leave_who_asks_to_the_briefs(self):
+        self.pinned(("# `calls` Read by the code-map skill when using `calls`. No hook runs it and "
+                     "it adds nothing to the map. **`<cmd> calls",),
+                    self.read(SKILLS, "code-map", "references", "calls.md"))
+        self.pinned(("Read by the code-map skill when using `impact` or `query --budget`. "
+                     "**`<cmd> impact",),
+                    self.read(SKILLS, "code-map", "references", "impact-budget.md"))
+
+    def test_a_consult_on_a_retro_gets_the_waiting_entries(self):
+        self.pinned(("the owner's idea as stated. With a retro output, also the `docs/TODO.md` "
+                     "entries that wait for a retro.",),
+                    self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
 
 
 if __name__ == "__main__":

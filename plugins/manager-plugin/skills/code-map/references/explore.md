@@ -79,7 +79,7 @@ Then, once per name:
   resolves and what doesn't.
 - C and C++: `callers: not resolved for C/C++; run calls <name> (text occurrences) or grep -n -w
   <name>`;
-- JavaScript and TypeScript (since 1.0.15; a name with no Python definition): never confident:
+- JavaScript and TypeScript (a name with no Python definition): never confident:
   `callers: JavaScript/TypeScript callers are listed under possible: only (read from imports, not
   proof)`, then `possible: <n> (calls <name> lists them); bound by import:` and up to 10 of its
   `call (bound by import)` lines (`calls.md`), then `more: <k>; run calls <name>`;

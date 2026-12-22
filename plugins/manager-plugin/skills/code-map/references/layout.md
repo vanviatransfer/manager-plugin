@@ -21,7 +21,8 @@ wrote, no symlink on the way, and no hand-written file in its page folder):
 
 If none is free, it stops and asks for a `map` in `.codemap.json`. A hand-written file is never
 overwritten, and inside the repository nothing is read or written through a symlink (on Windows
-also a junction, with Python 3.12+), `.codemap.json` included. An explicit `--out` outside the
+also a junction, with Python 3.12+), `.codemap.json` included; only `rules-hint --check` reads a
+rules file through a link that stays in the repository. An explicit `--out` outside the
 repository is the caller's choice; there only existing files are protected.
 
 The first `build` writes `.codemap.json`. Commit it with the map so every later run, on any machine,

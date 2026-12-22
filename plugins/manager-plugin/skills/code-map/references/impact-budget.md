@@ -1,7 +1,6 @@
 # `impact` and `query --budget`
 
-Read by the code-map skill when using `impact` or `query --budget`. Neither runs by default: no
-hook, brief or skill step calls them.
+Read by the code-map skill when using `impact` or `query --budget`.
 
 **`<cmd> impact <path>...`** (or `impact --base <sha>`: the files changed since that commit,
 compared with the working tree, as `mentions` takes them; `--depth <n>`, default 2). Per file the
@@ -29,7 +28,7 @@ order. The first item is always kept; an item that doesn't fit is skipped and la
 still go in; a cut ends with `… <k> more (raise --budget)`, or `(narrow the term)` for items past
 the 50 per section, which no budget brings back, or both with their counts. As in plain `query`, a
 path shows 20 importers, possible importers and mentions each, then `(+<k> more ...)`, and a last
-line `not read: <k> source files (missing, too large, symlink or not text); grep them` counts the
-source files the map could not read. Sections keep their order (definitions,
+line `not read: <k> source files (missing, too large, symlink or not text); grep for the term`
+counts the source files the map could not read. Sections keep their order (definitions,
 paths, vault pages); one whose items were all cut is left out. Without `--budget`, `query` is
 unchanged.

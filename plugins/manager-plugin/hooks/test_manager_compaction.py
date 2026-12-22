@@ -611,9 +611,9 @@ class SizeCeilingTest(unittest.TestCase):
         texts and the prompt-audit path list (audit.md 4319 -> 5593), adopt.md's kept rules and
         invocation settings (1025 -> 1278). 1.0.38: the owner's yes for the plugin's own
         `rules-hint` (audit.md 5593 -> 5698). 1.0.39: its fix by hand behind a symlink (audit.md
-        5698 -> 5771)."""
+        5698 -> 5771). 1.0.44: lowered to its new length (audit.md 5771 -> 5713)."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1278, "audit.md": 5771, "evidence-rules.md": 2286,
+        ceilings = {"adopt.md": 1278, "audit.md": 5713, "evidence-rules.md": 2286,
                     "lessons-format.md": 4431, "records-format.md": 1801,
                     "skill-template.md": 3587}
         self.assertEqual(sorted(os.listdir(folder)), sorted(ceilings))

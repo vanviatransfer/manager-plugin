@@ -1,8 +1,6 @@
 # `calls`
 
-Read by the code-map skill when using `calls`. No hook runs it and it adds nothing to the map;
-the reviewer brief asks for it (plus a grep) only for a function whose signature or behaviour
-changed, when a `Code map` command is given.
+Read by the code-map skill when using `calls`. No hook runs it and it adds nothing to the map.
 
 **`<cmd> calls <name>...`** (`--all`: no cap). Who calls a Python function or method, before
 changing its signature or behaviour (other languages: below). A `<name>` is a function or class name
@@ -92,7 +90,7 @@ never seen; when every name is defined only in C/C++, the `coverage:` line descr
 (nothing resolved).
 
 **JavaScript, TypeScript and the other line-pattern languages** (Go, Java, Kotlin, C#, Scala, Rust,
-PHP, Ruby, Swift; since 0.9.55), for a name with no Python or C/C++ definition (one with such a
+PHP, Ruby, Swift), for a name with no Python or C/C++ definition (one with such a
 definition gets the sections above, unchanged). Outside JavaScript and TypeScript nothing is
 resolved (JavaScript and TypeScript callers: the next paragraph). `definitions:` adds each symbol
 the map's line patterns find for the name (the ones `explore` finds; in JavaScript and TypeScript
@@ -108,7 +106,7 @@ strings included), imports, re-exports and methods not followed`, and counts the
 those files as `in other files`. When every name is defined only there, the `coverage:` line says
 those calls are not resolved.
 
-**JavaScript and TypeScript callers** (since 1.0.15), read at query time from line patterns (no
+**JavaScript and TypeScript callers**, read at query time from line patterns (no
 parser, nothing stored). They are never confident: `callers:` says `callers: JavaScript/TypeScript
 callers are listed under possible: only (read from imports, not proof)`, and every call lands under
 `possible:`, the best kind first. `call (bound by import) in <symbol>` (the nearest earlier column-0

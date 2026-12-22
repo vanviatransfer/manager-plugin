@@ -50,7 +50,8 @@ Formats: `references/skill-template.md`, `references/records-format.md`,
 
 `<cmd>` is `<python> "${CLAUDE_SKILL_DIR}/scripts/skilltrain.py"`, with the Python the code-map
 skill's rule picks (no Python → offer its install command, once). Standard library only; it runs
-no project code and reads nothing through a symlink.
+no project code and reads nothing through a symlink (`rules-hint --check`: only one in the
+repository).
 - `<cmd> check <skill dir> [--triggers-from <git ref>]`: exit 0 if the skill is well formed, 1
   with one line per problem, 2 for a bad path (or a ref that isn't a commit, or no git). Unmarked
   skills are not checked. Besides the template's shape it checks the routing: every file under
@@ -67,7 +68,7 @@ no project code and reads nothing through a symlink.
   case), as `<skill>: <file>:<line>[ L<n>]: <text>`, then ` [<heading>, <first>-<last>]` for a
   skill or reference file: read only that range; at most 50, then a `(cut: ...)` line. Exit 0
   with hits, 1 with none, 2 for a bad path or an empty term (`--` before a term that starts with
-  `-`). `not read:` on stderr names files left out: grep them. It reads the files on every call and writes nothing.
+  `-`). `not read:` on stderr names files left out: grep them. It writes nothing.
 - `<cmd> rules-hint <repo root>` (`--remove` takes it out): puts the instruction line below into
   `CLAUDE.md` once (created with a title if missing), or updates it in place in `AGENTS.md` or
   `CLAUDE.md` where it already is (a second copy is dropped); with no marked skill it writes
@@ -79,7 +80,7 @@ no project code and reads nothing through a symlink.
   the last changelog entry (for an entry without one, the rows dated strictly after its date).
 - `<cmd> due <repo root>`: one line per marked skill.
 
-The instruction line, for this skill and for every session in a project with marked skills:
+The instruction line, for every session in a project with marked skills:
 - before searching skill files use `skilltrain.py query`; after changing a skill run `skilltrain.py check`
 
 The plugin's search hook blocks a session's first search of skill files once with that `query`

@@ -233,6 +233,11 @@
   manager run, by version and model strategy, from the records (no cost). If it stays high
   there, ask the owner for a capped paid comparison of a larger reviewer `autoCompactWindow`
   (now 200000 in `agents/reviewer.md`). Do not raise it before that.
+- From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
+  say "State lives in git and the plan; after a compaction, re-derive it from them", but a
+  researcher has neither, a reviewer resumes from its notes outside the repository, and a worker
+  may have no plan. No recorded harm. Trigger: the same retro, or a compacted agent of one of these
+  types that lost its place.
 
 ### Model-invoked session-handoff — owner wants it
 
@@ -265,13 +270,6 @@
 ### Wording fixes held back (prompt audit after 1.0.35) — first Opus 5.6 run or a free slot
 
 - Paths under `plugins/manager-plugin/skills/`, lines as of 1.0.35, in this order:
-  - code-map/references/impact-budget.md:3-4, "no hook, brief or skill step calls them": wrong,
-    the improvement brief (manager/references/brief-improvement.md:32-33) names `impact`. Fix:
-    "no hook calls them; the improvement brief may use `impact`".
-  - code-map/references/calls.md:4-5, "the reviewer brief asks for it (plus a grep) only for a
-    function whose signature or behaviour changed": the implementer brief asks for it too, and
-    the reviewer brief says "changed functions' callers". Fix: "the implementer brief asks for it
-    before changing a function, the reviewer brief for changed functions (each plus a grep)".
   - think-first/SKILL.md:21-22, fix: "state those defaults in one line and stop; the session goes
     on with the task on them, unless the user objects."
   - manager/references/model-strategy.md:115-116, "is such a model decision too", fix: "is a
@@ -279,8 +277,7 @@
   - manager/references/dispatch.md:126, "Within that lifetime, first ask the current one for the
     brief's note", fix: "Within the cache lifetime, first ask the outgoing implementer for the
     brief's note".
-- Trigger: the first Opus 5.6 run shows one of them, or the next release has a free slot (the two
-  code-map lines first).
+- Trigger: the first Opus 5.6 run shows one of them, or the next release has a free slot.
 
 ### project-audit in ordinary projects (1.0.37) — on evidence
 
@@ -301,11 +298,34 @@
   them in Obsidian's graph would be one more file to keep current, so none is written.
 - Trigger: the owner asks for the page.
 
-### Kill rule for the `skills:` line (1.0.38) — each retro
+### Kill rule for the `skills:` line (1.0.38) — when `reviewer-brief.md` needs words
 
-- Each retro counts the `skills` calls and the reviewers' notes that came from a `skills:` line of
-  `changed`. After 20 runs without such a note, remove the line and the clause in
-  `reviewer-brief.md`; the `skills` command is judged by its own calls.
+- Trigger: `reviewer-brief.md` next needs words (it is at its ceiling). Its clause on the `skills:`
+  line of `changed` is the first cut, and the line goes with it, unless a saved full review holds a
+  note that came from it. The `skills` command is judged by its own calls.
+- If the clause is edited and kept, `never a blocker` becomes `unless blocker grounds apply`.
+
+### No outcome line when nothing is chosen (1.0.43) — at the next edit of that line
+
+- `project-audit` asks for second-opinion's outcome line only in **Apply**, so a consult after which
+  the owner picks nothing is not recorded. Candidate: "also when nothing is chosen".
+- Trigger: `project-audit/SKILL.md` is next edited for its outcome line. One audit (2026-12-22)
+  applied items and wrote none: first find out why.
+
+### Session note for a rules file that is not UTF-8 (1.0.42) — at the next `RULES_VERSION` bump
+
+- The note says to add the block by hand; it should say to save the file as UTF-8. With such an
+  `AGENTS.md` and a `CLAUDE.md` that is a folder or a link, it leaves out the second reason
+  (`hint_refusal` in `codemap.py`). `rules-hint`'s own message can stay.
+- Trigger: the next `RULES_VERSION` bump, when this note prints again.
+
+### Odd names in a rules-file link's target on Windows (1.0.43) — at the next edit of `rules_link`
+
+- A target part made only of dots or spaces, or `NUL`, is walked wrongly: `rules-hint --check` can
+  name another file in the repository or give the wrong reason. It reads nothing outside, and only
+  a crafted link has such a part. Candidate, in `codemap.py` and `skilltrain.py`: "a broken symlink"
+  when `part.rstrip(". ")` is empty or `os.path.abspath(spot)` is not below the root.
+- Trigger: the next edit of `rules_link`.
 
 ### Read's default range in `usage.py` (1.0.40) — at the next `usage.py` change
 
@@ -6242,6 +6262,22 @@ Each item in its smallest form.
 - Tests: `test_skill_links.py` (a recorder fails every file-system call outside the root) and
   `test_calls.py` (mutation-checked), `Release1043Test`; the 1.0.42 version pin is relaxed. Ceiling
   raised by exactly the added text: project-audit SKILL.md 7630 -> 7857 characters.
+
+### 164. Audits stay in the repository and cover their scope, code-map texts name a step that works (1.0.44)
+
+- **Audits**: a rules file that links out of the repository is only named, never edited; every other
+  `not checked` reason is still fixed by hand, inside the repository. The skill line is an optional
+  item only where a marked skill exists. The Audit mode's prompt-audit paths are its whole Scope:
+  nested rules files and `@path` imports too.
+- "Reads nothing through a symlink" now names its exception, `rules-hint --check`, in
+  self-training-skills SKILL.md, `skilltrain.py` and the code map's `layout.md`.
+- **`codemap.py query`**: the `not read:` line prints a count, no names, so it says "grep for the
+  term" instead of "grep them". `impact-budget.md` and `calls.md` no longer say who asks for the
+  commands (the briefs do); version notes left `calls.md` and `explore.md`.
+- **Pipeline skill** (repo only): a consult on a retro also gets the entries here that wait for one.
+- Tests: `test_impact.py`, `Release1044Test` and the pins of the changed texts (mutation-checked);
+  the 1.0.43 version pin is relaxed. No ceiling raised; audit.md's lowered 5771 -> 5713
+  characters.
 
 ## Rejected
 

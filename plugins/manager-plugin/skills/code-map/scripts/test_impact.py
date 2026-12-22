@@ -206,7 +206,7 @@ class ImpactTest(unittest.TestCase):
                           "`#include` ends this path)\n    (+1 more possible importers)\n", out)
             self.assertEqual(out.count("more"), 1)
 
-    NOT_READ = ("not read: %s (missing, too large, symlink or not text); grep them\n")
+    NOT_READ = ("not read: %s (missing, too large, symlink or not text); grep for the term\n")
 
     def test_query_counts_the_source_files_it_could_not_read(self):
         self.write("big.bin", "x\0")

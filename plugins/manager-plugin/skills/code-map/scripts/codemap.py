@@ -2960,8 +2960,8 @@ def query_unread(files, info):
     """[`query`'s last line] when `scan` could not read some of its source files, else []."""
     unread = sum(1 for f in files if f not in info
                  and posixpath.splitext(f)[1].lower() in LANG)
-    return ["not read: %d source file%s (missing, too large, symlink or not text); grep them"
-            % (unread, "" if unread == 1 else "s")] if unread else []
+    return ["not read: %d source file%s (missing, too large, symlink or not text); "
+            "grep for the term" % (unread, "" if unread == 1 else "s")] if unread else []
 
 
 def ranked_cut(cut, over):
