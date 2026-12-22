@@ -317,6 +317,15 @@
 - The general-purpose block does not cover the built-in `claude` agent type. Measure its start
   tokens once; block it only if they are near general-purpose's.
 
+### Run markers left behind (1.0.42) — open
+
+- A manager run that ends without the final report or a handoff leaves its marker,
+  `~/.claude/manager-runs/active/<session id>`, behind; nothing removes it later.
+- Find a safe way to tell a finished run's marker from the marker of a live or paused session (a
+  paused one can be resumed days later, so age alone does not tell), and clean up only on the
+  owner's yes.
+- Trigger: the next release that touches the run markers or their hooks.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -6181,12 +6190,31 @@ Each item in its smallest form.
 - **Resume nudge.** Its message said that a resume re-writes the cache, which is false while the
   cache is warm. It now says that a resume re-reads the context on every request and re-writes it
   once the cache has expired; when it blocks is unchanged.
-- Left out: the 50 cap and the scan's own limits, both on purpose; files `query` never lists
-  (symlinks under a skill's `references/`).
+- Left out: the 50 cap and the scan's own limits, both on purpose; symlinks under a skill's
+  `references/`, which `query` did not name (done in 1.0.42, item 162).
 - Tests: `test_impact.py` (the wrong `raise --budget` pin is changed), `test_skilltrain.py`,
   `test_resume_nudge.py` and `Release1041Test` (mutation-checked); the 1.0.40 version pin is
   relaxed. Ceiling raised by exactly the added text: self-training-skills SKILL.md
   12732 -> 12787 characters.
+
+### 162. Linked references named, submodules not counted, rules note for linked files (1.0.42)
+
+- **`skilltrain.py query`** names the symlinks under a marked skill's `references/` (a file, a
+  folder as one entry that is never entered, or `references/` itself) on its `not read:` line.
+  Names starting with a dot stay out. stdout, exit codes and `check` are unchanged.
+- **`codemap.py calls`** no longer counts a submodule as a tracked file it did not read, nor lists
+  one named like a Python file under `not parsed:`. The Python `coverage:` line names submodules
+  among what it does not see, since that count was their only trace.
+- **Session note.** When `AGENTS.md` or `CLAUDE.md` holds an old block and the other is a symlink
+  (also one git checked out as a text file) or a folder, the note offered `rules-hint`, which
+  refuses there. It now names `rules-hint --check` and an edit by hand, still only on a yes. Both
+  use one test, `rules_refused`; the hook runs it only for a repository already found old.
+- Left out: both files linking to a third file stay silent, on purpose: following a repository's
+  link at every session start could reach a network path. The C/C++, JavaScript and other-language
+  `coverage:` lines don't name submodules.
+- Tests: `test_skilltrain.py`, `test_calls.py`, `test_prefer_plugin_agents.py` and
+  `Release1042Test` (mutation-checked); the 1.0.41 version pin is relaxed. `test_cpp.py`
+  keeps its old output hash: the new coverage word is taken out before hashing. No ceiling raised.
 
 ## Rejected
 

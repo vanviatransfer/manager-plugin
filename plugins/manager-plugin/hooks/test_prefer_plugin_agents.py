@@ -680,6 +680,80 @@ class RulesVersionHookTest(unittest.TestCase):
             portability.symlink(self, target, os.path.join(self.root, "AGENTS.md"))
             self.assert_silent()  # a linked rules file is never read
 
+    def store_link(self, name, target):
+        """A link as git checks it out without `core.symlinks`: a small text file."""
+        def git(*args):
+            return subprocess.run(["git", "-C", self.root, *args], check=True, env=self.env,
+                                  capture_output=True).stdout.decode().strip()
+        git("init", "-q")
+        self.write(name, target)
+        blob = git("hash-object", "-w", "--", name)
+        git("update-index", "--add", "--cacheinfo", "120000,%s,%s" % (blob, name))
+
+    def assert_by_hand(self, old="AGENTS.md"):
+        """The note names `--check`, which prints what to edit; the hook writes nothing."""
+        before = snapshot(self.tmp)
+        code, out, err = self.hook()
+        self.assertEqual((code, err, snapshot(self.tmp)), (0, "", before))
+        self.assertEqual(out, "manager-plugin: the code-map rules block in %s is older than this "
+                         "plugin's template (this note can arrive after the session's first "
+                         "turns). Unless a manager run is starting or under way (its setup PR does "
+                         "this), ask the user once, in their language, at your next reply to them, "
+                         "whether to update the block by hand as the output of `%s \"%s\" "
+                         "rules-hint --check --root \"%s\"` says (`rules-hint` itself refuses a "
+                         "symlink or a folder) and commit the change; edit only on a yes.\n"
+                         % (old, portability.hook_python(),
+                            portability.slashed(os.path.normpath(CODEMAP)),
+                            portability.slashed(self.root)))
+        p = subprocess.run(["sh", "-c", re.search(r"`(.+?)`", out).group(1)],
+                           capture_output=True, env=self.env, cwd=self.tmp)
+        self.assertEqual(p.returncode, 0, p.stderr.decode())
+        self.assertIn("fix by hand in %s (rules-hint refuses" % old, p.stdout.decode())
+        self.assertEqual(snapshot(self.tmp), before)
+
+    @needs_sh
+    def test_a_stored_link_gets_the_check_command(self):
+        """1.0.42: `rules-hint` refuses a repository whose other rules file is a link."""
+        self.write("AGENTS.md", self.old_block())
+        self.store_link("CLAUDE.md", "AGENTS.md")
+        self.assert_by_hand()
+        self.write("RULES.md", self.old_block())
+        self.store_link("AGENTS.md", "RULES.md")
+        self.assert_silent()  # links alone: on purpose, a link is never followed
+
+    @needs_sh
+    def test_a_folder_gets_the_check_command(self):
+        self.write("CLAUDE.md", self.old_block())
+        os.makedirs(os.path.join(self.root, "AGENTS.md"))
+        self.assert_by_hand("CLAUDE.md")
+
+    @needs_sh
+    def test_a_symlink_gets_the_check_command(self):
+        self.write("AGENTS.md", self.old_block())
+        portability.symlink(self, "AGENTS.md", os.path.join(self.root, "CLAUDE.md"))
+        self.assert_by_hand()
+        os.rename(os.path.join(self.root, "AGENTS.md"), os.path.join(self.root, "RULES.md"))
+        portability.symlink(self, "RULES.md", os.path.join(self.root, "AGENTS.md"))
+        self.assert_silent()
+
+    @needs_sh
+    def test_only_the_affected_repository_below_gets_the_check_command(self):
+        self.write("AGENTS.md", self.old_block())
+        other = os.path.join(self.tmp, "b repo")
+        os.makedirs(os.path.join(other, ".git"))
+        os.makedirs(os.path.join(other, "CLAUDE.md"))
+        shutil.copy(os.path.join(self.root, "AGENTS.md"), other)
+        out = self.hook(cwd=self.tmp)[1]
+        self.assertIn("whether to run ", out)
+        self.assertIn(" rules-hint --root \"%s\"` (AGENTS.md)" % portability.slashed(self.root),
+                      out)
+        self.assertIn(" rules-hint --check --root \"%s\"` (AGENTS.md: update the block by hand as "
+                      "its output says, since `rules-hint` itself refuses a symlink or a folder)"
+                      % portability.slashed(other), out)
+        self.assertEqual(out.count("by hand"), 1)
+        self.assertTrue(out.endswith(" and commit the changes; run or edit each only on a yes.\n"),
+                        out)
+
     def test_without_python_it_is_silent(self):
         self.write("AGENTS.md", self.old_block())
         tools = os.path.join(self.tmp, "bin")

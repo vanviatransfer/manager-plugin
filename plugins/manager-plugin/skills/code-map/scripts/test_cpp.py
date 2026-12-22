@@ -1158,7 +1158,8 @@ class ScaleTest(unittest.TestCase):
 class UnchangedTest(unittest.TestCase):
     def test_python_js_ts_output_as_before(self):
         """build, query, calls, explore and impact print what 0.9.26 printed, byte for byte
-        (since 1.0.15 with explore's JavaScript and TypeScript possible-only callers block)."""
+        (since 1.0.15 with explore's JavaScript and TypeScript possible-only callers block, since
+        1.0.42 with `submodules` in the `calls` coverage line, taken out before the hash)."""
         import hashlib
         tmp = portability.temp_dir()
         self.addCleanup(tmp.cleanup)
@@ -1177,6 +1178,8 @@ class UnchangedTest(unittest.TestCase):
             out.append(fh.read())
         got = "".join(out)
         self.assertNotIn("C/C++", got)
+        self.assertEqual(got.count("untracked files, submodules, "), 1)
+        got = got.replace("untracked files, submodules, ", "untracked files, ")
         self.assertEqual(hashlib.sha256(got.encode("utf-8")).hexdigest(), GOLDEN_SHA256, got)
 
 

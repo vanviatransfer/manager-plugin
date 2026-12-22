@@ -39,9 +39,11 @@ versioned marker. A `SessionStart` hook (`codemap-rules-version.sh`, async: its 
 after the first turns) adds one line when a session starts in a repository whose `AGENTS.md` or
 `CLAUDE.md` holds an outdated block: unless a manager run is starting or under way (its setup PR
 does this), the session asks the user once, at its next reply, whether to run the exact
-`rules-hint` command and commit the change, and runs it only on a yes. The hook reads those two
-files only, writes nothing, and stays silent everywhere else and on any error. Without Python,
-write the same block by hand:
+`rules-hint` command and commit the change, and runs it only on a yes. When one of the two is a
+symlink or a folder, which `rules-hint` refuses, the line names `rules-hint --check` instead: its
+output says what to edit by hand. The hook never follows a link (two linked files get no line),
+writes nothing, and stays silent everywhere else and on any error. Without Python, write the same
+block by hand:
 
 ```
 <!-- manager-plugin:code-map:begin v9 (managed by the code-map skill) -->
