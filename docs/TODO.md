@@ -303,14 +303,6 @@
   `changed`. After 20 runs without such a note, remove the line and the clause in
   `reviewer-brief.md`; the `skills` command is judged by its own calls.
 
-### Background-job check blocks on another agent's jobs (seen 2026-12) — open
-
-- In one session, read-only agents were blocked at hand-back three times by the SubagentStop
-  background-job check, over jobs that another agent or the main session had started. So
-  `background_tasks` seems to list the whole session's jobs, not only the agent's own.
-- To find out: whether an entry names its owner. If it does, the check can skip the others' jobs.
-  Not fixed in 1.0.38.
-
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -6119,6 +6111,29 @@ Each item in its smallest form.
   texts: `reviewer-brief.md` 1602 -> 1623 words, self-training-skills SKILL.md 12660 -> 12732,
   `audit.md` 5593 -> 5698, project-audit SKILL.md 6224 -> 6830,
   manager-retro SKILL.md 10073 -> 10105 characters.
+
+### 159. Own background jobs only, linked CLAUDE.md, skills in skipped folder names (1.0.39)
+
+- **Background-job check** (closes the entry opened at 1.0.38: agents held back over other agents'
+  jobs). The hooks reference (https://code.claude.com/docs/en/hooks.md, SubagentStop) says of
+  `background_tasks` and `session_crons`: "Both arrays are scoped to the parent session, not the
+  subagent." It documents no field that names a job's owner, so the agent's own transcript
+  (`agent_transcript_path`) decides: only a job whose start message is in a tool result there, or
+  that has a structured `backgroundTaskId` there, holds the agent back. The three start wordings
+  are measured (Claude Code 2.1.345-2.1.353, Windows), not documented. No readable transcript or
+  no job id: held back as before.
+- **`rules-hint --check`** in both scripts reads through a symlink to a file in the repository and
+  names it; a broken link, a loop, a folder or a link out of the repository stays `not checked`.
+  `rules-hint` refuses any link, so an old state then names the file to edit and the text that
+  belongs there. A link that git checked out as a small text file (`core.symlinks` false) counts
+  as a link: `rules-hint` used to append its block to it.
+- **`codemap.py skills`** and the `skills:` line of `changed` read a skill whose own folder,
+  directly under `skills`, has a skipped name (`coverage`, `dist`, `vendor`); never `.git`,
+  `node_modules`, `__pycache__`, `.venv` or `venv`, nor below another skipped folder. The code
+  map is unchanged.
+- Tests: `test_stop_jobs.py`, `test_skill_links.py` (both scripts) and `Release1039Test`
+  (mutation-checked); the 1.0.38 version pin is relaxed. Ceilings raised by exactly the added
+  texts: project-audit SKILL.md 6830 -> 7031, `audit.md` 5698 -> 5771 characters.
 
 ## Rejected
 

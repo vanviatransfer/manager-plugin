@@ -1374,6 +1374,62 @@ def rules_update(text, line, remove):
     return text + (eol if text else "") + RULES_LINE + eol
 
 
+def stored_link(root, rel):
+    """The target text of a link that git checked out as a small text file (Windows without
+    `core.symlinks`), else None: git's index says symlink and the file is one unended line."""
+    path = os.path.join(root, rel)
+    if is_link(path) or not os.path.isfile(path) or not 0 < os.path.getsize(path) <= 4096:
+        return None
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if b"\n" in data:
+        return None
+    try:
+        out = subprocess.run(["git", "-C", root, "ls-files", "-s", "--", rel],
+                             stdin=subprocess.DEVNULL, capture_output=True).stdout
+    except OSError:
+        return None
+    return data.decode("utf-8", "replace") if out.startswith(b"120000 ") else None
+
+
+def rules_link(root, name):
+    """(target, None) of a rules file that is a link to a file in the repository, (None, reason)
+    of any other link, None when it is no link."""
+    root = os.path.realpath(root)
+    path, linked, seen = os.path.join(root, name), is_link(os.path.join(root, name)), set()
+    while True:
+        real = os.path.realpath(path)
+        if linked and (real in seen or not os.path.exists(real)):
+            return None, "a broken symlink"
+        seen.add(real)
+        try:
+            rel = os.path.relpath(real, root).replace(os.sep, "/")
+        except ValueError:  # Windows: another drive
+            rel = ".."
+        if linked and rel.split("/")[0] == "..":
+            return None, "a symlink out of the repository"
+        if linked and not os.path.isfile(real):
+            return None, "a symlink to a folder"
+        text = stored_link(root, rel)
+        if text is None:
+            return (rel, None) if linked else None
+        path, linked = os.path.join(os.path.dirname(real), text), True
+
+
+def by_hand(root, states, now):
+    """The lines of `rules-hint --check` from {file: (state, its link's target or None)}: where
+    `rules-hint` refuses to run because of a link or a folder, an old state names the file to
+    edit and `now`, what belongs there."""
+    refused = any(os.path.isdir(os.path.join(root, name)) or rules_link(root, name)
+                  for name in states)
+    return ["%s: %s%s%s" % (
+        name, state, ", a symlink to " + target if target else "",
+        "; fix by hand in %s (rules-hint refuses a symlink or a folder): replace it with %s" % (
+            target or name, now)
+        if refused and state.startswith("old") else "")
+        for name, (state, target) in states.items()]
+
+
 def run_rules_hint(root, remove=False):
     """The one-line instruction: updated in place in AGENTS.md or CLAUDE.md where it is (a
     second copy dropped), else appended to CLAUDE.md (created if missing), only when the
@@ -1381,7 +1437,7 @@ def run_rules_hint(root, remove=False):
     texts = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
         path = os.path.join(root, name)
-        if is_link(path) or os.path.isdir(path):
+        if is_link(path) or os.path.isdir(path) or stored_link(root, name) is not None:
             print("error: %s is a symlink or a folder; refused" % name, file=sys.stderr)
             return 2
         texts[name] = None
@@ -1424,10 +1480,12 @@ def run_rules_hint(root, remove=False):
 
 def run_rules_check(root):
     """`rules-hint --check`: the state of the line in each rules file; writes nothing."""
+    states = {}
     for name in ("AGENTS.md", "CLAUDE.md"):
-        path = os.path.join(root, name)
-        if is_link(path) or os.path.isdir(path):  # rules-hint refuses it too
-            print("%s: not checked (a symlink or a folder)" % name)
+        target, reason = rules_link(root, name) or (None, None)
+        path = os.path.join(os.path.realpath(root), target or name)
+        if reason or os.path.isdir(path):  # rules-hint refuses it too
+            states[name] = "not checked (%s)" % (reason or "a symlink or a folder"), None
             continue
         text = ""
         if os.path.lexists(path):
@@ -1436,11 +1494,13 @@ def run_rules_check(root):
             try:
                 text = raw.decode("utf-8")
             except UnicodeDecodeError:  # rules-hint refuses it too
-                print("%s: not checked (not UTF-8)" % name)
+                states[name] = "not checked (not UTF-8)", target
                 continue
         marked = [ln for ln in text.splitlines() if RULES_PREFIX in ln]
-        print("%s: %s" % (name, "none" if not marked else "current" if all(
-            ln in (RULES_LINE, RULES_LINE_CREATED) for ln in marked) else "old"))
+        states[name] = "none" if not marked else "current" if all(
+            ln in (RULES_LINE, RULES_LINE_CREATED) for ln in marked) else "old", target
+    for line in by_hand(root, states, "`%s`" % RULES_LINE):
+        print(line)
     return 0
 
 

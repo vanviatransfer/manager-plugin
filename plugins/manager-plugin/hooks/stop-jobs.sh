@@ -3,8 +3,9 @@
 # researcher, fallback) back once when it stops while its own background shell job still runs:
 # such a job is killed when a foreground agent stops (measured on Claude Code 2.1.334, about
 # 0.4 s after the stop), so its result reaches no one. The input's `background_tasks` lists the
-# job (`"type":"shell","status":"running"`); with `stop_hook_active` false it prints
-# `{"decision":"block","reason":...}`: wait for the job and report its
+# whole session's jobs (`"type":"shell","status":"running"`); stop_jobs.py keeps those whose start
+# is in the agent's own transcript (`agent_transcript_path`), and with `stop_hook_active` false it
+# prints `{"decision":"block","reason":...}`: wait for the job and report its
 # result first. With `stop_hook_active` true it allows the stop; a `subagent` entry
 # never counts. Plain POSIX sh: inputs without a plugin agent, a shell task and a running one exit
 # here with no process started; the logic is stop_jobs.py beside the manager skill's usage.py,

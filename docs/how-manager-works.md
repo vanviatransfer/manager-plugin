@@ -494,11 +494,14 @@ environment's variables turns it off.
 **Background-job check** (`SubagentStop`; `hooks/stop-jobs.sh` with
 `skills/manager/scripts/stop_jobs.py`; 0.9.104). Claude Code kills a foreground agent's
 still-running background shell job when the agent stops (measured: within a second), so its result
-reaches no one. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while its
-input's `background_tasks` lists a `shell` task that is `running`, and `stop_hook_active` is false,
+reaches no one. When the plugin's implementer, worker, reviewer, researcher or fallback agent stops while a
+`shell` task that it started is `running`, and `stop_hook_active` is false,
 the hook blocks the stop once (`decision: block`): wait for the job and report its result
 first. A second stop (`stop_hook_active` true) goes through; a `subagent`
-entry (a background agent lists itself) never counts. The sh script starts Python only when the
+entry (a background agent lists itself) never counts. The input's `background_tasks` lists the
+whole session's jobs, so since 1.0.39 only a job whose start is in a tool result of the agent's own
+transcript counts; without a readable transcript or a job id, every running one does. The sh script
+starts Python only when the
 input names a plugin agent, a shell task and a running one; it writes nothing and fails open.
 
 **Session record** (`SubagentStop`; `hooks/session-record.sh` with

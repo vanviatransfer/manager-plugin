@@ -16,7 +16,7 @@ plugin skills, personal `~/.claude` files, hooks and scheduled tasks. The code-m
 rewritten on the next map refresh, so an edit there is lost and a broken marker fails the
 refresh; a duplicate between it and a project rule is never fixed by deleting the project's copy.
 The plugin's own `rules-hint` commands may update that line and block, on the owner's yes for
-that item.
+that item; where they refuse a symlink, the same text goes into its target by hand.
 
 1. **Size.** Measure each `.claude/skills/*/SKILL.md` in characters. Flag one over about 14,000
    characters: that is an estimate of the 5,000-token cap on what is re-injected of a skill after

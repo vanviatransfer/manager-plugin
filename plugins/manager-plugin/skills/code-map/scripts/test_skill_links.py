@@ -8,6 +8,7 @@ import io
 import os
 import posixpath
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -269,6 +270,56 @@ class SkillsTest(Repo):
             fh.write("`a.py`\n")
         self.assertEqual(len(self.skills("a.py")), 1, "untracked: not read")
 
+    def test_a_skill_in_a_folder_with_a_skipped_name(self):
+        """1.0.39: directly under `skills`, in git and outside it; the map skips it as before."""
+        self.add({".claude/skills/coverage/SKILL.md": "# Cov\n\n`src/a.py`\n",
+                  ".claude/skills/coverage/references/r.md": "# Ref\n\n`src/b.py`\n",
+                  ".claude/skills/coverage/dist/no.md": "`src/no.py`\n",
+                  ".claude/skills/coverage/go.py": "def cov_go():\n    pass\n",
+                  ".claude/skills/other/SKILL.md": "`coverage`, `../coverage/references/r.md`\n",
+                  "x/skills/dist/SKILL.md": "x\n", "skills/vendor/SKILL.md": "x\n",
+                  "src/a.py": "x = 1\n", "src/b.py": "x = 1\n", "src/no.py": "x = 1\n"})
+        for where in ("git", "no git"):
+            if where == "no git":
+                shutil.rmtree(os.path.join(self.root, ".git"), onerror=self.writable)
+            self.assertEqual(self.skills(), [
+                "coverage (.claude/skills/coverage): 2 files; named by: other",
+                "dist (x/skills/dist)",
+                "other (.claude/skills/other): 1 file; names: coverage",
+                "vendor (skills/vendor)"], where)
+            self.assertEqual(self.skills("coverage"), [
+                "named by: other", "uses: src/a.py (SKILL.md:3)",
+                "uses: src/b.py (references/r.md:3)", "SKILL.md:1-3 Cov (17 chars)",
+                "references/r.md:1-3 Ref (17 chars)"], where)
+            self.assertEqual(self.skills("src/b.py"),
+                             ['coverage references/r.md:1-3 "Ref" (line 3, exact)'], where)
+            self.assertEqual(self.skills("src/no.py"), ["no skill names src/no.py"], where)
+            self.assertNotIn("go.py", run("query", "cov_go", "--root", self.root)[1], where)
+
+    @staticmethod
+    def writable(function, path, _):
+        os.chmod(path, 0o700)  # git's objects are read-only on Windows
+        function(path)
+
+    def test_folders_that_stay_skipped(self):
+        self.add(dict({"s/skills/%s/SKILL.md" % name: "x\n" for name in (
+            "node_modules", "__pycache__", ".venv", "venv")}, **{
+                "vendor/x/skills/foo/SKILL.md": "x\n", "vendor/skills/foo/SKILL.md": "x\n",
+                "vendor/skills/dist/SKILL.md": "x\n", "node_modules/skills/foo/SKILL.md": "x\n",
+                "dist/SKILL.md": "x\n", "skills/a/dist/SKILL.md": "x\n",
+                "skills/vendor/SKILL.md": "x\n", "skills/vendor/skills/foo/SKILL.md": "x\n",
+                "skills/vendor/skills/foo/r.md": "`a.py`\n", "a.py": "x = 1\n",
+                "skills/coverage/r.md": "`a.py`\n"}))
+        self.assertNotIn(".git", codemap.SKILL_DIRS, "git never tracks such a path")
+        for where in ("git", "no git"):
+            if where == "no git":
+                shutil.rmtree(os.path.join(self.root, ".git"), onerror=self.writable)
+                os.makedirs(os.path.join(self.root, "t", "skills", ".git"))
+                shutil.copy(os.path.join(self.root, "dist", "SKILL.md"),
+                            os.path.join(self.root, "t", "skills", ".git"))
+            self.assertEqual(self.skills(), ["vendor (skills/vendor)"], where)
+            self.assertEqual(self.skills("a.py"), ["no skill names a.py"], where)
+
     def test_nearest_skill_owns_a_file_and_same_names(self):
         self.add({"a/x/SKILL.md": "x\n", "a/x/sub/y/SKILL.md": "`f.py`\n", "b/x/SKILL.md": "`y`\n",
                   "f.py": "x\n"})
@@ -348,6 +399,12 @@ class ChangedSkillsTest(Repo):
             "  skills: deploy references/notes.md:1, release SKILL.md:3 (by name)"], out)
         self.assertEqual(sum("notes.md" in ln for ln in out.splitlines()), 2,
                          "a skill's own file: no line")
+
+    def test_a_skill_in_a_folder_with_a_skipped_name(self):
+        base = self.commit({".claude/skills/coverage/SKILL.md": "`a.py`\n", "a.py": "A = 1\n",
+                            "vendor/skills/foo/SKILL.md": "`a.py`\n"})
+        out = self.changed(base, self.commit({"a.py": "A = 2\n"}))
+        self.assertIn("  skills: coverage SKILL.md:1\n", out)
 
     def test_a_file_without_an_extension(self):
         base = self.commit({"s/SKILL.md": "`Makefile` `Dockerfile`\n", "Makefile": "a:\n",
@@ -540,6 +597,148 @@ class RulesCheckTest(Repo):
         os.makedirs(os.path.join(self.root, "CLAUDE.md"))
         self.assertEqual(run("rules-hint", "--check", "--root", self.root)[1].splitlines()[1],
                          "CLAUDE.md: not checked (a symlink or a folder)")
+
+
+class LinkedRulesTest(Repo):
+    """1.0.39: `rules-hint --check` of both scripts reads through a link inside the repository."""
+
+    BLOCK = "\n".join(codemap.RULES_BLOCK) + "\n"
+    OLD = BLOCK.replace("begin v%d " % codemap.RULES_VERSION, "begin v4 ")
+    LINE = skilltrain.RULES_LINE + "\n"
+    OLD_LINE = "- old wording %s\n" % skilltrain.RULES_MARK
+
+    def link(self, target, name="CLAUDE.md"):
+        portability.symlink(self, target, os.path.join(self.root, name))
+
+    def stored(self, target, name="CLAUDE.md"):
+        """The link as git checks it out with `core.symlinks` false: a small text file."""
+        with open(os.path.join(self.root, name), "wb") as fh:
+            fh.write(target.encode("utf-8"))
+        blob = self.git("hash-object", "-w", name)
+        self.git("update-index", "--add", "--cacheinfo", "120000,%s,%s" % (blob, name))
+
+    def check(self):
+        """The lines of both scripts; neither writes anything."""
+        before = self.files()
+        code, out = run("rules-hint", "--check", "--root", self.root)
+        train = io.StringIO()
+        with contextlib.redirect_stdout(train):
+            also = skilltrain.main(["rules-hint", self.root, "--check"])
+        self.assertEqual((code, also, self.files()), (0, 0, before))
+        return out.splitlines(), train.getvalue().splitlines()
+
+    def files(self):
+        found = {}
+        for name in os.listdir(self.root):
+            path = os.path.join(self.root, name)
+            if os.path.isfile(path):
+                with open(path, "rb") as fh:
+                    found[name] = fh.read()
+        return found
+
+    def refused(self):
+        """`rules-hint` of both scripts exits 2 and writes nothing."""
+        before = self.files()
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            codes = (run("rules-hint", "--root", self.root)[0],
+                     skilltrain.main(["rules-hint", self.root]))
+        self.assertEqual((codes, self.files()), ((2, 2), before))
+
+    def read_through(self, link):
+        hand = ("; fix by hand in AGENTS.md (rules-hint refuses a symlink or a folder): "
+                "replace it with ")
+        now = codemap.RULES_VERSION
+        for text, states in ((self.BLOCK + self.LINE, ("current", "current")),
+                             ("# Rules\n", ("none", "none")),
+                             (self.OLD + self.OLD_LINE, (
+                                 "old (v4, now v%d)%s" % (now, "%s"), "old%s"))):
+            self.add({"AGENTS.md": text})
+            if not os.path.lexists(os.path.join(self.root, "CLAUDE.md")):
+                link("AGENTS.md")
+            for lines, state, fix in zip(self.check(), states, (
+                    hand + "the block in the code-map skill's references/setup.md",
+                    hand + "`%s`" % skilltrain.RULES_LINE)):
+                own, linked = (state % fix, state % (", a symlink to AGENTS.md" + fix)) \
+                    if "%s" in state else (state, state + ", a symlink to AGENTS.md")
+                self.assertEqual(lines, ["AGENTS.md: " + own, "CLAUDE.md: " + linked])
+        self.refused()
+        with open(os.path.join(HERE, "..", "references", "setup.md"), encoding="utf-8") as fh:
+            block = re.search(r"<!-- manager-plugin:code-map:begin v.*?:end -->\n", fh.read(), re.S)
+        self.add_text("AGENTS.md", block.group() + skilltrain.RULES_LINE + "\n")  # that fix
+        self.assertEqual([line.split(": ")[1].split(",")[0] for lines in self.check()
+                          for line in lines], ["current"] * 4)
+
+    def add_text(self, name, text):
+        with open(os.path.join(self.root, name), "wb") as fh:
+            fh.write(text.encode("utf-8"))
+
+    def test_a_link_in_the_repository(self):
+        self.read_through(self.link)
+
+    def test_a_link_stored_as_a_text_file(self):
+        self.read_through(self.keep_stored)
+
+    def keep_stored(self, target):
+        self.git("config", "core.symlinks", "false")
+        self.stored(target)
+
+    def test_a_link_to_a_deeper_file_and_a_chain(self):
+        self.add({"docs/rules/r.md": self.BLOCK})
+        self.link("docs/rules/r.md", "AGENTS.md")
+        self.link("AGENTS.md")
+        self.assertEqual(self.check()[0], [
+            "%s: current, a symlink to docs/rules/r.md" % name for name in
+            ("AGENTS.md", "CLAUDE.md")])
+
+    def test_a_target_that_cannot_be_read(self):
+        self.add({"AGENTS.md": self.BLOCK * 2})
+        self.stored("AGENTS.md")
+        self.assertEqual(self.check()[0][1],
+                         "CLAUDE.md: not checked (broken markers), a symlink to AGENTS.md")
+        with open(os.path.join(self.root, "AGENTS.md"), "wb") as fh:
+            fh.write(b"\xff\n")
+        for lines in self.check():
+            self.assertEqual(lines[1], "CLAUDE.md: not checked (not UTF-8), a symlink to AGENTS.md")
+
+    def not_checked(self, link):
+        os.makedirs(os.path.join(self.root, "docs"))
+        with open(os.path.join(os.path.dirname(self.root), "out.md"), "w") as fh:
+            fh.write(self.BLOCK)
+        for target, reason in (
+                ("../out.md", "a symlink out of the repository"),
+                (os.path.join(os.path.dirname(self.root), "out.md"),
+                 "a symlink out of the repository"),
+                ("docs", "a symlink to a folder"), ("gone.md", "a broken symlink"),
+                ("CLAUDE.md", "a broken symlink")):
+            link(target)
+            for lines in self.check():
+                self.assertEqual(lines, ["AGENTS.md: none", "CLAUDE.md: not checked (%s)" % reason])
+            self.refused()
+            os.remove(os.path.join(self.root, "CLAUDE.md"))
+
+    def test_other_links_stay_not_checked(self):
+        self.not_checked(self.link)
+
+    def test_other_stored_links_stay_not_checked(self):
+        self.not_checked(self.stored)
+
+    def test_a_loop_of_stored_links(self):
+        self.stored("AGENTS.md")
+        self.stored("CLAUDE.md", "AGENTS.md")
+        for lines in self.check():
+            self.assertEqual(lines, [name + ": not checked (a broken symlink)"
+                                     for name in ("AGENTS.md", "CLAUDE.md")])
+
+    def test_a_plain_file_is_no_link(self):
+        """One unended line that names a file, not a link in git's index; and a link in the index
+        that is a real file here."""
+        self.add({"AGENTS.md": self.BLOCK, "CLAUDE.md": "AGENTS.md"})
+        self.assertEqual(self.check()[0][1], "CLAUDE.md: none")
+        self.stored("AGENTS.md")
+        self.add_text("CLAUDE.md", self.OLD)
+        self.assertEqual(self.check()[0][1],
+                         "CLAUDE.md: old (v4, now v%d)" % codemap.RULES_VERSION)
+        self.assertEqual(run("rules-hint", "--root", self.root)[0], 0)
 
 
 if __name__ == "__main__":
