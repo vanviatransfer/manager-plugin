@@ -92,6 +92,10 @@ consult, and to prompt-audit as `--model`.
 
 ## 6. Report
 
+First line, in the chat and in the saved file: `Second opinion:` and how it came out, by this
+report's item numbers (agreed, the consult's view taken, still disputed), or `partial` or `not run`
+and why.
+
 1. One line per project skill, all of them: what it does, size, always loaded or on call, last
    change, uses and last use ("no records" where there are none, never "unused"), and its bucket
    (`audit.md` step 4) with the evidence. An unmarked skill gets a bucket only from other evidence
@@ -111,9 +115,9 @@ consult, and to prompt-audit as `--model`.
      measurement, no prediction). Its findings are claims to check.
 4. Last line: the owner can add "merge on PASS" to their choice of items.
 
-Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`), headed `Repo:`
-(the remote URL without credentials, or the path) and `Audited SHA:`, raw outputs beside it. Cloud
-session → attach it. End the turn.
+Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`): its
+first line is followed by `Repo:` (the remote URL without credentials, or the path) and `Audited
+SHA:`; raw outputs beside it. Cloud session → attach it. End the turn.
 
 ## 7. Apply
 

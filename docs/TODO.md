@@ -6214,10 +6214,34 @@ Each item in its smallest form.
   only on a yes.
 - Left out: both files linking to a third file stay silent, on purpose: following a repository's
   link at every session start could reach a network path. The C/C++, JavaScript and other-language
-  `coverage:` lines don't name submodules.
+  `coverage:` lines don't name submodules (done in 1.0.43, item 163).
 - Tests: `test_skilltrain.py`, `test_calls.py` and `test_prefer_plugin_agents.py`
   (mutation-checked), `Release1042Test` (not); the 1.0.41 version pin is relaxed. `test_cpp.py`
   keeps its old output hash: the new coverage word is taken out before hashing. No ceiling raised.
+
+### 163. Second opinion on the report's first line, outside links never touched, submodules in every coverage line (1.0.43)
+
+- **`project-audit`**: the report starts with `Second opinion:` and how it came out, by the
+  report's item numbers, or `partial` or `not run` and why; `Repo:` and `Audited SHA:` follow. The
+  previous audit is found by its `Repo:` line, so older reports still count.
+- **`rules-hint --check`** of `codemap.py` and `skilltrain.py` asked the file system about a rules
+  file link's target before it refused one outside the repository, so a repository could make it
+  reach for a network path. Both now walk the target part by part, reading links (real ones and
+  those git checked out as text files) only below the root and handling the rest as text, and open
+  only the path the walk resolved. Junctions are seen before Python 3.12 too (`is_link`). A
+  missing target outside now reads "a symlink out of the repository", not "a broken symlink".
+- Refused although it ends inside: a target that passes through another folder outside
+  (`../other/../repo/x.md`, not on Windows, which drops that as text), or an absolute one that
+  spells the root neither as given nor as the real path, or that steps up (`..`) from inside the
+  given spelling.
+- Now "a broken symlink", though it was read before: a chain of more than 40 links (Linux refuses
+  one itself), a target that steps through a link stored as a text file (`stored/../x.md`, not on
+  Windows), and on Windows a target with a `:` in a name.
+- **`codemap.py calls`**: the C/C++, JavaScript and other-language `coverage:` lines name
+  submodules too.
+- Tests: `test_skill_links.py` (a recorder fails every file-system call outside the root) and
+  `test_calls.py` (mutation-checked), `Release1043Test`; the 1.0.42 version pin is relaxed. Ceiling
+  raised by exactly the added text: project-audit SKILL.md 7630 -> 7857 characters.
 
 ## Rejected
 

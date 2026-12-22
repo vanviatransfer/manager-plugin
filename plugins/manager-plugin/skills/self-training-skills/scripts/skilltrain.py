@@ -163,11 +163,16 @@ class PathError(Exception):
 
 
 def is_link(path):
-    """A symlink, or on Windows a junction (Python 3.12+ can tell)."""
+    """A symlink, or on Windows a junction."""
     if os.path.islink(path):
         return True
     isjunction = getattr(os.path, "isjunction", None)
-    return bool(isjunction and isjunction(path))
+    if isjunction:
+        return isjunction(path)
+    try:  # before Python 3.12: the same test (IO_REPARSE_TAG_MOUNT_POINT)
+        return getattr(os.lstat(path), "st_reparse_tag", 0) == 0xA0000003
+    except (OSError, ValueError):
+        return False
 
 
 def safe_rel(value):
@@ -1405,35 +1410,76 @@ def stored_link(root, rel):
     return data.decode("utf-8", "replace") if out.startswith(b"120000 ") else None
 
 
+def path_parts(path):
+    """The drive and the names of an absolute path, from its text alone. Windows drops a name
+    before `..` when it opens a path, a link too; elsewhere `..` stays, for the walk."""
+    if os.name == "nt":
+        path = path.replace("/", "\\")
+        path = re.sub(r"(?i)^\\\\\?\\UNC\\", r"\\\\", path)
+        path = os.path.normpath(re.sub(r"(?i)^\\\\\?\\(?=[A-Z]:)", "", path))
+    drive, rest = os.path.splitdrive(path)
+    return [drive] + [part for part in rest.split(os.sep) if part not in ("", ".")]
+
+
 def rules_link(root, name):
     """(target, None) of a rules file that is a link to a file in the repository, (None, reason)
-    of any other link, None when it is no link."""
-    root = os.path.realpath(root)
-    path, linked, seen = os.path.join(root, name), is_link(os.path.join(root, name)), set()
-    while True:
-        real = os.path.realpath(path)
-        if linked and (real in seen or not os.path.exists(real)):
-            return None, "a broken symlink"
-        seen.add(real)
-        try:
-            rel = os.path.relpath(real, root).replace(os.sep, "/")
-        except ValueError:  # Windows: another drive
-            rel = ".."
-        if linked and rel.split("/")[0] == "..":
-            return None, "a symlink out of the repository"
-        if linked and not os.path.isfile(real):
-            return None, "a symlink to a folder"
-        text = stored_link(root, rel)
-        if text is None:
-            return (rel, None) if linked else None
-        path, linked = os.path.join(os.path.dirname(real), text), True
+    of any other link, None when it is no link. Walks the path part by part and asks the file
+    system only about walked paths below the root: a link's target can be a network path."""
+    given, root = os.path.abspath(root), os.path.realpath(root)
+    out, broken = (None, "a symlink out of the repository"), (None, "a broken symlink")
+    home, given = ([os.path.normcase(part) for part in path_parts(p)] for p in (root, given))
+    here, todo, seen = [], path_parts(os.path.join(root, name)), set()
+    while todo:
+        part, at = todo.pop(0), [os.path.normcase(p) for p in here]
+        if part == "..":
+            if at[:len(home)] != home[:len(at)]:  # in the root as given: its parent is not known
+                return out
+            here = here[:-1] or here
+            continue
+        here.append(part)
+        at.append(os.path.normcase(part))
+        if at == given:
+            here = path_parts(root)
+        elif at[:len(home)] != home:
+            if at not in (home[:len(at)], given[:len(at)]):  # not on the way to the root either
+                return out
+        elif len(at) > len(home):
+            if os.name == "nt" and ":" in part:  # a stream or a drive, no file of a repository
+                return broken
+            spot = os.path.join(root, *here[len(home):])
+            if is_link(spot):
+                try:
+                    text = os.readlink(spot)
+                except OSError:
+                    return broken
+            else:
+                here[-1] = os.path.basename(os.path.realpath(spot))  # Windows: as it is spelled
+                text = stored_link(root, "/".join(here[len(home):]))
+                if text is not None and todo:  # a file to the system, not a folder
+                    return broken
+            if text is not None:
+                step = spot, tuple(todo)
+                if step in seen or len(seen) == 40:
+                    return broken
+                seen.add(step)
+                here, todo = [], path_parts(os.path.join(os.path.dirname(spot), text)) + todo
+    if not seen:
+        return None
+    if len(here) < len(home):
+        return out
+    path = os.path.join(root, *here[len(home):])
+    if not os.path.exists(path):
+        return broken
+    if not os.path.isfile(path):
+        return None, "a symlink to a folder"
+    return "/".join(here[len(home):]), None
 
 
 def by_hand(root, states, now):
     """The lines of `rules-hint --check` from {file: (state, its link's target or None)}: where
     `rules-hint` refuses to run because of a link or a folder, an old state names the file to
     edit and `now`, what belongs there."""
-    refused = any(os.path.isdir(os.path.join(root, name)) or rules_link(root, name)
+    refused = any(rules_link(root, name) or os.path.isdir(os.path.join(root, name))
                   for name in states)
     return ["%s: %s%s%s" % (
         name, state, ", a symlink to " + target if target else "",
