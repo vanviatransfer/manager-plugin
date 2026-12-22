@@ -291,6 +291,26 @@
   duplicate list of `audit.md` step 3. If the Adopt group is too long to use, add a limit.
 - Trigger: the first two or three `project-audit` reports.
 
+### Obsidian page of skill links (1.0.38) — on the owner's request
+
+- `codemap.py skills` prints the links live and stores nothing. A generated vault page that shows
+  them in Obsidian's graph would be one more file to keep current, so none is written.
+- Trigger: the owner asks for the page.
+
+### Kill rule for the `skills:` line (1.0.38) — each retro
+
+- Each retro counts the `skills` calls and the reviewers' notes that came from a `skills:` line of
+  `changed`. After 20 runs without such a note, remove the line and the clause in
+  `reviewer-brief.md`; the `skills` command is judged by its own calls.
+
+### Background-job check blocks on another agent's jobs (seen 2026-12) — open
+
+- In one session, read-only agents were blocked at hand-back three times by the SubagentStop
+  background-job check, over jobs that another agent or the main session had started. So
+  `background_tasks` seems to list the whole session's jobs, not only the agent's own.
+- To find out: whether an entry names its owner. If it does, the check can skip the others' jobs.
+  Not fixed in 1.0.38.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -6071,6 +6091,33 @@ Each item in its smallest form.
   step 4 pin moved to the path list. The marketplace description lost seven words to stay under
   its ceiling. Ceilings raised by exactly the added texts: `audit.md`
   4319 -> 5593, `adopt.md` 1025 -> 1278. New ceiling: project-audit SKILL.md, 6224.
+
+### 158. Skill link map and upgrade check (1.0.38)
+
+- **`codemap.py skills [<skill>|<path>]`.** Which skills use which files and name each other, one
+  skill's sections with line ranges, or the sections citing a file. Computed live from code spans
+  and links in the skills' tracked Markdown files; nothing is stored. It never says that a skill
+  is stale or a path broken: a name that fits several files is counted as ambiguous, one that fits
+  none is ignored.
+- **`changed`** adds a `skills:` line per file that another skill cites, from the same extractor;
+  the reviewer brief says to read the cited section. Output is unchanged where no skill cites the
+  file.
+- **`skilltrain.py query`** ends a hit in SKILL.md or `references/` with its heading and line
+  range, so only that range needs reading.
+- **Upgrade check.** `rules-hint --check` in both scripts prints the state of the rules block or
+  line and writes nothing; project-audit step 1 runs both with `detect`, `check --quiet` and
+  `skills`. Old or stale is a finding, not set up is only an option.
+- project-audit step 0 handles "no path left" before its difference check: `git diff` with an
+  empty path list covers the whole tree.
+- Wording: the pipeline skill says where the reconcile's output goes; the retro takes each role's
+  own `usage` line's model id, without a `!=` ending.
+- Left out: a stored page or index, a hook, a frontmatter field, a `RULES_VERSION` bump, any
+  stale or broken verdict.
+- Tests: `test_skill_links.py`, `Release1038Test` and cases in the existing suites
+  (mutation-checked); the 1.0.37 version pin is relaxed. Ceilings raised by exactly the added
+  texts: `reviewer-brief.md` 1602 -> 1623 words, self-training-skills SKILL.md 12660 -> 12732,
+  `audit.md` 5593 -> 5698, project-audit SKILL.md 6224 -> 6795,
+  manager-retro SKILL.md 10073 -> 10105 characters.
 
 ## Rejected
 

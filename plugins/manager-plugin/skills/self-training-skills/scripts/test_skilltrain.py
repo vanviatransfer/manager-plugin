@@ -665,8 +665,9 @@ class SkilltrainTest(Fixture):
         code, out = run("query", self.root, "Breaking")
         self.assertEqual(code, 0, out)
         lines = out.splitlines()
-        self.assertIn("release-notes: SKILL.md:24: - Name breaking changes first, with the", lines)
-        self.assertIn("release-notes: references/style.md:1: Breaking first.", lines)
+        self.assertIn("release-notes: SKILL.md:24: - Name breaking changes first, with the "
+                      "[Rules, 21-27]", lines)
+        self.assertIn("release-notes: references/style.md:1: Breaking first. [(top), 1-1]", lines)
         self.assertIn("release-notes: lessons.md:6 L2: | L2 | Breaking changes need a migration "
                       "step. | sourced | project rules | active |", lines)
         self.assertIn("release-notes: lessons.md:7 L3: | L3 | Breaking changes go first. | "
@@ -692,6 +693,53 @@ class SkilltrainTest(Fixture):
         line = run("query", self.root, "needle")[1].splitlines()[0]
         self.assertLess(len(line), 160)
         self.assertIn("needle", line)
+
+    def test_query_names_the_section_of_a_skill_or_reference_hit(self):
+        """1.0.38: ` [<heading>, <first>-<last>]`, at most 60 characters of the heading; none on
+        a lesson or a record, wherever the records file is."""
+        long = "H" * 70
+        self.write(".claude/skills/release-notes/references/r.md",
+                   "# %s\r\nneedle\r\n```\r\n# no\r\nneedle\r\n```\r\n## B\r\n" % long)
+        self.assertEqual(run("query", self.root, "needle")[1].splitlines(), [
+            "release-notes: references/r.md:%d: needle [%s, 1-6]" % (n, "H" * 60)
+            for n in (2, 5)])
+        self.write(".claude/skills/release-notes/references/r.md", "one\n# A\nneedle\n")
+        self.assertEqual(run("query", self.root, "needle")[1],
+                         "release-notes: references/r.md:3: needle [A, 2-3]\n")
+        self.edit("docs/vault/skills/release-notes/records.md", ".claude/skills/release-notes/references/log.md")
+        self.write(".claude/skills/release-notes/references/log.md", RECORDS + "needle\n")
+        os.remove(os.path.join(self.dir, "references", "r.md"))
+        line = run("query", self.root, "needle")[1]
+        self.assertTrue(line.startswith("release-notes: references/log.md:"), line)
+        self.assertTrue(line.endswith(": needle\n"), line)
+
+    def test_rules_hint_check_writes_nothing(self):
+        """1.0.38: the state of the line per file, whether or not a skill is marked."""
+        line, created = skilltrain.RULES_LINE, skilltrain.RULES_LINE_CREATED
+        old = "- old wording %s" % skilltrain.RULES_MARK
+        for name, other in (("AGENTS.md", "CLAUDE.md"), ("CLAUDE.md", "AGENTS.md")):
+            for text, state in ((line, "current"), (created, "current"), (old, "old"),
+                                (line + "\n" + old, "old"), ("# Rules", "none")):
+                for newline in ("\n", "\r\n"):
+                    path = os.path.join(self.root, name)
+                    self.write(name, "# T\n\n%s\n" % text, newline)
+                    with open(path, "rb") as fh:
+                        before = fh.read()
+                    code, out = run("rules-hint", self.root, "--check")
+                    self.assertEqual((code, sorted(out.splitlines())),
+                                     (0, sorted([name + ": " + state, other + ": none"])))
+                    with open(path, "rb") as fh:
+                        self.assertEqual(fh.read(), before)
+                    os.remove(path)
+                    self.assertFalse(os.path.exists(os.path.join(self.root, other)))
+        os.makedirs(os.path.join(self.root, "AGENTS.md"))
+        self.assertEqual(run("rules-hint", self.root, "--check")[1], "AGENTS.md: not checked "
+                         "(a symlink or a folder)\nCLAUDE.md: none\n")
+        for argv in (("rules-hint", self.root, "--check", "--remove"),
+                     ("due", self.root, "--check")):
+            with self.assertRaises(SystemExit) as stop, contextlib.redirect_stderr(io.StringIO()):
+                run(*argv)
+            self.assertEqual(stop.exception.code, 2, argv)
 
     def test_rules_hint_is_idempotent(self):
         line = skilltrain.RULES_LINE

@@ -23,11 +23,13 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - Fetch. Audited SHA = `origin/<default>`, or HEAD with no remote.
 - Paths = the rules files and imports in `audit.md`'s Scope (nested ones too, inside the repository
   only) and `.claude/{rules,skills,agents,commands}`, where they exist here or at the SHA; never
-  `.claude/` whole. Check them with `git diff --stat <SHA> -- <paths>` (committed differences too)
-  and `git status --ignored -- <paths>`: git-ignored files are left out and named in the report as
-  not audited (a folder that holds one is listed by its other entries); any other difference,
-  untracked files included → stop and say which.
-- No path left → no cost question; skip step 2 and the consult, and say so in the report.
+  `.claude/` whole.
+- No path left → no cost question; skip the check below, step 2 and the consult, and say so in the
+  report.
+- Check them with `git diff --stat <SHA> -- <paths>` (committed differences too) and `git status
+  --ignored -- <paths>`: git-ignored files are left out and named in the report as not audited (a
+  folder that holds one is listed by its other entries); any other difference, untracked files
+  included → stop and say which. Every path ignored → no path left, as above.
 - A number typed with the command is the cap and the yes. Otherwise ask once: the characters to
   audit; the reference, one measurement and no prediction (6.00 USD at list price for about 370,000
   characters, this plugin's own text on Opus 5.6); one consult and its resume, unmeasured; a
@@ -43,6 +45,11 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - `<cmd> check <skill dir>` per marked skill and `<cmd> due <repo root>`. `<cmd>` is `<python>
   "${CLAUDE_SKILL_DIR}/../self-training-skills/scripts/skilltrain.py"`, `<python>` the first of
   `python3`, `python` and `py -3` that is 3.8 or later.
+- Behind the plugin: run `<map cmd> detect`, `<map cmd> check --quiet` if the map file it names
+  exists, `<map cmd> rules-hint --check`, `<map cmd> skills` and `<cmd> rules-hint <repo root>
+  --check`. `<map cmd>` is `<python> "${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py"`. Old or
+  stale → a finding whose fix is the command that updates it. Not set up → an optional item, never
+  a fault: the project works without it.
 - A path, flag, default or tool name that a rule or skill states and the repository contradicts is
   a finding, with both places as evidence.
 - `audit.md` steps 1-4, without asking the owner to run prompt-audit; buckets and proposals wait
@@ -108,7 +115,8 @@ on → the outcome line of second-opinion's step 5.
 
 - Change anything, or train, rename or move a skill, before the owner picks that item.
 - Delete a skill, or archive one except as `audit.md`'s **Retire**.
-- Touch plugin-owned text or `~/.claude` settings.
+- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's `rules-hint` for
+  an item the owner chose.
 - Call something unused without records, or remove a rule or skill only because "a good model would
   do this anyway".
 - Run paid on/off comparisons, merge unasked, force-push, or require CI.

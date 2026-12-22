@@ -1,0 +1,360 @@
+"""Tests for codemap.py `skills`, the `skills:` line of `changed` and `rules-hint --check`.
+
+python3 -m unittest discover -s <this folder>
+"""
+import contextlib
+import io
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", ".."))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "self-training-skills", "scripts"))
+import portability  # noqa: E402  (in the plugin folder)
+import codemap  # noqa: E402
+import skilltrain  # noqa: E402
+from test_codemap import GIT_ENV, run  # noqa: E402
+
+DEPLOY = """---
+name: deploy
+description: x
+---
+
+# Deploy
+
+Run `${CLAUDE_SKILL_DIR}/scripts/go.sh`, then `release`.
+
+## Rollback
+
+See `src/app.py:12` and [the notes](references/notes.md#top).
+
+```
+# not a heading: src/fenced.py
+python tools/undo.py --now
+see docs/guide.md
+```
+"""
+FILES = {
+    ".claude/skills/deploy/SKILL.md": DEPLOY,
+    ".claude/skills/deploy/scripts/go.sh": "echo\n",
+    ".claude/skills/deploy/references/notes.md": "Intro `src/lib.py`.\n",
+    ".claude/skills/release/SKILL.md": "# Release\n\nUse `lib.py`.\n",
+    "src/app.py": "A = 1\n",
+    "src/lib.py": "B = 1\n",
+    "src/fenced.py": "C = 1\n",
+    "tools/undo.py": "D = 1\n",
+    "docs/guide.md": "# Guide\n",
+}
+
+# text, [(title, first, last)]: the same cases for both scripts' `md_sections`.
+SECTION_CASES = (
+    ("# A\ntext\n## B\nmore\n", [("A", 1, 2), ("B", 3, 4)]),
+    ("intro\n# A\n", [("(top)", 1, 1), ("A", 2, 2)]),
+    ("\n\n# A\nx", [("A", 3, 4)]),
+    ("no heading\nat all\n", [("(top)", 1, 2)]),
+    ("", []),
+    ("---\nname: x\n# a comment\n---\n# A\n", [("(top)", 1, 4), ("A", 5, 5)]),
+    ("# A\n```\n# not one\n```\n## B\n", [("A", 1, 4), ("B", 5, 5)]),
+    ("# A\n~~~~\n~~~\n# no\n~~~~\n# B\n", [("A", 1, 5), ("B", 6, 6)]),
+    ("# A\n```\n# never closed\n", [("A", 1, 3)]),
+    ("# A\r\ntext\r\n## B ##\r\n", [("A", 1, 2), ("B", 3, 3)]),
+    ("#no space\n####### seven\n    # indented code\n   ### C#\n",
+     [("(top)", 1, 3), ("C#", 4, 4)]),
+    ("#\nx\n", [("", 1, 2)]),
+)
+
+
+class Repo(unittest.TestCase):
+    """An empty temporary git repository; each test adds its files."""
+
+    def setUp(self):
+        tmp = portability.temp_dir()
+        self.addCleanup(tmp.cleanup)
+        self.root = os.path.join(tmp.name, "repo")
+        os.makedirs(self.root)
+        self.git("init", "-q")
+
+    def git(self, *args):
+        p = subprocess.run(["git", "-C", self.root] + list(args), capture_output=True, env=GIT_ENV)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout.decode("utf-8").strip()
+
+    def add(self, files):
+        for rel, text in files.items():
+            path = os.path.join(self.root, *rel.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as fh:
+                fh.write(text.encode("utf-8"))
+        self.git("add", "-A")
+
+    def commit(self, files=()):
+        self.add(dict(files))
+        self.git("commit", "-q", "--allow-empty", "-m", "x")
+        return self.git("rev-parse", "HEAD")
+
+    def skills(self, *term):
+        code, out = run("skills", *(term + ("--root", self.root)))
+        self.assertEqual(code, 0, out)
+        return out.splitlines()
+
+    def uses(self, body, *others):
+        """The `uses:` lines (without the word) of a skill `s` whose SKILL.md is `body`."""
+        files = {"s/SKILL.md": body}
+        files.update({path: "x\n" for path in others})
+        self.add(files)
+        return [line[6:] for line in self.skills("s") if line.startswith("uses: ")]
+
+
+class SkillsTest(Repo):
+    def test_list(self):
+        self.assertEqual(self.skills(), ["no skills"], "no map, vault or skill")
+        self.add(FILES)
+        self.assertEqual(self.skills(), [
+            "deploy (.claude/skills/deploy): 6 files; names: release",
+            "release (.claude/skills/release): 1 file; named by: deploy"])
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".codemap.json")))
+        self.assertEqual(self.git("status", "--porcelain").count("??"), 0, "nothing written")
+
+    def test_one_skill(self):
+        self.add(FILES)
+        at, back = DEPLOY.index("# Deploy"), DEPLOY.index("## Rollback")
+        self.assertEqual(self.skills("deploy"), [  # sizes without the last line's newline
+            "SKILL.md:1-5 (top) (%d chars)" % (at - 1),
+            "SKILL.md:6-9 Deploy (%d chars)" % (back - at - 1),
+            "SKILL.md:10-18 Rollback (%d chars)" % (len(DEPLOY) - back - 1),
+            "references/notes.md:1-1 (top) (19 chars)",
+            "uses: .claude/skills/deploy/references/notes.md (SKILL.md:12)",
+            "uses: .claude/skills/deploy/scripts/go.sh (SKILL.md:8)",
+            "uses: src/app.py (SKILL.md:12)",
+            "uses: src/fenced.py (SKILL.md:15)",
+            "uses: src/lib.py (references/notes.md:1)",
+            "uses: tools/undo.py (SKILL.md:16)",
+            "names: release"], "in a fence only words with a source extension count")
+
+    def test_a_path(self):
+        self.add(FILES)
+        self.assertEqual(self.skills("src/lib.py"), [
+            'deploy references/notes.md:1-1 "(top)" (line 1, exact)',
+            'release SKILL.md:1-3 "Release" (line 3, by name)'])
+        self.assertEqual(self.skills("src\\lib.py"), self.skills("src/lib.py"))
+        self.assertEqual(self.skills(os.path.join(self.root, "src", "lib.py")),
+                         self.skills("src/lib.py"))
+        self.assertEqual(self.skills("docs/guide.md"), ["no skill names docs/guide.md"])
+
+    def test_a_deleted_path_and_ranges_after_an_edit(self):
+        self.add(FILES)
+        os.remove(os.path.join(self.root, "src", "app.py"))
+        self.git("add", "-A")
+        self.assertEqual(self.skills("src/app.py"),
+                         ['deploy SKILL.md:10-18 "Rollback" (line 12, exact)'])
+        self.assertFalse([ln for ln in self.skills("deploy") if "app.py" in ln], "never broken")
+        self.add({".claude/skills/deploy/SKILL.md": DEPLOY.replace("# Deploy", "one\ntwo\n# Deploy"
+                                                                   )})
+        self.assertEqual(self.skills("src/app.py"),
+                         ['deploy SKILL.md:12-20 "Rollback" (line 14, exact)'])
+
+    def test_crlf(self):
+        self.add(FILES)
+        self.add({".claude/skills/deploy/SKILL.md": DEPLOY.replace("\n", "\r\n")})
+        self.assertEqual(self.skills("src/app.py"),
+                         ['deploy SKILL.md:10-18 "Rollback" (line 12, exact)'])
+        self.assertIn("uses: tools/undo.py (SKILL.md:16)", self.skills("deploy"))
+
+    def test_resolution_order(self):
+        body = "Read `a.txt`.\n"
+        self.add({"s/SKILL.md": "x\n", "s/references/r.md": body})
+        for path, how in (("deep/a.txt", ", by name"), ("a.txt", ""), ("s/references/a.txt", ""),
+                          ("s/a.txt", "")):  # each one added wins over the ones before
+            self.add({path: "x\n"})
+            self.assertIn("uses: %s (references/r.md:1%s)" % (path, how), self.skills("s"))
+            self.assertEqual(sum(ln.startswith("uses:") for ln in self.skills("s")), 1)
+
+    def test_by_name_needs_one_match_on_a_path_border_and_case(self):
+        self.assertEqual(self.uses("`lib/a.py` `b.py` `C.py`\n", "x/lib/a.py", "x/c.py",
+                                   "y/sublib/a.py", "x/sub_b.py"), ["x/lib/a.py (SKILL.md:1, by name)"])
+
+    def test_ambiguous(self):
+        self.assertEqual(self.uses("`a.py` and `a.py`, `none.py`\n", "x/a.py", "y/a.py"), [])
+        self.assertEqual(self.skills(), ["s (s): 1 ambiguous"])
+
+    def test_common_names_never_by_name(self):
+        for name in ("SKILL.md", "CLAUDE.md", "AGENTS.md", "README.md", "index.md", "plugin.json",
+                     "marketplace.json", "package.json"):
+            self.add({"t/SKILL.md": "x\n", "t/references/r.md": "`%s`\n" % name,
+                      "far/%s" % name: "x\n"})
+            self.assertFalse([ln for ln in self.skills("t") if "far/" in ln], name)
+        self.assertEqual(self.uses("`far/README.md`\n"), ["far/README.md (SKILL.md:1)"])
+
+    def test_reference_forms(self):
+        for ref in ("`./a.py`", "`a.py:3`", "`${CLAUDE_SKILL_DIR}/../a.py`", "[x](../a.py#part)",
+                    "`python a.py --x`", "`python\na.py`", "`\"a.py\"`"):
+            line = 2 if "\n" in ref else 1
+            self.assertEqual(self.uses(ref + "\n", "a.py"), ["a.py (SKILL.md:%d)" % line], ref)
+        for ref in ("a.py", "`<dir>/a.py`", "`sub`", "`sub/`", "[x](https://e.org/a.py)",
+                    "`cat b.txt`", "`path/to/d.py`"):  # plain text, placeholders, folder, URL
+            self.assertEqual(self.uses(ref + "\n", "a.py", "sub/c.py", "b.txt",
+                                       "path/to/d.py"), [], ref)
+
+    def test_a_link_inside_a_code_span_is_not_a_link(self):
+        self.assertEqual(self.uses("`see [x](../a.txt)`\n", "a.txt"), [])
+
+    def test_a_file_naming_itself_is_no_link(self):
+        self.assertEqual(self.uses("`s/SKILL.md`\n"), [])
+
+    def test_files_not_read(self):
+        table = "| date | context | outcome | tags | note |\n|---|---|---|---|---|\n`a.py`\n"
+        for path, body in (("s/lessons.md", "`a.py`\n"), ("s/records.md", "`a.py`\n"),
+                           ("s/log.md", table), ("s/secrets.md", "`a.py`\n"),
+                           ("s/notes.txt", "`a.py`\n"), ("s/bad.md", "`a.py`\0\n"),
+                           (".claude/skills-archive/old/SKILL.md", "`a.py`\n")):
+            self.add({"a.py": "x\n", "s/SKILL.md": "x\n", path: body})
+            self.assertEqual(self.skills("a.py"), ["no skill names a.py"], path)
+        self.assertEqual(self.skills(), ["s (s)"], "an archived skill is none")
+        self.add({"s/ok.md": "`a.py`\n"})
+        self.assertEqual(self.skills("a.py"), ['s ok.md:1-1 "(top)" (line 1, exact)'])
+        with open(os.path.join(self.root, "s", "new.md"), "w") as fh:
+            fh.write("`a.py`\n")
+        self.assertEqual(len(self.skills("a.py")), 1, "untracked: not read")
+
+    def test_nearest_skill_owns_a_file_and_same_names(self):
+        self.add({"a/x/SKILL.md": "x\n", "a/x/sub/y/SKILL.md": "`f.py`\n", "b/x/SKILL.md": "`y`\n",
+                  "f.py": "x\n"})
+        self.assertEqual(self.skills(), [
+            "x (a/x)", "x (b/x): names: y", "y (a/x/sub/y): 1 file; named by: x (b/x)"])
+        self.assertEqual([ln for ln in self.skills("x") if ln.startswith("x (")],
+                         ["x (a/x)", "x (b/x)"])
+
+    def test_skill_names(self):
+        for body in ("`t`", "`/t`", "`plug:t`", "`/plug:t`", "[t](../t/SKILL.md)", "`t/deep.md`"):
+            self.add({"s/SKILL.md": body + "\n", "t/SKILL.md": "x\n", "t/deep.md": "x\n"})
+            self.assertEqual(self.skills()[1].split(": ", 1)[1], "named by: s", body)
+        for body in ("t", "`t now`", "`s`", "`T`"):
+            self.add({"s/SKILL.md": body + "\n"})
+            self.assertEqual(self.skills(), ["s (s)", "t (t)"], body)
+
+    def test_caps(self):
+        many = {"k%03d/SKILL.md" % n: "# H\n\n`a.py`\n" for n in range(62)}
+        many["a.py"] = "x\n"
+        self.add(many)
+        lines = self.skills()
+        self.assertEqual((len(lines), lines[-1]), (61, "(cut: 2 more skills)"))
+        lines = self.skills("a.py")
+        self.assertEqual((len(lines), lines[-1]), (61, "(cut: 2 more lines)"))
+        self.add({"big/SKILL.md": "".join("# H%d\n" % n for n in range(123))})
+        lines = self.skills("big")
+        self.assertEqual((len(lines), lines[-1]), (121, "(cut: 3 more lines)"))
+
+    def test_control_characters(self):
+        self.add({"s/SKILL.md": "# A\x1b[31m\tB\n"})
+        self.assertIn("SKILL.md:1-1 A?[31m?B (10 chars)", self.skills("s"))
+
+    def test_usage_errors(self):
+        for argv in (("skills", "a", "b"), ("query", "x", "--check"),
+                     ("rules-hint", "--check", "--remove")):
+            with self.assertRaises(SystemExit) as stop, contextlib.redirect_stderr(io.StringIO()):
+                run(*(argv + ("--root", self.root)))
+            self.assertEqual(stop.exception.code, 2, argv)
+
+
+class SectionsTest(unittest.TestCase):
+    def test_both_scripts_cut_the_same_sections(self):
+        for text, sections in SECTION_CASES:
+            self.assertEqual(codemap.md_sections(text), sections, text)
+            self.assertEqual(skilltrain.md_sections(text), sections, text)
+
+
+class ChangedSkillsTest(Repo):
+    def changed(self, base, head):
+        code, out = run("changed", "--base", base, "--head", head, "--root", self.root)
+        self.assertEqual(code, 0, out)
+        return out
+
+    def test_line(self):
+        base = self.commit(FILES)
+        os.remove(os.path.join(self.root, "src", "app.py"))
+        head = self.commit({"src/lib.py": "B = 2\n", "docs/guide.md": "# Other\n",
+                            ".claude/skills/deploy/references/notes.md": "Now `src/lib.py`.\n"})
+        out = self.changed(base, head)
+        found = [ln for ln in out.splitlines() if "skills:" in ln or ln[0] != " "]
+        lines = [ln for ln in found if "skills:" in ln]
+        self.assertEqual(lines, [
+            "  skills: deploy SKILL.md:12",  # the deleted file
+            "  skills: deploy references/notes.md:1, release SKILL.md:3 (by name)"], out)
+        self.assertEqual(sum("notes.md" in ln for ln in out.splitlines()), 2,
+                         "a skill's own file: no line")
+
+    def test_exact_first_and_at_most_max_symbols(self):
+        count = codemap.MAX_SYMBOLS + 1
+        files = {"k%02d/SKILL.md" % n: "`lib/a.py`\n" for n in range(count)}
+        files.update({"src/lib/a.py": "A = 1\n", "z/SKILL.md": "`a.py` `src/lib/a.py`\n"})
+        base = self.commit(files)
+        out = self.changed(base, self.commit({"src/lib/a.py": "A = 2\n"}))
+        line = next(ln for ln in out.splitlines() if "skills:" in ln)
+        self.assertTrue(line.startswith("  skills: z SKILL.md:1, k00 SKILL.md:1 (by name)"), line)
+        self.assertTrue(line.endswith(" (+2 more)"), line)
+
+    def test_only_the_number(self):
+        files = {"k%02d/SKILL.md" % n: "`a.py`\n" for n in range(11)}
+        files.update({"a.py": "A = 1\n", "package.json": "{}\n",
+                      "one/SKILL.md": "`../package.json`\n"})
+        base = self.commit(files)
+        out = self.changed(base, self.commit({"a.py": "A = 2\n", "package.json": "{ }\n"}))
+        self.assertIn("  skills: 11 cite this file\n", out)
+        self.assertIn("  skills: 1 cites this file\n", out)
+
+    def test_nothing_changes_when_no_skill_cites_the_file(self):
+        """The output with uncited skills equals the output with no skill at all."""
+        plain = {"src/app.py": "A = 1\n", "docs/vault/index.md": "See `src/app.py`.\n"}
+        base = self.commit(plain)
+        before = self.changed(base, self.commit({"src/app.py": "A = 2\n"}))
+        self.assertNotIn("skills:", before)
+        base = self.commit({"s/SKILL.md": "`other.py`\n", "src/app.py": "A = 1\n"})
+        self.assertEqual(self.changed(base, self.commit({"src/app.py": "A = 2\n"})), before)
+
+    def test_mentions_has_no_skill(self):
+        self.commit(FILES)
+        self.add({"docs/vault/index.md": "See `src/lib.py`.\n"})
+        out = run("mentions", "src/lib.py", "--root", self.root)[1]
+        self.assertIn("docs/vault/index.md", out)
+        self.assertNotIn("SKILL.md", out)
+
+
+class RulesCheckTest(Repo):
+    def state(self, name, text):
+        path = os.path.join(self.root, name)
+        with open(path, "wb") as fh:
+            fh.write(text.encode("utf-8"))
+        code, out = run("rules-hint", "--check", "--root", self.root)
+        self.assertEqual(code, 0, out)
+        with open(path, "rb") as fh:
+            self.assertEqual(fh.read(), text.encode("utf-8"), "nothing written")
+        os.remove(path)
+        self.assertEqual(os.listdir(self.root), [".git"])
+        return next(ln for ln in out.splitlines() if ln.startswith(name))
+
+    def test_every_state(self):
+        now = codemap.RULES_VERSION
+        block = "\n".join(codemap.RULES_BLOCK) + "\n"
+        old = block.replace("begin v%d " % now, "begin v4 ")
+        self.assertNotEqual(old, block)
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            for text, state in (
+                    (block, "current"), (block.replace("\n", "\r\n"), "current"),
+                    (old, "old (v4, now v%d)" % now), ("# Rules\n", "none"),
+                    (block.replace("begin v%d " % now, "begin v%d " % (now + 1)), "current"),
+                    ("@AGENTS.md\n\n" + codemap.RULES_VIA_IMPORT + "\n", "via AGENTS.md")):
+                self.assertEqual(self.state(name, text), "%s: %s" % (name, state))
+
+    def test_missing_files_and_a_folder(self):
+        self.assertEqual(run("rules-hint", "--check", "--root", self.root),
+                         (0, "AGENTS.md: none\nCLAUDE.md: none\n"))
+        os.makedirs(os.path.join(self.root, "CLAUDE.md"))
+        self.assertEqual(run("rules-hint", "--check", "--root", self.root)[1].splitlines()[1],
+                         "CLAUDE.md: not checked (a symlink or a folder)")
+
+
+if __name__ == "__main__":
+    unittest.main()

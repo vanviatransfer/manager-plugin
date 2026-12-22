@@ -20,10 +20,13 @@ Usage:
   skilltrain.py query REPO_ROOT [--] TERM      one line per line of a marked skill's files
                                                holding TERM (case-insensitive): exit 0 with
                                                hits, 1 with none, 2 for a bad path or an empty
-                                               TERM (`--` before a TERM starting with -)
-  skilltrain.py rules-hint REPO_ROOT [--remove]
+                                               TERM (`--` before a TERM starting with -); a hit
+                                               in SKILL.md or references/ ends with its section:
+                                               [<heading>, <first line>-<last line>]
+  skilltrain.py rules-hint REPO_ROOT [--remove | --check]
                                                the one-line instruction in CLAUDE.md (or where
-                                               it already is): exit 0, 2 when refused
+                                               it already is): exit 0, 2 when refused; --check:
+                                               its state in each file, nothing written
 
 A worker skill is SKILL.md with the marker <!-- self-training-skill v1 --> right after its
 frontmatter, lessons.md beside it, and the records file its "## Record" section names. A SKILL.md
@@ -55,7 +58,7 @@ description. A skill missing at REF is new: a note, not a problem; a trainer mis
 skipped silently.
 
 query and rules-hint read the marked skills the same way; query writes nothing, rules-hint
-writes only CLAUDE.md or AGENTS.md.
+writes only CLAUDE.md or AGENTS.md (with --check, nothing).
 
 "Since the last training" means the record rows after the count its last changelog entry gives
 as `records: <n>`, or, for an entry without one, the rows dated strictly after its date.
@@ -118,6 +121,7 @@ ROUTE = re.compile(r"^`([^`]+)`")
 QUOTED = re.compile(r'"([^"\n]+)"|\u201c([^\u201d\n]+)\u201d')
 MAX_HITS = 50
 MAX_SNIPPET = 100
+MAX_HEADING = 60
 RULES_PREFIX = "<!-- manager-plugin:self-training-skills"
 RULES_MARK = RULES_PREFIX + " -->"
 # The marker of a CLAUDE.md rules-hint created: --remove deletes only such a file, and only when
@@ -1239,6 +1243,41 @@ def snippet(line, needle):
         ("..." if start + MAX_SNIPPET < len(text) else "")
 
 
+def md_sections(text):
+    """[(title, first line, last line)]: each ATX heading outside fences and frontmatter, up to
+    the line before the next one of any level. `(top)`: the text before the first, if any.
+    The same rules as codemap.py's `md_sections` (tested with the same cases)."""
+    lines = text.split("\n")
+    if len(lines) > 1 and not lines[-1]:
+        lines.pop()  # the final newline starts no line
+    front = 0
+    if lines[0].strip() == "---":
+        front = next((n for n, line in enumerate(lines[1:], 2) if line.strip() == "---"), 0)
+    heads, fence = [], None
+    for n, line in enumerate(lines, 1):
+        m = re.match(r"\s{0,3}(`{3,}|~{3,})", line)
+        if fence:
+            if m and m.group(1).startswith(fence) and not line.strip()[len(m.group(1)):].strip():
+                fence = None
+        elif m:
+            fence = m.group(1)
+        elif n > front:
+            m = re.match(r" {0,3}#{1,6}(?=[ \t]|$)", line)
+            if m:
+                title = re.sub(r"(?:^|[ \t])#+$", "", line[m.end():].strip()).strip()
+                heads.append((n, title))
+    if "".join(lines[:heads[0][0] - 1] if heads else lines).strip():
+        heads.insert(0, (1, "(top)"))
+    ends = [n - 1 for n, _ in heads[1:]] + [len(lines)]
+    return [(title, n, end) for (n, title), end in zip(heads, ends)]
+
+
+def section_suffix(ranges, n):
+    """` [<heading>, <first>-<last>]` of the section holding line n."""
+    title, first, last = next(r for r in ranges if r[1] <= n <= r[2])
+    return " [%s, %d-%d]" % (re.sub(r"[\x00-\x1f\x7f]", "?", title)[:MAX_HEADING], first, last)
+
+
 def query_files(sk):
     """[(label, repository-relative path)] of a skill's files: SKILL.md, references/...,
     lessons.md and its records file (labelled from the skill's folder when inside it)."""
@@ -1265,12 +1304,15 @@ def run_query(root, term):
             sk = Skill(root, rel)
         except ValueError:
             continue
+        records = section_paths(section(sk.secs, "Record") or []).get("Records")
+        logs = (rel + "/lessons.md", safe_rel(records) if records else None)
         for label, frel in query_files(sk):
             try:
                 text = read_rel(root, frel)
             except ValueError:
                 continue
             is_lessons = frel == rel + "/lessons.md"
+            ranges = None if frel in logs else md_sections(text)
             for n, line in enumerate(text.split("\n"), 1):
                 at = line.lower().find(needle)
                 if at < 0:
@@ -1280,7 +1322,8 @@ def run_query(root, term):
                     row = cells(line)
                     if row and re.match(r"^L\d+$", row[0]):
                         lid = " " + row[0]
-                hits.append("%s: %s:%d%s: %s" % (name, label, n, lid, snippet(line, needle)))
+                hits.append("%s: %s:%d%s: %s%s" % (name, label, n, lid, snippet(line, needle),
+                                                   section_suffix(ranges, n) if ranges else ""))
     if not skills:
         print("no self-training skills")
         return 1
@@ -1379,6 +1422,23 @@ def run_rules_hint(root, remove=False):
     return 0
 
 
+def run_rules_check(root):
+    """`rules-hint --check`: the state of the line in each rules file; writes nothing."""
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        path = os.path.join(root, name)
+        if is_link(path) or os.path.isdir(path):  # rules-hint refuses it too
+            print("%s: not checked (a symlink or a folder)" % name)
+            continue
+        text = ""
+        if os.path.lexists(path):
+            with open(path, "rb") as fh:
+                text = fh.read().decode("utf-8", "replace")
+        marked = [ln for ln in text.splitlines() if RULES_PREFIX in ln]
+        print("%s: %s" % (name, "none" if not marked else "current" if all(
+            ln in (RULES_LINE, RULES_LINE_CREATED) for ln in marked) else "old"))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="skilltrain.py", description="Self-training skills.")
     ap.add_argument("action", choices=["check", "stats", "due", "query", "rules-hint"])
@@ -1390,6 +1450,8 @@ def main(argv=None):
                     help="check: the quoted trigger phrases of the description at this git ref "
                     "(the skill's and its retired <name>-trainer's) must still be in it")
     ap.add_argument("--remove", action="store_true", help="rules-hint: remove the line")
+    ap.add_argument("--check", action="store_true",
+                    help="rules-hint: print the line's state in each file, write nothing")
     ap.add_argument("--migrate", action="store_true",
                     help="check: first add lessons.md's confidence and last-confirmed columns")
     ap.add_argument("--force", action="store_true",
@@ -1407,6 +1469,8 @@ def main(argv=None):
         ap.error("--triggers-from is for check")
     if args.remove and args.action != "rules-hint":
         ap.error("--remove is for rules-hint")
+    if args.check and (args.action != "rules-hint" or args.remove):
+        ap.error("--check is for rules-hint, without --remove")
     if args.migrate and args.action != "check":
         ap.error("--migrate is for check")
     if args.force and not args.migrate:
@@ -1431,7 +1495,7 @@ def main(argv=None):
                     return 2
                 return run_query(root, args.term)
             if args.action == "rules-hint":
-                return run_rules_hint(root, args.remove)
+                return run_rules_check(root) if args.check else run_rules_hint(root, args.remove)
             return run_due(root)
         root, rel = resolve(args.path, args.root)
         if args.action == "check":

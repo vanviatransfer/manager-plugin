@@ -732,8 +732,8 @@ def streak_line(agent, found):
 
 EDITS = ("Edit", "MultiEdit", "Write", "NotebookEdit")  # the tools that change a file
 SEARCHES = ("grep", "rg", "find")  # a Bash command that starts with one is a search
-ACTIONS = ("build", "check", "query", "mentions", "changed", "impact", "calls", "detect",
-           "install-hook", "uninstall-hook", "pre-commit", "claude-hook", "rules-hint",
+ACTIONS = ("build", "check", "query", "mentions", "changed", "impact", "calls", "skills",
+           "detect", "install-hook", "uninstall-hook", "pre-commit", "claude-hook", "rules-hint",
            "session-hook")
 ASSIGNED = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 TIMEOUT_VALUED = ("-s", "-k", "--signal", "--kill-after")  # `timeout` options with a value word
@@ -1072,7 +1072,7 @@ def mapped(command):
     for at, word in enumerate(found):
         if os.path.basename(word) == "codemap.py" and not ASSIGNED.match(word):
             action = next((w for w in found[at + 1:] if w in ACTIONS), None)
-            return action in ("query", "mentions")
+            return action in ("query", "mentions", "skills")
     for run, values in simple(command):  # `CM="py -3 /x/codemap.py"; $CM query y`
         expanded, made = [], set()  # made: the words a variable's value gave
         for word in run:
@@ -1083,7 +1083,7 @@ def mapped(command):
         for at, word in enumerate(expanded):
             if at in made and os.path.basename(word) == "codemap.py":
                 action = next((w for w in expanded[at + 1:] if w in ACTIONS), None)
-                return action in ("query", "mentions")
+                return action in ("query", "mentions", "skills")
     return None
 
 

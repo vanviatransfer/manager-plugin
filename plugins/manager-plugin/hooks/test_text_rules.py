@@ -684,8 +684,10 @@ class Release0960Test(unittest.TestCase):
         # 1.0.28, raised by the exact overflow: revert escapes counted per gate (light check,
         # clean integration apart, full review) as well as per run (+101, no safe cut nearby):
         # 9972 -> 10073, the measured new length.
+        # 1.0.38, raised by the exact overflow: each role's own `usage` line, without a `!=`
+        # ending (+32): 10073 -> 10105, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 10073)
+            self.assertLessEqual(len(fh.read()), 10105)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -1677,7 +1679,7 @@ class Release0976Test(unittest.TestCase):
                       "above it.", self.texts["run-record.md"])
         # 1.0.35: the retro's "(a `printf` fallback writes none)" cut for room (a `printf` row
         # is below the last `version` line); run-record.md above keeps the rule
-        self.assertIn("(a `version` line sets it for the rows below) and model (the "
+        self.assertIn("(a `version` line sets it for the rows below) and model (each role's own "
                       "`usage` line's id,", self.retro)
 
     def test_implementer_brief_has_no_python_placeholder(self):
@@ -5354,8 +5356,9 @@ class Release1036Test(unittest.TestCase):
 
     def test_retro_groups_by_the_usage_line_model_id(self):
         retro = self.read(SKILLS, "manager-retro", "SKILL.md")
-        self.assertIn("and model (the `usage` line's id, never guessed from the row's alias; no "
-                      "line: \"model id unknown\"): phases;", retro)
+        self.assertIn("and model (each role's own `usage` line's id, without a `!=` ending, "
+                      "never guessed from the row's alias; no line: \"model id unknown\"): "
+                      "phases;", retro)
         self.assertIn("confounded (shipped in one version with other changes, the model id "
                       "changed too, or one run is all the evidence)", retro)
         self.assertIn("- The switch and you never delete a run record: whatever is in "
@@ -5410,13 +5413,11 @@ class Release1037Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.37")
-        readme = self.read("README.md")
-        self.assertIn('<img alt="version 1.0.37" '
-                      'src="https://img.shields.io/badge/version-1.0.37-blue">', readme)
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1038Test
         self.assertIn("| `project-audit` | Audits a project's rules and skills when you type it: "
-                      "measures, one blind consult, a numbered report. Part of it can cost money; "
-                      "it asks first. |", readme)
+                      "measures, checks what is behind the plugin, one blind consult, a numbered "
+                      "report. Part of it can cost money; it asks first. |",
+                      self.read("README.md"))
         self.pinned(("Only you start it, by typing `/manager-plugin:project-audit [max-usd]`",
                      "It can cost money, so it asks first, once,"),
                     self.read("docs", "skills.md"))
@@ -5435,7 +5436,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 6224)
+        self.assertLessEqual(len(self.raw), 6795)  # 1.0.38: 6224 + the upgrade check
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5445,7 +5446,7 @@ class Release1037Test(unittest.TestCase):
 
     def test_pointers_resolve(self):
         paths = re.findall(r"\$\{CLAUDE_SKILL_DIR\}/([^`\"\s]+)", self.raw)
-        self.assertEqual(len(paths), 3)
+        self.assertEqual(len(paths), 4)
         for path in paths:
             self.assertTrue(os.path.isfile(os.path.join(SKILLS, "project-audit", path)), path)
         audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
@@ -5476,8 +5477,9 @@ class Release1037Test(unittest.TestCase):
                      "differences too) and `git status --ignored -- <paths>`: git-ignored files "
                      "are left out and named in the report as not audited",
                      "any other difference, untracked files included → stop and say which.",
-                     "No path left → no cost question; skip step 2 and the consult, and say so in "
-                     "the report.",
+                     "No path left → no cost question; skip the check below, step 2 and the "
+                     "consult, and say so in the report.",
+                     "Every path ignored → no path left, as above.",
                      "A number typed with the command is the cap and the yes. Otherwise ask once:",
                      "one measurement and no prediction (6.00 USD at list price for about 370,000 "
                      "characters,", "which covers only the prompt-audit run; `/skill-doctor` "
@@ -5558,7 +5560,8 @@ class Release1037Test(unittest.TestCase):
             "- Change anything, or train, rename or move a skill, before the owner picks that "
             "item.",
             "- Delete a skill, or archive one except as `audit.md`'s **Retire**.",
-            "- Touch plugin-owned text or `~/.claude` settings.",
+            "- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's "
+            "`rules-hint` for an item the owner chose.",
             "- Call something unused without records, or remove a rule or skill only because \"a "
             "good model would do this anyway\".",
             "- Run paid on/off comparisons, merge unasked, force-push, or require CI.",
@@ -5583,6 +5586,76 @@ class Release1037Test(unittest.TestCase):
                       "invocation settings. A rule with no known evidence gets a `sourced` lesson "
                       "naming where it came from, never an invented quote;",
                       self.read(SKILLS, "self-training-skills", "references", "adopt.md"))
+
+
+class Release1038Test(unittest.TestCase):
+    """1.0.38: `codemap.py skills` and the `skills:` line of `changed`, the section suffix of
+    `skilltrain.py query`, the upgrade check of project-audit."""
+
+    def read(self, *parts):
+        with open(os.path.join(SKILLS, "..", "..", "..", *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def pinned(self, needles, text):
+        for needle in needles:
+            self.assertEqual(text.count(needle), 1, needle)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.38")
+        self.pinned(('<img alt="version 1.0.38" '
+                     'src="https://img.shields.io/badge/version-1.0.38-blue">',
+                     "`skills` (which skills use which files)"), self.read("README.md"))
+        self.pinned(("**`skills [<skill>|<path>]` (since 1.0.38; run only when asked).**",
+                     "and since 1.0.38 the other skills that cite it;"),
+                    self.read("docs", "skills.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 158. Skill link map and upgrade check (1.0.38)"
+        self.pinned((entry, "Trigger: the owner asks for the page.",
+                     "After 20 runs without such a note, remove the line and the clause in "
+                     "`reviewer-brief.md`;", "To find out: whether an entry names its owner."),
+                    todo)
+        self.assertLess(todo.index("### 157. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertLess(todo.index("### Kill rule for the `skills:` line"),
+                        todo.index("## Done"))
+
+    def test_reviewer_brief_clause(self):
+        self.pinned(("(pointers only, never a filter; `skills:` line: read the cited section; the "
+                     "diff makes it false → a note naming skill and line, never a blocker);",),
+                    self.read(SKILLS, "manager", "references", "reviewer-brief.md"))
+
+    def test_skill_texts(self):
+        self.pinned(("the vault lines mentioning it, and the skills citing it.",
+                     "- `<cmd> skills [<skill>|<path>]`: which skills use which files and name "
+                     "each other; one skill's sections with line ranges; or the skills citing a "
+                     "file. Read only the range needed. Only code spans and links count, so no "
+                     "result is no proof. A word inside marked skills: `skilltrain.py query`; "
+                     "code and vault: `query`."), self.read(SKILLS, "code-map", "SKILL.md"))
+        self.pinned(("`<skill>: <file>:<line>[ L<n>]: <text>`, then ` [<heading>, <first>-"
+                     "<last>]` for a skill or reference file: read only that range;",),
+                    self.read(SKILLS, "self-training-skills", "SKILL.md"))
+
+    def test_upgrade_check(self):
+        audit = self.read(SKILLS, "project-audit", "SKILL.md")
+        self.pinned(("- Behind the plugin: run `<map cmd> detect`, `<map cmd> check --quiet` if "
+                     "the map file it names exists, `<map cmd> rules-hint --check`, `<map cmd> "
+                     "skills` and `<cmd> rules-hint <repo root> --check`. `<map cmd>` is "
+                     "`<python> \"${CLAUDE_SKILL_DIR}/../code-map/scripts/codemap.py\"`. Old or "
+                     "stale → a finding whose fix is the command that updates it. Not set up → an "
+                     "optional item, never a fault: the project works without it.",), audit)
+        self.assertLess(audit.index("## 1. "), audit.index("Behind the plugin:"))
+        self.assertLess(audit.index("Behind the plugin:"), audit.index("## 2. "))
+        self.assertLess(audit.index("No path left →"), audit.index("`git diff --stat <SHA>"),
+                        "an empty path list would compare the whole tree")
+        self.pinned(("The plugin's own `rules-hint` commands may update that line and block, on "
+                     "the owner's yes for that item.",),
+                    self.read(SKILLS, "self-training-skills", "references", "audit.md"))
+
+    def test_pipeline_names_the_reconcile_file(self):
+        self.pinned(("a `Reconcile` section appended to the answer file, or its own file next to "
+                     "it.",), self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
 
 
 if __name__ == "__main__":
