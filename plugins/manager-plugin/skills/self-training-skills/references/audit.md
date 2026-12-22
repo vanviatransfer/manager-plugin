@@ -28,14 +28,27 @@ refresh; a duplicate between it and a project rule is never fixed by deleting th
    and the project skills, each with its evidence (file:line of every copy) and a proposed fix.
    Call nothing "unused" without records: only marked worker skills have records (`<cmd> stats`);
    for anything else, say there are no records to tell.
+   **Shared rule.** The same rule in 3 or more project skills is a numbered item that proposes one
+   home: the `CLAUDE.md`, `AGENTS.md` or `.claude/rules/` line that already says it, else a new
+   `.claude/rules/<topic>.md`, with `paths:` when it binds only some files. If it binds only those
+   skills' jobs, recommend keeping the copies. A copy also stays at a step that is hard to undo or
+   that runs where the home is not loaded. Copies that differ: the owner chooses the wording. The
+   template's own text is no finding. Give the characters added to every session against those
+   removed per skill. In a marked skill the move adds no changelog entry (it would count as a
+   training), and its review skips the `records:` check.
 4. **Earning its place.** For each marked worker skill: its uses (its records rows, each
    `phase <id>` counted once) and its last use (the date of its newest records row), its last
    change (`git log -1 -- <skill dir>`), and one bucket with its evidence: keep, train, merge,
    retire candidate or unknown. Each bucket names the record window and how often the job is
    expected to recur: a job that recurs rarely is not dead on a short window. Unmarked skills: "no
-   records". Ask the owner to run `/doctor prompt-audit .claude/` (the path keeps personal
-   `~/.claude` out of scope) and paste its output, for rules written for older models. Records
-   stay the main evidence.
+   records". Propose **Adopt** for every unmarked skill whose work recurs (evidence, or "no
+   records to tell") and whose result can be judged good or bad; not for reference or one-off
+   skills, saying so. List them most used first, as one group whose members the owner can pick
+   singly. Each names its body lines, its rules with no lesson or owner quote, and any shared-rule
+   move to make first. Ask the owner to run `/doctor prompt-audit <paths>`, the paths being the
+   `CLAUDE.md`, `AGENTS.md` and `.claude/{rules,skills,agents,commands}` that exist, never
+   `.claude/` whole (they keep personal `~/.claude`, worktrees and archived skills out of scope),
+   and paste its output, for rules written for older models. Records stay the main evidence.
 5. **Report.** One page of findings, numbered so the owner can choose per item, each with its
    evidence and the proposed change. End the turn.
 6. **Apply.** Change nothing without the owner's approval of that item; an approval covers only

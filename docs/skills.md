@@ -3,7 +3,7 @@
 Back to the [README](../README.md). Moved from the README; the text is unchanged
 apart from link paths and the repository name; later versions add to it.
 
-A Claude Code plugin with nine skills:
+A Claude Code plugin with ten skills:
 
 - **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
   for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
@@ -134,7 +134,9 @@ A Claude Code plugin with nine skills:
   mode (0.9.68, only when you ask) reports oversized project skills, rules that live only in a
   skill's `references/`, and duplicate or conflicting rule lines, and changes only what you approve;
   since 1.0.22 it also buckets each marked skill by its records (keep, train, merge, retire
-  candidate, unknown), and a retired skill is moved to `.claude/skills-archive/`, never deleted.
+  candidate, unknown), and a retired skill is moved to `.claude/skills-archive/`, never deleted;
+  since 1.0.37 it also proposes one home for a rule repeated in 3 or more skills (or keeping the
+  copies) and adopting unmarked skills whose work recurs.
   A skill can never override the project rules, the plan or the manager's review and owner-authority
   rules. Its `skilltrain.py` (standard-library Python) checks the files (shape, routing of every
   `references/` file from `## Knowledge`, cited lesson ids and their verifier outcomes, and with
@@ -182,3 +184,12 @@ A Claude Code plugin with nine skills:
   on the finished brief (commit and start / check it first / change / add context); checking it
   first runs a fresh read-only agent that looks for gaps. It asks and writes the brief; it never
   does the task itself.
+- **`project-audit`** — audits a project's rules and skills, not its code (since 1.0.37). Only you
+  start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a manager run. It
+  measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps; paid: headless
+  `/skill-doctor` and `/doctor prompt-audit` runs), runs one `second-opinion` consult on all findings, and ends
+  with a report: one line per project skill, then numbered findings to choose from. It can cost
+  money, so it asks first, once, with a spending cap for the prompt-audit run (a number typed with
+  the command is that cap and the yes; `/skill-doctor` adds at most $0.50, the consult is not
+  capped); on a no, or with nothing to audit, only the free steps and the report run. The report is saved under `~/.claude/project-audits/`, outside the repository.
+  It changes nothing until you pick items, which then land through a reviewed PR.

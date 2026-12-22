@@ -605,9 +605,12 @@ class SizeCeilingTest(unittest.TestCase):
 
     def test_self_training_references(self):
         """1.0.31: each `references/*.md` of self-training-skills pinned at its measured length,
-        in characters as the SKILL.md ceilings count; a new reference file needs its own pin."""
+        in characters as the SKILL.md ceilings count; a new reference file needs its own pin.
+        1.0.37, raised to the measured new lengths: the owner-requested Shared rule and Adopt
+        texts and the prompt-audit path list (audit.md 4319 -> 5593), adopt.md's kept rules and
+        invocation settings (1025 -> 1278)."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1025, "audit.md": 4319, "evidence-rules.md": 2286,
+        ceilings = {"adopt.md": 1278, "audit.md": 5593, "evidence-rules.md": 2286,
                     "lessons-format.md": 4431, "records-format.md": 1801,
                     "skill-template.md": 3587}
         self.assertEqual(sorted(os.listdir(folder)), sorted(ceilings))

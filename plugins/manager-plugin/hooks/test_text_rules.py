@@ -2222,7 +2222,7 @@ class Release0987Test(unittest.TestCase):
                       "ask the user.", line)
 
     def test_version_and_notes(self):
-        self.assertIn("A Claude Code plugin with nine skills:", self.readme)  # 1.0.12
+        self.assertIn("A Claude Code plugin with ten skills:", self.readme)  # 1.0.37
         self.assertIn("- **`second-opinion`** —", self.readme)
         self.assertIn("a settled decision, a repeat consult, every question round or inside a "
                       "manager phase)", self.readme)
@@ -4386,8 +4386,10 @@ class Release1022Test(unittest.TestCase):
                        "Each bucket names the record window and how often the job is expected "
                        "to recur: a job that recurs rarely is not dead on a short window.",
                        "Unmarked skills: \"no records\".",
-                       "Ask the owner to run `/doctor prompt-audit .claude/` (the path keeps "
-                       "personal `~/.claude` out of scope) and paste its output"):
+                       "Ask the owner to run `/doctor prompt-audit <paths>`, the paths being the "
+                       "`CLAUDE.md`, `AGENTS.md` and `.claude/{rules,skills,agents,commands}` "
+                       "that exist, never `.claude/` whole (they keep personal `~/.claude`, "
+                       "worktrees and archived skills out of scope), and paste its output"):
             self.assertIn(needle, step)
 
     def test_retire_path_archives_never_deletes(self):
@@ -5341,10 +5343,7 @@ class Release1036Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.36")
-        self.assertIn('<img alt="version 1.0.36" '
-                      'src="https://img.shields.io/badge/version-1.0.36-blue">',
-                      self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1037Test
         todo = self.read("docs", "TODO.md")
         entry = "### 156. Retro groups by model id, stop list completed, batch list shown (1.0.36)"
         self.assertIn(entry, todo)
@@ -5383,6 +5382,207 @@ class Release1036Test(unittest.TestCase):
                       "the verdict and the `Strongest objection:` line.", template)
         self.assertIn("In the answer file, within <word limit> words:", template)
         self.assertNotIn("answer in your reply", template)
+
+
+class Release1037Test(unittest.TestCase):
+    """1.0.37: the user-only project-audit skill (order, cost, consult and report location; the
+    audit rules stay in audit.md); Audit's shared-rule and Adopt proposals."""
+
+    def setUp(self):
+        self.root = os.path.join(SKILLS, "..", "..", "..")
+        with open(os.path.join(SKILLS, "project-audit", "SKILL.md"), encoding="utf-8") as fh:
+            self.raw = fh.read()
+        self.skill = " ".join(self.raw.split())
+
+    def read(self, *parts):
+        with open(os.path.join(self.root, *parts), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def section(self, title, text=None):
+        """The body of one `## ` section, whitespace folded."""
+        body = (text or self.raw).split("\n## %s\n" % title)[1]
+        return " ".join(body.split("\n## ")[0].split())
+
+    def pinned(self, needles, text):
+        for needle in needles:
+            self.assertIn(needle, text)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
+                               "plugin.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.37")
+        readme = self.read("README.md")
+        self.assertIn('<img alt="version 1.0.37" '
+                      'src="https://img.shields.io/badge/version-1.0.37-blue">', readme)
+        self.assertIn("| `project-audit` | Audits a project's rules and skills when you type it: "
+                      "measures, one blind consult, a numbered report. Part of it can cost money; "
+                      "it asks first. |", readme)
+        self.pinned(("Only you start it, by typing `/manager-plugin:project-audit [max-usd]`",
+                     "It can cost money, so it asks first, once,"),
+                    self.read("docs", "skills.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 157. New user-only skill project-audit (1.0.37)"
+        self.assertIn(entry, todo)
+        self.assertLess(todo.index("### 156. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertIn("If the first runs' shared-rule items mostly end in \"keep the copies\", "
+                      "cut that text back to the duplicate list of `audit.md` step 3.", todo)
+
+    def test_frontmatter_and_ceiling(self):
+        front = self.raw.split("---")[1]
+        self.assertEqual(re.findall(r"^([A-Za-z-]+):", front, re.M),
+                         ["name", "description", "argument-hint", "disable-model-invocation"],
+                         "no model and no effort: agents inherit the session's")
+        self.assertIn("\nname: project-audit\n", front)
+        self.assertIn("\ndisable-model-invocation: true\n", front)
+        self.assertLessEqual(len(self.raw), 6224)
+
+    def test_step_order(self):
+        self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
+                         ["0. Gate and cost", "1. Measure, free", "2. Measure, paid",
+                          "3. Findings file", "4. Sealed view", "5. Second opinion", "6. Report",
+                          "7. Apply", "Never"])
+
+    def test_pointers_resolve(self):
+        paths = re.findall(r"\$\{CLAUDE_SKILL_DIR\}/([^`\"\s]+)", self.raw)
+        self.assertEqual(len(paths), 3)
+        for path in paths:
+            self.assertTrue(os.path.isfile(os.path.join(SKILLS, "project-audit", path)), path)
+        audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
+        self.pinned(("Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth (vendored "
+                     "dirs aside), `.claude/rules/*.md`, the files they import with `@path`,",
+                     "3. **Duplicates and conflicts.**", "**Shared rule.**",
+                     "4. **Earning its place.**", "Propose **Adopt**", "5. **Report.**",
+                     "6. **Apply.**", "**Retire**"), audit)
+        self.pinned(("1. **Inputs as produced.**", "4. **One reconcile.**",
+                     "5. **To the user.**", "project-audit runs the Procedure as a step and asks "
+                     "for its cost itself: no offer there."),
+                    self.read(SKILLS, "second-opinion", "SKILL.md"))
+        train = self.read(SKILLS, "self-training-skills", "SKILL.md")
+        self.assertIn("Run fix rounds with a new reviewer, at most 3, then stop and report.",
+                      train)  # step 7 points to this limit
+
+    def test_gate_and_cost(self):
+        gate = self.section("0. Gate and cost")
+        self.pinned(("`~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists (a manager run) "
+                     "→ stop.",
+                     "Read the project's rules: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` and "
+                     "their `@path` imports.",
+                     "Paths = the rules files and imports in `audit.md`'s Scope (nested ones too, "
+                     "inside the repository only) and "
+                     "`.claude/{rules,skills,agents,commands}`, where they exist here or at the "
+                     "SHA; never `.claude/` whole.",
+                     "Check them with `git diff --stat <SHA> -- <paths>` (committed "
+                     "differences too) and `git status --ignored -- <paths>`: git-ignored files "
+                     "are left out and named in the report as not audited",
+                     "any other difference, untracked files included → stop and say which.",
+                     "No path left → no cost question; skip step 2 and the consult, and say so in "
+                     "the report.",
+                     "A number typed with the command is the cap and the yes. Otherwise ask once:",
+                     "one measurement and no prediction (6.00 USD at list price for about 370,000 "
+                     "characters,", "which covers only the prompt-audit run; `/skill-doctor` "
+                     "adds at most 0.50 USD (its cost in `-p` is not verified); yes or no.",
+                     "No → skip step 2 and the consult; the free steps and the report still run."),
+                    gate)
+        self.pinned(("At most one question before the report: the cost, in step 0.",
+                     "is reported as `not run` or `partial`, with the command to type; it never "
+                     "stops the audit."), self.skill)
+
+    def test_measures(self):
+        self.pinned(("`python3`, `python` and `py -3` that is 3.8 or later",
+                     "A path, flag, default or tool name that a rule or skill states and the "
+                     "repository contradicts is a finding, with both places as evidence."),
+                    self.section("1. Measure, free"))
+        self.assertNotIn("claude -p", self.raw.split("\n## 2. ")[0], "nothing free starts claude")
+        self.pinned(("In the background with the Bash tool, one after the other,",
+                     "`/skill-doctor` is a hint, never proof that a skill is unused.",
+                     "HEAD and `git status` must match before and after;"),
+                    self.section("2. Measure, paid"))
+
+    def test_paid_commands_are_safe_to_copy(self):
+        """Each command is one whole line of one fence: no line runs without its cap."""
+        fences = re.findall(r"^```\n(.*?)^```$", self.raw, re.M | re.S)
+        tail = ' --disallowedTools "Edit,Write,NotebookEdit" --output-format json'
+        self.assertEqual([fence.splitlines() for fence in fences], [[
+            'MSYS_NO_PATHCONV=1 timeout 600 claude -p "/skill-doctor" --max-budget-usd 0.50' + tail,
+            'MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" '
+            '--max-budget-usd <cap>' + tail]])
+        self.assertEqual(self.raw.count("claude -p"), 2, "no command outside the fence")
+
+    def test_no_skill_text_holds_a_dollar_digit(self):
+        """Claude Code replaces `$N` in a SKILL.md with the N-th typed argument, so an amount
+        reads "0.50 USD". No skill uses `$N` for an argument; one that does is listed here."""
+        means_the_argument = ()
+        checked = 0
+        for folder in (SKILLS, os.path.join(self.root, ".claude", "skills")):
+            for name in sorted(os.listdir(folder)):
+                path = os.path.join(folder, name, "SKILL.md")
+                if name in means_the_argument or not os.path.isfile(path):
+                    continue
+                with open(path, encoding="utf-8") as fh:
+                    self.assertEqual(re.findall(r"(?<!\\)\$\d.*", fh.read()), [], path)
+                checked += 1
+        self.assertGreaterEqual(checked, 11)
+
+    def test_view_and_consult(self):
+        self.assertIn("evidence only, no buckets and no proposed fixes.",
+                      self.section("3. Findings file"))
+        self.pinned(("Only after every output is read:",
+                     "Shared-rule and Adopt proposals (`audit.md` steps 3 and 4) belong here; "
+                     "the findings file lists only the copies and the skills' facts.",
+                     "The diff that prompt-audit proposes is input, never applied as given: check "
+                     "each change against the repository's current files and decisions first."),
+                    self.section("4. Sealed view"))
+        self.pinned(("Procedure 1-4 without an offer: one consult for all findings.",
+                     "Pass no model or effort: the consult inherits the session's."),
+                    self.section("5. Second opinion"))
+
+    def test_report_and_apply(self):
+        self.pinned(("One line per project skill, all of them:",
+                     "(\"no records\" where there are none, never \"unused\")",
+                     "An unmarked skill gets a bucket only from other evidence (a duplicate, stale "
+                     "content), else unknown.",
+                     "in one numbering: proposed fixes; questions only the owner can answer; "
+                     "findings to leave alone.",
+                     "No remote → applying items needs one, for the PR.",
+                     "Last line: the owner can add \"merge on PASS\" to their choice of items.",
+                     "`~/.claude/project-audits/<repo>/<date>-<sha7>.md`", "End the turn."),
+                    self.section("6. Report"))
+        self.pinned(("Only the chosen items, as in `audit.md` step 6;",
+                     "their fix-round limit included.",
+                     "After a merge, check that the merged tree equals the reviewed SHA's."),
+                    self.section("7. Apply"))
+
+    def test_never_list(self):
+        self.assertEqual(self.section("Never"), " ".join((
+            "- Change anything, or train, rename or move a skill, before the owner picks that "
+            "item.",
+            "- Delete a skill, or archive one except as `audit.md`'s **Retire**.",
+            "- Touch plugin-owned text or `~/.claude` settings.",
+            "- Call something unused without records, or remove a rule or skill only because \"a "
+            "good model would do this anyway\".",
+            "- Run paid on/off comparisons, merge unasked, force-push, or require CI.",
+            "- Put the report or another project's name in the repository or a PR.")))
+
+    def test_audit_text_is_not_copied(self):
+        for gone in ("retire candidate", "skills-archive", "git mv", "in 3 or more",
+                     "keeping the copies", "most used first"):
+            self.assertNotIn(gone, self.skill)
+
+    def test_shared_rule_and_adopt_proposals(self):
+        audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
+        three, four = audit.index("3. **Duplicates"), audit.index("4. **Earning its place.**")
+        self.pinned(("The same rule in 3 or more project skills is a numbered item that proposes "
+                     "one home:",
+                     "If it binds only those skills' jobs, recommend keeping the copies.",
+                     "Copies that differ: the owner chooses the wording."), audit[three:four])
+        self.pinned(("Propose **Adopt** for every unmarked skill whose work recurs",
+                     "List them most used first, as one group whose members the owner can pick "
+                     "singly."), audit[four:audit.index("5. **Report.**")])
+        self.assertIn("otherwise it stays unmarked. Keep every rule and the frontmatter's "
+                      "invocation settings. A rule with no known evidence gets a `sourced` lesson "
+                      "naming where it came from, never an invented quote;",
+                      self.read(SKILLS, "self-training-skills", "references", "adopt.md"))
 
 
 if __name__ == "__main__":
