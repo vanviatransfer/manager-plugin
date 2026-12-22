@@ -101,7 +101,10 @@ A Claude Code plugin with ten skills:
     The block's marker carries a template version. When a plugin update changes the template, a
     session-start hook adds one line: unless a manager run is starting or under way (its setup PR
     does this), the session asks the user once whether to run the command that updates the block
-    (`rules-hint` again) and commit the change, and runs it only on a yes. A block without a
+    (`rules-hint` again) and commit the change, and runs it only on a yes. Since 1.0.42 the
+    line doesn't offer `rules-hint` where it would refuse: for a symlink or a folder it names
+    `rules-hint --check`, whose output says what to edit by hand; for broken block markers or a
+    file that is not UTF-8 it says what to repair first. A block without a
     version (plugin 0.8.2 and earlier) whose text equals the template counts as current and needs
     no setup PR.
   - **Commit hooks (opt-in, off by default).** A git pre-commit hook, per clone
@@ -158,8 +161,8 @@ A Claude Code plugin with ten skills:
   trainer's; invisible or direction-changing Unicode characters in the skill's files and its
   `references/**/*.md` are reported), flags stale
   lessons for the next training, finds a term in every skill's files (`query`; since 1.0.41 it
-  names the files it could not read), writes one instruction line into `CLAUDE.md` (`rules-hint`), and tells
-  the manager which skills are due for training and which fail their check.
+  names the files it could not read, since 1.0.42 also links under `references/`), writes one instruction
+  line into `CLAUDE.md` (`rules-hint`), and tells the manager which skills are due for training and which fail their check.
   Since 0.9.55, `check --migrate` (old five-column lessons table) writes nothing while any
   evidence note would become a problem, unless `--force`: a skill is migrated at its own next
   training, and a lesson only a decision record backs is re-confirmed by the owner, one at a time.

@@ -470,6 +470,18 @@ class CompletenessTest(Fixture):
         self.git("add", "-A")
         self.assertIn("; 1 tracked file not read", self.text("f")[0])
 
+    def test_submodules_are_not_counted(self):
+        """1.0.42: a submodule's entry is a folder, whatever its name ends like."""
+        before = self.calls("f")
+        for path in ("libs/three.js", "libs/plain", "libs/mod.py"):
+            os.makedirs(os.path.join(self.root, *path.split("/")))
+            self.git("update-index", "--add", "--cacheinfo", "160000,%s,%s" % ("1" * 40, path))
+        self.assertEqual(self.calls("f"), before)
+        self.write("secrets.py", "f()\n")
+        self.git("add", "secrets.py")
+        self.assertIn("; 1 tracked file not read", self.text("f")[0])
+        self.assertIn("untracked files, submodules, and tracked files", codemap.CALLS_COVERAGE)
+
 
 IMPLICIT = "; called implicitly (operators, protocols, base classes, frameworks);"
 

@@ -746,6 +746,63 @@ class SkilltrainTest(Fixture):
             "not read: .claude/skills/release-notes/lessons.md is, or lies under, a symlink; "
             "refused\n"))
 
+    NOT_READ = "not read: .claude/skills/release-notes/%s is, or lies under, a symlink; refused\n"
+
+    def linked_references(self):
+        """references/ with a plain file and a linked folder; the folder it links to."""
+        self.write(".claude/skills/release-notes/references/r.md", "zebra\n")
+        self.write("shared/notes/deep/a.md", "zebra\n")
+        return (os.path.join(self.root, "shared", "notes"),
+                os.path.join(self.dir, "references", "linked"))
+
+    def test_query_names_a_linked_folder_once_and_check_does_not(self):
+        """1.0.42: links under references/ are named, not entered; `check` stays as it was."""
+        source, link = self.linked_references()
+        found = (0, "release-notes: references/r.md:1: zebra [(top), 1-1]\n")
+        self.assertEqual(self.query_streams("zebra"), found + ("",))
+        check = run("check", self.dir)
+        self.assertIn("references/r.md has no routing", check[1])
+        self.link_folder(source, link)
+        self.assertEqual(self.query_streams("zebra"),
+                         found + (self.NOT_READ % "references/linked",))
+        self.assertEqual(run("check", self.dir), check)
+
+    def test_query_leaves_dot_links_out_silently(self):
+        source, link = self.linked_references()
+        self.link_folder(source, os.path.join(os.path.dirname(link), ".hidden"))
+        self.assertEqual(self.query_streams("zebra")[2], "")
+
+    def test_query_names_a_linked_references_folder(self):
+        self.write("shared/notes/a.md", "zebra\n")
+        shutil.rmtree(os.path.join(self.dir, "references"), ignore_errors=True)
+        self.link_folder(os.path.join(self.root, "shared", "notes"),
+                         os.path.join(self.dir, "references"))
+        self.assertEqual(self.query_streams("zebra"), (
+            1, "no hits for zebra in 1 marked skill\n", self.NOT_READ % "references"))
+
+    def test_query_names_a_linked_reference_file(self):
+        source, link = self.linked_references()
+        portability.symlink(self, os.path.join(source, "deep", "a.md"), link + ".md")
+        portability.symlink(self, os.path.join(source, "deep", "a.md"),
+                            os.path.join(os.path.dirname(link), ".dot.md"))
+        self.assertEqual(self.query_streams("zebra"), (
+            0, "release-notes: references/r.md:1: zebra [(top), 1-1]\n",
+            self.NOT_READ % "references/linked.md"))
+
+    def test_query_names_a_linked_records_file_once(self):
+        """The records file under references/ is both a reference and the records file."""
+        skill = os.path.join(self.dir, "SKILL.md")
+        with open(skill, encoding="utf-8") as fh:
+            text = fh.read()
+        records = ".claude/skills/release-notes/references/log.md"
+        self.assertIn("docs/vault/skills/release-notes/records.md", text)
+        self.write(".claude/skills/release-notes/SKILL.md",
+                   text.replace("docs/vault/skills/release-notes/records.md", records))
+        os.makedirs(os.path.join(self.dir, "references"), exist_ok=True)
+        portability.symlink(self, os.path.join(self.root, "docs", "vault", "releases.md"),
+                            os.path.join(self.root, *records.split("/")))
+        self.assertEqual(self.query_streams("zebra")[2], self.NOT_READ % "references/log.md")
+
     def test_query_output_is_capped(self):
         self.write(".claude/skills/release-notes/references/long.md", "needle\n" * 70)
         code, out = run("query", self.root, "needle")

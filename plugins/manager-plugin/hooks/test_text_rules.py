@@ -5744,10 +5744,7 @@ class Release1041Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.41")
-        self.pinned(('<img alt="version 1.0.41" '
-                     'src="https://img.shields.io/badge/version-1.0.41-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1042Test
         self.pinned(("(since 1.0.41 it also says how many source files it could not read, and "
                      "where a list is cut)",
                      "since 1.0.41 it names the files it could not read"),
@@ -5772,6 +5769,37 @@ class Release1041Test(unittest.TestCase):
                     self.read(SKILLS, "code-map", "references", "impact-budget.md"))
         self.pinned(("`not read:` on stderr names files left out: grep them.",),
                     self.read(SKILLS, "self-training-skills", "SKILL.md"))
+
+
+class Release1042Test(unittest.TestCase):
+    """1.0.42: `skilltrain.py query` names linked references, `calls` counts no submodules, the
+    session note names a command that works where `rules-hint` refuses."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.42")
+        self.pinned(('<img alt="version 1.0.42" '
+                     'src="https://img.shields.io/badge/version-1.0.42-blue">',),
+                    self.read("README.md"))
+        self.pinned(("since 1.0.42 also links under `references/`",
+                     "Since 1.0.42 the line doesn't offer `rules-hint` where it would refuse"),
+                    self.read("docs", "skills.md"))
+        self.pinned(("or first repairing broken markers or a file that is not UTF-8",),
+                    self.read("docs", "how-manager-works.md"))
+        self.pinned(("it names `rules-hint --check`, whose output says what to edit by hand",
+                     "it says what to repair by hand first. The hook never follows a link"),
+                    self.read(SKILLS, "code-map", "references", "setup.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 162. Linked references named, submodules not counted, rules note for linked "
+                 "files (1.0.42)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 161. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertLess(todo.index("### Run markers left behind (1.0.42)"),
+                        todo.index("## Done"))
 
 
 if __name__ == "__main__":

@@ -3049,13 +3049,13 @@ CALLS_COVERAGE = ("coverage: static Python calls only; not seen: implicit calls 
                   "dynamic calls (exec, getattr or lookups with computed names; a literal "
                   "getattr or lookup is listed and followed only as far as the name it is "
                   "assigned to), other languages, code outside the repository (frameworks or "
-                  "tools calling it by name, other packages), untracked files, and tracked files "
-                  "it skips or can't read (secrets, vendored folders, symlinks, over 512 KB, not "
-                  "text: counted on the text line); calls through `from m import *`, imports it "
-                  "cannot resolve, shadowed names and methods on objects of unknown type are "
-                  "under possible; other names the function is bound to are under renamed; "
-                  "before changing this function's signature or behaviour, also grep for the "
-                  "name and those.")
+                  "tools calling it by name, other packages), untracked files, submodules, "
+                  "and tracked files it skips or can't read (secrets, vendored folders, symlinks, "
+                  "over 512 KB, not text: counted on the text line); calls through "
+                  "`from m import *`, imports it cannot resolve, shadowed names and methods on "
+                  "objects of unknown type are under possible; other names the function is bound "
+                  "to are under renamed; before changing this function's signature or behaviour, "
+                  "also grep for the name and those.")
 
 CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from line patterns and "
                 "possible lists every whole-word occurrence in the C/C++ files read; not seen: "
@@ -5401,12 +5401,21 @@ def by_hand(root, states, now):
         for name, (state, target) in states.items()]
 
 
-def rules_hint(root, remove=False):
-    """Both files are read and checked before either is written."""
+def rules_refused(root, name):
+    """Whether `rules-hint` refuses to write this rules file: a symlink, also one git checked out
+    as a small text file, or a folder. Follows no link, writes nothing."""
+    path = os.path.join(root, name)
+    return is_link(path) or os.path.isdir(path) or stored_link(root, name) is not None
+
+
+def rules_plan(root, remove=False, names=("AGENTS.md", "CLAUDE.md")):
+    """[(name, path, text, new text)] of what `rules-hint` would write; both files are read and
+    checked first. Raises LayoutError (its text holds only the file's name) where `rules-hint`
+    refuses. Follows no link, writes nothing."""
     plans = []
-    for name in ("AGENTS.md", "CLAUDE.md"):
+    for name in names:
         path = os.path.join(root, name)
-        if is_link(path) or os.path.isdir(path) or stored_link(root, name) is not None:
+        if rules_refused(root, name):
             raise LayoutError("%s is a symlink or a folder; codemap never writes through one"
                               % name)
         raw = None
@@ -5418,11 +5427,13 @@ def rules_hint(root, remove=False):
         except UnicodeDecodeError:
             raise LayoutError("%s is not UTF-8; add the block by hand" % name)
         plans.append((name, path, text))
-    msgs, writes = [], []
-    for name, path, text in plans:
-        new = rules_update(text, name, remove)  # raises before anything is written
-        writes.append((name, path, text, new))
-    for name, path, text, new in writes:
+    return [(name, path, text, rules_update(text, name, remove)) for name, path, text in plans]
+
+
+def rules_hint(root, remove=False):
+    """Both files are read and checked before either is written."""
+    msgs = []
+    for name, path, text, new in rules_plan(root, remove):
         if new == text:
             msgs.append("%s: unchanged" % name)
         elif new is None:
@@ -5473,7 +5484,10 @@ def session_hook(python, stdin_text=None):
     carries the note (an async hook's plain stdout is dropped; this form reaches the session as a
     later attachment): unless a manager run is starting or under way (its setup PR updates the
     block), ask the user once, at the next reply to them, whether to run the named `rules-hint`
-    command and commit the change, and run it only on a yes. Reads those two files only, writes
+    command and commit the change, and run it only on a yes. Where that command would refuse
+    (`hint_refusal`), the note names `rules-hint --check` if that says what to edit by hand, else
+    what to repair first.
+    Reads those two files only (and git's index for one that may be a stored link), writes
     nothing, always returns 0: no repository, no block, a current block or any error prints
     nothing."""
     try:
@@ -5500,26 +5514,40 @@ def session_hook(python, stdin_text=None):
         if len(found) == 1:
             top, old = found[0]
             qtop = quote_path(top, os.name == "nt")
-            cmd = "%s %s rules-hint%s" % (python, script, " --root %s" % qtop if qtop else "")
+            refused, repair = hint_refusal(top, old)
+            cmd = "`%s %s rules-hint%s%s`%s" % (
+                python, script, " --check" if refused else "", " --root %s" % qtop if qtop else "",
+                "" if qtop else " in the repository's top folder")
+            what = (HINT_REPAIR % ("", repair) if repair else
+                    "update the block by hand as the output of %s says (`rules-hint` itself "
+                    "refuses a symlink or a folder)" % cmd if refused else "run " + cmd)
             line = ("manager-plugin: the code-map rules block in %s is older than this plugin's "
                     "template (this note can arrive after the session's first turns). Unless a "
                     "manager run is starting or under way (its setup PR does this), ask the user "
-                    "once, in their language, at your next reply to them, whether to run `%s`%s "
-                    "and commit the change; run it only on a yes."
-                    % (" and ".join(old), cmd, "" if qtop else " in the repository's top folder"))
+                    "once, in their language, at your next reply to them, whether to %s "
+                    "and commit the change; %s only on a yes."
+                    % (" and ".join(old), what, "edit" if refused else "run it"))
         elif found:
-            cmds = ["`%s %s rules-hint --root %s` (%s)"
-                    % (python, script, quote_path(t, os.name == "nt"), " and ".join(old))
-                    for t, old in found if quote_path(t, os.name == "nt")]
-            more = " and %d more" % (len(cmds) - 3) if len(cmds) > 3 else ""
+            shown = [(quote_path(t, os.name == "nt"), old) + hint_refusal(t, old)
+                     for t, old in found[:3]]
+            run = "run " if any(repair for _, _, _, repair in shown) else ""  # a verb for each
+            cmds = [HINT_REPAIR % (" in `%s`" % qtop, repair) if repair else
+                    "%s`%s %s rules-hint%s --root %s` (%s%s)"
+                    % (run, python, script, " --check" if refused else "", qtop,
+                       " and ".join(old),
+                       ": update the block by hand as its output says, since `rules-hint` itself "
+                       "refuses a symlink or a folder" if refused else "")
+                    for qtop, old, refused, repair in shown]
+            more = " and %d more" % (len(found) - 3) if len(found) > 3 else ""
             if cmds:
                 line = ("manager-plugin: the code-map rules block is older than this plugin's "
                         "template in %d repositories below this folder (this note can arrive "
                         "after the session's first turns). Unless a manager run is starting or "
                         "under way (its setup PR does this), ask the user once, in their "
-                        "language, at your next reply to them, whether to run %s%s and commit "
-                        "the changes; run each only on a yes."
-                        % (len(cmds), "; ".join(cmds[:3]), more))
+                        "language, at your next reply to them, whether to %s%s%s and commit "
+                        "the changes; run%s each only on a yes."
+                        % (len(found), "" if run else "run ", "; ".join(cmds), more,
+                           " or edit" if any(refused for _, _, refused, _ in shown) else ""))
         if line:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                                      "additionalContext": line}},
@@ -5527,6 +5555,27 @@ def session_hook(python, stdin_text=None):
     except Exception:  # fail open: a session never fails or gets noise from a hook error
         pass
     return 0
+
+
+HINT_REPAIR = ("first repair by hand%s what makes `rules-hint`, which updates the block, refuse "
+               "(%s)")
+
+
+def hint_refusal(top, old):
+    """(whether `rules-hint` refuses this repository, what to repair first or None) for the files
+    `old` with an old block. None where the refusal is only a link or a folder: there
+    `rules-hint --check` names the edit."""
+    whys = []
+    for names in (("AGENTS.md", "CLAUDE.md"), old):  # the refusal, then the old files' own
+        try:
+            rules_plan(top, names=names)
+        except LayoutError as error:
+            whys.append(str(error))
+        except OSError:  # its text can hold a path
+            return True, "AGENTS.md or CLAUDE.md can't be read"
+    if len(whys) == 1 and any(rules_refused(top, name) for name in ("AGENTS.md", "CLAUDE.md")):
+        return True, None
+    return bool(whys), "; ".join(dict.fromkeys(whys)) or None
 
 
 def old_rules_files(top, fail_open=False):
@@ -5728,7 +5777,8 @@ def run_action(argv=None):
         return 0
     if args.action == "calls":  # live, before the full scan: it needs only the file list
         links = sum(1 for mode, _, _, _ in index or () if mode.startswith("120000"))
-        for line in calls_lines(root, args.terms, tracked, out_rel, args.all, links):
+        for line in calls_lines(root, args.terms, without_submodules(tracked, index), out_rel,
+                                args.all, links):
             print(re.sub(r"[\x00-\x1f\x7f]", "?", line))
         return 0
     if args.action == "skills":  # live like calls

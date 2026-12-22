@@ -854,19 +854,22 @@ def run_migrate(root, rel, force=False):
     return 0, True
 
 
-def reference_files(sk):
+def reference_files(sk, links=False):
     """The repository-relative paths of the plain files under the skill's references/ (dot
-    files and symlinks left out)."""
+    files and symlinks left out). `links`: also the symlinks there, a linked folder as one entry
+    that is never entered, or a linked references/ itself."""
     base = sk.rel_dir + "/references"
     top = os.path.join(sk.root, *base.split("/"))
+    if links and is_link(top):
+        return [base]
     if link_in_path(sk.root, base) or not os.path.isdir(top):
         return []
     out = []
     for folder, dirs, files in os.walk(top):
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".")
-                         and not is_link(os.path.join(folder, d)))
-        for f in sorted(files):
-            if f.startswith(".") or is_link(os.path.join(folder, f)):
+        linked = [n for n in dirs + files if is_link(os.path.join(folder, n))]
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in linked)
+        for f in sorted([f for f in files if f not in linked] + (linked if links else [])):
+            if f.startswith("."):
                 continue
             rel = os.path.relpath(os.path.join(folder, f), sk.root).replace(os.sep, "/")
             out.append(rel)
@@ -1283,11 +1286,12 @@ def section_suffix(ranges, n):
 
 
 def query_files(sk):
-    """[(label, repository-relative path)] of a skill's files: SKILL.md, references/...,
-    lessons.md and its records file (labelled from the skill's folder when inside it)."""
+    """[(label, repository-relative path)] of a skill's files: SKILL.md, references/... (links
+    too: `read_rel` refuses each, so the query names it), lessons.md and its records file
+    (labelled from the skill's folder when inside it)."""
     prefix = sk.rel_dir + "/"
     files = [("SKILL.md", prefix + "SKILL.md")]
-    files += [(rel[len(prefix):], rel) for rel in reference_files(sk)]
+    files += [(rel[len(prefix):], rel) for rel in reference_files(sk, links=True)]
     files.append(("lessons.md", prefix + "lessons.md"))
     path = section_paths(section(sk.secs, "Record") or []).get("Records")
     rel = safe_rel(path) if path else None
