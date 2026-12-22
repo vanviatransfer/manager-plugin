@@ -607,7 +607,9 @@ def outside_calls(root):
     folders above the root pass, since realpath asks about them."""
     touched, busy = [], []
     realpath = os.path.realpath
-    tops = [os.path.normcase(p) for p in (os.path.abspath(root), realpath(root))]
+    folder, name = os.path.split(os.path.abspath(root))  # macOS: the temporary folder is linked
+    tops = [os.path.normcase(p) for p in (os.path.join(folder, name), realpath(root),
+                                          os.path.join(realpath(folder), name))]
 
     def strays(path):
         path = os.path.normcase(os.path.abspath(path))
