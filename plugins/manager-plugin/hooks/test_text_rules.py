@@ -5436,7 +5436,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 7848)  # 1.0.43: 7630 + the report's first line
+        self.assertLessEqual(len(self.raw), 7857)  # 1.0.43: 7630 + the report's first line
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5828,8 +5828,8 @@ class Release1043Test(unittest.TestCase):
                      "opinion:` and how it came out, by this report's item numbers (agreed, the "
                      "consult's view taken, still disputed), or `partial` or `not run` and why. "
                      "1. One line per project skill",
-                     "after its first line `Repo:` (the remote URL without credentials, or the "
-                     "path) and `Audited SHA:`, raw outputs beside it.",
+                     "its first line is followed by `Repo:` (the remote URL without credentials, "
+                     "or the path) and `Audited SHA:`; raw outputs beside it.",
                      "The previous audit is the newest report (step 6) with the same `Repo:`."),
                     audit)
 

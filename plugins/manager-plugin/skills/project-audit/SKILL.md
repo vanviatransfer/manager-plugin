@@ -115,9 +115,9 @@ and why.
      measurement, no prediction). Its findings are claims to check.
 4. Last line: the owner can add "merge on PASS" to their choice of items.
 
-Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`): after
-its first line `Repo:` (the remote URL without credentials, or the path) and `Audited SHA:`, raw
-outputs beside it. Cloud session → attach it. End the turn.
+Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`): its
+first line is followed by `Repo:` (the remote URL without credentials, or the path) and `Audited
+SHA:`; raw outputs beside it. Cloud session → attach it. End the turn.
 
 ## 7. Apply
 

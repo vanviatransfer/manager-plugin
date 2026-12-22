@@ -9,6 +9,7 @@ import inspect
 import io
 import os
 import posixpath
+import random
 import re
 import shutil
 import subprocess
@@ -607,9 +608,12 @@ def outside_calls(root):
     folders above the root pass, since realpath asks about them."""
     touched, busy = [], []
     realpath = os.path.realpath
-    folder, name = os.path.split(os.path.abspath(root))  # macOS: the temporary folder is linked
-    tops = [os.path.normcase(p) for p in (os.path.join(folder, name), realpath(root),
-                                          os.path.join(realpath(folder), name))]
+    tops, folder, rest = {os.path.abspath(root)}, os.path.abspath(root), ""
+    while folder != os.path.dirname(folder):  # realpath asks about half-resolved spellings too
+        tops.add(os.path.normcase(os.path.join(realpath(folder), rest)).rstrip(os.sep))
+        folder, name = os.path.split(folder)
+        rest = os.path.join(name, rest)
+    tops = {os.path.normcase(top) for top in tops}
 
     def strays(path):
         path = os.path.normcase(os.path.abspath(path))
@@ -623,7 +627,9 @@ def outside_calls(root):
                 return call(path, *args, **kw)
             busy.append(1)  # realpath below is the recorder's own, on local paths only
             try:
-                out = strays(path) or follows and strays(realpath(path))
+                folder, last = os.path.split(os.path.abspath(path))
+                out = strays(path) or strays(realpath(path) if follows else
+                                             os.path.join(realpath(folder), last))
             finally:
                 busy.pop()
             if not out:
@@ -644,7 +650,7 @@ def outside_calls(root):
                 (os.path, "_nt_readlink _findfirstfile", False, False),
                 (builtins, "open", True, False)):
             for name in names.split():
-                if hasattr(module, name):
+                if getattr(module, name, None):
                     patches.enter_context(mock.patch.object(
                         module, name, guard(name, getattr(module, name), follows, answers)))
         yield touched
@@ -815,8 +821,11 @@ class LinkedRulesTest(Repo):
 
     def never_outside(self, link):
         for case in self.leaving(link):
+            state = self.OUT
+            if link == self.stored and case == "through a linked folder":  # to the system a file
+                state = "not checked (a broken symlink)"
             for touched, lines in self.watched():
-                self.assertEqual((touched, lines[1]), ([], "CLAUDE.md: " + self.OUT), case)
+                self.assertEqual((touched, lines[1]), ([], "CLAUDE.md: " + state), case)
 
     def test_a_link_out_is_refused_untouched(self):
         self.never_outside(self.link)
@@ -824,15 +833,135 @@ class LinkedRulesTest(Repo):
     def test_a_stored_link_out_is_refused_untouched(self):
         self.never_outside(self.stored)
 
-    def test_the_recorder_sees_the_calls_without_the_walk(self):
-        """Proof that an empty record means something: with the walk off, as before 1.0.43, both
-        scripts reach outside."""
-        for case in self.leaving(self.stored):
-            with mock.patch.object(codemap, "link_refusal", return_value=None), \
-                    mock.patch.object(skilltrain, "link_refusal", return_value=None):
-                for touched, _ in self.watched():
-                    if case != "through a linked folder":  # a file to the system: a dead end
-                        self.assertNotEqual(touched, [], case)
+    def linked_folder(self, target, link):
+        """A real link to a folder; on Windows a junction, which needs no privilege."""
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(target, link)
+            self.addCleanup(lambda: os.path.lexists(link) and os.rmdir(link))
+        else:
+            os.symlink(target, link)
+
+    def test_the_recorder_sees_a_leak(self):
+        """An empty record means something: the calls of before 1.0.43 on a link's target, and
+        each call that does not follow the last part, through a linked folder."""
+        out = os.path.join(os.path.dirname(self.root), "out")
+        self.add_text("x.md", "x\n")
+        os.makedirs(out)
+        self.linked_folder(out, os.path.join(self.root, "linked"))
+        direct, through = os.path.join(out, "x.md"), os.path.join(self.root, "linked", "x.md")
+        calls = [(os.path, call) for call in (
+            "realpath", "exists", "isfile", "isdir", "lexists", "islink")] + [
+            (os, "lstat"), (os, "readlink"), (os, "stat"), (builtins, "open")]
+        for module, call in calls:
+            for path in (direct, through):
+                with outside_calls(self.root) as touched, contextlib.suppress(OSError):
+                    getattr(module, call)(path)
+                self.assertNotEqual(touched, [], (call, path))
+        with outside_calls(self.root) as touched:
+            self.assertTrue(os.path.isfile(os.path.join(self.root, "x.md")))
+            self.assertTrue(os.path.lexists(os.path.join(self.root, "linked")))
+        self.assertEqual(touched, [])
+
+    def test_a_stored_link_is_no_folder(self):
+        """`s/..` after a stored link: the walk and the system must not read it differently."""
+        self.add({"x.md": self.BLOCK})
+        self.stored("/".join(["d"] * 30), "s")
+        for link in (self.stored, self.link):
+            link("s/" + "../" * 30 + "zz-net/host/x.md")
+            for touched, lines in self.watched():
+                self.assertEqual((touched, lines[1]), ([], "CLAUDE.md: " + (
+                    self.OUT if os.name == "nt" else "not checked (a broken symlink)")))
+            os.remove(os.path.join(self.root, "CLAUDE.md"))
+
+    def test_a_parent_step_in_the_root_as_given(self):
+        base = os.path.dirname(self.root)
+        self.add({"x.md": self.BLOCK})
+        deep, alias = os.path.join(base, "real", "deep"), os.path.join(base, "alias")
+        os.makedirs(deep)
+        self.linked_folder(deep, alias)
+        shutil.move(self.root, os.path.join(deep, "repo"))
+        self.root = os.path.join(alias, "repo")
+        self.stored(os.path.join(alias, "..", "alias", "repo", "x.md"))
+        for touched, lines in self.watched():
+            self.assertEqual(touched, [])
+            self.assertIn(", a symlink to x.md" if os.name == "nt" else self.OUT, lines[1])
+
+    @unittest.skipUnless(os.name == "nt", "junctions are Windows only")
+    def test_a_junction_out_before_python_3_12(self):
+        out = os.path.join(os.path.dirname(self.root), "out")
+        os.makedirs(out)
+        self.linked_folder(out, os.path.join(self.root, "linked"))
+        with mock.patch.object(os.path, "isjunction", None, create=True):
+            self.stored("linked/x.md")
+            for touched, lines in self.watched():
+                self.assertEqual((touched, lines[1]), ([], "CLAUDE.md: " + self.OUT))
+            os.remove(os.path.join(self.root, "CLAUDE.md"))
+            self.linked_folder(out, os.path.join(self.root, "CLAUDE.md"))
+            for touched, lines in self.watched():
+                self.assertEqual((touched, lines[1]), ([], "CLAUDE.md: " + self.OUT))
+
+    def test_a_drive_or_stream_name_inside_a_target(self):
+        """`docs/Z:x` joined part by part would leave for drive Z (failed before it is made)."""
+        self.add({"docs/a.md": "a\n"})
+        for text in ("docs/../Z:x.md", "./Z:x.md", "docs/Z:x.md", "docs/Z:/x.md"):
+            self.stored(text)
+            for touched, lines in self.watched():
+                self.assertEqual((touched, lines[1]),
+                                 ([], "CLAUDE.md: not checked (a broken symlink)"), text)
+
+    def test_random_layouts(self):
+        """Real and stored links with `..`: nothing outside is asked about, and a target the
+        scripts name is the file the system opens."""
+        spots = ("CLAUDE.md", "AGENTS.md", "s", "t", "docs/u", "docs/deep/v")
+        out = os.path.join(os.path.dirname(self.root), "out")
+        os.makedirs(os.path.join(out, "docs"))
+        for path in (os.path.join(out, "x.md"), os.path.join(out, "docs", "x.md")):
+            with open(path, "w") as fh:
+                fh.write("x\n")
+        self.add({"x.md": "x\n", "docs/x.md": "x\n", "docs/deep/x.md": "x\n"})
+        for spot in spots:  # links to git's index in every layout: only the disk changes
+            self.stored("x", spot)
+        rng, names = random.Random(43), ("..", "..", "..", "..", "s", "t", "docs", "deep",
+                                         "x.md", "x.md", "x.md", "out", "repo", ".", "gone")
+        folders = ("docs", "docs/deep", self.root + "/docs/deep", "../out", out + "/docs",
+                   "../repo/docs", "deep", "..", "../deep")
+        named = 0
+        for case in range(40 if os.name == "nt" else 400):
+            layout, real = {}, True
+            for spot in spots:
+                path = os.path.join(self.root, *spot.split("/"))
+                if os.path.lexists(path):
+                    os.remove(path)
+                start = rng.choice(("", "s/", "t/", "docs/u/", self.root + "/", out + "/"))
+                text = start + "/".join(rng.choices(names, k=rng.randint(1, 5)))
+                if spot not in spots[:2] and rng.random() < 0.7:
+                    text = rng.choice(folders)
+                kind = rng.choice(("real", "stored") if case % 2 else ("real",))
+                try:
+                    if kind == "real":
+                        os.symlink(text.replace("/", os.sep), path)
+                except OSError:  # Windows without the privilege
+                    kind = "stored"
+                if kind == "stored":
+                    real = False
+                    with open(path, "wb") as fh:
+                        fh.write(text.encode("utf-8"))
+                layout[spot] = kind, text
+            for touched, _ in self.watched():
+                self.assertEqual(touched, [], layout)
+            for name in spots[:2]:
+                found = codemap.rules_link(self.root, name)
+                self.assertEqual(found, skilltrain.rules_link(self.root, name), layout)
+                path = os.path.join(self.root, name)
+                if found[0]:
+                    named += 1
+                    end = os.path.join(self.root, *found[0].split("/"))
+                    self.assertEqual(os.path.realpath(end), os.path.join(
+                        os.path.realpath(self.root), *found[0].split("/")), layout)
+                    if real and os.path.exists(path):
+                        self.assertTrue(os.path.samefile(path, end), layout)
+        self.assertGreater(named, 0)
 
     def test_a_network_target_is_never_asked_about(self):
         """Stored links only, and every call on the target is failed before it is made."""
@@ -864,6 +993,8 @@ class LinkedRulesTest(Repo):
                  (os.path.join(self.root, "docs", "x.md"), "docs/x.md"),
                  (os.path.join(os.path.realpath(self.root), "docs", "x.md"), "docs/x.md"),
                  ("docs/gone.md", None), ("CLAUDE.md", None)]
+        if os.name == "nt":  # named as it is spelled on disk
+            cases.append(("DOCS/X.MD", "docs/x.md"))
         if os.name == "nt" and link == self.stored:  # a real link is stored as an absolute one
             cases.append((os.path.splitdrive(self.root)[0] + "docs\\x.md", "docs/x.md"))
         for target, end in cases:
@@ -918,14 +1049,18 @@ class LinkedRulesTest(Repo):
             self.assertEqual((touched, lines[1]), ([], broken))
         os.remove(os.path.join(self.root, "CLAUDE.md"))
         self.link("../out.md")
-        with mock.patch.object(os, "readlink", side_effect=OSError):
-            for module in (codemap, skilltrain):
-                root = os.path.realpath(self.root)
-                self.assertEqual(module.link_refusal(root, root, os.path.join(root, "CLAUDE.md")),
-                                 "a broken symlink")
+        readlink = os.readlink
+
+        def unreadable(path, *args, **kw):
+            if os.path.basename(path) == "CLAUDE.md":
+                raise OSError
+            return readlink(path, *args, **kw)
+        with mock.patch.object(os, "readlink", unreadable):
+            for touched, lines in self.watched():
+                self.assertEqual((touched, lines[1]), ([], broken))
 
     def test_both_scripts_hold_the_same_copy(self):
-        for name in ("stored_link", "path_parts", "link_refusal", "rules_link", "by_hand"):
+        for name in ("is_link", "stored_link", "path_parts", "rules_link", "by_hand"):
             self.assertEqual(*[inspect.getsource(getattr(module, name))
                                for module in (codemap, skilltrain)])
 
