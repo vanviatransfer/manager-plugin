@@ -6,12 +6,15 @@ Usage:
 
 The logic of `hooks/stop-jobs.sh`, the plugin's SubagentStop hook. Measured on Claude Code 2.1.334
 (Windows): a foreground agent's still-running shell job was killed about 0.4 s after it stopped;
-its result never reached anyone. So when a manager-plugin agent (implementer, worker, reviewer,
-researcher, fallback) stops while a `shell` job it started is `running` and `stop_hook_active` is
-false, this prints `{"decision": "block", "reason": ...}`: the job is killed when the agent stops;
-wait for it and report its result first. With `stop_hook_active` true (the agent
-was already held back once) it allows the stop. Entries of type `subagent` (a background-dispatched
-agent lists itself) never count.
+its result never reached anyone. When an agent that runs in the background stops, its job goes on
+instead, and the job's end wakes the agent after its report was sent
+(https://code.claude.com/docs/en/tools-reference.md, "When a background command stops").
+So when a manager-plugin agent (implementer, worker, reviewer, researcher, fallback) stops while a
+`shell` job it started is `running` and `stop_hook_active` is false, this prints
+`{"decision": "block", "reason": ...}`: what happens to the job in both cases; wait for it and
+report its result first, or stop a helper. With `stop_hook_active` true (the agent was already held
+back once) it allows the stop. Entries of type `subagent` (a background-dispatched agent lists
+itself) never count.
 
 Whose job: the input's `background_tasks` (`{"id": ..., "type": "shell", "status": "running",
 "command": ..., "description": ...}`) is "scoped to the parent session, not the subagent"
@@ -133,9 +136,10 @@ def reason(data):
         names.append("`%s`%s" % (clean(str(what)), " (%s)" % clean(str(ident), 20)
                                  if ident else ""))
     more = " and %d more" % (len(jobs) - 3) if len(jobs) > 3 else ""
-    return ("manager-plugin: your background job %s%s is still running, and it is killed when you "
-            "stop, so its result reaches no one. Wait for it to finish, then put its result in "
-            "your final report."
+    return ("manager-plugin: your background job %s%s is still running: it is killed when you "
+            "stop or, if you run in the background, ends later and wakes you after your report. "
+            "Wait for it to finish, then put its result in your final report; stop a helper, such "
+            "as a dev server, yourself."
             % (", ".join(names), more))
 
 

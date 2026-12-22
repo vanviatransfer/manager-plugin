@@ -206,4 +206,6 @@ A Claude Code plugin with ten skills:
   money, so it asks first, once, with a spending cap for the prompt-audit run (a number typed with
   the command is that cap and the yes; `/skill-doctor` adds at most $0.50, the consult is not
   capped); on a no, or with nothing to audit, only the free steps and the report run. The report is saved under `~/.claude/project-audits/`, outside the repository.
+  Where they fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one
+  for a behavior that began with a new model, one for the project's own hooks or agent code.
   It changes nothing until you pick items, which then land through a reviewed PR.

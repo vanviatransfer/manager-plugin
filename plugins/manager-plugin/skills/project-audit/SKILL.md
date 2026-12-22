@@ -101,6 +101,14 @@ consult, and to prompt-audit as `--model`.
    owner can answer; findings to leave alone. Against the previous audit: gone, still there, new.
 3. Disagreements left after the consult, both sides; what did not run; the actual cost.
    No remote → applying items needs one, for the PR.
+   Commands for the owner to type in the terminal or desktop app, not over Remote Control; never
+   run them here:
+   - The owner reports a behavior that began with a new model →
+     `/claude-api update this project's prompts for <model id>. Only fix behavior that I confirm.`
+   - The project has its own hooks or code that runs agents →
+     `/claude-api harness-audit <those paths>` (Claude Code 2.1.335 or later): it reports on that
+     code, which this audit does not cover, and proposes a diff (5.27 USD at list price, one
+     measurement, no prediction). Its findings are claims to check.
 4. Last line: the owner can add "merge on PASS" to their choice of items.
 
 Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`), headed `Repo:`

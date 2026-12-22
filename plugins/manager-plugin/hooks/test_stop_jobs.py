@@ -67,8 +67,11 @@ class LogicTest(unittest.TestCase):
             self.assertIsNotNone(text, data)
             self.assertTrue(text.startswith("manager-plugin: your background job `sleep 40`"),
                             text)
-            self.assertIn("killed when you stop", text)
-            self.assertIn("Wait for it to finish, then put its result", text)
+            self.assertIn("is still running: it is killed when you stop or, if you run in the "
+                          "background, ends later and wakes you after your report. Wait for it to "
+                          "finish, then put its result", text)
+            self.assertTrue(text.endswith("; stop a helper, such as a dev server, yourself."),
+                            text)
             self.assertNotIn("task tool", text)  # no plugin agent has a task-stop tool
             self.assertIn("final report", text)
 

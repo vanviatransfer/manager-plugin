@@ -5436,7 +5436,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 7031)  # 1.0.39: 6830 + the linked rules file
+        self.assertLessEqual(len(self.raw), 7630)  # 1.0.40: 7031 + the claude-api commands
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5669,10 +5669,7 @@ class Release1039Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.39")
-        self.pinned(('<img alt="version 1.0.39" '
-                     'src="https://img.shields.io/badge/version-1.0.39-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1040Test
         self.pinned(("Since 1.0.39 both read through a symlink to a file in the repository",
                      "Also since 1.0.39 `skills` reads a skill whose own folder,"),
                     self.read("docs", "skills.md"))
@@ -5695,6 +5692,50 @@ class Release1039Test(unittest.TestCase):
         self.assertNotIn("lists the stopping agent's", script)
         self.assertIn("lists the # whole session's jobs",
                       self.read(SKILLS, "..", "hooks", "stop-jobs.sh"))
+
+
+class Release1040Test(unittest.TestCase):
+    """1.0.40: project-audit names two `/claude-api` commands to type, the background-job message
+    is true for background agents too, the main session gets its own polling line."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.40")
+        self.pinned(('<img alt="version 1.0.40" '
+                     'src="https://img.shields.io/badge/version-1.0.40-blue">',),
+                    self.read("README.md"))
+        self.pinned(("the report also names `/claude-api` commands for you to type (since "
+                     "1.0.40)",), self.read("docs", "skills.md"))
+        self.pinned(("the main session's (no `agent_id` in the input, since 1.0.40) says to run "
+                     "the job itself with `run_in_background`,",
+                     "the job goes on and its end wakes the agent after its report was sent."),
+                    self.read("docs", "how-manager-works.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 160. Audit names the claude-api commands, truer job and poll messages (1.0.40)"
+        self.pinned((entry, "Then also check that `stop_jobs.py` knows the script tool's own "
+                     "start wordings"), todo)
+        self.assertLess(todo.index("### 159. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for still_open in ("### Read's default range in `usage.py`",
+                           "### Built-in `claude` agent type"):
+            self.assertLess(todo.index(still_open), todo.index("## Done"))
+
+    def test_the_audit_report_names_the_commands_to_type(self):
+        audit = self.read(SKILLS, "project-audit", "SKILL.md")
+        self.pinned(("Commands for the owner to type in the terminal or desktop "
+                     "app, not over Remote Control; never run them here: - The owner reports a "
+                     "behavior that began with a new model → `/claude-api update this project's "
+                     "prompts for <model id>. Only fix behavior that I confirm.` - The project "
+                     "has its own hooks or code that runs agents → `/claude-api harness-audit "
+                     "<those paths>` (Claude Code 2.1.335 or later): it reports on that code, "
+                     "which this audit does not cover, and proposes a diff (5.27 USD at list "
+                     "price, one measurement, no prediction). Its findings are claims to "
+                     "check.",), audit)
+        self.assertLess(audit.index("## 6. Report"), audit.index("/claude-api"))
+        self.assertLess(audit.rindex("/claude-api"), audit.index("## 7. Apply"))
 
 
 if __name__ == "__main__":

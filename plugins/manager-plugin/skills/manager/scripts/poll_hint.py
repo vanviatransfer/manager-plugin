@@ -7,7 +7,8 @@ Usage:
 The logic of the poll check of `hooks/tool-checks.sh`, on the Bash and PowerShell tools.
 Polling persisted after the agents' rules forbade it: foreground poll loops in most workers, and
 background jobs that only wait (each wakes its agent again later). This script reads the command
-(`tool_input.command`) and blocks it once (exit 2, one line on stderr) when it is:
+(`tool_input.command`) and blocks it once (exit 2, one line on stderr:
+LINE for a subagent, MAIN_LINE for the main session) when it is:
 - a foreground `until`/`while` loop that sleeps, or a `for` loop that sleeps and tests a file or
   a log (a poll loop; a `for` retrying a download or a push is none), other than the two allowed
   forms below;
@@ -59,6 +60,12 @@ LINE = ("manager-plugin: a wait or poll loop: run the job itself in the foregrou
         "end-marker line and hand back with the log path, or, as a manager implementer or "
         "reviewer, wait with one foreground `timeout 540` marker wait per call; a held resource "
         "means hand back naming the holder. Repeat the command to run it anyway.")
+# For the main session (no `agent_id` in the input): it has no one to hand back to. "Notified", not
+# "wakes": it holds within a manager run's one continuous turn too.
+MAIN_LINE = ("manager-plugin: a wait or poll loop: run the job itself in the background with the "
+             "shell tool's own option, not `&` (you are notified when it ends), or wait for a "
+             "condition with the Monitor tool if you have it. Repeat the command to run it "
+             "anyway.")
 
 MARKER_MAX, MARKER_SLEEP = 600, 10  # a marker wait: timeout <= 600 s, every sleep >= 10 s
 READY_MAX, READY_SLEEP = 300, 5  # a readiness wait: timeout <= 300 s, every sleep <= 5 s
@@ -390,7 +397,7 @@ def line(data, mark=None):
     keep_out = tuple(d for d in (search_nudge.find_top(cwd), cwd, os.getcwd()) if d)
     if not mark("poll-hint\0" + search_nudge.state_key(data, ""), keep_out):
         return None
-    return LINE
+    return LINE if data.get("agent_id") else MAIN_LINE
 
 
 def main():
