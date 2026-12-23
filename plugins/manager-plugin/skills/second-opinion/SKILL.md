@@ -14,9 +14,10 @@ seeing the session's view, then weighs that view once. The user still decides.
   about to ask the user a decision: one that is costly or hard to reverse, one the user asked the
   best way for, or one a research report feeds. A hard task alone is no trigger. (living-plan
   offers it once on each new or rebuilt plan, before the owner's review.) project-audit runs the
-  Procedure as a step and asks for its cost itself: no offer there. Where the user switched it
-  on, self-training-skills' Train runs Procedure 1-4 as a step: the switch is their yes to the cost
-  and to applying what both sides agree on; its auto-train reference replaces step 5.
+  Procedure as a step and asks for its cost itself: no offer there. Unless it asks
+  the user instead, self-training-skills' Train runs Procedure 1-4 as a step: the user's request to
+  train is the yes to the cost and to applying what both sides agree on; its auto-train reference
+  replaces step 5.
 - Never for lookups, reversible or cosmetic choices, a decision already made, a second consult on
   the same question, every question round, or inside a manager phase (a manager run offers it
   only in its owner batch: the manager skill's owner-decisions reference, **Asking the batch**).
@@ -52,7 +53,8 @@ seeing the session's view, then weighs that view once. The user still decides.
    changed|unchanged --owner session|consult|other|pending` (`py -3` where `python3` fails),
    and for a research consult also `... research <id of the researcher that wrote the report>
    --ideas <n> --adopted <n> --result adopted|later|skipped`. `--agreed yes`: the consult's
-   first answer matched the sealed view (the reconcile is recorded apart by `--reconcile`).
+   first answer matched the sealed view, on every item when it judged several, else `no`.
+   `--reconcile changed`: the reconcile changed the verdict, on any item, else `unchanged`.
 
 ## Research consult
 
