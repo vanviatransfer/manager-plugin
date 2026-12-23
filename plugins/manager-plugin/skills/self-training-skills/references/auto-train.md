@@ -50,17 +50,18 @@ verdict is open. Only when no candidate got a usable verdict, or no consult is p
   consult is no verifier outcome: never cite it as evidence.
 - Anything not applied: one more entry, last, with the next version and the same `records:` count:
   `v<n> <date>: open — records: <n> — items: <change> (no agreement); <change> (owner's call)`,
-  or `(failed review)` (**Landing**). Never write `expect:` or `records:` inside an item.
+  or `(failed review)`. Never write `expect:` or `records:` inside an item.
 - No proposal at all: `v<n> <date>: no change — records: <n> — reason: no proposal`.
 - An open item is not declined: no Declined lesson, no `owner declined`, no `owner-reported` label.
   The owner's later yes → steps 7 and 8, with a new entry; their later no → the Declined lesson.
 
 `<cmd> check` fails then → stop and report. For a rule whose `sourced` lesson has no verifier
-outcome, ask the owner: drop it, or keep it citing their quoted words.
+outcome, ask the owner: drop it, or keep it citing their quoted words, not the lesson; add a
+step 7 entry.
 
 ## Landing
 
-Step 8 with a new reviewer, never the consult's agent; give it the owner's request too. Its extra
+Step 8 with a new reviewer, never the consult's agent; give it the owner's request. Its extra
 checks: nothing under **Asking instead** held, the skill edits and lesson rows are exactly the
 agreed or owner-chosen ones, and no other owner's call was applied.
 
@@ -69,11 +70,11 @@ changelog entry leave the PR, and it goes into the `open` entry as `(failed revi
 rows stay, so every entry left keeps its `records:` count; with no change left, the `open` entry
 alone lands.
 
-Merge, pinned to the reviewed SHA, only on the owner's request or, in place of it, their standing
+Merge, pinned to the reviewed SHA, only on the owner's request or their standing
 merge rule in the default branch's root `CLAUDE.md` or `AGENTS.md`.
 
 With the retro switch on, record the consult as second-opinion step 5 says, with `--owner pending`.
 
 ## Report
 
-The applied changes, each with why; then the open items, numbered, with both sides' reasons.
+The applied changes and why; then the open items, numbered, with both sides' reasons.

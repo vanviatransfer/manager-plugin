@@ -259,17 +259,15 @@
   references/skill-template.md always reads `reason: owner declined` (both files are near their
   ceilings). Trigger: a training that ends with zero or only deferred proposals.
 
-### Wording fixes held back (prompt audit after 1.0.35) — first Opus 5.6 run or a free slot
+### Wording fixes held back (prompt audit after 1.0.35) — at the next edit of either file
 
 - Paths under `plugins/manager-plugin/skills/`, lines as of 1.0.35, in this order:
-  - think-first/SKILL.md:21-22, fix: "state those defaults in one line and stop; the session goes
-    on with the task on them, unless the user objects."
   - manager/references/model-strategy.md:115-116, "is such a model decision too", fix: "is a
     model decision too, its options the condition's models".
   - manager/references/dispatch.md:126, "Within that lifetime, first ask the current one for the
     brief's note", fix: "Within the cache lifetime, first ask the outgoing implementer for the
     brief's note".
-- Trigger: the first Opus 5.6 run shows one of them, or the next release has a free slot.
+- Trigger: the next edit of `model-strategy.md` or `dispatch.md`.
 
 ### project-audit in ordinary projects (1.0.37) — on evidence
 
@@ -324,6 +322,17 @@
 - When a manager run goes on in the same session after a handoff, its marker is written again, so
   the later `orchestrator --since <marker>` usage line counts only from the new marker and replaces
   the earlier one: the retro under-counts the orchestrator. Read from the text, not run.
+- That step ("remove the active marker file", "write the marker again first") names neither the
+  marker's path nor its content, the run id. `establish-state.md`, **Run marker**, gives both, and
+  after a compaction in a manager run the hook prints the path. A compacted session that lost that
+  reference has to guess; with no file at the right path, the context watch, the line after a
+  compaction and the reviewer gate stay silent.
+- Fix: name `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` there, and say "write the run id to
+  it again".
+- Candidate that may solve both, not tested: move the marker aside instead of removing it, and move
+  it back if the run goes on; a move keeps its content and the modification time `usage.py` counts
+  from. Two conditions are open: a place no hook reads, and a rule for cleaning it up.
+- 1.0.54 edited the notes lines of that item, not its usage or marker lines.
 - Trigger: the next change to that step of `session-handoff` or to how `usage.py` counts
   `--since`.
 
@@ -362,6 +371,8 @@
 - `second-opinion/SKILL.md` line 9 says "The user still decides", but Train applies what both sides
   agree on; the plugin and marketplace descriptions call it "opt-in". The skill's **When** already
   says how it works, so nothing goes wrong today.
+- Both descriptions name only general-purpose for the spawn hook, which since 1.0.53 also blocks
+  the built-in `claude` type: true but incomplete. Name both in the same edit.
 - Fix: line 9 "The user still decides, except as **When** says for Train."; both descriptions
   "second-opinion: a blind consult before a costly decision." (pinned in `test_text_rules.py`).
 - Trigger: second-opinion or either description is next edited.
@@ -373,6 +384,29 @@
 - Fix: "holds implementers and workers at 200k (a value saved for one model, on another model: not
   measured)".
 - Trigger: item (a) is next edited, or an agent window is measured on another model.
+
+### Slow path pattern in `usage.py` (1.0.54) — at the next edit of `usage.py`
+
+- The path pattern in `NORMAL`, which shortens error lines, takes quadratic time on one long run of
+  digits or letters: 0.39 s at 8,000 digits, 1.63 s at 16,000. Only an offline report waits.
+- Candidate: `(?:[A-Za-z]:|(?<![\w.~-]))[\w.~-]*[/\\][^\s:,;()\[\]]*`, about 0.001 s on the
+  same input and the same output on 400,000 random short strings. Tried only on the pattern alone,
+  not in `usage.py`.
+- Trigger: the next edit of `usage.py`, or a `--streaks` run that takes over a minute.
+
+### Python fallback in the research brief (1.0.54) — at the next edit of `research-brief.md`
+
+- Its `plan.py` command names only `python3`; the implementer brief points to a fallback, this one
+  does not. Where `python3` is missing the failure is visible and easy to get round.
+- Fix: add "(no `python3`: `python`, then `py -3`)".
+- Trigger: the next edit of `research-brief.md`.
+
+### Way out of a `sourced` rule when the owner chooses (1.0.54) — at the next edit there
+
+- In `auto-train.md` it stands below "nothing below applies", so a training inside a manager run, or
+  one where the owner chooses the changes, does not reach it: `check` fails in Train step 7 with no
+  written way on.
+- Trigger: the next edit of `auto-train.md` or of Train step 7.
 
 ## Done
 
@@ -6463,6 +6497,24 @@ Each item in its smallest form.
   `RULES_VERSION` bump) and the plugin agents' descriptions; neither says `claude` is allowed.
 - Tests: hook tests, `Release1053Test` in `test_usage.py` and `test_text_rules.py`
   (mutation-checked); the 1.0.52 version pin is relaxed. No text ceiling changed.
+
+### 174. Sourced-rule way out recorded, handoff questions stay askable, think-first goes on (1.0.54)
+
+- **Training**: a rule whose `sourced` lesson has no verifier outcome fails `check` after the first
+  training. Adding the owner's words with the lesson still cited last failed too, and the text named
+  no entry for the owner's choice. `auto-train.md` now says to cite the words instead of the lesson
+  and to add a step 7 entry. Tried on a made-up skill: dropping and keeping both pass `check`.
+- **Handoff**: with no session id or notes file, the run's notes lines were all marked `ONLY HERE`,
+  open questions too, so the new session would not ask them. They are now left unmarked. Words
+  known only from a compaction summary are first looked up with the `recall.py` command, if the
+  session was given one.
+- **think-first**: after a small gap the session states the defaults and goes on with the task; the
+  old text could end the turn there. Closes one of the three wording fixes held back.
+- Text only: no hook or script changed. Not tested live.
+- New open entries: the slow path pattern in `usage.py`, the Python fallback in the research brief,
+  the way out of a `sourced` rule when the owner chooses.
+- Tests: `Release1054Test` and the changed pins (mutation-checked); the 1.0.53 version pin is
+  relaxed. Ceilings: auto-train.md 4160 -> 4154, session-handoff SKILL.md 8357 -> 8355 characters.
 
 ## Rejected
 

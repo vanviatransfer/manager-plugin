@@ -19,7 +19,7 @@ the handoff approves nothing else: no merge, no decision.
 Run `claude plugin list` and `claude plugin marketplace list`. For each installed plugin whose
 marketplace appears in the marketplace list run `claude plugin marketplace update <marketplace>` and
 `claude plugin update <plugin>@<marketplace>` (at least the marketplace and plugin this skill
-belongs to; take both names from the lists, never assume them). Show the output in short. A
+belongs to; take both names from the lists). Show the output in short. A
 command that fails → show its error in one line and go on. `claude` not found → ask the owner to
 type those lines in the chat themselves, each starting with `!`, and wait for them.
 
@@ -58,13 +58,14 @@ repository; never commit it. The id empty or still `${...}` → the name ends at
 item names its durable source (file, plan section, PR number, commit SHA); anything that exists
 only in this conversation is marked `ONLY HERE`. Point to what a file or PR already says instead
 of copying it. Quote only words you still see or read in a file; words known only from a compaction
-summary are marked `(paraphrased)`; such an approval is an open question, never an approval line.
+summary (first try the `recall.py` command, if given one) are marked `(paraphrased)`; such an
+approval is an open question, never an approval line.
 No secrets, tokens or passwords. Write it in English, quoting the owner's words unchanged. Sections:
 
 - Goal of the work and what is done.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight;
   the base..head range or PR that shows what changed; up to 5 key files, a few words each on why
-  (pointers only, no diffs).
+  (no diffs).
 - The owner's decisions, preferences and standing instructions, in their exact words: each merge
   approval as a line `Merge approval PR #<n> at <sha>: "<owner's words>"`, what needs their
   approval, what they declined and must not be asked again.
@@ -77,9 +78,9 @@ No secrets, tokens or passwords. Write it in English, quoting the owner's words 
 - Manager run, whenever this conversation holds a run still open (until a final report leaves
   no decision batch open or the owner ends it): run id; the owner's model-strategy answer
   verbatim; the working-notes lines verbatim from
-  `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session has another id and won't
-  read this file by itself), or, with no id or no such file, as last stated in this conversation,
-  each of those marked `ONLY HERE`; phase in flight (PR, head SHA, review round, latest verdict,
+  `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session won't read it by itself),
+  or, with no id or no such file, as last stated in this conversation, marked `ONLY HERE` except
+  open questions; phase in flight (PR, head SHA, review round, latest verdict,
   blockers); answered decisions and merge approvals (lines as above); each session-check
   recommendation and bracketed model-strategy item (vault, code map, Python, landing) and its
   answer; pending self-training records or a due retro. With an id, `sh

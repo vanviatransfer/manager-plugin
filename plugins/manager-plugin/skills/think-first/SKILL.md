@@ -19,7 +19,7 @@ Read the request once and sort it:
 - **Clear** (the goal, the result and the limits are stated, or the task is small): say so in one
   line and stop; the session goes on with the task.
 - **A small gap** (one or two details with an obvious default): state those defaults in one line
-  and stop, unless the user objects.
+  and stop; the session goes on with the task on them, unless the user objects.
 - **Open** (the goal, the result or the approach is unclear, or several problems hide in one
   request): go on.
 
