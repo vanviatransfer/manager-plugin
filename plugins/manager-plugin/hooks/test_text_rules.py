@@ -686,8 +686,10 @@ class Release0960Test(unittest.TestCase):
         # 9972 -> 10073, the measured new length.
         # 1.0.38, raised by the exact overflow: each role's own `usage` line, without a `!=`
         # ending (+32): 10073 -> 10105, the measured new length.
+        # 1.0.48, raised by the exact overflow: step 3's second opinion on the proposals (owner
+        # decision; +723 after cuts nearby): 10105 -> 10828, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 10105)
+            self.assertLessEqual(len(fh.read()), 10828)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -5993,10 +5995,7 @@ class Release1047Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.47")
-        self.pinned(('<img alt="version 1.0.47" '
-                     'src="https://img.shields.io/badge/version-1.0.47-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1048Test
         self.pinned((self.ASK, "what both sides agree on is applied without asking.",
                      "(The line 1.0.46 asked for is no longer needed and changes nothing.)"),
                     self.read("docs", "skills.md"))
@@ -6072,6 +6071,78 @@ class Release1047Test(unittest.TestCase):
             self.pinned((pointer,), text)
             self.assertNotIn("--agreed", text)
             self.assertNotIn("--reconcile", text)
+
+
+class Release1048Test(unittest.TestCase):
+    """1.0.48: the window caps the plugin agents too; a second opinion on retro proposals."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.48")
+        self.pinned(('<img alt="version 1.0.48" '
+                     'src="https://img.shields.io/badge/version-1.0.48-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 168. Agent window text corrected, second opinion on retro proposals (1.0.48)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 167. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_window_caps_the_agents_too(self):
+        check = self.read(SKILLS, "manager", "references", "session-check.md")
+        usage = self.read("docs", "usage.md")
+        self.pinned(("It also caps the plugin agents: each uses the smaller of this window and "
+                     "its own (implementer, worker, fallback 300k; reviewer, researcher 200k), so "
+                     "200k here holds implementers and workers at 200k. A changed value reaches "
+                     "the session where `/autocompact` was typed and sessions started later, not "
+                     "others already running.",
+                     "A value of 200k to 300k is the owner's choice: leave it;"), check)
+        self.pinned(("It also caps the plugin's agents: a smaller window lowers their own caps "
+                     "([agent caps](how-manager-works.md)).",
+                     "A window saved for one model does not carry over to another, a new model "
+                     "version included."), usage)
+        for text in (check, usage, self.read("docs", "TODO.md")):
+            for false in ("It sets the main session's window only", "never say it covers subagents",
+                          "It covers the main session only"):
+                self.assertNotIn(false, text)
+        # The sizes the text names are the agents' own.
+        for name, size in (("implementer", 300000), ("worker", 300000), ("fallback", 300000),
+                           ("reviewer", 200000), ("researcher", 200000)):
+            self.pinned(("autoCompactWindow: %d " % size,),
+                        self.read(SKILLS, "..", "agents", name + ".md"))
+
+    def test_second_opinion_on_retro_proposals(self):
+        retro = self.read(SKILLS, "manager-retro", "SKILL.md")
+        step = retro[retro.index("## 3. Propose"):retro.index("## 4. Apply")]
+        self.pinned(("With one or more proposals, before showing them, run **second-opinion**'s "
+                     "Procedure 1-4 once for all of them together, without an offer; with zero "
+                     "proposals, no consult.",
+                     "considered and dropped ones too, without your recommendation or ranking "
+                     "(that is the sealed view).",
+                     "The brief names the records only as `~/.claude/manager-runs/[0-9]*.md`, no "
+                     "project details. The hard limits bind its suggestions too.",
+                     "first say `no second opinion: <reason>`. Then present the reconciled "
+                     "proposals (at most three) numbered, with your recommendation, each "
+                     "disagreement with both positions, and end the turn.",
+                     "Agreement is never the owner's choice; after that choice, record the "
+                     "outcome as second-opinion's step 5 says."), step)
+        self.pinned(("Nothing is applied without the owner's choice in this conversation; nothing "
+                     "is merged unless the owner asks for it in this conversation.",
+                     "Merge only as the hard limits say, pinned to the reviewed SHA."), retro)
+
+    def test_the_other_texts_name_it(self):
+        self.pinned(("manager-retro runs Procedure 1-4 on its proposals as a step, without an "
+                     "offer; its step 3 says how to present them.",),
+                    self.read(SKILLS, "second-opinion", "SKILL.md"))
+        self.pinned(("since 1.0.48 so does `manager-retro` on its proposals, and there the choice "
+                     "stays yours.",), self.read("docs", "skills.md"))
+        self.pinned(("proposes changes after a blind second opinion on them (since 1.0.48),",),
+                    self.read("docs", "learning-from-runs.md"))
+        self.pinned(("skips Stages 1 and 2 for those proposals; everything else goes through "
+                     "both.",), self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
 
 
 if __name__ == "__main__":

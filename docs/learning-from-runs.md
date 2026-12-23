@@ -542,6 +542,6 @@ Two things learn from the record:
   type `/manager-plugin:manager-retro` (it starts only that way, never from a phrase, so it isn't
   listed to the model in other sessions; while the record is off it says so and how to turn it
   on, then goes on with the records already written, or stops when there are none). It measures
-  the records, proposes changes, and
+  the records, proposes changes after a blind second opinion on them (since 1.0.48), and
   opens a reviewed PR only for the ones you pick. It never weakens the review, owner-authority or
   Git-safety rules, and never puts project details into this public repository.
