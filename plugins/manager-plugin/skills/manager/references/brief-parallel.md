@@ -39,14 +39,17 @@ and a missing `done` status line is neither a blocker nor a note. A change outsi
   One lock at a time; the step's own `timeout` goes inside, so waiting doesn't use it up:
   ```
   locked() { l=$1; shift; n=0
-    until mkdir "$l" 2>/dev/null; do n=$((n+1))
+    until mkdir "$l" 2>/dev/null && echo "<phase> <role> $$" > "$l/by"; do n=$((n+1))
       [ "$n" -le 120 ] || { echo "lock held: $l by $(cat "$l/by" 2>&1)"; return 75; }
       sleep 15; done
-    echo "<phase> <role>" > "$l/by"; r=0; "$@" || r=$?; rm -f "$l/by"; rmdir "$l"; return "$r"; }
-  locked "<path>" <command> > "<log>" 2>&1 || r=$?; echo "exit $r"
+    r=0; "$@" || r=$?; rm -f "$l/by"; rmdir "$l"; return "$r"; }
+  echo "pid $$"; locked "<path>" <command> > "<log>" 2>&1 || r=$?; echo "exit $r"
   ```
   `lock held` after its 30 minutes: implementer `RESULT: BLOCKED` naming the holder; reviewer
   `not run: lock held by <holder>`. Never remove another agent's lock. Your own script was killed →
-  end its step, then remove your lock. No such line → your brief's rule for a held resource.
-- Before you return, stop every process, browser and container you started, by its id or own name,
-  never by program name, and check that it is gone.
+  check that it is dead (`kill -0 <pid>` fails), end its step, then remove the lock only with
+  `[ "$(cat "<path>/by")" = "<phase> <role> <pid>" ] && rm "<path>/by" && rmdir "<path>"`,
+  `<pid>` as your script printed it. No `Lock` line → your brief's rule for a held resource.
+- Before you return, stop every process, browser and container you started, by its id (check
+  that it still is yours: ids are reused) or own name, never by program name, and check that it is
+  gone.

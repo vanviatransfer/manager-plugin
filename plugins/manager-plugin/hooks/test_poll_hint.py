@@ -3,10 +3,12 @@ skills/manager/scripts/poll_hint.py, on synthetic commands.
 python3 -m unittest discover -s <this folder>"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -310,7 +312,90 @@ class StepLockTest(unittest.TestCase):
     def run_step(self, shell, *args, **kw):
         p = subprocess.run([shell[1], self.script(*args, **kw)], cwd=self.tmp, env=ENV,
                            capture_output=True, timeout=60)
-        return p.stdout.decode().split()
+        words = p.stdout.decode().split()
+        self.assertEqual(words[0], "pid")
+        return words[2:]
+
+    def removals(self):
+        """The removal command of each text, with its slots for the lock and the line."""
+        out = []
+        for name in ("parallel.md", "brief-parallel.md"):
+            with open(os.path.join(MANAGER, "references", name), encoding="utf-8") as fh:
+                found = re.findall(r"`(\[ \"\$\(cat [^`]*)`", " ".join(fh.read().split()))
+            self.assertEqual(len(found), 1, name)
+            out.append(re.sub(r"<lock>|<path>", "lock dir", re.sub(
+                r'= "<[^"]*>"', '= "$1"', found[0])))
+        return out
+
+    def sh(self, shell, command, *args):
+        return subprocess.run([shell[1], "-c", command, "sh", *args], cwd=self.tmp, env=ENV,
+                              capture_output=True, timeout=60).returncode
+
+    def start(self, shell, name, step):
+        """A running holder and its `by` line, whose process id is the one its script printed."""
+        own = "%d.sh" % len(os.listdir(self.tmp))  # a running script's file is never rewritten
+        os.replace(os.path.join(self.tmp, self.script(name, step)), os.path.join(self.tmp, own))
+        p = subprocess.Popen([shell[1], own], cwd=self.tmp, env=ENV,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.addCleanup(p.stdout.close)
+        pid = p.stdout.readline().decode().split()[1]
+        return p, "%s %s" % (name, pid), pid
+
+    def wait_by(self, line):
+        by, end = os.path.join(self.tmp, "lock dir", "by"), time.monotonic() + 30
+        while time.monotonic() < end:
+            try:
+                with open(by, encoding="utf-8") as fh:
+                    if fh.read() == line + "\n":
+                        return
+            except OSError:
+                pass
+            time.sleep(0.1)
+        self.fail("no lock held by " + line)
+
+    def test_the_removal_spares_a_live_second_holder(self):
+        """The first holder's step ends by itself while its lock is looked at and a waiting script
+        with the same phase and role takes the folder: the removal leaves that lock."""
+        lock = os.path.join(self.tmp, "lock dir")
+        for shell in self.shells:
+            for removal in self.removals():
+                first, line, pid = self.start(shell, "p1", "sleep 1")
+                self.wait_by(line)
+                second, new, _ = self.start(
+                    shell, "p1", "sh -c 'until [ -f go ]; do sleep 1; done'")
+                self.assertEqual(first.wait(timeout=60), 0)
+                self.wait_by(new)
+                self.assertNotEqual(self.sh(shell, 'kill -0 "$1"', pid), 0)
+                self.assertNotEqual(self.sh(shell, removal, line), 0)
+                self.wait_by(new)
+                open(os.path.join(self.tmp, "go"), "w").close()
+                self.assertEqual(second.wait(timeout=60), 0)
+                os.remove(os.path.join(self.tmp, "go"))
+                self.assertFalse(os.path.exists(lock))
+
+    def test_the_removal_clears_a_dead_holders_lock(self):
+        lock = os.path.join(self.tmp, "lock dir")
+        for shell in self.shells:
+            for removal in self.removals():
+                p, line, pid = self.start(shell, "p1", "sleep 2")
+                self.wait_by(line)
+                self.assertEqual(self.sh(shell, 'kill -0 "$1"', pid), 0)
+                self.assertEqual(self.sh(shell, 'kill -9 "$1"', pid), 0)
+                p.wait(timeout=60)
+                self.assertNotEqual(self.sh(shell, 'kill -0 "$1"', pid), 0)
+                self.wait_by(line)
+                self.assertEqual(self.sh(shell, removal, line), 0)
+                self.assertFalse(os.path.exists(lock))
+
+    def test_a_folder_removed_before_by_is_written_is_taken_again(self):
+        """`rmdir` of a lock without `by` can hit a script that has just made the folder: it tries
+        again, never runs its step without the lock."""
+        first = ('mkdir() { command mkdir "$@" || return; [ -f once ] || { : > once; '
+                 'rmdir "$1"; }; }\n')
+        for shell in self.shells:
+            self.assertEqual(self.run_step(shell, "p1", "test -s 'lock dir/by'", first=first),
+                             ["exit", "0"], shell)
+            os.remove(os.path.join(self.tmp, "once"))
 
     def test_exit_code_and_release(self):
         """The step's own code comes out, a killed step's too, and the lock is gone after it, also
@@ -331,7 +416,8 @@ class StepLockTest(unittest.TestCase):
         self.block = self.block.replace(" || r=$?; echo ", "; echo ")
         for shell in self.shells:
             name = self.script("p1", "sh -c 'exit 7'", first="set -e\n")
-            p = subprocess.run([shell[1], name], cwd=self.tmp, env=ENV, timeout=60)
+            p = subprocess.run([shell[1], name], cwd=self.tmp, env=ENV, timeout=60,
+                               stdout=subprocess.DEVNULL)
             self.assertEqual(p.returncode, 7, shell)
             self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock dir")), shell)
 
@@ -353,11 +439,11 @@ class StepLockTest(unittest.TestCase):
         running = [subprocess.Popen([path, self.script("%s%d" % (name, k), step)],
                                     cwd=self.tmp, env=ENV, stdout=subprocess.PIPE)
                    for name, path in self.shells for k in (1, 2)]
-        self.assertEqual([p.communicate(timeout=90)[0].split() for p in running],
+        self.assertEqual([p.communicate(timeout=90)[0].split()[2:] for p in running],
                          [[b"exit", b"0"]] * len(running))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "clash")))
         with open(os.path.join(self.tmp, "order"), encoding="utf-8") as fh:
-            self.assertEqual(sorted(fh.read().split()),
+            self.assertEqual(sorted(line.split()[0] for line in fh),
                              sorted("%s%d" % (name, k) for name, _ in self.shells for k in (1, 2)))
 
 

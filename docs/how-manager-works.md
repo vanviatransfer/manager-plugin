@@ -94,9 +94,9 @@ against run records, not measurements):
   once, at hand-over; the manager computes the base SHA itself with `git merge-base`. Named
   resources that keep no state between steps (a build, a browser) are shared through a folder
   lock held for one step; shared databases and stacks keep one holder at a time. Below a
-  given memory floor no agent starts beside another; without a floor, a step that failed for memory
-  lowers the number of agents for the rest of the wave. One agent may always run. After a shared
-  service comes back each running agent that uses it is told once.
+  given memory floor no agent starts beside another; with or without one, a step that failed for
+  memory lowers the number of agents for the rest of the wave. One agent may always run. After a
+  shared service comes back each running agent that uses it is told once.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale

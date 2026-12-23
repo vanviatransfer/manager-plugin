@@ -56,18 +56,23 @@ landing waits for the owner isn't open. Per wave:
   path for all, outside every repository:
   `<home>/.claude/manager-runs/notes/<run-id>-lock-<resource>`.
   Everything else (a shared database, one shared stack, a port, a resource nobody named):
-  **Exclusive resources**. On each return, list this run's locks. One whose `by` file names an
-  agent that no longer runs is left over: once its step's process is gone too, remove `by`, then
-  the folder with `rmdir`. Can't tell, or no `by` while agents run → leave it; it counts as held.
-  With no agent running, remove one without `by`; one you can't tell about is an environment
-  problem (`verify-candidate.md`).
+  **Exclusive resources**. On each return, list this run's locks and read each `by` (`<phase>
+  <role> <process id of the holder's script>`). One whose agent no longer runs (a replacement has
+  another process id) is left over once, checked in this order, that script is dead (`kill -0
+  <process id>` fails) and its step's process is gone. Remove it only with this one command, which
+  spares a new holder:
+  `[ "$(cat "<lock>/by")" = "<the line you read>" ] && rm "<lock>/by" && rmdir "<lock>"`. Alive,
+  can't tell, or no `by` while agents run → leave it; it counts as held. With no agent running,
+  remove one without `by` with `rmdir` only; one you can't tell about is an environment problem
+  (`verify-candidate.md`).
 - **Memory low.** With a floor the project or the owner gave: read free memory before each dispatch
   or resume; below it start nothing while another agent runs, and read it again at each return.
-  Without one: when an agent reports a step that failed for lack of memory, the limit becomes the
-  number of agents running at that moment, the reporting one included, less one, at least 1, for
-  the rest of the wave; write it into the `Parallel phases:` line as `agents: <n> (memory; owner's:
-  <n | no number>)`. With no agent running one may always start; a step that fails so with one
-  agent alone is an environment problem (`verify-candidate.md`). Never drop a test for it.
+  With or without a floor, when an agent reports a step that failed for lack of memory, the limit
+  becomes the number of agents running at that moment, the reporting one included, less one, at
+  least 1, for the rest of the wave; write it into the `Parallel phases:` line as `agents: <n>
+  (memory; owner's: <n | no number>)`. With no agent running one may always start; a step
+  that fails so with one agent alone is an environment problem (`verify-candidate.md`). Never drop
+  a test for it.
 - **Environment back.** After a crash of something agents share (Docker and the like) and its
   repair, tell each running agent that uses it, once: `<name> went down and is back; re-run the
   step it broke.` A returned reviewer lacking only that validation: `review-round.md`, **Validation

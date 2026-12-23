@@ -6512,16 +6512,20 @@ class Release1055Test(unittest.TestCase):
             "`<home>/.claude/manager-runs/notes/<run-id>-lock-<resource>`",
             "(a shared database, one shared stack, a port, a resource nobody named): **Exclusive "
             "resources**.",
-            "Can't tell, or no `by` while agents run → leave it; it counts as held. With no "
-            "agent running, remove one without `by`; one you can't tell about is an environment "
-            "problem (`verify-candidate.md`).",
+            "(`<phase> <role> <process id of the holder's script>`). One whose agent no longer "
+            "runs (a replacement has another process id) is left over once, checked in this "
+            "order, that script is dead (`kill -0 <process id>` fails) and its step's process is "
+            "gone. Remove it only with this one command, which spares a new holder: `[ ",
+            "Alive, can't tell, or no `by` while agents run → leave it; it counts as held. With no "
+            "agent running, remove one without `by` with `rmdir` only; one you can't tell about is "
+            "an environment problem (`verify-candidate.md`).",
             "- **Memory low.** With a floor the project or the owner gave: read free memory before "
             "each dispatch or resume; below it start nothing while another agent runs, and read it "
-            "again at each return. Without one: when an agent reports a step that failed for lack "
-            "of memory, the limit becomes the number of agents running at that moment, the "
-            "reporting one included, less one, at least 1, for the rest of the wave; write it into "
-            "the `Parallel phases:` line as `agents: <n> (memory; owner's: <n | no number>)`. With "
-            "no agent running one may always start; a step that fails so with one agent alone is "
+            "again at each return. With or without a floor, when an agent reports a step that "
+            "failed for lack of memory, the limit becomes the number of agents running at that "
+            "moment, the reporting one included, less one, at least 1, for the rest of the wave; "
+            "write it into the `Parallel phases:` line as `agents: <n> (memory; owner's: <n | no number>)`. "
+            "With no agent running one may always start; a step that fails so with one agent alone is "
             "an environment problem (`verify-candidate.md`). Never drop a test for it.",
             "tell each running agent that uses it, once: `<name> went down and is back; re-run the "
             "step it broke.`"), self.ref("parallel.md"))
@@ -6530,8 +6534,12 @@ class Release1055Test(unittest.TestCase):
             "One lock at a time;",
             "`lock held` after its 30 minutes: implementer `RESULT: BLOCKED` naming the holder; "
             "reviewer `not run: lock held by <holder>`. Never remove another agent's lock.",
-            "stop every process, browser and container you started, by its id or own name, never "
-            "by program name,"), self.ref("brief-parallel.md"))
+            "Your own script was killed → check that it is dead (`kill -0 <pid>` fails), end its "
+            "step, then remove the lock only with `[ ",
+            "`<pid>` as your script printed it.",
+            "stop every process, browser and container you started, by its id (check that it still "
+            "is yours: ids are reused) or own name, never by program name,"),
+                    self.ref("brief-parallel.md"))
 
     def test_docs(self):
         usage = self.read("docs", "usage.md")

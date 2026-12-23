@@ -6552,17 +6552,18 @@ Each item in its smallest form.
   merge-base`, never takes the reported one, and lists the rules files again when it moved.
 - **Locks**: a `mkdir` folder lock held for one step, only for named resources that keep no state;
   shared databases and stacks keep **Exclusive resources**. No expiry by age: a killed holder's step
-  may still run, so only the manager clears a leftover. The function also releases its lock when a
-  step fails under `set -e`. No script ships.
+  may still run, so only the manager clears a leftover, and only while `by` still is the dead
+  script's line (it holds the script's process id), never a new holder's lock. The function
+  also releases its lock when a step fails under `set -e`. No script ships.
 - **Memory, environment, processes**: below a given memory floor no agent starts beside another;
-  without a floor, a step that failed for memory lowers the agent limit for the rest of the wave,
-  kept in the working-notes line; one agent may always run. Running agents are told once when a
-  shared service is back; each agent closes what it started.
+  with or without a floor, a step that failed for memory lowers the agent limit for the rest
+  of the wave, kept in the working-notes line; one agent may always run. Running agents are told
+  once when a shared service is back; each agent closes what it started.
 - Not tested live: no parallel run has used these texts. Known cost: more agents mean more
   integrations and reviews where landings need a linear history.
 - New open entries: batch landing, a shared file with an owning phase.
 - Tests: `Release1055Test`, `StepLockTest` and the changed pins (mutation-checked); the 1.0.54
-  version pin is relaxed. New pins: parallel.md 7985, brief-parallel.md 3672 characters;
+  version pin is relaxed. New pins: parallel.md 8305, brief-parallel.md 3926 characters;
   dispatch.md 18218 -> 14093, which has no ceiling. No ceiling was raised.
 
 ## Rejected
