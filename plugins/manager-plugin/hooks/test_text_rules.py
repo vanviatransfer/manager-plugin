@@ -1088,7 +1088,9 @@ class Release0966Test(unittest.TestCase):
         # (7187 -> 8369, the measured new length).
         # lowered (1.0.52): what the offer names moved to the description (8369 -> 8357, the
         # measured new length).
-        self.assertLessEqual(len(self.raw), 8357)
+        # lowered (1.0.54): open questions and the quote lookup, paid for by cuts in the same file
+        # (8357 -> 8355, the measured new length).
+        self.assertLessEqual(len(self.raw), 8355)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1940,7 +1942,7 @@ class Release0983Test(unittest.TestCase):
 
     def test_handoff_writes_a_no_id_run_from_the_conversation(self):
         self.assertIn("or, with no id or no such file, as last stated in this conversation, "
-                      "each of those marked `ONLY HERE`;", self.handoff)
+                      "marked `ONLY HERE` except open questions;", self.handoff)
         self.assertNotIn("with no id as last stated in this conversation, each marked",
                          self.handoff)
         self.assertIn("Then, only with an id, remove the active marker file and keep the notes "
@@ -1989,9 +1991,9 @@ class Release0984Test(unittest.TestCase):
                       "a final report leaves no decision batch open or the owner ends it): run "
                       "id; the owner's model-strategy answer verbatim; the working-notes "
                       "lines verbatim from `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` "
-                      "(the new session has another id and won't read this file by itself), or, "
-                      "with no id or no such file, as last stated in this conversation, each of "
-                      "those marked `ONLY HERE`; phase in flight", self.handoff)
+                      "(the new session won't read it by itself), or, with no id or no such "
+                      "file, as last stated in this conversation, marked `ONLY HERE` except open "
+                      "questions; phase in flight", self.handoff)
         self.assertNotIn("~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",
                          self.handoff)
         self.assertIn("Then, only with an id, remove the active marker file and keep the notes "
@@ -3395,7 +3397,7 @@ class Release106Test(unittest.TestCase):
                        "- The exact next step, its done condition, and the first command the new "
                        "session runs to check the state (e.g. `git status`, a test).",
                        "in flight; the base..head range or PR that shows what changed; up to 5 "
-                       "key files, a few words each on why (pointers only, no diffs).",
+                       "key files, a few words each on why (no diffs).",
                        "No secrets, tokens or passwords.",
                        "quoting the owner's words unchanged",
                        "never commit it."):
@@ -5971,8 +5973,8 @@ class Release1046Test(unittest.TestCase):
                      "`open` entry as `(failed review)`. The records rows stay, so every entry "
                      "left keeps its `records:` count; with no change left, the `open` entry "
                      "alone lands.",
-                     "Merge, pinned to the reviewed SHA, only on the owner's request or, in "
-                     "place of it, their standing merge rule in the default branch's root "
+                     "Merge, pinned to the reviewed SHA, only on the owner's request or "
+                     "their standing merge rule in the default branch's root "
                      "`CLAUDE.md` or `AGENTS.md`."), self.auto())
 
     def test_records(self):
@@ -5980,7 +5982,7 @@ class Release1046Test(unittest.TestCase):
         self.pinned(("`— decided by: second opinion` right before `— records: <n>`. The consult "
                      "is no verifier outcome: never cite it as evidence.",
                      "`v<n> <date>: open — records: <n> — items: <change> (no agreement); "
-                     "<change> (owner's call)`, or `(failed review)` (**Landing**). Never write "
+                     "<change> (owner's call)`, or `(failed review)`. Never write "
                      "`expect:` or `records:` inside an item.",
                      "`v<n> <date>: no change — records: <n> — reason: no proposal`.",
                      "An open item is not declined: no Declined lesson, no `owner declined`, no "
@@ -6035,7 +6037,7 @@ class Release1047Test(unittest.TestCase):
                      "changes: they say so in this conversation (for this training only), or the "
                      "root `CLAUDE.md` or `AGENTS.md` says so, in any wording, e.g. " + self.ASK
                      + ". Write that line only when the owner asks.",
-                     "give it the owner's request too. Its extra checks: nothing under **Asking "
+                     "give it the owner's request. Its extra checks: nothing under **Asking "
                      "instead** held,"), self.skill("references", "auto-train.md"))
 
     def test_references_true_in_both_modes(self):
@@ -6218,8 +6220,8 @@ class Release1050Test(unittest.TestCase):
         auto = self.read(SKILLS, "self-training-skills", "references", "auto-train.md")
         self.pinned(("`<cmd> check` fails then → stop and report. For a rule whose `sourced` "
                      "lesson has no verifier outcome, ask the owner: drop it, or keep it citing "
-                     "their quoted words.",),
-                    auto[auto.index("## Records"):auto.index("## Landing")])
+                     "their quoted words, not the lesson; add a step 7 entry. ## Landing",),
+                    auto[auto.index("## Records"):])
         # What the two cuts relied on.
         self.pinned(("Train's steps hold unless this file says otherwise;",
                      "The owner's later yes → steps 7 and 8, with a new entry; their later no → "
@@ -6295,8 +6297,9 @@ class Release1051Test(unittest.TestCase):
 
     def test_quotes_marker_and_the_new_session(self):
         self.pinned(("Quote only words you still see or read in a file; words known only from a "
-                     "compaction summary are marked `(paraphrased)`; such an approval is an open "
-                     "question, never an approval line.",
+                     "compaction summary (first try the `recall.py` command, if given one) are "
+                     "marked `(paraphrased)`; such an approval is an open question, never an "
+                     "approval line.",
                      "remove the active marker file and keep the notes file. The owner goes on "
                      "with the run here after all → write the marker again first."),
                     self.text[self.text.index("## 2. "):self.text.index("## 3. ")])
@@ -6363,10 +6366,7 @@ class Release1053Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.53")
-        self.pinned(('<img alt="version 1.0.53" '
-                     'src="https://img.shields.io/badge/version-1.0.53-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1054Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 173. Built-in `claude` agent blocked like general-purpose, real Read ranges "
                  "in `usage.py` (1.0.53)")
@@ -6389,6 +6389,44 @@ class Release1053Test(unittest.TestCase):
                     self.read("docs", "how-manager-works.md"))
         self.pinned(("(since 1.0.53 a Read's lines end at the last line number of its result, when "
                      "it has one)",), self.read("docs", "learning-from-runs.md"))
+
+
+class Release1054Test(unittest.TestCase):
+    """1.0.54: a `sourced` rule kept on the owner's words no longer cites the lesson, and step 7's
+    entry records it; a no-id handoff keeps open questions askable and looks a quote up before
+    marking it paraphrased; think-first's small gap goes on with the task."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.54")
+        self.pinned(('<img alt="version 1.0.54" '
+                     'src="https://img.shields.io/badge/version-1.0.54-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 174. Sourced-rule way out recorded, handoff questions stay askable, "
+                 "think-first goes on (1.0.54)")
+        self.pinned((entry, "- Trigger: the next edit of `model-strategy.md` or `dispatch.md`."),
+                    todo)
+        self.assertLess(todo.index("### 173. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for waiting in ("### Slow path pattern in `usage.py`",
+                        "### Python fallback in the research brief"):
+            self.assertLess(todo.index(waiting), todo.index("## Done"))
+        self.assertNotIn("think-first/SKILL.md:21-22, fix:", todo)
+
+    def test_a_small_gap_goes_on_with_the_task(self):
+        text = self.read(SKILLS, "think-first", "SKILL.md")
+        self.pinned(("- **A small gap** (one or two details with an obvious default): state those "
+                     "defaults in one line and stop; the session goes on with the task on them, "
+                     "unless the user objects. - **Open**",),
+                    text[text.index("## 1. Triage"):text.index("## 2. Look first")])
+
+    # The other new texts: Release1050Test.test_a_sourced_rule_has_a_way_out,
+    # Release1051Test.test_quotes_marker_and_the_new_session and
+    # Release0984Test.test_handoff_covers_any_run_not_yet_ended.
 
 
 if __name__ == "__main__":
