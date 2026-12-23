@@ -1,12 +1,19 @@
 ---
 name: session-handoff
-description: "Update plugins, stop safely, write a handoff and a new-session prompt (devir)."
-disable-model-invocation: true
+description: Writes a handoff file and a prompt for a new session (devir). Use when the user asks to hand this session over ("devret", "devir notu yaz", "write a handoff") or says yes to your one-line offer. Offer once, only when about to tell them to continue in a new session. Never unasked, for a compaction, in a subagent, or as an offer during a manager run.
 ---
 
 # Hand this session over to a new one
 
 Talk in the owner's language. Never uninstall anything.
+
+**Started by you, not typed by the owner** (step 0's `devam` continues a typed start): go on only if
+the owner's latest message asks for a handoff or says yes to your offer; else stop (offer it only
+as the description allows). In a manager run: only their own request, no offer. In a subagent:
+stop. The offer names the file and step 0's plugin updates. Step 0 runs only if the owner asked for
+the updates or said yes to an offer naming them; it never asks for a restart or waits: report and
+go on. Skipped → one line in step 4 says so. A yes to the handoff approves nothing else: no merge,
+no decision.
 
 ## 0. Update plugins
 
@@ -51,8 +58,9 @@ Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>-${CLAUDE_SESSION_ID}.md` (st
 repository; never commit it. The id empty or still `${...}` → the name ends at the stamp. Each
 item names its durable source (file, plan section, PR number, commit SHA); anything that exists
 only in this conversation is marked `ONLY HERE`. Point to what a file or PR already says instead
-of copying it. No secrets, tokens or passwords. Write it in English, quoting the owner's words
-unchanged. Sections:
+of copying it. Quote only words you still see or read in a file; words known only from a compaction
+summary are marked `(paraphrased)`; such an approval is an open question, never an approval line.
+No secrets, tokens or passwords. Write it in English, quoting the owner's words unchanged. Sections:
 
 - Goal of the work and what is done.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight;
@@ -79,7 +87,8 @@ unchanged. Sections:
   "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" status` printing `on` and the run's record
   present → first append to it the `orchestrator --since <marker>` usage line and a `summary:`
   line (manager `references/run-record.md`, **Usage lines**).
-  Then, only with an id, remove the active marker file and keep the notes file.
+  Then, only with an id, remove the active marker file and keep the notes file. The owner goes on
+  with the run here after all → write the marker again first.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.
 
@@ -105,5 +114,5 @@ contents before the fence, telling the owner to save them as a file and attach i
 local → the owner need not attach the file, the new local session reads it from the path; cloud →
 the owner must attach the handoff file to the new session's first message. A claude.ai-synced
 copy found older in step 0 → one more line: the new session loads that same old copy until
-claude.ai syncs it. End the reply with only
-the prompt inside a four-backtick fence, nothing after it.
+claude.ai syncs it. Never start the new session or send it this prompt yourself: the owner
+does. End the reply with only the prompt inside a four-backtick fence, nothing after it.

@@ -174,7 +174,9 @@ Since 0.9.65 the manager's stop conditions name the start-context and code-map q
 living plan lands before the manager takes over, and the plan check's other warnings get fixed.
 
 Since 0.9.66 the `session-handoff` skill hands a session over to a new one: plugins updated, a safe
-point, a handoff file given as an attachment, and a new-session prompt in a fence.
+point, a handoff file given as an attachment, and a new-session prompt in a fence. Since 1.0.51
+the session can also start it, only when you ask for a handoff or say yes to its one-line offer;
+such a start updates plugins only if that named them, and never waits for a restart.
 
 Since 0.9.67 owner decisions carry the strongest case for the other option (a hard-to-reverse one
 asks your view first), a vague destructive instruction becomes an exact action list you approve,

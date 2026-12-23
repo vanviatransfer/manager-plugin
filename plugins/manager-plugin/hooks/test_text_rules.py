@@ -1061,16 +1061,17 @@ class Release0965Test(unittest.TestCase):
 
 
 class Release0966Test(unittest.TestCase):
-    """0.9.66 session-handoff skill: owner-invoked, each requirement pinned at its wording."""
+    """0.9.66 session-handoff skill: each requirement pinned at its wording. Owner-invoked only until
+    1.0.51; since then the model starts it on the owner's request or yes (Release1051Test)."""
 
     def setUp(self):
         with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
             self.raw = fh.read()
         self.text = " ".join(self.raw.split())
 
-    def test_owner_invoked_only(self):
+    def test_model_invoked(self):
         front = self.raw.split("---")[1]
-        self.assertIn("\ndisable-model-invocation: true\n", front)
+        self.assertNotIn("disable-model-invocation", front)
         self.assertIn("\nname: session-handoff\n", front)
 
     def test_ceiling(self):
@@ -1082,7 +1083,10 @@ class Release0966Test(unittest.TestCase):
         # owner-approved raise (1.0.10): the Manager run item closes the run record (its
         # orchestrator usage line and a summary: line) before the marker goes (6919 -> 7187, the
         # measured new length).
-        self.assertLessEqual(len(self.raw), 7187)
+        # owner-approved raise (1.0.51): the rules for a start by the model, the trigger description,
+        # quotes after a compaction, the marker of a resumed run and who opens the new session
+        # (7187 -> 8369, the measured new length).
+        self.assertLessEqual(len(self.raw), 8369)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1461,7 +1465,7 @@ class Release0969Test(unittest.TestCase):
         self.assertIn("otherwise in the final report ((f): before the first dispatch), once per "
                       "run, " + clause,
                       self.texts["session-check.md"])
-        self.assertIn("(manager dışı yarım iş için önce `/session-handoff`)",
+        self.assertIn('(manager dışı yarım iş için önce "devir notu yaz" deyin)',
                       self.texts["model-strategy.md"])
 
     def test_audit_reviewer_scope_and_rules_files(self):
@@ -6200,10 +6204,7 @@ class Release1050Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.50")
-        self.pinned(('<img alt="version 1.0.50" '
-                     'src="https://img.shields.io/badge/version-1.0.50-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1051Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 170. Sourced-rule way out in training, waiting retro entries read, step "
                  "pointers (1.0.50)")
@@ -6245,6 +6246,78 @@ class Release1050Test(unittest.TestCase):
         for name in sorted(os.listdir(os.path.join(manager, "references"))):
             text = " ".join(self.read(manager, "references", name).split())
             self.assertNotRegex(text, r"\b[Ss]tep 6\b", name)  # the manager has no step 6
+
+
+class Release1051Test(unittest.TestCase):
+    """1.0.51: the model may start session-handoff, only on the owner's request or their yes to one
+    offer; such a start never waits for a restart and approves nothing else."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def setUp(self):
+        super().setUp()
+        with open(os.path.join(SKILLS, "session-handoff", "SKILL.md"), encoding="utf-8") as fh:
+            self.raw = fh.read()
+        self.text = " ".join(self.raw.split())
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.51")
+        self.pinned(('<img alt="version 1.0.51" '
+                     'src="https://img.shields.io/badge/version-1.0.51-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 171. Model-invoked session-handoff on the owner's request or yes (1.0.51)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 170. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertNotIn("### Model-invoked session-handoff", todo)
+
+    def test_description(self):
+        line = re.search(r"^description: (.*)$", self.raw.split("---")[1], re.M).group(1)
+        self.assertEqual(
+            line, "Writes a handoff file and a prompt for a new session (devir). Use when the user "
+            'asks to hand this session over ("devret", "devir notu yaz", "write a handoff") or says '
+            "yes to your one-line offer. Offer once, only when about to tell them to continue in a "
+            "new session. Never unasked, for a compaction, in a subagent, or as an offer during a "
+            "manager run.")
+        self.assertLessEqual(len(line.split()), 66)  # it is listed in every session
+        self.assertNotIn(": ", line)  # unquoted YAML
+
+    def test_a_start_by_the_model(self):
+        self.pinned(("**Started by you, not typed by the owner** (step 0's `devam` continues a "
+                     "typed start): go on only if the owner's latest message asks for a handoff or "
+                     "says yes to your offer; else stop (offer it only as the description allows).",
+                     "In a manager run: only their own request, no offer. In a subagent: stop.",
+                     "The offer names the file and step 0's plugin updates. Step 0 runs only if the "
+                     "owner asked for the updates or said yes to an offer naming them; it never "
+                     "asks for a restart or waits: report and go on. Skipped → one line in step 4 "
+                     "says so.",
+                     "A yes to the handoff approves nothing else: no merge, no decision."),
+                    self.text[:self.text.index("## 0. Update plugins")])
+
+    def test_quotes_marker_and_the_new_session(self):
+        self.pinned(("Quote only words you still see or read in a file; words known only from a "
+                     "compaction summary are marked `(paraphrased)`; such an approval is an open "
+                     "question, never an approval line.",
+                     "remove the active marker file and keep the notes file. The owner goes on "
+                     "with the run here after all → write the marker again first."),
+                    self.text[self.text.index("## 2. "):self.text.index("## 3. ")])
+        self.pinned(("Never start the new session or send it this prompt yourself: the owner does. "
+                     "End the reply with only the prompt",),
+                    self.text[self.text.index("## 4. "):])
+
+    def test_docs(self):
+        skills = self.read("docs", "skills.md")
+        self.assertNotIn("owner-invoked only, never from a phrase", skills)
+        self.pinned(("it never starts unasked, for a compaction or in a subagent, and is never "
+                     "offered during a manager run. Your yes approves nothing else.",
+                     "asked for or offered, it does so only if your request or the offer named the "
+                     "updates, and never asks for a restart."), skills)
+        self.pinned(("Since 1.0.51 the session can also start it, only when you ask for a handoff "
+                     "or say yes to its one-line offer;",),
+                    self.read("docs", "learning-from-runs.md"))
 
 
 if __name__ == "__main__":
