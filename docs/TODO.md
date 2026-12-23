@@ -324,6 +324,13 @@
 - `usage.py` assumes that a Read without `limit` returns 2,000 lines; the tool now has a token
   limit, so the line ranges it compares can be wrong. Fix it with the next change there.
 
+### Orchestrator usage after a handoff in a run that goes on (1.0.52) — at the next change there
+
+- When a manager run goes on in the same session after a handoff, its marker is written again, so
+  the later `orchestrator --since <marker>` usage line counts only from the new marker and replaces
+  the earlier one: the retro under-counts the orchestrator. Read from the text, not run.
+- Trigger: the next change to that step of `session-handoff` or to `usage.py`.
+
 ### Built-in `claude` agent type (1.0.40) — on one measurement
 
 - The general-purpose block does not cover the built-in `claude` agent type. Measure its start
@@ -6433,6 +6440,20 @@ Each item in its smallest form.
   gate on who starts it. Text only: no hook or script changed.
 - Tests: `Release1051Test` and the changed pins (mutation-checked); the 1.0.50 version pin is
   relaxed. Ceiling (owner-approved): session-handoff SKILL.md 7187 -> 8369 characters.
+
+### 172. Handoff offer names the plugin updates, open questions stay askable (1.0.52)
+
+- **Offer**: the rule that the offer names the file and the plugin updates stood only in the
+  skill's body, which loads after the offer is made. It is now in the description, and the body's
+  sentence is gone. Step 0 still runs only if the request or the offer named the updates.
+- **Open questions**: an open question that exists only in the conversation was marked `ONLY HERE`,
+  and the new-session prompt says not to ask such items again. Open questions are now never marked
+  so, a paraphrased approval included. The general `ONLY HERE` rule and the prompt are unchanged.
+- New open entry: the orchestrator's usage line when a run goes on after its handoff.
+- Text only: no hook or script changed. Not tested live: the offer's wording in a session.
+- Tests: `Release1052Test` and the changed pins (mutation-checked); the 1.0.51 version pin is
+  relaxed. Ceiling: session-handoff SKILL.md 8369 -> 8357 characters; the description stays at 66
+  words.
 
 ## Rejected
 
