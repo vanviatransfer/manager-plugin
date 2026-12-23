@@ -233,6 +233,8 @@
   manager run, by version and model strategy, from the records (no cost). If it stays high
   there, ask the owner for a capped paid comparison of a larger reviewer `autoCompactWindow`
   (now 200000 in `agents/reviewer.md`). Do not raise it before that.
+- Measured again 2026-12-23: the share rose again, together with a change of the reviewers' model,
+  so confounded; no evidence of harm to verdicts. It stays at 200000.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
   researcher has neither, a reviewer resumes from its notes outside the repository, and a worker
@@ -358,7 +360,7 @@
 - A skill can't run a built-in command, and editing the owner's settings silently would overstep,
   so the manager checks the value read-only in step 0 and, when none is set, recommends
   `/autocompact 300k` in the model-strategy question (or the final report). A value the owner set
-  is left alone. It covers the main session only.
+  is left alone. It also caps the plugin agents' windows (corrected in 1.0.48).
 - 0.5.2 recommended a much larger window; 0.7.0 lowered it, since a thin orchestrator should carry
   little context per turn. Expected effect (inferred, not measured): earlier compaction and fewer
   tokens per orchestrator turn on long runs. 0.7.1 settled on 300k: it equals the implementer and
@@ -6330,6 +6332,20 @@ Each item in its smallest form.
   relaxed. Ceilings: self-training-skills SKILL.md 13168 -> 13164 characters, auto-train.md 4652 ->
   4103; raised by the text added: evidence-rules.md 2286 -> 2429, lessons-format.md 4431 -> 4541,
   skill-template.md 3587 -> 3648.
+
+### 168. Agent window text corrected, second opinion on retro proposals (1.0.48)
+
+- **Window text.** The session check said the auto-compact window sets the main session's window
+  only. It also caps the plugin's agents: each uses the smaller of that window and its own. The
+  session check, `docs/usage.md` and item 1 here now say so, and which sessions a changed value
+  reaches. No recommendation changed.
+- **manager-retro** step 3 (owner decision): one blind second opinion on all proposals together,
+  before the owner sees them; none with zero proposals. Applying and merging still need the
+  owner's choice. second-opinion's **When** names this caller, and the pipeline skill skips its own
+  consult for proposals that already had one.
+- Text only: no script, hook or stored file changed.
+- Tests: `Release1048Test` (mutation-checked); the 1.0.47 version pin is relaxed. Ceiling:
+  manager-retro SKILL.md 10105 -> 10828 characters (the step 3 text, after cuts nearby).
 
 ## Rejected
 

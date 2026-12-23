@@ -120,11 +120,20 @@ consecutive `usage` lines.
 ## 3. Propose (zero to three)
 
 Zero when the evidence supports none: say so and log it per step 4.4 with `no change`. For each: the
-evidence (numbers and how many runs and phases), the smallest change (file and section), the
+evidence (numbers, runs, phases), the smallest change (file and section), the
 expected effect, its risk, and what in later records would show it failed. Prefer changes that cut
 fixed cost or repeated rework; never ones that remove a check. A one-project pattern usually belongs
-in that project's rules: say so instead. Present the proposals numbered, with your recommendation,
-and end the turn.
+in that project's rules: say so instead.
+
+With one or more proposals, before showing them, run **second-opinion**'s Procedure 1-4 once for
+all of them together, without an offer; with zero proposals, no consult. Its inputs, outside the
+repository: step 2's figures and the proposals, considered and dropped ones too, without your
+recommendation or ranking (that is the sealed view). The brief names the records only as
+`~/.claude/manager-runs/[0-9]*.md`, no project details. The hard limits bind its suggestions too.
+If the consult can't run, with step 4.2's fallback types either, first say
+`no second opinion: <reason>`. Then present the reconciled proposals (at most three) numbered,
+with your recommendation, each disagreement with both positions, and end the turn. Agreement is
+never the owner's choice; after that choice, record the outcome as second-opinion's step 5 says.
 
 ## 4. Apply what the owner chose
 
@@ -141,8 +150,8 @@ and end the turn.
    a named cut. Accept a verdict only if its
    Reviewed SHA is the candidate SHA. Fix and review again with a new reviewer until the verdict is
    PASS or PASS WITH NOTES with no blockers; after three rounds, stop and report.
-3. Open the PR (body: aggregate evidence only). Merge, pinned to the reviewed SHA, only if the
-   owner asked for it in this conversation.
+3. Open the PR (body: aggregate evidence only). Merge only as the hard limits say, pinned to the
+   reviewed SHA.
 4. Append through Bash (`>>`) to
    `~/.claude/manager-runs/retro-log.md`; if it can't be written, say so in the report: date,
    version, changes, expected effect, records used (count and date range).

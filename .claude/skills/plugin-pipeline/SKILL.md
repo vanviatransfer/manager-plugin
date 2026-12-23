@@ -14,6 +14,9 @@ there instead of copying their text here.
 
 - Use it after a manager change idea from the owner, a `/manager-retro` output or a research
   report, when the owner asks for the pipeline.
+- A `/manager-retro` output whose proposals already had their second opinion and reconcile
+  (manager-retro step 3) skips Stages 1 and 2 for those proposals; everything else goes through
+  both.
 - This is not a manager run. The "no extra advisors" rule of
   `plugins/manager-plugin/skills/manager/SKILL.md` (**Subagents**) applies to manager runs, not
   here: consults and audits are part of this loop.
