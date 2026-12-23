@@ -601,9 +601,10 @@ class SizeCeilingTest(unittest.TestCase):
     def test_self_training_skill(self):
         """12,660 characters at 0.9.68, with the Audit mode line; 12,732 at 1.0.38 (the section
         suffix of `query`); 12,787 at 1.0.41 (its `not read:` line); 13,168 at 1.0.46 (the pointers
-        to auto-train.md in the hard limit and Train steps 6 and 8, and its merge rule)."""
+        to auto-train.md in the hard limit and Train steps 6 and 8, and its merge rule);
+        lowered to 13,164 at 1.0.47 (no switch)."""
         self.assertLessEqual(
-            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 13168)
+            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 13164)
 
     def test_self_training_references(self):
         """1.0.31: each `references/*.md` of self-training-skills pinned at its measured length,
@@ -613,12 +614,16 @@ class SizeCeilingTest(unittest.TestCase):
         invocation settings (1025 -> 1278). 1.0.38: the owner's yes for the plugin's own
         `rules-hint` (audit.md 5593 -> 5698). 1.0.39: its fix by hand behind a symlink (audit.md
         5698 -> 5771). 1.0.44: lowered to its new length (audit.md 5771 -> 5713),
-        and at 1.0.45 (5713 -> 5710). 1.0.46: the new auto-train.md, pinned at its length."""
+        and at 1.0.45 (5713 -> 5710). 1.0.46: the new auto-train.md, pinned at its length;
+        1.0.47: lowered without the switch
+        (4652 -> 4103); raised by the text that makes each file true in Train's default flow:
+        evidence-rules.md 2286 -> 2429, lessons-format.md 4431 -> 4541, skill-template.md
+        3587 -> 3648."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1278, "audit.md": 5710, "auto-train.md": 4652,
-                    "evidence-rules.md": 2286,
-                    "lessons-format.md": 4431, "records-format.md": 1801,
-                    "skill-template.md": 3587}
+        ceilings = {"adopt.md": 1278, "audit.md": 5710, "auto-train.md": 4103,
+                    "evidence-rules.md": 2429,
+                    "lessons-format.md": 4541, "records-format.md": 1801,
+                    "skill-template.md": 3648}
         self.assertEqual(sorted(os.listdir(folder)), sorted(ceilings))
         for name, chars in ceilings.items():
             self.assertLessEqual(len(read(os.path.join(folder, name))), chars, name)

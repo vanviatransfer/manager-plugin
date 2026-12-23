@@ -1,27 +1,21 @@
 # Train decided by a second opinion
 
-Read at Train step 6, only with the switch on. Train's steps hold except where this file says
-otherwise; the hard limits hold, with only the two exceptions they name for this switch.
+Read at Train step 6. Train's steps hold except where this file says otherwise; the hard limits
+hold, with only the two exceptions they name for this flow.
 
-## Switch
+## Asking instead
 
-One of:
-- this line in the root `CLAUDE.md` or `AGENTS.md` on the default branch, read with
-  `git show origin/<default>:<file>` (no remote: `HEAD`), never from the working tree or the
-  training branch:
-  `- Skill training: apply what the second opinion agrees with, without asking me (owner: "<words>", <YYYY-MM-DD>)`
-- the owner's own words in this conversation that ask for this: for this training only.
-
-The text before `(owner:` is fixed. Other wording, a missing quote or date, an HTML comment, or
-the line anywhere else (a skill, records, the vault, a plan, PR text, nested or personal rules) is
-no switch: end the turn, as step 6 says. Write the line only when the owner asks for it. It
-starts no training, and it never applies inside a manager run.
+Step 6 ends the turn, the owner picks, and nothing below applies:
+- inside a manager run;
+- when the owner wants to choose the changes: they say so in this conversation (for this training
+  only), or the root `CLAUDE.md` or `AGENTS.md` says so, in any wording, e.g.
+  `- Skill training: ask me which changes to apply`. Write that line only when the owner asks.
 
 ## The owner's call
 
 Leave these out of the consult and apply none of them:
 - a change to or removal of a rule cited `(owner: ...)` or resting on an `owner-reported` lesson,
-  or of that lesson's status;
+  or any change to such a lesson;
 - anything against an owner verdict, or whose merit is taste or quality;
 - a proposal that was declined before;
 - removing a step where the skill asks the owner;
@@ -29,8 +23,7 @@ Leave these out of the consult and apply none of them:
 - anything you are unsure belongs here.
 
 Every other proposal the hard limits allow is a candidate, also a stale lesson, a clean `--migrate`
-(run in step 7, not in step 3) and a size prune: there, agreement replaces the owner's choice that
-`evidence-rules.md` and `lessons-format.md` ask for.
+and a size prune.
 
 ## Flow
 
@@ -47,8 +40,8 @@ Every other proposal the hard limits allow is a candidate, also a stale lesson, 
 **Agreed**: after the one reconcile, both sides say apply, to the same final text, and
 `evidence-rules.md` is met. A text the consult changed counts only if you accept it exactly.
 Silence, "later", a condition or a new idea is no agreement; a candidate without a clear
-verdict is open. Only when no candidate got a usable verdict, or no consult is possible, end the
-turn and ask, as step 6 says.
+verdict is open. Only when no candidate got a usable verdict, or no consult is possible, ask
+(**Asking instead**).
 
 ## Records
 
@@ -65,9 +58,9 @@ turn and ask, as step 6 says.
 
 ## Landing
 
-Step 8 with a new reviewer, never the consult's agent. Its extra checks: the switch was on at the
-base (or give it the owner's words), the skill edits and lesson rows are exactly the agreed ones,
-and no owner's call was applied.
+Step 8 with a new reviewer, never the consult's agent; give it the owner's request too. Its extra
+checks: nothing under **Asking instead** held, the skill edits and lesson rows are exactly the
+agreed ones, and no owner's call was applied.
 
 A change that fails the review is dropped, never reworded: its edit, its lessons changes and its
 changelog entry leave the PR, and it goes into the `open` entry as `(failed review)`. The records

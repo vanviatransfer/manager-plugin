@@ -945,8 +945,9 @@ class Release0964Test(unittest.TestCase):
                 "`pending-review` in the branch's records file")
         self.assertIn(rows, step)
         self.assertLess(step.index(BRANCH_STEP), step.index(rows))
-        self.assertLess(step.index(rows), step.index("Apply only what the owner chose: append "
-                                                     "the remaining resolved rows,"))
+        self.assertLess(step.index(rows), step.index("Apply only what the owner chose (or was "
+                                                     "agreed): append the remaining "
+                                                     "resolved rows,"))
         self.assertIn("If the owner chose no change, still append those rows and add", step)
         self.assertNotIn("append the resolved rows", step)
 
@@ -4471,13 +4472,14 @@ class Release1023Test(unittest.TestCase):
 
     def test_declined_narrowed(self):
         rules = self.training("references", "evidence-rules.md")
-        self.assertIn("- **Declined.** For each proposal the owner did not choose (one they "
-                      "deferred is not declined), Train appends one `owner-reported` lesson", rules)
+        self.assertIn("- **Declined.** For each proposal the owner did not choose when asked "
+                      "(one they deferred, or an `open` item of `auto-train.md`, is not declined), "
+                      "Train appends one `owner-reported` lesson", rules)
         self.assertIn("as evidence (`owner: \"<their reply>\", <YYYY-MM-DD>`)", rules)
         skill = self.training("SKILL.md")
         step = skill[skill.index("7. Check the checkout"):skill.index("8. Land through a PR")]
-        line = ("so `due` resets. Either way, append a Declined lesson per proposal not chosen "
-                "(`references/evidence-rules.md`).")
+        line = ("so `due` resets. Either way, append a Declined lesson per proposal the owner turned "
+                "down (`references/evidence-rules.md`).")
         self.assertIn(line, step)
         self.assertLess(step.index(line), step.index("Run `<cmd> check`"))
 
@@ -5912,12 +5914,9 @@ class Release1045Test(unittest.TestCase):
 
 
 class Release1046Test(unittest.TestCase):
-    """1.0.46: Train decided by a second opinion, only with the project's switch on."""
+    """1.0.46: Train decided by a second opinion (by default since 1.0.47, Release1047Test)."""
 
     read, pinned = Release1038Test.read, Release1038Test.pinned
-
-    LINE = ("`- Skill training: apply what the second opinion agrees with, without asking me "
-            "(owner: \"<words>\", <YYYY-MM-DD>)`")
 
     def auto(self):
         return self.read(SKILLS, "self-training-skills", "references", "auto-train.md")
@@ -5925,43 +5924,19 @@ class Release1046Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.46")
-        self.pinned(('<img alt="version 1.0.46" '
-                     'src="https://img.shields.io/badge/version-1.0.46-blue">',),
-                    self.read("README.md"))
-        self.pinned((self.LINE,), self.read("docs", "skills.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1047Test
         todo = self.read("docs", "TODO.md")
         entry = "### 166. Skill training decided by a second opinion, opt-in per project (1.0.46)"
-        self.pinned((entry, "Skill training's opt-in (entry 166) is no reopening:"), todo)
+        self.pinned((entry,), todo)
         self.assertLess(todo.index("### 165. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
-
-    def test_without_the_switch_training_ends_the_turn(self):
-        self.pinned(("Nothing is applied without the owner's choice in this conversation (one "
-                     "exception: Train step 6's switch); nothing is merged unless the owner asks "
-                     "for it (with that switch on, their standing merge rule in the default "
-                     "branch's root `CLAUDE.md` or `AGENTS.md` counts as asking).",
-                     "from `references/evidence-rules.md`. End the turn; but with a line `- Skill "
-                     "training: apply what the second opinion agrees with` in the root "
-                     "`CLAUDE.md` or `AGENTS.md`, or the owner asking for that here, follow "
-                     "`references/auto-train.md` instead. 7. Check the checkout first:",
-                     "the chosen (or agreed) changes. Its checks:"),
-                    self.read(SKILLS, "self-training-skills", "SKILL.md"))
-
-    def test_the_switch(self):
-        self.pinned((self.LINE,
-                     "read with `git show origin/<default>:<file>` (no remote: `HEAD`), never "
-                     "from the working tree or the training branch:",
-                     "is no switch: end the turn, as step 6 says. Write the line only when the "
-                     "owner asks for it. It starts no training, and it never applies inside a "
-                     "manager run."), self.auto())
 
     def test_the_owners_call_stays_out(self):
         auto = self.auto()
         call = auto[auto.index("## The owner's call"):auto.index("## Flow")]
         self.pinned(("Leave these out of the consult and apply none of them:",
-                     "a rule cited `(owner: ...)` or resting on an `owner-reported` lesson, or of "
-                     "that lesson's status;",
+                     "a rule cited `(owner: ...)` or resting on an `owner-reported` lesson, or "
+                     "any change to such a lesson;",
                      "anything against an owner verdict, or whose merit is taste or quality;",
                      "a proposal that was declined before;",
                      "removing a step where the skill asks the owner;",
@@ -5974,14 +5949,14 @@ class Release1046Test(unittest.TestCase):
                      "met.",
                      "Silence, \"later\", a condition or a new idea is no agreement; a candidate "
                      "without a clear verdict is open. Only when no candidate got a usable "
-                     "verdict, or no consult is possible, end the turn and ask, as step 6 says.",
+                     "verdict, or no consult is possible, ask (**Asking instead**).",
                      "the hard limits hold, with only the two exceptions they name for this "
-                     "switch.",
+                     "flow.",
                      "Every other proposal the hard limits allow is a candidate,",
-                     "a clean `--migrate` (run in step 7, not in step 3)",
+                     "also a stale lesson, a clean `--migrate` and a size prune.",
                      "the records and lessons for and against it, quoted. No recommendation or "
                      "view of yours.",
-                     "Step 8 with a new reviewer, never the consult's agent.",
+                     "Step 8 with a new reviewer, never the consult's agent;",
                      "the skill edits and lesson rows are exactly the agreed ones, and no owner's "
                      "call was applied.",
                      "A change that fails the review is dropped, never reworded: its edit, its "
@@ -6004,11 +5979,99 @@ class Release1046Test(unittest.TestCase):
                      "An open item is not declined: no Declined lesson, no `owner declined`, no "
                      "`owner-reported` label."), self.auto())
 
+
+class Release1047Test(unittest.TestCase):
+    """1.0.47: Train decided by a second opinion by default; the owner can still choose."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    ASK = "`- Skill training: ask me which changes to apply`"
+
+    def skill(self, *parts):
+        return self.read(SKILLS, "self-training-skills", *(parts or ("SKILL.md",)))
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.47")
+        self.pinned(('<img alt="version 1.0.47" '
+                     'src="https://img.shields.io/badge/version-1.0.47-blue">',),
+                    self.read("README.md"))
+        self.pinned((self.ASK, "what both sides agree on is applied without asking.",
+                     "(The line 1.0.46 asked for is no longer needed and changes nothing.)"),
+                    self.read("docs", "skills.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 167. Skill training decided by a second opinion by default (1.0.47)"
+        self.pinned((entry, "Skill training's second opinion (entries 166 and 167) is no "
+                            "reopening:"), todo)
+        self.assertLess(todo.index("### 166. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_default(self):
+        skill = self.skill()
+        self.pinned(("improved from that evidence through reviewed changes. Use for",
+                     "Nothing is applied without the owner's choice in this conversation (one "
+                     "exception: in a training they asked for, what Train step 6's second opinion "
+                     "agrees with); nothing is merged unless the owner asks for it (in that flow, "
+                     "their standing merge rule in the default branch's root `CLAUDE.md` or "
+                     "`AGENTS.md` counts as asking).",
+                     "5. **Train** (only when the owner asks, e.g. \"skill'i eğit\").",
+                     "from `references/evidence-rules.md`. Then follow "
+                     "`references/auto-train.md`; but inside a manager run, or when the owner "
+                     "wants to choose the changes (said here, or in the root `CLAUDE.md` or "
+                     "`AGENTS.md`), end the turn instead. 7. Check the checkout first:",
+                     "the chosen (or agreed) changes. Its checks:"), skill)
+        for text in (skill, self.skill("references", "auto-train.md")):
+            self.assertNotIn("switch on", text.replace("retro switch on", ""))
+            self.assertNotIn("apply what the second opinion agrees with", text)
+
+    def test_asking_instead(self):
+        self.pinned(("## Asking instead Step 6 ends the turn, the owner picks, and nothing below "
+                     "applies: - inside a manager run; - when the owner wants to choose the "
+                     "changes: they say so in this conversation (for this training only), or the "
+                     "root `CLAUDE.md` or `AGENTS.md` says so, in any wording, e.g. " + self.ASK
+                     + ". Write that line only when the owner asks.",
+                     "give it the owner's request too. Its extra checks: nothing under **Asking "
+                     "instead** held,"), self.skill("references", "auto-train.md"))
+
+    def test_references_true_in_both_modes(self):
+        """Each file read alone names the owner's choice and the default flow's agreement."""
+        self.pinned(("For each `stale lesson` line of `stats`, propose to keep, re-confirm (a new "
+                     "supporting record) or retire it. Nothing is retired without the owner's "
+                     "choice or, by default and never for an `owner-reported` lesson, the "
+                     "agreement `auto-train.md` describes.",),
+                    self.skill("references", "evidence-rules.md"))
+        self.pinned(("Train proposes to keep, re-confirm or retire each one (`evidence-rules.md`, "
+                     "**Stale lessons**).",
+                     "like any lessons edit, only on the owner's choice or, by default and never "
+                     "with `--force`, the agreement `auto-train.md` describes. Migrate a skill at "
+                     "its own next training (Train step 7),"),
+                    self.skill("references", "lessons-format.md"))
+        self.pinned(("reason: owner declined`; by default also the entries in `auto-train.md`, "
+                     "**Records**.",), self.skill("references", "skill-template.md"))
+        self.pinned(("Propose migrating an old five-column lessons table (in step 7, never as a "
+                     "bulk step; `references/lessons-format.md`, **Old tables**).",), self.skill())
+
     def test_second_opinion_names_this_caller(self):
-        self.pinned(("Where the user switched it on, self-training-skills' Train runs Procedure "
-                     "1-4 as a step: the switch is their yes to the cost and to applying what "
-                     "both sides agree on; its auto-train reference replaces step 5.",),
+        self.pinned(("Unless it asks the user instead, self-training-skills' Train runs Procedure "
+                     "1-4 as a step: the user's request to train is the yes to the cost and to "
+                     "applying what both sides agree on; its auto-train reference replaces step "
+                     "5.",), self.read(SKILLS, "second-opinion", "SKILL.md"))
+
+    def test_outcome_of_a_consult_on_several_items(self):
+        self.pinned(("`--agreed yes`: the consult's first answer matched the sealed view, on "
+                     "every item when it judged several, else `no`. `--reconcile changed`: the "
+                     "reconcile changed the verdict, on any item, else `unchanged`.",),
                     self.read(SKILLS, "second-opinion", "SKILL.md"))
+        # Defined once: the callers point to step 5 and don't restate the flags.
+        for pointer, parts in (
+                ("record the consult as second-opinion step 5 says, with `--owner pending`.",
+                 ("self-training-skills", "references", "auto-train.md")),
+                ("the outcome line of second-opinion's step 5.", ("project-audit", "SKILL.md"))):
+            text = self.read(SKILLS, *parts)
+            self.pinned((pointer,), text)
+            self.assertNotIn("--agreed", text)
+            self.assertNotIn("--reconcile", text)
 
 
 if __name__ == "__main__":

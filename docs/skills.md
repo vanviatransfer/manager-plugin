@@ -147,16 +147,16 @@ A Claude Code plugin with ten skills:
   living plan has recurring work): a worker skill in `.claude/skills/<name>/`, per-use records (in
   the vault if there is one) and a labelled lessons table; the owner's reactions in conversation
   become records too. On request it trains a skill from that evidence: it measures the records,
-  proposes at most three changes, and lands the owner's choice through a reviewed PR. Since 1.0.46
-  a project can switch the question off: with this line in its root `CLAUDE.md` or `AGENTS.md` on
-  the default branch (your words and the date filled in), or when you ask for it in the
-  conversation (that training only), one `second-opinion` consult judges the proposals of all
-  skills trained together, and what both sides agree on is applied without asking:
-  `- Skill training: apply what the second opinion agrees with, without asking me (owner: "<words>", <YYYY-MM-DD>)`.
+  proposes at most three changes per skill, and lands them through a reviewed PR. Since 1.0.47 you
+  don't pick them one by one: one `second-opinion` consult judges the proposals of all skills
+  trained together, and what both sides agree on is applied without asking. To choose the changes
+  yourself, say so when you ask for the training (that training only), or put a line like
+  `- Skill training: ask me which changes to apply` in the project's root `CLAUDE.md` or
+  `AGENTS.md`. (The line 1.0.46 asked for is no longer needed and changes nothing.)
   The PR and the independent review stay; the merge waits for your request or for a standing merge
-  rule in those same files. What they don't agree on, and anything that touches your
-  own decisions, verdicts or taste, is not applied: the report lists it for you. It costs one
-  extra agent plus one resume per training, none without a proposal. Its Audit
+  rule in the default branch's root `CLAUDE.md` or `AGENTS.md`. What they don't agree on, and
+  anything that touches your own decisions, verdicts or taste, is not applied: the report lists it
+  for you. It costs one extra agent plus one resume per training, none without a proposal. Its Audit
   mode (0.9.68, only when you ask) reports oversized project skills, rules that live only in a
   skill's `references/`, and duplicate or conflicting rule lines, and changes only what you approve;
   since 1.0.22 it also buckets each marked skill by its records (keep, train, merge, retire
@@ -198,8 +198,8 @@ A Claude Code plugin with ten skills:
   the question, stated neutrally, through a template with no slot for that view; then it shows
   the sealed view to the same agent once, which changes its verdict only with evidence.
   Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
-  resume. Skill training runs it without an offer where you switched that on (above). With the
-  retro switch on and no manager run, the outcome (agreement, reconcile, your
+  resume. Skill training runs it without an offer, unless you choose the changes yourself (above).
+  With the retro switch on and no manager run, the outcome (agreement, reconcile, your
   choice; research ideas adopted) goes into the session record for `manager-retro`.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or

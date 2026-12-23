@@ -6311,6 +6311,26 @@ Each item in its smallest form.
   Ceilings: self-training-skills SKILL.md 12787 -> 13168 characters (the pointers and the merge rule);
   auto-train.md pinned at 4652.
 
+### 167. Skill training decided by a second opinion by default (1.0.47)
+
+- **Train**: the flow of entry 166 now runs in every training the owner asks for outside a manager
+  run, with no line needed (owner decision: nobody should go through a long list of proposals one
+  by one). The 1.0.46 line stays harmless and changes nothing. A training starts only when the owner asks.
+- Back to asking: the owner says so in the conversation (that training only), or the root
+  `CLAUDE.md` or `AGENTS.md` says it in any wording, e.g. `- Skill training: ask me which changes
+  to apply`. Inside a manager run training always asks.
+- **second-opinion** step 5 says what to record for a consult on several items: `--agreed yes` only
+  when the first verdict matched the sealed view on every item, `--reconcile changed` when any
+  verdict changed. Skill training and project-audit both point there.
+- `evidence-rules.md`, `lessons-format.md` and `skill-template.md` name both the owner's choice and
+  the default flow's agreement; an old lessons table is migrated in step 7, not step 3; a Declined
+  lesson is only for a proposal the owner turned down.
+- Text only: no script, hook or stored file changed.
+- Tests: `Release1047Test` and the changed pins (mutation-checked); the 1.0.46 version pin is
+  relaxed. Ceilings: self-training-skills SKILL.md 13168 -> 13164 characters, auto-train.md 4652 ->
+  4103; raised by the text added: evidence-rules.md 2286 -> 2429, lessons-format.md 4431 -> 4541,
+  skill-template.md 3587 -> 3648.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -6336,8 +6356,9 @@ under Done; this section stays last.
 - Two parallel reviewers (mattpocock/skills): as the second reviewer above.
 - A chief-of-staff agent that acts on its own retro (mattpocock/skills): retro changes need the
   owner's approval and an independent review; an agent applying its own findings bypasses both.
-  Skill training's opt-in (entry 166) is no reopening: the owner switches it on per project, a
-  second agent must agree, and the independent review stays; manager-retro still asks.
+  Skill training's second opinion (entries 166 and 167) is no reopening: the owner asks for each
+  training and can keep the choice, a second agent must agree, and the independent review stays;
+  manager-retro still asks.
 - An out-of-scope directory (mattpocock/skills): this section replaces it.
 - Rendering prompts at runtime with Jinja through `uv` (bmad-code-org/BMAD-METHOD): the plugin's
   code is Python standard library only and its text is static.
