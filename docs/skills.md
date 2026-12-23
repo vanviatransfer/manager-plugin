@@ -178,14 +178,15 @@ A Claude Code plugin with ten skills:
   training, and a lesson only a decision record backs is re-confirmed by the owner, one at a time.
 - **`session-handoff`** — type `/manager-plugin:session-handoff` before a big plugin update or a
   long-context break, or (since 1.0.51) ask for it in plain words ("devir notu yaz", "write a
-  handoff") or say yes when the session offers it in one line; it never starts unasked, for a
-  compaction or in a subagent, and is never offered during a manager run. Your yes approves nothing
-  else. Typed, it updates the plugins from listed marketplaces and compares the loaded and updated
-  versions (an older loaded copy: quit the app, reopen, type `devam`); asked for or offered, it
-  does so only if your request or the offer named the updates, and never asks for a restart. It
+  handoff") or say yes when the session offers it in one line (since 1.0.52 the offer names the
+  plugin updates too); it never starts unasked, for a compaction or in a subagent, and is never
+  offered during a manager run. Your yes approves nothing else. Typed, it updates the plugins from listed
+  marketplaces and compares the loaded and updated versions (an older loaded copy: quit the app,
+  reopen, type `devam`); asked for or offered, it does so only if your request or the offer named the updates, and never asks for a restart. It
   stops at a safe point (starts and merges nothing, waits for running subagents), then writes `~/.claude/handoffs/handoff-<stamp>-<session id>.md` outside every
   repository (each item with its durable source; what only the conversation holds marked
-  `ONLY HERE`; a manager run's notes lines carried over, its marker removed; with the retro switch
+  `ONLY HERE`, except open questions, which the new session may ask; a manager run's notes lines
+  carried over, its marker removed; with the retro switch
   on, the run record first gets the orchestrator's `usage` line and a `summary:` line).
   Per repository it points to the base..head range or PR and up to 5 key files; it lists the dead
   ends (each approach tried and ruled out, with why) and the next step with its done condition and

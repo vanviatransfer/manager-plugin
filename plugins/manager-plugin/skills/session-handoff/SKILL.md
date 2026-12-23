@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Writes a handoff file and a prompt for a new session (devir). Use when the user asks to hand this session over ("devret", "devir notu yaz", "write a handoff") or says yes to your one-line offer. Offer once, only when about to tell them to continue in a new session. Never unasked, for a compaction, in a subagent, or as an offer during a manager run.
+description: Writes a handoff file and a new-session prompt (devir). Use when the user asks to hand this session over ("devret", "devir notu yaz", "write a handoff") or says yes to your one-line offer. Offer the file and plugin updates once, only when about to tell them to continue in a new session. Never unasked, for a compaction, in a subagent; no offer during a manager run.
 ---
 
 # Hand this session over to a new one
@@ -10,10 +10,9 @@ Talk in the owner's language. Never uninstall anything.
 **Started by you, not typed by the owner** (step 0's `devam` continues a typed start): go on only if
 the owner's latest message asks for a handoff or says yes to your offer; else stop (offer it only
 as the description allows). In a manager run: only their own request, no offer. In a subagent:
-stop. The offer names the file and step 0's plugin updates. Step 0 runs only if the owner asked for
-the updates or said yes to an offer naming them; it never asks for a restart or waits: report and
-go on. Skipped → one line in step 4 says so. A yes to the handoff approves nothing else: no merge,
-no decision.
+stop. Step 0 runs only if the owner asked for the updates or said yes to an offer naming them; it
+never asks for a restart or waits: report and go on. Skipped → one line in step 4 says so. A yes to
+the handoff approves nothing else: no merge, no decision.
 
 ## 0. Update plugins
 
@@ -69,7 +68,7 @@ No secrets, tokens or passwords. Write it in English, quoting the owner's words 
 - The owner's decisions, preferences and standing instructions, in their exact words: each merge
   approval as a line `Merge approval PR #<n> at <sha>: "<owner's words>"`, what needs their
   approval, what they declined and must not be asked again.
-- Open questions waiting for the owner.
+- Open questions waiting for the owner, never marked `ONLY HERE`.
 - Dead ends: one line per approach tried and ruled out, `Tried <X>: failed because <Y> (<source> |
   ONLY HERE)`, or `none`. A rejected alternative goes here too. Manager run → point to its notes'
   `Dead ends:` line below, no second copy.

@@ -1086,7 +1086,9 @@ class Release0966Test(unittest.TestCase):
         # owner-approved raise (1.0.51): the rules for a start by the model, the trigger description,
         # quotes after a compaction, the marker of a resumed run and who opens the new session
         # (7187 -> 8369, the measured new length).
-        self.assertLessEqual(len(self.raw), 8369)
+        # lowered (1.0.52): what the offer names moved to the description (8369 -> 8357, the
+        # measured new length).
+        self.assertLessEqual(len(self.raw), 8357)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -6263,10 +6265,7 @@ class Release1051Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.51")
-        self.pinned(('<img alt="version 1.0.51" '
-                     'src="https://img.shields.io/badge/version-1.0.51-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1052Test
         todo = self.read("docs", "TODO.md")
         entry = "### 171. Model-invoked session-handoff on the owner's request or yes (1.0.51)"
         self.pinned((entry,), todo)
@@ -6277,11 +6276,11 @@ class Release1051Test(unittest.TestCase):
     def test_description(self):
         line = re.search(r"^description: (.*)$", self.raw.split("---")[1], re.M).group(1)
         self.assertEqual(
-            line, "Writes a handoff file and a prompt for a new session (devir). Use when the user "
-            'asks to hand this session over ("devret", "devir notu yaz", "write a handoff") or says '
-            "yes to your one-line offer. Offer once, only when about to tell them to continue in a "
-            "new session. Never unasked, for a compaction, in a subagent, or as an offer during a "
-            "manager run.")
+            line, "Writes a handoff file and a new-session prompt (devir). Use when the user asks "
+            'to hand this session over ("devret", "devir notu yaz", "write a handoff") or says yes '
+            "to your one-line offer. Offer the file and plugin updates once, only when about to "
+            "tell them to continue in a new session. Never unasked, for a compaction, in a "
+            "subagent; no offer during a manager run.")
         self.assertLessEqual(len(line.split()), 66)  # it is listed in every session
         self.assertNotIn(": ", line)  # unquoted YAML
 
@@ -6290,10 +6289,9 @@ class Release1051Test(unittest.TestCase):
                      "typed start): go on only if the owner's latest message asks for a handoff or "
                      "says yes to your offer; else stop (offer it only as the description allows).",
                      "In a manager run: only their own request, no offer. In a subagent: stop.",
-                     "The offer names the file and step 0's plugin updates. Step 0 runs only if the "
-                     "owner asked for the updates or said yes to an offer naming them; it never "
-                     "asks for a restart or waits: report and go on. Skipped → one line in step 4 "
-                     "says so.",
+                     "Step 0 runs only if the owner asked for the updates or said yes to an offer "
+                     "naming them; it never asks for a restart or waits: report and go on. Skipped "
+                     "→ one line in step 4 says so.",
                      "A yes to the handoff approves nothing else: no merge, no decision."),
                     self.text[:self.text.index("## 0. Update plugins")])
 
@@ -6318,6 +6316,47 @@ class Release1051Test(unittest.TestCase):
         self.pinned(("Since 1.0.51 the session can also start it, only when you ask for a handoff "
                      "or say yes to its one-line offer;",),
                     self.read("docs", "learning-from-runs.md"))
+
+
+class Release1052Test(unittest.TestCase):
+    """1.0.52: the handoff offer names the plugin updates in the description, which is read before
+    the offer is made; an open question is never marked `ONLY HERE`, so it stays askable."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def setUp(self):
+        super().setUp()
+        self.text = self.read(SKILLS, "session-handoff", "SKILL.md")
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.52")
+        self.pinned(('<img alt="version 1.0.52" '
+                     'src="https://img.shields.io/badge/version-1.0.52-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 172. Handoff offer names the plugin updates, open questions stay askable "
+                 "(1.0.52)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 171. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertLess(todo.index("### Orchestrator usage after a handoff in a run that goes on"),
+                        todo.index("## Done"))
+
+    def test_the_offer_is_described_once(self):
+        # The description's full text is pinned in Release1051Test.test_description.
+        self.assertNotIn("The offer names the file", self.text)
+
+    def test_open_questions_stay_askable(self):
+        self.pinned(("- Open questions waiting for the owner, never marked `ONLY HERE`. - Dead "
+                     "ends:",),
+                    self.text[self.text.index("## 2. "):self.text.index("## 3. ")])
+
+    def test_docs(self):
+        self.pinned(("(since 1.0.52 the offer names the plugin updates too)",
+                     "marked `ONLY HERE`, except open questions, which the new session may ask;"),
+                    self.read("docs", "skills.md"))
 
 
 if __name__ == "__main__":
