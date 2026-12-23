@@ -5730,9 +5730,7 @@ class Release1040Test(unittest.TestCase):
                      "start wordings"), todo)
         self.assertLess(todo.index("### 159. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
-        for still_open in ("### Read's default range in `usage.py`",
-                           "### Built-in `claude` agent type"):
-            self.assertLess(todo.index(still_open), todo.index("## Done"))
+        # Its two open entries closed in 1.0.53: Release1053Test checks that they are gone.
 
     def test_the_audit_report_names_the_commands_to_type(self):
         audit = self.read(SKILLS, "project-audit", "SKILL.md")
@@ -6331,10 +6329,7 @@ class Release1052Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.52")
-        self.pinned(('<img alt="version 1.0.52" '
-                     'src="https://img.shields.io/badge/version-1.0.52-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1053Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 172. Handoff offer names the plugin updates, open questions stay askable "
                  "(1.0.52)")
@@ -6357,6 +6352,43 @@ class Release1052Test(unittest.TestCase):
         self.pinned(("(since 1.0.52 the offer names the plugin updates too)",
                      "marked `ONLY HERE`, except open questions, which the new session may ask;"),
                     self.read("docs", "skills.md"))
+
+
+class Release1053Test(unittest.TestCase):
+    """1.0.53: the built-in `claude` agent type is blocked like general-purpose; `usage.py` ends a
+    Read's range at the last line number of its result."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.53")
+        self.pinned(('<img alt="version 1.0.53" '
+                     'src="https://img.shields.io/badge/version-1.0.53-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 173. Built-in `claude` agent blocked like general-purpose, real Read ranges "
+                 "in `usage.py` (1.0.53)")
+        self.pinned((entry, "- Trigger: the next change to that step of `session-handoff` or to "
+                     "how `usage.py` counts `--since`."), todo)
+        self.assertLess(todo.index("### 172. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for closed in ("### Read's default range in `usage.py`",
+                       "### Built-in `claude` agent type"):
+            self.assertNotIn(closed, todo)
+
+    def test_docs(self):
+        self.pinned(("Steer spawns away from `general-purpose` and `claude`,",),
+                    self.read("README.md"))
+        self.pinned(("the built-in `claude` agent about 38k (measured once in one project, "
+                     "1.0.52).",
+                     "Since 1.0.53 the built-in `claude` agent type is blocked the same way, with "
+                     "the same marker as the way out; `claude-code-guide` and other types with "
+                     '"claude" in their name pass.'),
+                    self.read("docs", "how-manager-works.md"))
+        self.pinned(("(since 1.0.53 a Read's lines end at the last line number of its result, when "
+                     "it has one)",), self.read("docs", "learning-from-runs.md"))
 
 
 if __name__ == "__main__":

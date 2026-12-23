@@ -1,7 +1,8 @@
 #!/bin/sh
 # manager-plugin PreToolUse hook for subagent spawns (Agent / Task tool).
-# Blocks a general-purpose spawn (also one with no subagent_type, which defaults to it) and tells
-# the model which restricted plugin agent to use instead. Exit 2 = block, stderr goes to the model.
+# Blocks a general-purpose spawn (also one with no subagent_type, which defaults to it) and, since
+# 1.0.53, one of the built-in `claude` type, and tells the model which restricted plugin agent to
+# use instead. Exit 2 = block, stderr goes to the model.
 # Escape hatch: a prompt containing "[general-purpose: <reason>]" is let through.
 # In a manager run it also blocks a reviewer's reviewer-brief.md dispatch lacking the light-range
 # field. It blocks a manager-plugin agent spawn with a non-empty top-level "name" in tool_input:
@@ -41,16 +42,18 @@ case "$norm" in
 esac
 
 # Reviewer gate (0.9.59): in a manager run (the session's marker exists), a reviewer dispatch
-# (manager-plugin:reviewer or reviewer, or manager-plugin:fallback or general-purpose with
+# (manager-plugin:reviewer or reviewer, or manager-plugin:fallback, general-purpose or claude with
 # "Role: reviewer") built from reviewer-brief.md must carry the light-range field. Other agents
-# naming the file pass; a general-purpose reviewer then still meets the general-purpose rule.
+# naming the file pass; a general-purpose or claude reviewer then still meets the rule below.
 key='"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_-]\{1,\}\)"'
 case "$norm:$input" in
   managerplugin:reviewer:*reviewer-brief.md* | reviewer:*reviewer-brief.md* | \
   managerplugin:fallback:*'Role: reviewer'*reviewer-brief.md* | \
   managerplugin:fallback:*reviewer-brief.md*'Role: reviewer'* | \
   generalpurpose:*'Role: reviewer'*reviewer-brief.md* | \
-  generalpurpose:*reviewer-brief.md*'Role: reviewer'*)
+  generalpurpose:*reviewer-brief.md*'Role: reviewer'* | \
+  claude:*'Role: reviewer'*reviewer-brief.md* | \
+  claude:*reviewer-brief.md*'Role: reviewer'*)
     if [ -n "${HOME:-}" ] && ! printf '%s' "$input" | grep -q '"agent_id"[[:space:]]*:'; then
       id=$(printf '%s' "$input" | sed -n -e "/$key/{" -e "s/.*$key.*/\\1/p" -e q -e '}' \
         2>/dev/null) || id=
@@ -61,24 +64,45 @@ case "$norm:$input" in
         exit 2
       fi
     fi
-    [ "$norm" = generalpurpose ] || exit 0 ;;
+    case "$norm" in generalpurpose | claude) ;; *) exit 0 ;; esac ;;
 esac
 
 case "$input" in
   *'[general-purpose:'*) exit 0 ;;
 esac
 
-[ "$norm" = "generalpurpose" ] || exit 0
-
-cat >&2 <<'MSG'
+case "$norm" in
+  generalpurpose)
+    cat >&2 <<'MSG'
 manager-plugin: general-purpose is blocked here because it loads every skill, MCP server and tool
 (about 77k start tokens measured once, against about 9k for manager-plugin:worker). Re-dispatch
 with the agent that fits the task:
+MSG
+    ;;
+  claude)
+    cat >&2 <<'MSG'
+manager-plugin: claude is blocked here because this built-in agent starts with far more context
+(about 38k start tokens measured once, against about 9k for manager-plugin:worker). Re-dispatch
+with the agent that fits the task:
+MSG
+    ;;
+  *) exit 0 ;;
+esac
+
+cat >&2 <<'MSG'
 - manager-plugin:worker: a task that changes files (implement, fix, refactor, docs, tests, a PR),
   or one that runs code to measure something;
 - manager-plugin:researcher: read-only research or a lookup that ends in a report;
 - manager-plugin:reviewer: an independent review of a change.
 If none can do it (it needs a tool they don't have), add "[general-purpose: <reason>]" to the
+MSG
+if [ "$norm" = claude ]; then
+  cat >&2 <<'MSG'
+prompt and dispatch claude again.
+MSG
+else
+  cat >&2 <<'MSG'
 prompt and dispatch general-purpose again.
 MSG
+fi
 exit 2

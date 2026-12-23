@@ -71,6 +71,35 @@ class HookTest(unittest.TestCase):
         self.assertEqual(run(data)[0], 2)
 
     @needs_sh
+    def test_claude_agent_is_blocked(self):
+        """1.0.53: the built-in `claude` type is blocked like general-purpose, under its own name
+        and measured cost, with the same way out."""
+        for t in ("claude", "Claude", "CLAUDE", " claude "):
+            code, err = run(spawn(subagent_type=t, prompt="fix the bug"))
+            self.assertEqual(code, 2, t)
+            self.assertTrue(err.startswith("manager-plugin: claude is blocked here"), err)
+            self.assertIn("about 38k start tokens", err)
+            self.assertNotIn("77k", err)
+            self.assertIn('add "[general-purpose: <reason>]" to the\nprompt and dispatch claude '
+                          'again', err)
+            for agent in ("worker", "researcher", "reviewer"):
+                self.assertIn("manager-plugin:" + agent, err)
+        for t in ("general-purpose", None):
+            err = run(spawn(subagent_type=t, prompt="x"))[1]
+            self.assertTrue(err.startswith("manager-plugin: general-purpose is blocked here"), err)
+            self.assertIn("about 77k start tokens", err)
+            self.assertNotIn("38k", err)
+            self.assertIn("prompt and dispatch general-purpose again.", err)
+
+    @needs_sh
+    def test_claude_way_out_and_similar_types_pass(self):
+        p = spawn(subagent_type="claude", prompt="[general-purpose: needs Gmail] x")
+        self.assertEqual(run(p), (0, ""))
+        for t in ("claude-code-guide", "my-claude", "claude2", "some-plugin:claude",
+                  "manager-plugin:worker"):
+            self.assertEqual(run(spawn(subagent_type=t, prompt="use claude")), (0, ""), t)
+
+    @needs_sh
     def test_null_type_and_name_variants_are_blocked(self):
         self.assertEqual(run(spawn(subagent_type=None, prompt="x"))[0], 2)
         for t in ("General-Purpose", "general_purpose", "GeneralPurpose"):
@@ -227,6 +256,22 @@ class ReviewerGateTest(unittest.TestCase):
         for role in ("implementer", "worker"):
             prompt = hatch + "Trim reviewer-brief.md by 20 words.\nRole: %s" % role
             self.assertEqual(self.gate(prompt, agent="general-purpose"), (0, ""), role)
+
+    @needs_sh
+    def test_claude_reviewer_is_gated(self):
+        """1.0.53: a `claude` spawn in the reviewer role is gated like general-purpose."""
+        hatch = "[general-purpose: no plugin agents]\n"
+        brief = "Read and follow references/reviewer-brief.md."
+        for prompt in (brief + "\nRole: reviewer", "Role: reviewer\n" + brief):
+            code, err = self.gate(hatch + prompt, agent="claude")
+            self.assertEqual(code, 2, prompt)
+            self.assertIn("Light-checked since last full review:", err)
+            prompt += "\n" + self.FIELD
+            self.assertEqual(self.gate(hatch + prompt, agent="claude"), (0, ""))
+            code, err = self.gate(prompt, agent="claude")
+            self.assertEqual(code, 2)  # no way out given: still blocked
+            self.assertIn("claude is blocked here", err)
+        self.assertEqual(self.gate(hatch + brief + "\nRole: worker", agent="claude"), (0, ""))
 
 
 class CodemapCommitCheckTest(unittest.TestCase):

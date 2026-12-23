@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.52" src="https://img.shields.io/badge/version-1.0.52-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.53" src="https://img.shields.io/badge/version-1.0.53-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -59,7 +59,7 @@
 | `think-first` | Turns a request you can't fully state into a short brief you confirm, before the work starts. |
 | `project-audit` | Audits a project's rules and skills when you type it: measures, checks what is behind the plugin, one blind consult, a numbered report. Part of it can cost money; it asks first. |
 | Agents | `implementer`, `reviewer`, `worker` and `researcher` agents to delegate to instead of `general-purpose`, plus a lean `fallback`. |
-| Hooks | Steer spawns away from `general-purpose`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction. |
+| Hooks | Steer spawns away from `general-purpose` and `claude`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction. |
 
 Every skill in detail: [docs/skills.md](docs/skills.md).
 

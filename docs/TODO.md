@@ -319,22 +319,13 @@
   when `part.rstrip(". ")` is empty or `os.path.abspath(spot)` is not below the root.
 - Trigger: the next edit of `rules_link`.
 
-### Read's default range in `usage.py` (1.0.40) — at the next `usage.py` change
-
-- `usage.py` assumes that a Read without `limit` returns 2,000 lines; the tool now has a token
-  limit, so the line ranges it compares can be wrong. Fix it with the next change there.
-
 ### Orchestrator usage after a handoff in a run that goes on (1.0.52) — at the next change there
 
 - When a manager run goes on in the same session after a handoff, its marker is written again, so
   the later `orchestrator --since <marker>` usage line counts only from the new marker and replaces
   the earlier one: the retro under-counts the orchestrator. Read from the text, not run.
-- Trigger: the next change to that step of `session-handoff` or to `usage.py`.
-
-### Built-in `claude` agent type (1.0.40) — on one measurement
-
-- The general-purpose block does not cover the built-in `claude` agent type. Measure its start
-  tokens once; block it only if they are near general-purpose's.
+- Trigger: the next change to that step of `session-handoff` or to how `usage.py` counts
+  `--since`.
 
 ### Run markers left behind (1.0.42) — open
 
@@ -6454,6 +6445,24 @@ Each item in its smallest form.
 - Tests: `Release1052Test` and the changed pins (mutation-checked); the 1.0.51 version pin is
   relaxed. Ceiling: session-handoff SKILL.md 8369 -> 8357 characters; the description stays at 66
   words.
+
+### 173. Built-in `claude` agent blocked like general-purpose, real Read ranges in `usage.py` (1.0.53)
+
+- **Hook**: closes the open entry "Built-in `claude` agent type". It started with about 38k tokens
+  (measured once, one project), against about 9k for `worker` and about 77k for general-purpose;
+  the owner decided to block it. `prefer-plugin-agents.sh` blocks exactly that type, under its own
+  name and cost, with the same way out (`[general-purpose: <reason>]`), and the reviewer gate
+  covers it. `claude-code-guide`, plugin agents and other types with "claude" in the name pass.
+- **Read ranges**: closes the open entry "Read's default range in `usage.py`". A Read's range now
+  ends at the last line number of its result, with or without `limit`. Only an unbroken run of
+  numbers from the first line counts, after a leading reminder, so neither the file's own text nor
+  a trailing note gives a number; only the number is kept. A result without one (an image, a PDF,
+  a notebook, an empty file) keeps the old range: its `limit`, else 2,000 lines. "Re-read" and
+  "ranged parts" counts of `--all` can differ from those of earlier versions.
+- Left as they are: the rules-file block's "Instead of `general-purpose`" line (a change needs a
+  `RULES_VERSION` bump) and the plugin agents' descriptions; neither says `claude` is allowed.
+- Tests: hook tests, `Release1053Test` in `test_usage.py` and `test_text_rules.py`
+  (mutation-checked); the 1.0.52 version pin is relaxed. No text ceiling changed.
 
 ## Rejected
 
