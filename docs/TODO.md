@@ -245,20 +245,6 @@
   may have no plan. No recorded harm. Trigger: the same retro, or a compacted agent of one of these
   types that lost its place.
 
-### Model-invoked session-handoff — owner wants it
-
-- Owner view (2026-12-21): the model should be able to call `session-handoff`; today a session
-  that must stop asks the owner to type `/session-handoff`, an extra turn.
-- Why it is user-only now (`disable-model-invocation: true` since 0.9.66): the description costs
-  other sessions nothing; step 0 updates plugins and may tell the owner to quit and reopen the
-  app; the new session treats the handoff file's owner quotes and merge approvals as the owner's
-  authority. Only the first reason is written down (item 83 and the retro-switch entry).
-- Candidate change: drop the key and give a narrow description: call it only when the owner asks
-  for a handoff, or when the session must stop (context, a plugin update) and the owner says yes;
-  never on its own. Cost: one description line in every session's skill listing; the frontmatter
-  description tests need the "Use when" form.
-- Next step: a pipeline release with a Stage 1 consult on the authority and side-effect risks.
-
 ### Audit findings held back (prompt audit after 1.0.35) — on evidence
 
 - Forwarded review notes: implementer-brief.md gives `Notes carried forward` no handling rule
@@ -6428,6 +6414,25 @@ Each item in its smallest form.
 - Text only: no script, hook or stored file changed.
 - Tests: `Release1050Test` and the changed pins (mutation-checked); the 1.0.49 version pin is
   relaxed. Ceiling: auto-train.md 4165 -> 4160 characters.
+
+### 171. Model-invoked session-handoff on the owner's request or yes (1.0.51)
+
+- Closes the open entry "Model-invoked session-handoff": a session that had to stop asked the owner
+  to type `/session-handoff`, an extra turn.
+- **session-handoff**: `disable-model-invocation` is gone. The model starts the skill only when the
+  owner's latest message asks for a handoff or says yes to its one-line offer; never in a subagent
+  or for a compaction, never offered during a manager run. Typed by the owner, it works as before.
+- A start by the model runs step 0 (plugin updates) only if the owner asked for the updates or said
+  yes to an offer naming them, and never asks for a restart or waits; a skipped step 0 is reported.
+- A yes to the handoff approves nothing else. Words known only from a compaction summary are marked
+  `(paraphrased)`, never an approval line. The model never opens the new session or sends it the
+  prompt: the receiving rules rest on the owner's own first message, and are unchanged. A run that
+  goes on after its handoff gets its marker back first.
+- **model-strategy.md**: the gate line tells the owner to say "devir notu yaz".
+- Accepted cost: one description line in every session's skill listing, and prose instead of a hard
+  gate on who starts it. Text only: no hook or script changed.
+- Tests: `Release1051Test` and the changed pins (mutation-checked); the 1.0.50 version pin is
+  relaxed. Ceiling (owner-approved): session-handoff SKILL.md 7187 -> 8369 characters.
 
 ## Rejected
 
