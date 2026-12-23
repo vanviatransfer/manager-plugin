@@ -9,14 +9,17 @@ They need a permitted integration (**Integration method** not none) and no singl
 push branch; otherwise tell the owner they run sequentially. If both hold, first tell the owner in
 one line that parallel phases shorten wall-clock time but cost more tokens, since each landing
 makes the other open phases integrate again, more often the more run at once; go on only on a
-yes, kept as a working-notes line `Parallel phases: <ids>; agents: <n | no number>; owner:
-"<words>"`. Until the owner answers, the sequential order continues. A wave is every phase started
-until none is open. Per wave:
+yes, kept as a working-notes line `Parallel phases: <ids>; agents: <n | no number>; floor: <free
+memory the owner gave | none>; owner: "<words>"`. Until the owner answers, the sequential order
+continues. A wave is every phase started until none is open; a phase that is blocked or whose
+landing waits for the owner isn't open. Per wave:
 - **Limit.** At most 3 ready phases at once, each in its own clone or worktree, never the shared
   checkout (a worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming
   it. If the owner gave a number, it replaces the 3 and counts running agents: implementers and
-  reviewers together, resumed ones too; one that has returned doesn't count. At the limit start
-  nothing, and never stop an agent to make room.
+  reviewers together, resumed ones too; one that has returned doesn't count. With an
+  agent number reached start nothing; without one, at 3 open phases only a new phase waits, and
+  reviews and fix rounds of open phases go on. A limit from **Memory low** counts like the owner's
+  number. Never stop an agent to make room.
 - Each dispatch's `Rulings` list the paths the phase expects to touch; phases whose paths overlap
   run one after another.
 - **No waiting.** Act on each return by itself: its review, its fix round after CHANGES REQUIRED
@@ -56,10 +59,15 @@ until none is open. Per wave:
   **Exclusive resources**. On each return, list this run's locks. One whose `by` file names an
   agent that no longer runs is left over: once its step's process is gone too, remove `by`, then
   the folder with `rmdir`. Can't tell, or no `by` while agents run → leave it; it counts as held.
-- **Memory low.** Below a floor the project or the owner gave; without one, from the moment an
-  agent reports a step that failed for lack of memory. Dispatch and resume nothing until a running
-  agent has returned; without a floor, then run one agent fewer for the rest of the wave. Never
-  drop a test for it.
+  With no agent running, remove one without `by`; one you can't tell about is an environment
+  problem (`verify-candidate.md`).
+- **Memory low.** With a floor the project or the owner gave: read free memory before each dispatch
+  or resume; below it start nothing while another agent runs, and read it again at each return.
+  Without one: when an agent reports a step that failed for lack of memory, the limit becomes the
+  number of agents running at that moment, the reporting one included, less one, at least 1, for
+  the rest of the wave; write it into the `Parallel phases:` line as `agents: <n> (memory; owner's:
+  <n | no number>)`. With no agent running one may always start; a step that fails so with one
+  agent alone is an environment problem (`verify-candidate.md`). Never drop a test for it.
 - **Environment back.** After a crash of something agents share (Docker and the like) and its
   repair, tell each running agent that uses it, once: `<name> went down and is back; re-run the
   step it broke.` A returned reviewer lacking only that validation: `review-round.md`, **Validation

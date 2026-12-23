@@ -6471,11 +6471,15 @@ class Release1055Test(unittest.TestCase):
 
     def test_limit_and_order(self):
         self.pinned((
-            "`Parallel phases: <ids>; agents: <n | no number>; owner: \"<words>\"`",
-            "A wave is every phase started until none is open.",
+            "`Parallel phases: <ids>; agents: <n | no number>; floor: <free memory the "
+            "owner gave | none>; owner: \"<words>\"`",
+            "A wave is every phase started until none is open; a phase that is blocked or whose "
+            "landing waits for the owner isn't open.",
             "If the owner gave a number, it replaces the 3 and counts running agents: implementers "
-            "and reviewers together, resumed ones too; one that has returned doesn't count. At the "
-            "limit start nothing, and never stop an agent to make room.",
+            "and reviewers together, resumed ones too; one that has returned doesn't count. With an "
+            "agent number reached start nothing; without one, at 3 open phases only a new phase "
+            "waits, and reviews and fix rounds of open phases go on. A limit from **Memory low** counts like the owner's "
+            "number. Never stop an agent to make room.",
             "its review, its fix round after CHANGES REQUIRED or its landing starts at once, never "
             "held for the rest of the wave.",
             "first waiting work of open phases, the closest to landing first (a review before a fix "
@@ -6508,10 +6512,17 @@ class Release1055Test(unittest.TestCase):
             "`<home>/.claude/manager-runs/notes/<run-id>-lock-<resource>`",
             "(a shared database, one shared stack, a port, a resource nobody named): **Exclusive "
             "resources**.",
-            "Can't tell, or no `by` while agents run → leave it; it counts as held.",
-            "- **Memory low.** Below a floor the project or the owner gave; without one, from the "
-            "moment an agent reports a step that failed for lack of memory.",
-            "Never drop a test for it.",
+            "Can't tell, or no `by` while agents run → leave it; it counts as held. With no "
+            "agent running, remove one without `by`; one you can't tell about is an environment "
+            "problem (`verify-candidate.md`).",
+            "- **Memory low.** With a floor the project or the owner gave: read free memory before "
+            "each dispatch or resume; below it start nothing while another agent runs, and read it "
+            "again at each return. Without one: when an agent reports a step that failed for lack "
+            "of memory, the limit becomes the number of agents running at that moment, the "
+            "reporting one included, less one, at least 1, for the rest of the wave; write it into "
+            "the `Parallel phases:` line as `agents: <n> (memory; owner's: <n | no number>)`. With "
+            "no agent running one may always start; a step that fails so with one agent alone is "
+            "an environment problem (`verify-candidate.md`). Never drop a test for it.",
             "tell each running agent that uses it, once: `<name> went down and is back; re-run the "
             "step it broke.`"), self.ref("parallel.md"))
         self.pinned((
@@ -6523,7 +6534,10 @@ class Release1055Test(unittest.TestCase):
             "by program name,"), self.ref("brief-parallel.md"))
 
     def test_docs(self):
-        self.pinned(("## Parallel phases on one machine",), self.read("docs", "usage.md"))
+        usage = self.read("docs", "usage.md")
+        # last, so the general paragraphs stay in the section before it
+        self.assertLess(usage.index("At the end of a run the manager leaves"),
+                        usage.index("### Parallel phases on one machine"))
         self.pinned(("Since 1.0.55 the rules live in their own file (`references/parallel.md`)",),
                     self.read("docs", "how-manager-works.md"))
 

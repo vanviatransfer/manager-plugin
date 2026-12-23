@@ -6545,7 +6545,8 @@ Each item in its smallest form.
   `references/parallel.md`, read only while the mode is on; without it nothing changes.
 - **Limit and order**: a number the owner gives replaces the 3 phases and counts running
   implementers and reviewers together. Each return is acted on at once; waiting work of open phases
-  goes before a new phase. A wave is every phase started until none is open.
+  goes before a new phase. A wave is every phase started until none is open; a blocked phase or one
+  waiting for the owner isn't open, so it holds no slot.
 - **Hand-over**: the implementer integrates a moved default branch once, before its final
   validation; no `INTEGRATE` line, not counted. The manager computes the base SHA with `git
   merge-base`, never takes the reported one, and lists the rules files again when it moved.
@@ -6553,13 +6554,15 @@ Each item in its smallest form.
   shared databases and stacks keep **Exclusive resources**. No expiry by age: a killed holder's step
   may still run, so only the manager clears a leftover. The function also releases its lock when a
   step fails under `set -e`. No script ships.
-- **Memory, environment, processes**: no agent starts while memory is low; running agents are told
-  once when a shared service is back; each agent closes what it started.
+- **Memory, environment, processes**: below a given memory floor no agent starts beside another;
+  without a floor, a step that failed for memory lowers the agent limit for the rest of the wave,
+  kept in the working-notes line; one agent may always run. Running agents are told once when a
+  shared service is back; each agent closes what it started.
 - Not tested live: no parallel run has used these texts. Known cost: more agents mean more
   integrations and reviews where landings need a linear history.
 - New open entries: batch landing, a shared file with an owning phase.
 - Tests: `Release1055Test`, `StepLockTest` and the changed pins (mutation-checked); the 1.0.54
-  version pin is relaxed. New pins: parallel.md 7196, brief-parallel.md 3672 characters;
+  version pin is relaxed. New pins: parallel.md 7985, brief-parallel.md 3672 characters;
   dispatch.md 18218 -> 14093, which has no ceiling. No ceiling was raised.
 
 ## Rejected
