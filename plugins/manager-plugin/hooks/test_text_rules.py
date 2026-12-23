@@ -5884,10 +5884,7 @@ class Release1045Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.45")
-        self.pinned(('<img alt="version 1.0.45" '
-                     'src="https://img.shields.io/badge/version-1.0.45-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1046Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 165. Audit scope ends at the repository, junction note without a Python "
                  "version (1.0.45)")
@@ -5912,6 +5909,106 @@ class Release1045Test(unittest.TestCase):
         self.pinned(("Nothing is read through a symlink (on Windows also a junction), except by "
                      "rules-hint --check:",),
                     self.read(SKILLS, "self-training-skills", "scripts", "skilltrain.py"))
+
+
+class Release1046Test(unittest.TestCase):
+    """1.0.46: Train decided by a second opinion, only with the project's switch on."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    LINE = ("`- Skill training: apply what the second opinion agrees with, without asking me "
+            "(owner: \"<words>\", <YYYY-MM-DD>)`")
+
+    def auto(self):
+        return self.read(SKILLS, "self-training-skills", "references", "auto-train.md")
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.46")
+        self.pinned(('<img alt="version 1.0.46" '
+                     'src="https://img.shields.io/badge/version-1.0.46-blue">',),
+                    self.read("README.md"))
+        self.pinned((self.LINE,), self.read("docs", "skills.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 166. Skill training decided by a second opinion, opt-in per project (1.0.46)"
+        self.pinned((entry, "Skill training's opt-in (entry 166) is no reopening:"), todo)
+        self.assertLess(todo.index("### 165. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_without_the_switch_training_ends_the_turn(self):
+        self.pinned(("Nothing is applied without the owner's choice in this conversation (one "
+                     "exception: Train step 6's switch); nothing is merged unless the owner asks "
+                     "for it (with that switch on, their standing merge rule in the default "
+                     "branch's root `CLAUDE.md` or `AGENTS.md` counts as asking).",
+                     "from `references/evidence-rules.md`. End the turn; but with a line `- Skill "
+                     "training: apply what the second opinion agrees with` in the root "
+                     "`CLAUDE.md` or `AGENTS.md`, or the owner asking for that here, follow "
+                     "`references/auto-train.md` instead. 7. Check the checkout first:",
+                     "the chosen (or agreed) changes. Its checks:"),
+                    self.read(SKILLS, "self-training-skills", "SKILL.md"))
+
+    def test_the_switch(self):
+        self.pinned((self.LINE,
+                     "read with `git show origin/<default>:<file>` (no remote: `HEAD`), never "
+                     "from the working tree or the training branch:",
+                     "is no switch: end the turn, as step 6 says. Write the line only when the "
+                     "owner asks for it. It starts no training, and it never applies inside a "
+                     "manager run."), self.auto())
+
+    def test_the_owners_call_stays_out(self):
+        auto = self.auto()
+        call = auto[auto.index("## The owner's call"):auto.index("## Flow")]
+        self.pinned(("Leave these out of the consult and apply none of them:",
+                     "a rule cited `(owner: ...)` or resting on an `owner-reported` lesson, or of "
+                     "that lesson's status;",
+                     "anything against an owner verdict, or whose merit is taste or quality;",
+                     "a proposal that was declined before;",
+                     "removing a step where the skill asks the owner;",
+                     "`--migrate --force`, and a lesson only the owner can re-confirm;",
+                     "anything you are unsure belongs here."), call)
+
+    def test_agreement_and_landing(self):
+        self.pinned(("No candidate → no consult;", "one consult for all skills,",
+                     "both sides say apply, to the same final text, and `evidence-rules.md` is "
+                     "met.",
+                     "Silence, \"later\", a condition or a new idea is no agreement; a candidate "
+                     "without a clear verdict is open. Only when no candidate got a usable "
+                     "verdict, or no consult is possible, end the turn and ask, as step 6 says.",
+                     "the hard limits hold, with only the two exceptions they name for this "
+                     "switch.",
+                     "Every other proposal the hard limits allow is a candidate,",
+                     "a clean `--migrate` (run in step 7, not in step 3)",
+                     "the records and lessons for and against it, quoted. No recommendation or "
+                     "view of yours.",
+                     "Step 8 with a new reviewer, never the consult's agent.",
+                     "the skill edits and lesson rows are exactly the agreed ones, and no owner's "
+                     "call was applied.",
+                     "A change that fails the review is dropped, never reworded: its edit, its "
+                     "lessons changes and its changelog entry leave the PR, and it goes into the "
+                     "`open` entry as `(failed review)`. The records rows stay, so every entry "
+                     "left keeps its `records:` count; with no change left, the `open` entry "
+                     "alone lands.",
+                     "Merge, pinned to the reviewed SHA, only on the owner's request or, in "
+                     "place of it, their standing merge rule in the default branch's root "
+                     "`CLAUDE.md` or `AGENTS.md`."), self.auto())
+
+    def test_records(self):
+        # The formats themselves: test_skilltrain.py, AutoTrainRecordsTest.
+        self.pinned(("`— decided by: second opinion` right before `— records: <n>`. The consult "
+                     "is no verifier outcome: never cite it as evidence.",
+                     "`v<n> <date>: open — records: <n> — items: <change> (no agreement); "
+                     "<change> (owner's call)`, or `(failed review)` (**Landing**). Never write "
+                     "`expect:` or `records:` inside an item.",
+                     "`v<n> <date>: no change — records: <n> — reason: no proposal`.",
+                     "An open item is not declined: no Declined lesson, no `owner declined`, no "
+                     "`owner-reported` label."), self.auto())
+
+    def test_second_opinion_names_this_caller(self):
+        self.pinned(("Where the user switched it on, self-training-skills' Train runs Procedure "
+                     "1-4 as a step: the switch is their yes to the cost and to applying what "
+                     "both sides agree on; its auto-train reference replaces step 5.",),
+                    self.read(SKILLS, "second-opinion", "SKILL.md"))
 
 
 if __name__ == "__main__":

@@ -1255,5 +1255,58 @@ class LessonEvidenceTest(Fixture):
             self.assertIn("| id | lesson | label | evidence | status |\n|---|", fh.read())
 
 
+class AutoTrainRecordsTest(Fixture):
+    """1.0.46: the changelog entries of `references/auto-train.md` pass `check`, reset `due`, and
+    an `open` entry after the applied one leaves its `expect:` to `stats`."""
+
+    CREATED = "- v1 2026-11-01: created — evidence: L1, L2, L3\n"
+    APPLIED = ("- v2 2026-11-10: lead with breaking changes — evidence: L3 — decided by: second "
+               "opinion — records: 5 — expect: fewer breaking blockers — revert if: breaking "
+               "blockers again\n")
+    OPEN = ("- v%d 2026-11-10: open — records: 5 — items: shorten step 2 (no agreement); drop "
+            "the one-page rule (owner's call)\n")
+    NONE = "- v2 2026-11-10: no change — records: 5 — reason: no proposal\n"
+
+    def trained(self, entries, last):
+        """The skill after a training that consumed five rows; returns what `stats` prints."""
+        self.rows(*[("2026-11-0%d" % d, "phase P%d" % d, "changes-required", "breaking", "")
+                    for d in range(2, 7)])
+        self.assertIn("release-notes: training due", run("due", self.root)[1])
+        self.edit(self.CREATED, self.CREATED + entries)
+        code, out = run("check", self.dir)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(run("due", self.root),
+                         (0, "release-notes: not due (0 records since v%d)\n" % last))
+        code, out = run("stats", self.dir)
+        self.assertEqual(code, 0, out)
+        self.assertIn("records since (after record row 5): 0\n", out)
+        self.assertIn("training due: no\n", out)
+        return out
+
+    EFFECT = ("expected effect v2 2026-11-10 (records: 5 before, 0 after): breaking 5 before, "
+              "0 after\n")
+
+    def test_applied(self):
+        self.assertIn(self.EFFECT, self.trained(self.APPLIED, 2))
+
+    def test_applied_then_open(self):
+        self.assertIn(self.EFFECT, self.trained(self.APPLIED + self.OPEN % 3, 3))
+
+    def test_only_open(self):
+        self.assertNotIn("expected effect", self.trained(self.OPEN % 2, 2))
+
+    def test_dropped_after_the_review(self):
+        # One of two agreed changes leaves the PR: v2 stays, v3 is gone, `open` names it.
+        self.assertIn(self.EFFECT, self.trained(
+            self.APPLIED + (self.OPEN % 4).replace("no agreement", "failed review"), 4))
+
+    def test_every_change_dropped_after_the_review(self):
+        self.assertNotIn("expected effect", self.trained(
+            (self.OPEN % 3).replace("no agreement", "failed review"), 3))
+
+    def test_no_proposal(self):
+        self.assertNotIn("expected effect", self.trained(self.NONE, 2))
+
+
 if __name__ == "__main__":
     unittest.main()
