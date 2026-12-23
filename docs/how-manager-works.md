@@ -292,7 +292,8 @@ execution or a computation beyond read-only commands can answer goes to a worker
 researcher says up front when research can't answer it. When you ask for a worker or researcher the
 session judges unnecessary, or sees a cheaper path for, it says so in one line, worded so a yes
 takes its alternative, and waits. Measured once in one session: `worker` started with about 9k
-tokens, `reviewer` about 10k, `fallback` about 14k and `general-purpose` about 77k.
+tokens, `reviewer` about 10k, `fallback` about 14k and `general-purpose` about 77k; the built-in
+`claude` agent about 38k (measured once in one project, 1.0.52).
 
 A `PreToolUse` hook (`hooks/`) enforces this in every session where the plugin is enabled: a
 `general-purpose` spawn (also one with no agent type, which defaults to it) is blocked, and the
@@ -300,6 +301,8 @@ model is told which agent to use instead (`worker`, `researcher` or `reviewer`; 
 only for manager phases, which the manager dispatches with a brief). A request containing
 `[general-purpose: <reason>]` passes, for work that needs a tool the restricted agents don't have;
 another plugin or skill that dispatches `general-purpose` needs one retry with that marker.
+Since 1.0.53 the built-in `claude` agent type is blocked the same way, with the same marker as the
+way out; `claude-code-guide` and other types with "claude" in their name pass.
 Since 0.9.91 it also blocks a plugin agent spawn with a `name`: with
 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` on, a named spawn starts as an agent-teams teammate, which
 loads `CLAUDE.md`, MCP servers and skills the plugin agents leave out (address the agent by its id

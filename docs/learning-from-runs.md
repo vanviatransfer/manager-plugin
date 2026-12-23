@@ -127,7 +127,8 @@ splits skipped files into unreadable and out of range, counts the old `projects/
 layout as subagents, warns on standard error about flags it ignores, and adds large Bash results
 by command kind (from an allowlist; anything else is `other`), whole-file Reads, re-reads of the
 same lines (unchanged or after an edit) and files read in non-overlapping parts, and token
-totals; with `--gaps`, the gaps by length, ender and manager run (a Skill call, `/manager` command
+totals (since 1.0.53 a Read's lines end at the last line number of its result, when it has one);
+with `--gaps`, the gaps by length, ender and manager run (a Skill call, `/manager` command
 or skill load of `manager`, never `manager-retro`), by context band and Claude Code version, a
 check of the warm resumes over an hour, idle sessions never resumed, and the subagents' gaps of
 5-60 minutes and over an hour. `idle never resumed` counts every session whose last request ended

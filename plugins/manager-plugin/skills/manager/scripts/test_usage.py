@@ -2664,5 +2664,55 @@ class Release1031Test(Fixture):
                               "7" if counted == "1" else "0"], seconds)
 
 
+def numbered(first, last, mark="\t"):
+    """A numbered Read result: lines `first` to `last`."""
+    return "\n".join("%d%sx" % (n, mark) for n in range(first, last + 1))
+
+
+class Release1053Test(Fixture):
+    """Plugin 1.0.53: a Read's range ends at the last line number of its result."""
+
+    folder, everything = Release0958Test.folder, Release0958Test.everything
+
+    def test_last_line(self):
+        note = "<system-reminder>A note.\n7\tnot a line</system-reminder>\n"
+        for content, last in (
+                (numbered(1, 3), 3), (numbered(41, 57), 57), ("   9\u2192a\n  10\u2192b", 10),
+                ("1\t", 1), ("1\ta\n", 1), (note + numbered(1, 4), 4),
+                (note.rstrip("\n") + numbered(1, 4), 4),
+                (numbered(1, 3) + "\n\n<system-reminder>\n900\tx\n</system-reminder>", 3),
+                (numbered(1, 3) + "\n[Partial view: lines 1-3 of 900]\n4\tx", 3),
+                (numbered(1, 3) + "\n900\tx", 3),  # not the next line
+                ("1\t900\ta\n2\t<system-reminder>\n3\t950\tb", 3),  # numbers in the file's text
+                ([{"type": "text", "text": numbered(1, 5)}], 5),
+                ([{"type": "image", "source": {}}], None),
+                ([{"type": "text", "text": "PDF pages extracted: 3 page(s)"}], None),
+                ('<cell id="a">1\tx\n2\ty</cell id="a">', None),
+                ("File unchanged since last read.\n12\tx", None),
+                ("<system-reminder>The file is empty.</system-reminder>", None),
+                ("<system-reminder>cut off\n1\tx", None), ("", None), (None, None)):
+            self.assertEqual(usage.last_line(content), last, content)
+
+    def test_span_ends_at_the_last_line(self):
+        for given, last, lines_read in (
+                ({}, 120, (1, 120)), ({}, 2600, (1, 2600)), ({}, None, None),
+                ({"offset": 101}, 150, (101, 150)), ({"offset": 101}, None, (101, 2100)),
+                ({"offset": 101, "limit": 100}, 150, (101, 150)),
+                ({"offset": 101, "limit": 100}, None, (101, 200)),
+                ({"limit": 3}, 3, (1, 3)), ({"offset": 9}, 4, (9, 9))):
+            self.assertEqual(usage.span(given, last), lines_read, (given, last))
+
+    def test_a_cut_read_is_followed_by_a_part(self):
+        c = {"file_path": "/src/c.py"}
+        found = self.everything(sub_worker_w1=(
+            other(0), used(1, "r1", "Read", c, numbered(1, 50)),  # ended at line 50
+            used(3, "r2", "Read", dict(c, offset=51), numbered(51, 60)),  # the next part
+            used(5, "r3", "Read", dict(c, offset=61, limit=100), numbered(61, 70)),
+            used(7, "r4", "Read", dict(c, offset=71), numbered(71, 80)),  # r3 ended at 70
+            used(9, "r5", "Read", dict(c, offset=80), numbered(80, 80))))  # within r4
+        self.assertIn("re-read unchanged 1:4 | re-read after edit 0:0 | ranged parts 3:",
+                      " ".join(found))
+
+
 if __name__ == "__main__":
     unittest.main()

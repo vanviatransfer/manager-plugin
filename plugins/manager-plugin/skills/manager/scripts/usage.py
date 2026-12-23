@@ -381,8 +381,9 @@ ignored, with a warning on standard error. No session, path, name, command or co
   other command (a script, another program or git command) is `other`.
 - large read (since 0.9.58): Read calls without `offset` or `limit` whose result is over 8,000
   characters; re-reads: Reads (that did not fail) of lines an earlier one of the path read too
-  (their ranges overlap: Read's default limit is 2000 lines, so a Read without `limit` covers
-  2000 lines from its `offset`, or from line 1), unchanged when no Edit,
+  (their ranges overlap; since 1.0.53 a range ends at the last line number of the Read's result;
+  a result without one, such as an image, a PDF or a notebook: at its `limit`, else after 2000
+  lines, from its `offset` or line 1), unchanged when no Edit,
   MultiEdit, Write or NotebookEdit call of the path came between, else after an edit; ranged
   parts: later Reads of the path that overlap no earlier one (a file read in parts). Paths are
   compared as hashes in memory, never printed.
@@ -1947,8 +1948,8 @@ def starts_manager(record):
 def scan(paths, since=None, sidechains=True):
     """(calls, results, manager) of one conversation's transcript files, or None when no file
     can be read. calls: {call id: its `tool_use` block}, in file order; results: {call id:
-    (chars, is_error)}, each once, by its call's id; manager: whether the conversation invoked
-    the `manager` skill (`starts_manager`). `sidechains` as in
+    (chars, is_error, `last_line`)}, each once, by its call's id; manager: whether the
+    conversation invoked the `manager` skill (`starts_manager`). `sidechains` as in
     `read`."""
     uses, results, manager, opened = {}, {}, False, False
     for path in paths:
@@ -1970,7 +1971,8 @@ def scan(paths, since=None, sidechains=True):
                     for done in blocks(record, "tool_result"):
                         if isinstance(done.get("tool_use_id"), str):
                             results.setdefault(done["tool_use_id"], (
-                                size(done.get("content")), done.get("is_error") is True))
+                                size(done.get("content")), done.get("is_error") is True,
+                                last_line(done.get("content"))))
                     manager = manager or starts_manager(record)
         except OSError:
             continue
@@ -1989,7 +1991,7 @@ def sized(found):
     """What `large` returns, from what `scan` found."""
     uses, results, _ = found
     by_tool, band = {}, 0
-    for key, (chars, _) in results.items():
+    for key, (chars, _, _) in results.items():
         if key not in uses:  # its call is not counted (before `--since`)
             continue
         name = uses[key].get("name")
@@ -2048,7 +2050,7 @@ def outputs(found):
             continue
         if key not in results:
             continue
-        chars, error = results[key]
+        chars, error, last = results[key]
         if use.get("name") == "Bash" and chars > LARGE:
             entry = kinds.setdefault(command_kind(given.get("command")), [0, 0, 0])
             entry[0] += 1
@@ -2058,7 +2060,7 @@ def outputs(found):
             if "offset" not in given and "limit" not in given and chars > LARGE:
                 reads[0] += 1
                 reads[1] += chars
-            lines = span(given)
+            lines = span(given, last)
             if mark in seen:
                 shared = [changed for before, changed in seen[mark] if overlap(lines, before)]
                 at = (4 if shared[-1] else 2) if shared else 6  # the latest one that overlaps
@@ -2068,17 +2070,45 @@ def outputs(found):
     return kinds, reads
 
 
-READ_LIMIT = 2000  # the lines a Read call without a `limit` returns
+READ_LIMIT = 2000  # the lines of a Read without a `limit` whose result has no line number
+NUMBERED = re.compile(r" *([0-9]+)[\t\u2192]")  # how a line of a Read result starts
+NOTE = ("<system-reminder>", "</system-reminder>")  # can stand before the first line
 
 
-def span(given):
-    """The lines a Read call asks for: (first, last), None for whole (no `offset` or `limit`:
-    lines 1 to READ_LIMIT); without a `limit` (or one that is no number) READ_LIMIT lines,
-    without an `offset` from line 1."""
-    if "offset" not in given and "limit" not in given:
+def last_line(content):
+    """The last line number of a numbered Read result, None when it has none (an image, a PDF, a
+    notebook, an error, an empty file). Only an unbroken run of numbers from the first line on
+    counts, after a leading NOTE: the file's own text follows a number, a trailing note ends the
+    run."""
+    said, at, last = text(content), 0, None
+    while said.startswith(NOTE[0], at):
+        end = said.find(NOTE[1], at)
+        if end < 0:
+            return None
+        at = end + len(NOTE[1])
+        while said.startswith("\n", at):
+            at += 1
+    while True:
+        found = NUMBERED.match(said, at)
+        if not found or last is not None and int(found.group(1)) != last + 1:
+            return last
+        last = int(found.group(1))
+        at = said.find("\n", at) + 1
+        if not at:
+            return last
+
+
+def span(given, last=None):
+    """The lines a Read call returned: (first, last), from its `offset` (else line 1) to the
+    result's `last_line`. Without one, the lines it asks for: `limit` lines, READ_LIMIT without a
+    `limit` (or one that is no number), None for whole (no `offset` or `limit`: lines 1 to
+    READ_LIMIT)."""
+    if last is None and "offset" not in given and "limit" not in given:
         return None
     first = given.get("offset")
     first = first if isinstance(first, int) and not isinstance(first, bool) else 1
+    if last is not None:
+        return first, max(first, last)
     count = given.get("limit")
     if isinstance(count, int) and not isinstance(count, bool) and count > 0:
         return first, first + count - 1
