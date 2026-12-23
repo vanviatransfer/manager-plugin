@@ -5938,7 +5938,8 @@ class Release1046Test(unittest.TestCase):
         call = auto[auto.index("## The owner's call"):auto.index("## Flow")]
         self.pinned(("Leave these out of the consult and apply none of them:",
                      "a rule cited `(owner: ...)` or resting on an `owner-reported` lesson, or "
-                     "any change to such a lesson;",
+                     "any change to such a lesson (a clean `--migrate` is none: it only adds its two "
+                     "columns);",
                      "anything against an owner verdict, or whose merit is taste or quality;",
                      "a proposal that was declined before;",
                      "removing a step where the skill asks the owner;",
@@ -6081,10 +6082,7 @@ class Release1048Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.48")
-        self.pinned(('<img alt="version 1.0.48" '
-                     'src="https://img.shields.io/badge/version-1.0.48-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1049Test
         todo = self.read("docs", "TODO.md")
         entry = "### 168. Agent window text corrected, second opinion on retro proposals (1.0.48)"
         self.pinned((entry,), todo)
@@ -6096,12 +6094,14 @@ class Release1048Test(unittest.TestCase):
         usage = self.read("docs", "usage.md")
         self.pinned(("It also caps the plugin agents: each uses the smaller of this window and "
                      "its own (implementer, worker, fallback 300k; reviewer, researcher 200k), so "
-                     "200k here holds implementers and workers at 200k. A changed value reaches "
+                     "200k here holds implementers and workers at 200k when they run on the model "
+                     "it is saved for (on another model: not measured). A changed value reaches "
                      "the session where `/autocompact` was typed and sessions started later, not "
                      "others already running.",
                      "A value of 200k to 300k is the owner's choice: leave it;"), check)
         self.pinned(("It also caps the plugin's agents: a smaller window lowers their own caps "
-                     "([agent caps](how-manager-works.md)).",
+                     "([agent caps](how-manager-works.md)) when they run on the model it is saved "
+                     "for (on another model: not measured).",
                      "A window saved for one model does not carry over to another, a new model "
                      "version included."), usage)
         for text in (check, usage, self.read("docs", "TODO.md")):
@@ -6141,8 +6141,57 @@ class Release1048Test(unittest.TestCase):
                      "stays yours.",), self.read("docs", "skills.md"))
         self.pinned(("proposes changes after a blind second opinion on them (since 1.0.48),",),
                     self.read("docs", "learning-from-runs.md"))
-        self.pinned(("skips Stages 1 and 2 for those proposals; everything else goes through "
-                     "both.",), self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+        self.pinned(("skips Stages 1 and 2, a disputed one included; everything else goes "
+                     "through both.",), self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+
+
+class Release1049Test(unittest.TestCase):
+    """1.0.49: a clean migrate is no owner's call, only chosen retro proposals skip the consult,
+    skill evals run with the plugin off too."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def pipeline(self):
+        return self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.49")
+        self.pinned(('<img alt="version 1.0.49" '
+                     'src="https://img.shields.io/badge/version-1.0.49-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 169. Clean migrate rule, retro skip narrowed, plugin-off arm for skill evals "
+                 "(1.0.49)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 168. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_a_clean_migrate_is_a_candidate_only(self):
+        auto = self.read(SKILLS, "self-training-skills", "references", "auto-train.md")
+        call, rest = auto[auto.index("## The owner's call"):].split("Every other proposal", 1)
+        self.pinned(("or any change to such a lesson (a clean `--migrate` is none: it only adds "
+                     "its two columns);", "- `--migrate --force`,"), call)
+        self.pinned(("is a candidate, also a stale lesson, a clean `--migrate` and a size "
+                     "prune.",), rest)
+
+    def test_only_chosen_retro_proposals_skip_the_consult(self):
+        text = self.pipeline()
+        self.pinned(("- A `/manager-retro` proposal that had its second opinion and reconcile "
+                     "(manager-retro step 3) and that the owner chose skips Stages 1 and 2, a "
+                     "disputed one included; everything else goes through both.",),
+                    text[text.index("## When, and when not"):text.index("## Roles")])
+
+    def test_a_skill_eval_runs_with_the_plugin_off_too(self):
+        text = self.pipeline()
+        self.pinned(("- A paid eval that decides whether a skill earns its place also runs the "
+                     "plain request with the plugin off (`--ablation with-without`, never "
+                     "`none`), has its pass bar written before the run, and counts only "
+                     "with-plugin runs where the skill was invoked. A skill that does not win is "
+                     "a removal candidate for the owner; never apply this to safety rules, owner "
+                     "authority or the exact-SHA gate.",),
+                    text[text.index("## Stage 6: Paid eval"):text.index("## Stage 7")])
 
 
 if __name__ == "__main__":

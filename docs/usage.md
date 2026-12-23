@@ -142,8 +142,9 @@ can't change them itself):
   implementer's and worker's own cap (a subagent's window is the smaller of the two), and Claude
   4.6 and later Opus and Sonnet models bill the full 1M window at the standard per-token rate.
   Claude Code caps it at the model's context window. It also caps the plugin's agents: a smaller
-  window lowers their own caps ([agent caps](how-manager-works.md)). A window saved for one model
-  does not carry over to another, a new model version included.
+  window lowers their own caps ([agent caps](how-manager-works.md)) when they run on the model it
+  is saved for (on another model: not measured). A window saved for one model does not carry over
+  to another, a new model version included.
 - Keep the built-in `cc-plugin-you-should-know` off (`/plugin disable
   cc-plugin-you-should-know@builtin`): while on, it rereads the conversation from time to time in a
   separate request to the same model and shows notes above the prompt for you to answer.

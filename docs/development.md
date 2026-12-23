@@ -226,7 +226,8 @@ some are, and recall counts each finding. `score.py` reports over-blocking of th
 line, apart from the false-alarm rate, and gives the totals of each tier when a result holds both.
 Measured cost (1.0.30 baseline, four hard cases, CLI 2.1.353): about 0.17-0.20 USD a run at Sonnet
 and 0.37-0.57 at Opus, so roughly 3.40-4.00 USD for the 20 at Sonnet (the earlier estimate,
-0.25-0.45 a case, was high).
+0.25-0.45 a case, was high). Measured before Opus 5.6 and Sonnet 5.6 became the defaults
+(2.1.354); measure again before relying on it.
 One run per case says little; a meaningful read needs `--runs 3`.
 A version difference counts only beyond the run-to-run spread of the unchanged version under
 `--runs 3`.

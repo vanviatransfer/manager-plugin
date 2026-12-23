@@ -191,7 +191,8 @@ against run records, not measurements):
 - **Agent caps:** the plugin's agents set `autoCompactWindow` (implementer, worker and fallback
   300000; reviewer and researcher 200000) and `maxTurns` (implementer, worker and fallback 500;
   reviewer and researcher 300). The window is a ceiling: when the parent session's window is
-  smaller, the smaller one wins. `maxTurns` caps one run of an agent: each resume (a fix round sent
+  smaller, the smaller one wins (an agent on another model than that window is saved for: not
+  measured). `maxTurns` caps one run of an agent: each resume (a fix round sent
   with SendMessage) starts with a fresh budget, so it bounds a run, not a whole phase. Claude
   Code's plugin-agent loader accepts both fields; their effect on real runs is unmeasured.
 - **Reviews that block only on grounds:** a reviewer's blocker must cite its ground: an unmet
@@ -489,7 +490,8 @@ with N <= 600 s, every sleep >= 10 s, testing a marker or summary file (`grep`, 
 `ls`, `cat`, `tail`), as the manager briefs' `timeout 540 sh -c 'until grep -qx <marker> <log>; do
 sleep 15; done'`; and a service readiness wait inside `timeout N` with N <= 300 s, every sleep <= 5
 s, probing with `curl`, `wget`, `nc`, `pg_isready`, `redis-cli ping` or `docker` health/inspect. A
-plain foreground `sleep` is not its business (the harness refuses a long one). The parse is a light
+plain foreground `sleep N` has no rule: it is no poll loop, and since Claude Code 2.1.349 a long one
+runs and moves to the background at its timeout. The parse is a light
 tokenizer, not a shell: quoted text and here-document bodies are data, except the script of `sh -c`,
 `bash -c` or `pwsh -Command`, which is code; only a lone `&` after the loop's own command detaches
 it. The hook runs Python only when the input names a sleep and a loop keyword, and fails open (no

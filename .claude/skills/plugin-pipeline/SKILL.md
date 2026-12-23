@@ -14,8 +14,8 @@ there instead of copying their text here.
 
 - Use it after a manager change idea from the owner, a `/manager-retro` output or a research
   report, when the owner asks for the pipeline.
-- A `/manager-retro` output whose proposals already had their second opinion and reconcile
-  (manager-retro step 3) skips Stages 1 and 2 for those proposals; everything else goes through
+- A `/manager-retro` proposal that had its second opinion and reconcile (manager-retro step 3) and
+  that the owner chose skips Stages 1 and 2, a disputed one included; everything else goes through
   both.
 - This is not a manager run. The "no extra advisors" rule of
   `plugins/manager-plugin/skills/manager/SKILL.md` (**Subagents**) applies to manager runs, not
@@ -124,6 +124,11 @@ Only if authorised.
 - Reviewer calibration: `plugins/manager-plugin/evals/reviewer-calibration/run.py`, before and
   after on the same cases, with `--max-cost-usd`, from a worktree under `$HOME`. In a cloud
   container it needs `bubblewrap` and `socat`.
+- A paid eval that decides whether a skill earns its place also runs the plain request with the
+  plugin off (`--ablation with-without`, never `none`), has its pass bar written before the run,
+  and counts only with-plugin runs where the skill was invoked. A skill that does not win is a
+  removal candidate for the owner; never apply this to safety rules, owner authority or the
+  exact-SHA gate.
 - Results go to a Stage 1 consult before any follow-up release.
 
 ## Stage 7: Audits

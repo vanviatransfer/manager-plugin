@@ -26,8 +26,9 @@ too little room for the re-reads a compaction requires and compactions can follo
 within minutes. A value of 200k to 300k is the owner's choice: leave it; if compactions then
 come minutes apart, the compaction hook asks them to raise it (never lower). It also caps the
 plugin agents: each uses the smaller of this window and its own (implementer, worker, fallback
-300k; reviewer, researcher 200k), so 200k here holds implementers and workers at 200k. A changed
-value reaches the session where `/autocompact` was typed and sessions started later, not others
+300k; reviewer, researcher 200k), so 200k here holds implementers and workers at 200k when
+they run on the model it is saved for (on another model: not measured). A changed value reaches the
+session where `/autocompact` was typed and sessions started later, not others
 already running. (b) Whether
 `cc-plugin-you-should-know@builtin` is enabled (`true`) in an `enabledPlugins` of those files: its
 side checks are extra requests to the same model and its notes wait for a human at the prompt, so

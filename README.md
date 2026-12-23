@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.48" src="https://img.shields.io/badge/version-1.0.48-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.49" src="https://img.shields.io/badge/version-1.0.49-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -52,7 +52,7 @@
 | `manager` | Runs the plan to completion: implementer, exact-SHA reviewer, braked fix loop, pinned merge, next phase. |
 | `create-vault` | Creates or adopts a project vault of short, sourced pages that implementers keep current. |
 | `code-map` | A dependency-free map of the repository with `query`, `calls`, `explore`, `skills` (which skills use which files) and reviewer pointers into a diff. |
-| `self-training-skills` | Skills for recurring project work that improve from their own records, through reviewed PRs. |
+| `self-training-skills` | Skills for recurring project work that improve from their own records, through reviewed PRs. A training costs one extra agent plus one resume. |
 | `manager-retro` | Improves the plugin from opt-in run records, through a reviewed PR. |
 | `second-opinion` | An opt-in, blind consult before a costly or hard-to-reverse decision. |
 | `session-handoff` | Writes a handoff note and a ready prompt for a new session. |

@@ -28,7 +28,8 @@ Allowed (owner decision, 0.9.39), in the foreground only (no `run_in_background`
 - a service readiness wait: exactly one poll loop inside `timeout N` with N <= 300 s, every sleep
   <= 5 s, its test probing a service (curl, wget, nc, pg_isready, `redis-cli ping`, docker
   health or `docker inspect`).
-No rule for a plain foreground `sleep N`: the harness already refuses a long one.
+No rule for a plain foreground `sleep N`: it is no poll loop, and since Claude Code 2.1.349 a long
+one runs and moves to the background at its timeout.
 
 The parse is a light tokenizer, not a shell. Quoted strings (a commit message, a PR body, an
 `echo`) and here-document bodies are data, except the script of `sh -c`, `bash -c`, `zsh -c`,
