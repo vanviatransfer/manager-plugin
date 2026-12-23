@@ -191,10 +191,10 @@ A Claude Code plugin with ten skills:
   not attach it; in a cloud session it refers to the attached file and you attach it to the new
   session's first message (without a file-sending tool, the reply also holds its contents to save
   and attach).
-- **`second-opinion`** — an opt-in, blind consult before a costly or hard-to-reverse decision. The
-  session offers it in one line (at most once per decision; never for lookups, reversible or
-  cosmetic choices, a settled decision, a repeat consult, every question round or inside a manager
-  phase). On a yes it saves the inputs as produced, seals its own view in a scratch note, and
+- **`second-opinion`** — a blind consult, offered or run as a step of another skill, before a
+  costly or hard-to-reverse decision. The session offers it in one line (at most once per decision;
+  never for lookups, reversible or cosmetic choices, a settled decision, a repeat consult, every
+  question round or inside a manager phase). On a yes it saves the inputs as produced, seals its own view in a scratch note, and
   sends a fresh read-only reviewer (a researcher when the load-bearing claims are web sources)
   the question, stated neutrally, through a template with no slot for that view; then it shows
   the sealed view to the same agent once, which changes its verdict only with evidence.

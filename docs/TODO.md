@@ -373,6 +373,23 @@
 - Finding docs a change made stale: no count of stale docs exists. Reopen after the verdict on the
   `skills:` line (its kill rule, above).
 
+### second-opinion's shipped descriptions (1.0.50) — at the next edit of one of them
+
+- `second-opinion/SKILL.md` line 9 says "The user still decides", but Train applies what both sides
+  agree on; the plugin and marketplace descriptions call it "opt-in". The skill's **When** already
+  says how it works, so nothing goes wrong today.
+- Fix: line 9 "The user still decides, except as **When** says for Train."; both descriptions
+  "second-opinion: a blind consult before a costly decision." (pinned in `test_text_rules.py`).
+- Trigger: second-opinion or either description is next edited.
+
+### "Not measured" note on the agent window (1.0.50) — at the next edit of that item
+
+- `session-check.md` item (a) puts "on another model: not measured" on every window value. It fits
+  only a value saved for one model, not the environment variable or the top-level key.
+- Fix: "holds implementers and workers at 200k (a value saved for one model, on another model: not
+  measured)".
+- Trigger: item (a) is next edited, or an agent window is measured on another model.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -6393,6 +6410,24 @@ Each item in its smallest form.
 - Text only: no script logic, hook behaviour or stored file changed.
 - Tests: `Release1049Test` and the changed pins (mutation-checked); the 1.0.48 version pin is
   relaxed. Ceiling: auto-train.md 4103 -> 4165 characters (the `--migrate` words).
+
+### 170. Sourced-rule way out in training, waiting retro entries read, step pointers (1.0.50)
+
+- **auto-train.md**: any second changelog entry, "no proposal" included, ends the time in which a
+  `sourced` lesson may back a rule without a verifier outcome, so `check` fails and the training
+  stopped with no way on. The file now says to ask the owner: drop the rule, or keep it citing
+  their quoted words, which `check` accepts. The reviewer's extra check names that answer, so the
+  edit is not taken for one nobody agreed to.
+- **Pipeline skill**: the entries in this file that wait for a retro go through Stages 1 and 2 after
+  every retro, also when no proposal does; with none waiting, no consult. Stage 6 reports how many
+  with-plugin runs did not invoke the skill.
+- **Step pointers**: `code-map-check.md` and `establish-state.md` named "step 6" of the manager
+  skill, which does not exist; it is step 0 item 6.
+- Texts corrected: README.md and skills.md say that second-opinion is offered or run as a step of
+  another skill.
+- Text only: no script, hook or stored file changed.
+- Tests: `Release1050Test` and the changed pins (mutation-checked); the 1.0.49 version pin is
+  relaxed. Ceiling: auto-train.md 4165 -> 4160 characters.
 
 ## Rejected
 

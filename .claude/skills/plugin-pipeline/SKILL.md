@@ -16,7 +16,8 @@ there instead of copying their text here.
   report, when the owner asks for the pipeline.
 - A `/manager-retro` proposal that had its second opinion and reconcile (manager-retro step 3) and
   that the owner chose skips Stages 1 and 2, a disputed one included; everything else goes through
-  both.
+  both. The `docs/TODO.md` entries that wait for a retro go through both after every retro, also
+  when no proposal does; with none waiting, there is no consult for them.
 - This is not a manager run. The "no extra advisors" rule of
   `plugins/manager-plugin/skills/manager/SKILL.md` (**Subagents**) applies to manager runs, not
   here: consults and audits are part of this loop.
@@ -126,9 +127,9 @@ Only if authorised.
   container it needs `bubblewrap` and `socat`.
 - A paid eval that decides whether a skill earns its place also runs the plain request with the
   plugin off (`--ablation with-without`, never `none`), has its pass bar written before the run,
-  and counts only with-plugin runs where the skill was invoked. A skill that does not win is a
-  removal candidate for the owner; never apply this to safety rules, owner authority or the
-  exact-SHA gate.
+  and counts only with-plugin runs where the skill was invoked (report how many were not). A skill
+  that does not win is a removal candidate for the owner; never apply this to safety rules, owner
+  authority or the exact-SHA gate.
 - Results go to a Stage 1 consult before any follow-up release.
 
 ## Stage 7: Audits

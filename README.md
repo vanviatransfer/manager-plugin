@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.49" src="https://img.shields.io/badge/version-1.0.49-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.50" src="https://img.shields.io/badge/version-1.0.50-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -54,7 +54,7 @@
 | `code-map` | A dependency-free map of the repository with `query`, `calls`, `explore`, `skills` (which skills use which files) and reviewer pointers into a diff. |
 | `self-training-skills` | Skills for recurring project work that improve from their own records, through reviewed PRs. A training costs one extra agent plus one resume. |
 | `manager-retro` | Improves the plugin from opt-in run records, through a reviewed PR. |
-| `second-opinion` | An opt-in, blind consult before a costly or hard-to-reverse decision. |
+| `second-opinion` | A blind consult, offered or run as a step of another skill, before a costly or hard-to-reverse decision. |
 | `session-handoff` | Writes a handoff note and a ready prompt for a new session. |
 | `think-first` | Turns a request you can't fully state into a short brief you confirm, before the work starts. |
 | `project-audit` | Audits a project's rules and skills when you type it: measures, checks what is behind the plugin, one blind consult, a numbered report. Part of it can cost money; it asks first. |
