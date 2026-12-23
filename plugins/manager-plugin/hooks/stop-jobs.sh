@@ -6,12 +6,13 @@
 # whole session's jobs (`"type":"shell","status":"running"`); stop_jobs.py keeps those whose start
 # is in the agent's own transcript (`agent_transcript_path`), and with `stop_hook_active` false it
 # prints `{"decision":"block","reason":...}`: wait for the job and report its
-# result first. With `stop_hook_active` true it allows the stop; a `subagent` entry
-# never counts. Plain POSIX sh: inputs without a plugin agent, a shell task and a running one exit
-# here with no process started; the logic is stop_jobs.py beside the manager skill's usage.py,
-# run with the Python found with find-python.sh, no forks (MANAGER_PYTHON, python3, python,
-# py -3; a python3 or python under WindowsApps last). It writes nothing and fails open (exit 0,
-# no output) on any error.
+# result first. Before 2.1.353 the block came after a SubagentHandback report was delivered; since
+# then the report is held and the agent hands back again (8 of 8 observed on 2.1.353).
+# With `stop_hook_active` true it allows the stop; a `subagent` entry never counts. Plain POSIX
+# sh: inputs without a plugin agent, a shell task and a running one exit here with no process
+# started; the logic is stop_jobs.py beside the manager skill's usage.py, run with the Python
+# found with find-python.sh, no forks (MANAGER_PYTHON, python3, python, py -3; a python3 or python
+# under WindowsApps last). It writes nothing and fails open (exit 0, no output) on any error.
 
 input=$(cat) || exit 0
 case "$input" in

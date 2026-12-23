@@ -235,6 +235,10 @@
   (now 200000 in `agents/reviewer.md`). Do not raise it before that.
 - Measured again 2026-12-23: the share rose again, together with a change of the reviewers' model,
   so confounded; no evidence of harm to verdicts. It stays at 200000.
+- Figures of that measurement, reviewers with a compaction: on Opus 5.6 18 of 23, 17 of 28 and 2 of
+  9 in three projects; on Opus 5.5 26 of 113 in the first. The trigger's second-project condition
+  looks met, but confounded by the model change. The capped paid comparison is the owner's call;
+  until then it stays at 200000.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
   researcher has neither, a reviewer resumes from its notes outside the repository, and a worker
@@ -347,6 +351,27 @@
   paused one can be resumed days later, so age alone does not tell), and clean up only on the
   owner's yes.
 - Trigger: the next release that touches the run markers or their hooks.
+
+### Two hook tests that failed once (1.0.49) — on the next failure
+
+- `hooks/test_context_watch.py` and `hooks/test_poll_hint.py`: a test in each failed once and passed
+  on re-run. No proven cause: both hooks swallow Python errors and exit 0, so any fault looks like
+  silence.
+- On the next failure, add exit code, stderr, `python-owed` and `hook-timing.log` to these tests'
+  failure messages before re-running. No blind retry.
+
+### Blockers sorted by origin (1.0.49) — at the next retro
+
+- By hand, no script: sort later-round blockers into `fix-induced`, `missed earlier` or `unknown`.
+  Drop the idea if over a third are `unknown`.
+
+### Ideas waiting from the 1.0.49 consult — on evidence
+
+- Driving the app in a browser as acceptance evidence: no measured benefit, and it is left to
+  project rules. Reopen when run records repeat `not observed` in a project that documents how to
+  drive its app.
+- Finding docs a change made stale: no count of stale docs exists. Reopen after the verdict on the
+  `skills:` line (its kill rule, above).
 
 ## Done
 
@@ -2916,7 +2941,9 @@ Exemptions (owner decision), foreground only:
   curl, wget, nc, pg_isready, `redis-cli ping` or docker health/inspect.
 
 Not taken: a flag on a plain foreground `sleep N`: the harness already refuses a long one
-(measured in 0.9.38).
+(measured in 0.9.38). Outdated, 2026-12-23: since Claude Code 2.1.349 a long one runs and moves to
+the background at its timeout. Still no flag, it is no poll loop; reopen when a retro shows long
+plain sleeps.
 
 0.9.38 review notes fixed: the reviewer brief's wait is now `until grep -qx <marker> <summary>`
 on a summary that ends in an end-marker line (a non-empty summary may be partial), with the Bash
@@ -6346,6 +6373,26 @@ Each item in its smallest form.
 - Text only: no script, hook or stored file changed.
 - Tests: `Release1048Test` (mutation-checked); the 1.0.47 version pin is relaxed. Ceiling:
   manager-retro SKILL.md 10105 -> 10828 characters (the step 3 text, after cuts nearby).
+
+### 169. Clean migrate rule, retro skip narrowed, plugin-off arm for skill evals (1.0.49)
+
+- **auto-train.md**: a clean `--migrate`, which only adds its two columns, is no change to an
+  `owner-reported` lesson. Two rules contradicted each other: any change to such a lesson was the
+  owner's call, and a clean `--migrate` a candidate.
+- **Pipeline skill, When**: only a retro proposal the owner chose skips Stages 1 and 2. The old text
+  let every proposal that had its second opinion skip them, chosen or not.
+- **Pipeline skill, Stage 6**: a paid eval that decides whether a skill earns its place also runs
+  with the plugin off, has its pass bar written first and counts only runs where the skill was
+  invoked. The text names `--ablation with-without`: leaving out `--ablation none` runs that arm by
+  default, but not for a case that resumes a transcript when the target is a path (plugin-evals
+  documentation).
+- Texts corrected: the reason for having no plain-`sleep` rule (`poll_hint.py`,
+  how-manager-works.md, item 57); the calibration cost is from before the 5.6 models; what
+  the job hook's block does to a report (`stop-jobs.sh`); the window caps an agent on the model it
+  is saved for; training asks inside a manager run, and its cost (README).
+- Text only: no script logic, hook behaviour or stored file changed.
+- Tests: `Release1049Test` and the changed pins (mutation-checked); the 1.0.48 version pin is
+  relaxed. Ceiling: auto-train.md 4103 -> 4165 characters (the `--migrate` words).
 
 ## Rejected
 

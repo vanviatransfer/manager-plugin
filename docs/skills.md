@@ -149,10 +149,11 @@ A Claude Code plugin with ten skills:
   become records too. On request it trains a skill from that evidence: it measures the records,
   proposes at most three changes per skill, and lands them through a reviewed PR. Since 1.0.47 you
   don't pick them one by one: one `second-opinion` consult judges the proposals of all skills
-  trained together, and what both sides agree on is applied without asking. To choose the changes
-  yourself, say so when you ask for the training (that training only), or put a line like
-  `- Skill training: ask me which changes to apply` in the project's root `CLAUDE.md` or
-  `AGENTS.md`. (The line 1.0.46 asked for is no longer needed and changes nothing.)
+  trained together, and what both sides agree on is applied without asking. Inside a manager run it
+  still asks you. To choose the changes yourself, say so when you ask for the training (that
+  training only), or put a line like `- Skill training: ask me which changes to apply` in the
+  project's root `CLAUDE.md` or `AGENTS.md`. (The line 1.0.46 asked for is no longer needed and
+  changes nothing.)
   The PR and the independent review stay; the merge waits for your request or for a standing merge
   rule in the default branch's root `CLAUDE.md` or `AGENTS.md`. What they don't agree on, and
   anything that touches your own decisions, verdicts or taste, is not applied: the report lists it
