@@ -35,8 +35,9 @@ breaks this.
 **Stale.** `check` and `stats` print one `stale lesson L<n>` line for an `active` lesson whose
 `last-confirmed` is more than 90 days old (`--stale-days N`) or has more than 20 records rows
 dated after it (`--stale-uses M`; same-day rows don't count; for `unknown`, every row counts),
-whichever comes first. A `last-confirmed` later than today is a problem. Train puts each
-one to the owner: keep, re-confirm or retire. The script never retires a lesson.
+whichever comes first. A `last-confirmed` later than today is a problem. Train proposes to
+keep, re-confirm or retire each one (`evidence-rules.md`, **Stale lessons**). The script never
+retires a lesson.
 
 Append-only: old rows are never edited, with one exception: a status change, or a re-confirmation (a
 new supporting record, cited in that training's changelog entry), may update `confidence` and
@@ -51,11 +52,12 @@ problem; a rule citing a lesson without a verifier outcome, or a cited row the r
 `note:` line too (a `hypothesis` behind a rule stays a problem). Migrating turns those notes into
 problems; the fix is a superseding `observed` row whose evidence cites the records. `<cmd> check
 <skill dir> --migrate` adds the two columns in place, filled from each row's evidence and the
-records, and leaves every other byte as it was; like any lessons edit, only with the owner's
-agreement. Migrate a skill at its own next training (Train step 3), where those notes are fixed by
-superseding rows, never as a bulk step over several skills. While any note would become a
-problem, `--migrate` prints their count and the lessons concerned, writes nothing and exits 1;
-`--force` migrates anyway (the notes are then problems until fixed).
+records, and leaves every other byte as it was; like any lessons edit, only on the owner's
+choice or, by default and never with `--force`, the agreement `auto-train.md` describes. Migrate a
+skill at its own next training (Train step 7), where those notes are fixed by superseding rows,
+never as a bulk step over several skills. While any note would become a problem, `--migrate`
+prints their count and the lessons concerned, writes nothing and exits 1; `--force` migrates
+anyway (the notes are then problems until fixed).
 
 **Re-confirming a lesson the records can't back.** A lesson whose only support is a decision
 record or a handoff section (no records row, no quoted owner verdict) is put to the owner one

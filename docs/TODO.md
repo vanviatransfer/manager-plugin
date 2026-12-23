@@ -6322,10 +6322,14 @@ Each item in its smallest form.
 - **second-opinion** step 5 says what to record for a consult on several items: `--agreed yes` only
   when the first verdict matched the sealed view on every item, `--reconcile changed` when any
   verdict changed. Skill training and project-audit both point there.
+- `evidence-rules.md`, `lessons-format.md` and `skill-template.md` name both the owner's choice and
+  the default flow's agreement; an old lessons table is migrated in step 7, not step 3; a Declined
+  lesson is only for a proposal the owner turned down.
 - Text only: no script, hook or stored file changed.
 - Tests: `Release1047Test` and the changed pins (mutation-checked); the 1.0.46 version pin is
-  relaxed. Ceilings lowered: self-training-skills SKILL.md 13168 -> 13165 characters,
-  auto-train.md 4652 -> 4233.
+  relaxed. Ceilings: self-training-skills SKILL.md 13168 -> 13164 characters, auto-train.md 4652 ->
+  4103; raised by the text added: evidence-rules.md 2286 -> 2429, lessons-format.md 4431 -> 4541,
+  skill-template.md 3587 -> 3648.
 
 ## Rejected
 

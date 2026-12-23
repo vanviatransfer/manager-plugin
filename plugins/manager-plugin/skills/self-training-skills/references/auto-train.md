@@ -15,7 +15,7 @@ Step 6 ends the turn, the owner picks, and nothing below applies:
 
 Leave these out of the consult and apply none of them:
 - a change to or removal of a rule cited `(owner: ...)` or resting on an `owner-reported` lesson,
-  or of that lesson's status;
+  or any change to such a lesson;
 - anything against an owner verdict, or whose merit is taste or quality;
 - a proposal that was declined before;
 - removing a step where the skill asks the owner;
@@ -23,8 +23,7 @@ Leave these out of the consult and apply none of them:
 - anything you are unsure belongs here.
 
 Every other proposal the hard limits allow is a candidate, also a stale lesson, a clean `--migrate`
-(run in step 7, not in step 3) and a size prune: there, agreement replaces the owner's choice that
-`evidence-rules.md` and `lessons-format.md` ask for.
+and a size prune.
 
 ## Flow
 

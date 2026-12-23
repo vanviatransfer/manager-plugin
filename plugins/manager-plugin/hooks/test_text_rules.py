@@ -4472,13 +4472,14 @@ class Release1023Test(unittest.TestCase):
 
     def test_declined_narrowed(self):
         rules = self.training("references", "evidence-rules.md")
-        self.assertIn("- **Declined.** For each proposal the owner did not choose (one they "
-                      "deferred is not declined), Train appends one `owner-reported` lesson", rules)
+        self.assertIn("- **Declined.** For each proposal the owner did not choose when asked "
+                      "(one they deferred, or an `open` item of `auto-train.md`, is not declined), "
+                      "Train appends one `owner-reported` lesson", rules)
         self.assertIn("as evidence (`owner: \"<their reply>\", <YYYY-MM-DD>`)", rules)
         skill = self.training("SKILL.md")
         step = skill[skill.index("7. Check the checkout"):skill.index("8. Land through a PR")]
-        line = ("so `due` resets. Either way, append a Declined lesson per proposal not chosen "
-                "(`references/evidence-rules.md`).")
+        line = ("so `due` resets. Either way, append a Declined lesson per proposal the owner turned "
+                "down (`references/evidence-rules.md`).")
         self.assertIn(line, step)
         self.assertLess(step.index(line), step.index("Run `<cmd> check`"))
 
@@ -5934,8 +5935,8 @@ class Release1046Test(unittest.TestCase):
         auto = self.auto()
         call = auto[auto.index("## The owner's call"):auto.index("## Flow")]
         self.pinned(("Leave these out of the consult and apply none of them:",
-                     "a rule cited `(owner: ...)` or resting on an `owner-reported` lesson, or of "
-                     "that lesson's status;",
+                     "a rule cited `(owner: ...)` or resting on an `owner-reported` lesson, or "
+                     "any change to such a lesson;",
                      "anything against an owner verdict, or whose merit is taste or quality;",
                      "a proposal that was declined before;",
                      "removing a step where the skill asks the owner;",
@@ -5952,7 +5953,7 @@ class Release1046Test(unittest.TestCase):
                      "the hard limits hold, with only the two exceptions they name for this "
                      "flow.",
                      "Every other proposal the hard limits allow is a candidate,",
-                     "a clean `--migrate` (run in step 7, not in step 3)",
+                     "also a stale lesson, a clean `--migrate` and a size prune.",
                      "the records and lessons for and against it, quoted. No recommendation or "
                      "view of yours.",
                      "Step 8 with a new reviewer, never the consult's agent;",
@@ -6032,6 +6033,24 @@ class Release1047Test(unittest.TestCase):
                      + ". Write that line only when the owner asks.",
                      "give it the owner's request too. Its extra checks: nothing under **Asking "
                      "instead** held,"), self.skill("references", "auto-train.md"))
+
+    def test_references_true_in_both_modes(self):
+        """Each file read alone names the owner's choice and the default flow's agreement."""
+        self.pinned(("For each `stale lesson` line of `stats`, propose to keep, re-confirm (a new "
+                     "supporting record) or retire it. Nothing is retired without the owner's "
+                     "choice or, by default and never for an `owner-reported` lesson, the "
+                     "agreement `auto-train.md` describes.",),
+                    self.skill("references", "evidence-rules.md"))
+        self.pinned(("Train proposes to keep, re-confirm or retire each one (`evidence-rules.md`, "
+                     "**Stale lessons**).",
+                     "like any lessons edit, only on the owner's choice or, by default and never "
+                     "with `--force`, the agreement `auto-train.md` describes. Migrate a skill at "
+                     "its own next training (Train step 7),"),
+                    self.skill("references", "lessons-format.md"))
+        self.pinned(("reason: owner declined`; by default also the entries in `auto-train.md`, "
+                     "**Records**.",), self.skill("references", "skill-template.md"))
+        self.pinned(("Propose migrating an old five-column lessons table (in step 7, never as a "
+                     "bulk step; `references/lessons-format.md`, **Old tables**).",), self.skill())
 
     def test_second_opinion_names_this_caller(self):
         self.pinned(("Unless it asks the user instead, self-training-skills' Train runs Procedure "

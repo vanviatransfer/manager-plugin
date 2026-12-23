@@ -138,8 +138,8 @@ command (repeated, allowed); how, and its switch:
       (the date of the use, not today; same context; the verdict as outcome; blocker classes as
       tags); it is appended in step 7.
    3. Read only the lessons and the vault pages the skill cites (the code-map skill's `query` can
-      find more). An old five-column lessons table is migrated here, at this skill's own
-      training, never as a bulk step (`references/lessons-format.md`, **Old tables**).
+      find more). Propose migrating an old five-column lessons table (in step 7, never as
+      a bulk step; `references/lessons-format.md`, **Old tables**).
    4. Measure: outcome counts since the last training, recurring tags and blocker classes, owner
       verdicts, stale lessons.
    5. For each changelog entry since then, check whether its expected effect showed or its
@@ -160,8 +160,9 @@ command (repeated, allowed); how, and its switch:
       `<n>` is the `records:` total that `<cmd> stats` prints after the resolved rows are
       appended (the rows this training consumed). If the owner chose no change, still append those
       rows and add `v<n> <date>: no change — records: <n> — reason: owner declined`, so `due` resets.
-      Either way, append a Declined lesson per proposal not chosen (`references/evidence-rules.md`).
-      Run `<cmd> check`; with a code map, run its `build` and commit the result.
+      Either way, append a Declined lesson per proposal the owner turned down
+      (`references/evidence-rules.md`). Run `<cmd> check`; with a code map, run its `build` and commit
+      the result.
    8. Land through a PR with an independent reviewer. Dispatch a new `manager-plugin:reviewer`
       (fallback `manager-plugin:fallback` with `Role: reviewer`, else `general-purpose` with
       `[general-purpose: <reason>]` in its prompt, which the plugin's hook requires) for a manual

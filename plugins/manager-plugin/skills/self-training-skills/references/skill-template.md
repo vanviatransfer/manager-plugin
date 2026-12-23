@@ -64,8 +64,8 @@ or `failed` / `n/a`. In a note, quote the owner's words verbatim.
 Later changelog entries: `- v<n> <YYYY-MM-DD>: <change> — evidence: <record and lesson ids> —
 records: <n> — expect: <observable effect> — revert if: <signal>`, with versions increasing and
 `<n>` the records rows the training consumed (never decreasing). A training the owner declines:
-`- v<n> <YYYY-MM-DD>: no change — records: <n> — reason: owner declined`. An entry may wrap onto
-indented continuation lines.
+`- v<n> <YYYY-MM-DD>: no change — records: <n> — reason: owner declined`; by default also the
+entries in `auto-train.md`, **Records**. An entry may wrap onto indented continuation lines.
 
 Each `## Rules` bullet (`-`, `*` or numbered) ends with `(L<n>)` (lesson ids in `lessons.md`, none
 `retired` or `hypothesis`, each citing a verifier outcome, or `sourced` until the first training;
