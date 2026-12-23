@@ -632,6 +632,12 @@ class SizeCeilingTest(unittest.TestCase):
         for name, chars in ceilings.items():
             self.assertLessEqual(len(read(os.path.join(folder, name))), chars, name)
 
+    def test_parallel_references(self):
+        """1.0.55: the parallel-phase rules, read only while that mode is on, moved out of
+        dispatch.md (18,218 -> 14,093 characters); both files pinned at their measured lengths."""
+        for name, chars in (("parallel.md", 7196), ("brief-parallel.md", 3672)):
+            self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
+
     def test_rare_path_pointers_resolve(self):
         """A rare-path block moved out of a SKILL.md leaves a pointer: every `references/<file>`
         the skill names exists, and every file in its `references/` is named there."""
@@ -747,7 +753,7 @@ class ReferencePointerTest(unittest.TestCase):
     def test_references_state_their_trigger(self):
         for name in ("approach-check.md", "code-map-check.md", "dispatch.md", "establish-state.md",
                      "final-report.md", "improvement-pass.md", "landing.md",
-                     "model-strategy.md", "no-report.md",
+                     "model-strategy.md", "no-report.md", "parallel.md",
                      "plan-only-pr.md", "recurring-blocker.md", "review-round.md",
                      "research-step.md", "run-record.md", "self-training-due.md",
                      "session-check.md", "verify-candidate.md"):
@@ -1226,7 +1232,8 @@ class LightReviewTierTest(unittest.TestCase):
 
     def test_new_text_fits_100_columns(self):
         for name in ("brief-light-range.md", "dispatch.md", "review-round.md",
-                     "final-report.md", "establish-state.md"):
+                     "final-report.md", "establish-state.md", "parallel.md",
+                     "brief-parallel.md"):
             for number, line in enumerate(read(os.path.join(REFS, name)).splitlines(), 1):
                 self.assertLessEqual(len(line), 100, "%s:%d" % (name, number))
 

@@ -157,56 +157,8 @@ its phases. Name the merge in the final report. Its run-record line:
 
 ## Parallel phases, thin coordinator
 
-**Parallel phases** (the exception to **Sequential phases**; only when the owner asks for them).
-They need a permitted integration (**Integration method** not none) and no single designated
-push branch; otherwise tell the owner they run sequentially. If both hold, first tell the owner in
-one line that parallel phases shorten wall-clock time but cost more tokens, since each landing
-makes the other open phases integrate again; go on only on a yes, kept as a working-notes line
-`Parallel phases: <ids>; owner: "<words>"`. Until the owner answers, the sequential order
-continues. Then, per wave:
-- At most 3 ready phases at once, each in its own clone or worktree, never the shared checkout (a
-  worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming it. Each
-  dispatch's `Rulings` list the paths the phase expects to touch; phases whose paths overlap run
-  one after another. The lowest-numbered-ready order (**Phases and scheduling**) yields to the land
-  order below only inside a wave.
-- Each is a normal `manager-plugin:implementer` dispatch (never `manager-plugin:worker`) with the
-  implementer brief's fields plus `Parallel: yes` (the reviewer's too; both briefs then read
-  `brief-parallel.md`), its own branch and PR, and its own review (or light gate), exact-SHA
-  verdict and landing. Project-specific rules go into the `Rulings` field, never into a separate
-  brief that replaces the implementer brief.
-- The plan stays out of the phase PRs: `Plan records: none`, no status line. A phase counts as
-  `done` for scheduling (**Phases and scheduling**) once its PR is MERGED and the landed-tree check
-  (4a) passes. Its status line and plan-row text (from its report) and any Plan records go only
-  into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`: normal
-  review, the strategy's cheapest allowed model). Generated code-map pages stay in the phase PRs.
-  Write each run-record line in the same turn as that landing's ledger comment, through
-  `scripts/record_row.py` with the phase's agent ids (`references/run-record.md`).
-- Land order, when several candidates may land: least path overlap with the other open phases
-  first, then the smallest diff (`git diff --shortstat`).
-- Each landing makes the other open phases stale: the same implementer integrates each (4a step 3,
-  **Integration method**), with its own `INTEGRATE` ledger line, counted under **Brakes**.
-
-**Clean integration** (parallel phases, merge integrations only: a rebase integration always gets
-a fresh review). After such an integration by merge, your own check replaces the fresh review when
-all hold (any miss or doubt → a fresh review, as in 4a step 3):
-- `git rev-list --first-parent --count <reviewed>..<new>` is 1, and `git rev-list --parents -n 1
-  <new>` gives `<new> <reviewed> <default-head>` (the default head the implementer integrated);
-  a fix commit after the merge (`brief-parallel.md`: validation on the integrated tree failed)
-  fails this, so that candidate gets a fresh review;
-- git 2.38 or later (`git merge-tree --write-tree` exists; else a fresh review): `git merge-tree
-  --write-tree --name-only <default-head> <reviewed>` exits 0 and its first line equals `git
-  rev-parse <new>^{tree}`. With a `Code map` command, compare instead with `git diff --quiet
-  <first line> <new> -- . ':!<map>' ':!<map dir>/'` (`<map>`: `.codemap.json`'s `map` at `<new>`,
-  `<map dir>`: it without `.md`), and an exit 1 counts only when every conflicted path it lists
-  is under those two; the report's `conflicts:` line must agree;
-- the implementer's reported full validation at `<new>` passed (commands with exit codes; with a
-  `Code map` command, `<code map> check` among them), as for the light gate.
-
-Post the `INTEGRATE` line, then `review-ledger <run-id> round <k>: PASS (clean integration) at
-<new>; reviewed <reviewed>; blockers: none` with one more line in the same comment: `Light check:
-validation implementer; light range base <sha>` (the base as for a light check), and land as in
-4a, pinned to `<new>` (it stands for the reviewed SHA). The landed change joins the **Light
-range** (`references/review-round.md`), so the next full review or the run-end audit covers it.
+**Parallel phases** (only when the owner asks for them), with **Clean integration**:
+`references/parallel.md`.
 
 **Thin coordinator.** You run the loop's own checks yourself: verify-candidate, the light gate, the
 clean-integration check, the ignored-data guard, landing, the ledger, notes and records, with

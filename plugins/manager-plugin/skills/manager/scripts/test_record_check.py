@@ -315,7 +315,7 @@ class RecordCheckTest(unittest.TestCase):
         self.assertEqual(self.rules(record, "--open-range", "0123abc..89abcdef"), (0, []))
         with open(os.path.join(REFS, "run-record.md"), encoding="utf-8") as fh:
             rules = " ".join(fh.read().split())
-        self.assertIn("A phase landed on a clean integration (`references/dispatch.md`) keeps its "
+        self.assertIn("A phase landed on a clean integration (`references/parallel.md`) keeps its "
                       "reviews in `rounds` (the clean integration adds none)", rules)
         ledger = self.write("c.txt", "\n".join([
             "review-ledger R2026-01-01-0900 round 2: INTEGRATE at 0123abc; blockers: none",

@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(HERE))  # portability.py, in the plugin folder
 import portability  # noqa: E402
-from test_prefer_plugin_agents import ENV, MANAGER  # noqa: E402
+from test_prefer_plugin_agents import ENV, MANAGER, command_in  # noqa: E402
 
 sys.path.insert(0, os.path.join(MANAGER, "scripts"))
 import poll_hint  # noqa: E402
@@ -266,6 +266,99 @@ class HookTest(unittest.TestCase):
         self.assertEqual(self.run_hook(poll, TMPDIR=inside, TEMP=inside, TMP=inside),
                          (0, "", ""))
         self.assertEqual(os.listdir(inside), [])
+
+    def test_the_step_lock_of_parallel_phases(self):
+        """1.0.55: a script holding `locked` (brief-parallel.md) runs in the background and is
+        waited for with the marker wait; the same loop typed inline is blocked once."""
+        inline = command_in(os.path.join(MANAGER, "references", "brief-parallel.md"), "locked()")
+        wait = "timeout 540 sh -c 'until grep -qx END r.log; do sleep 15; done'"
+        for command, background, code in (
+                ('sh "/tmp/x/build step.sh" > "/tmp/x/build.sum" 2>&1', True, 0),
+                (wait, False, 0), (inline, False, 2), (inline, False, 0)):
+            got = self.run_hook(data(command, "Bash", background, agent_id="lock"))
+            self.assertEqual(got[0], code, (command, got))
+
+
+@unittest.skipIf(shutil.which("sh") is None, "no sh on PATH")
+class StepLockTest(unittest.TestCase):
+    """1.0.55: `locked` as brief-parallel.md gives it, run under each shell found; only its wait
+    is shortened."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(portability.rmtree, self.tmp)
+        block = command_in(os.path.join(MANAGER, "references", "brief-parallel.md"), "locked()")
+        self.assertNotRegex(block, r"\b(local|function)\b|\[\[")
+        self.assertIn("-le 120 ]", block)
+        self.assertIn("sleep 15;", block)
+        self.block = block.replace("sleep 15;", "sleep 1;")
+        # portability.bash: a bare `bash` can start WSL's on Windows
+        found = (("sh", shutil.which("sh")), ("bash", portability.bash()),
+                 ("dash", shutil.which("dash")))
+        self.shells = [(name, path) for name, path in found if path]
+
+    def script(self, name, step, tries=120, first=""):
+        text = self.block.replace("-le 120 ]", "-le %d ]" % tries)
+        for slot, value in (('"<path>"', '"$PWD/lock dir"'), ("<command>", step),
+                            ('"<log>"', '"%s.log"' % name), ("<phase> <role>", name)):
+            self.assertIn(slot, text)
+            text = text.replace(slot, value)
+        with open(os.path.join(self.tmp, name + ".sh"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(first + text + "\n")
+        return name + ".sh"
+
+    def run_step(self, shell, *args, **kw):
+        p = subprocess.run([shell[1], self.script(*args, **kw)], cwd=self.tmp, env=ENV,
+                           capture_output=True, timeout=60)
+        return p.stdout.decode().split()
+
+    def test_exit_code_and_release(self):
+        """The step's own code comes out, a killed step's too, and the lock is gone after it, also
+        under `set -e`."""
+        lock = os.path.join(self.tmp, "lock dir")
+        for shell in self.shells:
+            for first in ("", "set -e\n", "set -eu\n"):
+                for step, code in (("true", "0"), ("sh -c 'exit 7'", "7"),
+                                   ("sh -c 'kill -9 $$'", "137")):
+                    self.assertEqual(self.run_step(shell, "p1", step, first=first),
+                                     ["exit", code], (shell, first, step))
+                    self.assertFalse(os.path.exists(lock), (shell, first, step))
+
+    def test_the_lock_is_released_when_the_call_is_not_guarded(self):
+        """`set -e` with a plain call ends the script at the step's code, never with the lock
+        left behind."""
+        self.assertEqual(self.block.count(" || r=$?; echo "), 1)
+        self.block = self.block.replace(" || r=$?; echo ", "; echo ")
+        for shell in self.shells:
+            name = self.script("p1", "sh -c 'exit 7'", first="set -e\n")
+            p = subprocess.run([shell[1], name], cwd=self.tmp, env=ENV, timeout=60)
+            self.assertEqual(p.returncode, 7, shell)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock dir")), shell)
+
+    def test_held_lock_returns_75_and_stays(self):
+        by = os.path.join(self.tmp, "lock dir", "by")
+        os.mkdir(os.path.dirname(by))
+        with open(by, "w", encoding="utf-8") as fh:
+            fh.write("p9 reviewer\n")
+        for shell in self.shells:
+            self.assertEqual(self.run_step(shell, "p1", "touch ran", tries=1), ["exit", "75"])
+            with open(os.path.join(self.tmp, "p1.log"), encoding="utf-8") as fh:
+                self.assertRegex(fh.read(), r"^lock held: .*/lock dir by p9 reviewer\n$")
+            self.assertTrue(os.path.exists(by))
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "ran")))
+
+    def test_one_holder_at_a_time(self):
+        step = ("sh -c 'mkdir in || echo clash >> clash; cat \"lock dir/by\" >> order; sleep 1; "
+                "rmdir in'")
+        running = [subprocess.Popen([path, self.script("%s%d" % (name, k), step)],
+                                    cwd=self.tmp, env=ENV, stdout=subprocess.PIPE)
+                   for name, path in self.shells for k in (1, 2)]
+        self.assertEqual([p.communicate(timeout=90)[0].split() for p in running],
+                         [[b"exit", b"0"]] * len(running))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "clash")))
+        with open(os.path.join(self.tmp, "order"), encoding="utf-8") as fh:
+            self.assertEqual(sorted(fh.read().split()),
+                             sorted("%s%d" % (name, k) for name, _ in self.shells for k in (1, 2)))
 
 
 if __name__ == "__main__":
