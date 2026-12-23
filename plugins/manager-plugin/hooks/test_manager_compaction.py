@@ -620,9 +620,10 @@ class SizeCeilingTest(unittest.TestCase):
         evidence-rules.md 2286 -> 2429, lessons-format.md 4431 -> 4541, skill-template.md
         3587 -> 3648. 1.0.49, raised by the exact overflow: a clean `--migrate` is no change to an
         `owner-reported` lesson, which two rules disputed (auto-train.md 4103 -> 4165; no cut
-        nearby without losing a rule)."""
+        nearby without losing a rule). 1.0.50: lowered; two repeated clauses and some words paid for
+        the way out of a `sourced` rule (4165 -> 4160)."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1278, "audit.md": 5710, "auto-train.md": 4165,
+        ceilings = {"adopt.md": 1278, "audit.md": 5710, "auto-train.md": 4160,
                     "evidence-rules.md": 2429,
                     "lessons-format.md": 4541, "records-format.md": 1801,
                     "skill-template.md": 3648}

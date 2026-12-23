@@ -5960,8 +5960,8 @@ class Release1046Test(unittest.TestCase):
                      "the records and lessons for and against it, quoted. No recommendation or "
                      "view of yours.",
                      "Step 8 with a new reviewer, never the consult's agent;",
-                     "the skill edits and lesson rows are exactly the agreed ones, and no owner's "
-                     "call was applied.",
+                     "the skill edits and lesson rows are exactly the agreed or owner-chosen ones, "
+                     "and no other owner's call was applied.",
                      "A change that fails the review is dropped, never reworded: its edit, its "
                      "lessons changes and its changelog entry leave the PR, and it goes into the "
                      "`open` entry as `(failed review)`. The records rows stay, so every entry "
@@ -6157,10 +6157,7 @@ class Release1049Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.49")
-        self.pinned(('<img alt="version 1.0.49" '
-                     'src="https://img.shields.io/badge/version-1.0.49-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1050Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 169. Clean migrate rule, retro skip narrowed, plugin-off arm for skill evals "
                  "(1.0.49)")
@@ -6188,10 +6185,66 @@ class Release1049Test(unittest.TestCase):
         self.pinned(("- A paid eval that decides whether a skill earns its place also runs the "
                      "plain request with the plugin off (`--ablation with-without`, never "
                      "`none`), has its pass bar written before the run, and counts only "
-                     "with-plugin runs where the skill was invoked. A skill that does not win is "
-                     "a removal candidate for the owner; never apply this to safety rules, owner "
+                     "with-plugin runs where the skill was invoked (report how many were not). A "
+                     "skill that does not win is a removal candidate for the owner; never apply this to safety rules, owner "
                      "authority or the exact-SHA gate.",),
                     text[text.index("## Stage 6: Paid eval"):text.index("## Stage 7")])
+
+
+class Release1050Test(unittest.TestCase):
+    """1.0.50: a way out for a `sourced` rule in training, waiting retro entries read, pointers to
+    the manager's step 0 item 6."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.50")
+        self.pinned(('<img alt="version 1.0.50" '
+                     'src="https://img.shields.io/badge/version-1.0.50-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 170. Sourced-rule way out in training, waiting retro entries read, step "
+                 "pointers (1.0.50)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 169. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_a_sourced_rule_has_a_way_out(self):
+        # That `check` fails there: test_skilltrain.py,
+        # test_sourced_seed_backs_a_rule_only_until_the_first_training.
+        auto = self.read(SKILLS, "self-training-skills", "references", "auto-train.md")
+        self.pinned(("`<cmd> check` fails then → stop and report. For a rule whose `sourced` "
+                     "lesson has no verifier outcome, ask the owner: drop it, or keep it citing "
+                     "their quoted words.",),
+                    auto[auto.index("## Records"):auto.index("## Landing")])
+        # What the two cuts relied on.
+        self.pinned(("Train's steps hold unless this file says otherwise;",
+                     "The owner's later yes → steps 7 and 8, with a new entry; their later no → "
+                     "the Declined lesson."), auto)
+
+    def test_waiting_entries_are_read_after_every_retro(self):
+        text = self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+        self.pinned(("everything else goes through both. The `docs/TODO.md` entries that wait for "
+                     "a retro go through both after every retro, also when no proposal does; with "
+                     "none waiting, there is no consult for them.",),
+                    text[text.index("## When, and when not"):text.index("## Roles")])
+
+    def test_pointers_to_the_code_map_check(self):
+        manager = os.path.join(SKILLS, "manager")
+        skill = self.read(manager, "SKILL.md")
+        self.pinned(("6. **Model strategy gate** (above) and **Code map** check "
+                     "(`references/code-map-check.md`,",),
+                    skill[skill.index("## 0. Establish state"):
+                          skill.index("## Phases and scheduling")])
+        self.pinned(("Read by the manager skill at step 0 item 6 of every run (**Code map**),",),
+                    self.read(manager, "references", "code-map-check.md"))
+        self.pinned(("resume it like a plan-only PR if step 0 item 6 still needs it;",),
+                    self.read(manager, "references", "establish-state.md"))
+        for name in sorted(os.listdir(os.path.join(manager, "references"))):
+            text = " ".join(self.read(manager, "references", name).split())
+            self.assertNotRegex(text, r"\b[Ss]tep 6\b", name)  # the manager has no step 6
 
 
 if __name__ == "__main__":

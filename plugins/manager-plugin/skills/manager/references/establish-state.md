@@ -169,8 +169,8 @@ decision needs it.
 - an open plan-only PR (`phase/plan-*`) → resume it like a phase if its Plan change is still
   needed; otherwise report it rather than open a duplicate;
 - an open setup PR (`setup/code-map*`, or `Setup: code map` work on the designated branch) →
-  resume it like a plan-only PR if step 6 still needs it; else report it, untouched (on a
-  designated branch it occupies the branch: stop, as **Sequential phases** says);
+  resume it like a plan-only PR if step 0 item 6 still needs it; else report it, untouched
+  (on a designated branch it occupies the branch: stop, as **Sequential phases** says);
 - an open PR that matches no phase → say so; don't touch it;
 - an open light range (`references/review-round.md`): read the ledger comments of the PRs merged
   since the last full review; a `PASS (light check)` or `PASS (clean integration)` ledger line

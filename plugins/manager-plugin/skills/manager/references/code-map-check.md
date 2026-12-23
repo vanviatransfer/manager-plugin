@@ -1,7 +1,7 @@
 # Code map check
 
-Read by the manager skill at step 6 of every run (**Code map**), and again after a compaction while
-the check or a setup PR is still open. It covers the vault, the code map and the rules block
+Read by the manager skill at step 0 item 6 of every run (**Code map**), and again after a compaction
+while the check or a setup PR is still open. It covers the vault, the code map and the rules block
 (`code-map/references/setup.md`, **The rules block**); they are set up together, in one setup PR.
 
 The check runs before any dispatch, whatever the model strategy, and settles `Code map: <cmd> |
