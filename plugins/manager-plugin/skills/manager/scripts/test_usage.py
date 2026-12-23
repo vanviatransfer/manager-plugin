@@ -2693,6 +2693,37 @@ class Release1053Test(Fixture):
                 ("<system-reminder>cut off\n1\tx", None), ("", None), (None, None)):
             self.assertEqual(usage.last_line(content), last, content)
 
+    def test_odd_content_never_raises(self):
+        """Review fix: a number of over 4,300 digits made `int` raise, which lost the report."""
+        long = "9" * 5000 + "\tx"
+        for content, last in (
+                (long, None), (numbered(1, 2) + "\n" + long, 2), ("1" * 10 + "\tx", None),
+                ("9" * 9 + "\tx", 999999999), ("\u0661\tx", None), ("\u00b2\tx", None),
+                ("\ud800\tx", None), (" " * 100000, None), (7, None), ({"text": "1\tx"}, None),
+                ([None, 7, "1\tx", {"type": "text"}, {"type": "text", "text": 7},
+                  {"type": "text", "text": "1\tx"}], 1), ([{"type": "text", "text": long}], None)):
+            self.assertEqual(usage.last_line(content), last, str(content)[:40])
+        c = {"file_path": "/src/c.py"}
+        found = self.everything(s1=(
+            other(0), request(0, "q1", 0, 0, 10, 0), bash(1, "b1", "x", long),
+            used(3, "r1", "Read", c, long), used(5, "r2", "Read", c, numbered(1, 2) + "\n" + long),
+            used(7, "r3", "Read", c, [None, {"type": "text", "text": 7}])))
+        self.assertIn("large read | main | whole over 8000 0:0 | re-read unchanged 2:",
+                      " ".join(found))
+
+    def test_only_read_results_are_parsed(self):
+        folder = self.folder({"s1": (bash(1, "b1", "cat -n x", numbered(1, 3)) + used(
+            3, "r1", "Read", {"file_path": "/x"}, numbered(1, 4)),)}, "only-reads")
+        with mock.patch.object(usage, "last_line", wraps=usage.last_line) as parse:
+            results = usage.scan([os.path.join(
+                folder, "projects", "-home-someone-private", "s1.jsonl")])[1]
+        self.assertEqual((parse.call_count, results["b1"][2], results["r1"][2]), (1, None, 4))
+
+    def test_the_log_check_keeps_its_own_pattern(self):
+        """`passed` strips one line number at a line's start, never a number inside the line."""
+        self.assertTrue(usage.passed(["1\tRan 3 tests in 1s", "2\tOK"]))
+        self.assertFalse(usage.passed(["1\tRan 3 tests in 1s", "2\t5\tOK"]))
+
     def test_span_ends_at_the_last_line(self):
         for given, last, lines_read in (
                 ({}, 120, (1, 120)), ({}, 2600, (1, 2600)), ({}, None, None),

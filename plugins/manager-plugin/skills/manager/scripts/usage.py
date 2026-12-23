@@ -1948,7 +1948,7 @@ def starts_manager(record):
 def scan(paths, since=None, sidechains=True):
     """(calls, results, manager) of one conversation's transcript files, or None when no file
     can be read. calls: {call id: its `tool_use` block}, in file order; results: {call id:
-    (chars, is_error, `last_line`)}, each once, by its call's id; manager: whether the
+    (chars, is_error, a Read's `last_line`)}, each once, by its call's id; manager: whether the
     conversation invoked the `manager` skill (`starts_manager`). `sidechains` as in
     `read`."""
     uses, results, manager, opened = {}, {}, False, False
@@ -1969,10 +1969,12 @@ def scan(paths, since=None, sidechains=True):
                         if isinstance(use.get("id"), str):
                             uses.setdefault(use["id"], use)
                     for done in blocks(record, "tool_result"):
-                        if isinstance(done.get("tool_use_id"), str):
-                            results.setdefault(done["tool_use_id"], (
+                        key = done.get("tool_use_id")
+                        if isinstance(key, str):
+                            read = uses.get(key, {}).get("name") == "Read"
+                            results.setdefault(key, (
                                 size(done.get("content")), done.get("is_error") is True,
-                                last_line(done.get("content"))))
+                                last_line(done.get("content")) if read else None))
                     manager = manager or starts_manager(record)
         except OSError:
             continue
@@ -2033,8 +2035,8 @@ def outputs(found):
     by `command_kind`, [whole reads, chars, re-reads unchanged, chars, re-reads after a change,
     chars, ranged parts, chars]) from what `scan` found. A whole read: a Read call without
     `offset` or `limit` whose result is over LARGE characters; a re-read: a Read of lines an
-    earlier Read call (that did not fail) of the path read too (either one whole, or their
-    ranges overlap), unchanged when no Edit, MultiEdit, Write or NotebookEdit call of the path
+    earlier Read call (that did not fail) of the path read too (their `span`s overlap),
+    unchanged when no Edit, MultiEdit, Write or NotebookEdit call of the path
     came between them, else after a change; a ranged part: a later Read of the path that
     overlaps none before. Paths are compared as hashes and never kept."""
     uses, results, _ = found
@@ -2071,7 +2073,8 @@ def outputs(found):
 
 
 READ_LIMIT = 2000  # the lines of a Read without a `limit` whose result has no line number
-NUMBERED = re.compile(r" *([0-9]+)[\t\u2192]")  # how a line of a Read result starts
+LINE_NUMBER = re.compile(r" *([0-9]{1,9})[\t\u2192]")  # starts a Read result's line; bounded:
+# Python's int() refuses very long numbers
 NOTE = ("<system-reminder>", "</system-reminder>")  # can stand before the first line
 
 
@@ -2089,7 +2092,7 @@ def last_line(content):
         while said.startswith("\n", at):
             at += 1
     while True:
-        found = NUMBERED.match(said, at)
+        found = LINE_NUMBER.match(said, at)
         if not found or last is not None and int(found.group(1)) != last + 1:
             return last
         last = int(found.group(1))
