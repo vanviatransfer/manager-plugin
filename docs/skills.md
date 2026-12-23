@@ -153,7 +153,8 @@ A Claude Code plugin with ten skills:
   conversation (that training only), one `second-opinion` consult judges the proposals of all
   skills trained together, and what both sides agree on is applied without asking:
   `- Skill training: apply what the second opinion agrees with, without asking me (owner: "<words>", <YYYY-MM-DD>)`.
-  The PR and the independent review stay. What they don't agree on, and anything that touches your
+  The PR and the independent review stay; the merge waits for your request or for a standing merge
+  rule in those same files. What they don't agree on, and anything that touches your
   own decisions, verdicts or taste, is not applied: the report lists it for you. It costs one
   extra agent plus one resume per training, none without a proposal. Its Audit
   mode (0.9.68, only when you ask) reports oversized project skills, rules that live only in a

@@ -1295,6 +1295,15 @@ class AutoTrainRecordsTest(Fixture):
     def test_only_open(self):
         self.assertNotIn("expected effect", self.trained(self.OPEN % 2, 2))
 
+    def test_dropped_after_the_review(self):
+        # One of two agreed changes leaves the PR: v2 stays, v3 is gone, `open` names it.
+        self.assertIn(self.EFFECT, self.trained(
+            self.APPLIED + (self.OPEN % 4).replace("no agreement", "failed review"), 4))
+
+    def test_every_change_dropped_after_the_review(self):
+        self.assertNotIn("expected effect", self.trained(
+            (self.OPEN % 3).replace("no agreement", "failed review"), 3))
+
     def test_no_proposal(self):
         self.assertNotIn("expected effect", self.trained(self.NONE, 2))
 

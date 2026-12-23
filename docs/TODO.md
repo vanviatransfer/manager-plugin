@@ -6298,17 +6298,18 @@ Each item in its smallest form.
   branch (the owner's words and the date in it), or the owner's words in the conversation for one
   training, the proposals of all skills trained together go to one second opinion. What both sides
   agree on, to the same text, is applied without asking; the PR and the independent review stay.
-  Without the switch, training asks as before.
+  With the switch on, the owner's standing merge rule in the same files counts as asking for the
+  merge. Without it, training asks as before.
 - Always the owner's: rules and lessons resting on their words, anything against their verdict or
   about taste, a declined proposal, a step that asks them, a forced migration.
-- What is not applied goes into one `open` changelog entry and the report, never recorded as
+- What is not applied, or fails the PR review, goes into one `open` changelog entry and the report, never recorded as
   declined; `due` resets.
 - Text only: `references/auto-train.md`, pointers in Train steps 6 and 8 and the hard limit, one
   sentence in second-opinion. No script, hook or stored file changed.
 - Tests: `Release1046Test` (mutation-checked), and `test_skilltrain.py` on the record formats; the
   1.0.45 version pin is relaxed.
-  Ceilings: self-training-skills SKILL.md 12787 -> 13044 characters (the pointers); auto-train.md
-  pinned at 4014.
+  Ceilings: self-training-skills SKILL.md 12787 -> 13168 characters (the pointers and the merge rule);
+  auto-train.md pinned at 4652.
 
 ## Rejected
 

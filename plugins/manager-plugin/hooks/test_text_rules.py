@@ -5939,7 +5939,8 @@ class Release1046Test(unittest.TestCase):
     def test_without_the_switch_training_ends_the_turn(self):
         self.pinned(("Nothing is applied without the owner's choice in this conversation (one "
                      "exception: Train step 6's switch); nothing is merged unless the owner asks "
-                     "for it.",
+                     "for it (with that switch on, their standing merge rule in the default "
+                     "branch's root `CLAUDE.md` or `AGENTS.md` counts as asking).",
                      "from `references/evidence-rules.md`. End the turn; but with a line `- Skill "
                      "training: apply what the second opinion agrees with` in the root "
                      "`CLAUDE.md` or `AGENTS.md`, or the owner asking for that here, follow "
@@ -5971,20 +5972,34 @@ class Release1046Test(unittest.TestCase):
         self.pinned(("No candidate → no consult;", "one consult for all skills,",
                      "both sides say apply, to the same final text, and `evidence-rules.md` is "
                      "met.",
-                     "Silence, \"later\", a condition or a new idea is no agreement.",
-                     "→ end the turn and ask, as step 6 says.",
+                     "Silence, \"later\", a condition or a new idea is no agreement; a candidate "
+                     "without a clear verdict is open. Only when no candidate got a usable "
+                     "verdict, or no consult is possible, end the turn and ask, as step 6 says.",
+                     "the hard limits hold, with only the two exceptions they name for this "
+                     "switch.",
+                     "Every other proposal the hard limits allow is a candidate,",
+                     "a clean `--migrate` (run in step 7, not in step 3)",
+                     "the records and lessons for and against it, quoted. No recommendation or "
+                     "view of yours.",
                      "Step 8 with a new reviewer, never the consult's agent.",
-                     "the diff holds exactly the agreed texts, and no owner's call was applied.",
-                     "Merge only on the owner's request or the project's own standing merge "
-                     "rule."), self.auto())
+                     "the skill edits and lesson rows are exactly the agreed ones, and no owner's "
+                     "call was applied.",
+                     "A change that fails the review is dropped, never reworded: its edit, its "
+                     "lessons changes and its changelog entry leave the PR, and it goes into the "
+                     "`open` entry as `(failed review)`. The records rows stay, so every entry "
+                     "left keeps its `records:` count; with no change left, the `open` entry "
+                     "alone lands.",
+                     "Merge, pinned to the reviewed SHA, only on the owner's request or, in "
+                     "place of it, their standing merge rule in the default branch's root "
+                     "`CLAUDE.md` or `AGENTS.md`."), self.auto())
 
     def test_records(self):
         # The formats themselves: test_skilltrain.py, AutoTrainRecordsTest.
         self.pinned(("`— decided by: second opinion` right before `— records: <n>`. The consult "
                      "is no verifier outcome: never cite it as evidence.",
                      "`v<n> <date>: open — records: <n> — items: <change> (no agreement); "
-                     "<change> (owner's call)`. Never write `expect:` or `records:` inside an "
-                     "item.",
+                     "<change> (owner's call)`, or `(failed review)` (**Landing**). Never write "
+                     "`expect:` or `records:` inside an item.",
                      "`v<n> <date>: no change — records: <n> — reason: no proposal`.",
                      "An open item is not declined: no Declined lesson, no `owner declined`, no "
                      "`owner-reported` label."), self.auto())
