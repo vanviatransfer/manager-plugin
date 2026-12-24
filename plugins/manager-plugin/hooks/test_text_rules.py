@@ -5148,8 +5148,8 @@ class Release1032Test(unittest.TestCase):
                       "next step instead of a review.", self.read("docs", "how-manager-works.md"))
         dispatch = self.ref("dispatch.md")
         self.assertIn("earlier rounds, from the review ledger and the PR's commits. A size-only "
-                      "re-split's fresh step implementer: `verify-candidate.md`. Within that "
-                      "lifetime,", dispatch)
+                      "re-split's fresh step implementer: `verify-candidate.md`. Within the "
+                      "cache lifetime,", dispatch)
         self.assertNotIn("Step <k> of <n>", dispatch)
         for name in ("verify-candidate.md", "establish-state.md", "dispatch.md"):
             self.assertNotIn("re-split once", self.ref(name), name)
