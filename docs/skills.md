@@ -122,7 +122,8 @@ A Claude Code plugin with eleven skills:
     `rg`, `ag`, `ack`, `find` or `git grep`. Its one line gives the exact `codemap.py query`
     command to run (so agents without the Skill tool can run it; the skill's name when the path
     can't be resolved), or the vault index or map page to read, and then says to repeat the
-    search, which is allowed; a `query` run first means no block. Narrow searches pass. Off:
+    search, which is allowed; a `query` run first means no block. Narrow searches pass, and so
+    does a `find` for rules files only (`CLAUDE.md`, `AGENTS.md`, `REVIEW.md`). Off:
     `"search_nudge": false` in `.codemap.json`. The state is a marker file in the OS temp
     folder, never in the repository.
   - **Skills first (same hook).** In a repository with at least one marked self-training skill,

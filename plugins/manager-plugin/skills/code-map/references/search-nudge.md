@@ -31,17 +31,19 @@ it blocked or allowed a search unexpectedly.
   other error allows the search. Without a search command in the input it doesn't start Python
   (about 4 ms); otherwise about 25–35 ms.
 
-What counts as broad (kept simple; when unsure it allows):
+What counts as broad (when unsure it allows):
 - Broad: a search whose path resolves to the repository root or a top-level folder. No path means
   the working directory (after a `cd <dir>` in the same command, that folder). For Glob, a pattern
   that reaches `**` from there (`**/*.py`, `src/**/*.ts`).
 - Narrow: a file, a path two or more levels deep, the vault folder, the map page or its page
   folder, a path outside the repository, a pattern for specific files (`grep -r x *.py`, Glob
-  `*.md`), and paths with `$` or `~`.
+  `*.md`), paths with `$` or `~`, and a `find` that can list only `CLAUDE.md`, `AGENTS.md` or
+  `REVIEW.md` (every `-name` is one), unless a recursive search may run on its result (`xargs`,
+  `-exec`, `$`).
 - Bash: `grep` / `egrep` / `fgrep` only with `-r` / `-R`; `rg`, `ag`, `ack`, `find` and
   `git grep`, in command position (line start, or after `;`, `&`, `|`, `(`, a backtick or a
-  newline), outside quotes, so `echo "grep x"` is no search. `rg`, `ag` and `ack` without a path
-  after a pipe read stdin and don't count; `find -maxdepth 0|1` is a listing.
+  newline), outside quotes. `rg`, `ag` and `ack` without a path after a pipe read stdin and don't
+  count; `find -maxdepth 0|1` is a listing.
 
 Known gaps, where it allows: `git -C`, `--git-dir`, `--work-tree`, `cd -`, `cd ~` or `cd $X`
 before the search; searches inside `sh -c "..."`, `"$(...)"`, `xargs` or scripts; a revision

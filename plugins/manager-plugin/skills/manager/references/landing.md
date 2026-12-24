@@ -41,8 +41,9 @@ reviewed one; and by `refused-landing.md` for the **Landing-method offer**.
   blocks only the affected landing while independent work goes on. Keep a working-notes line
   `Landing method: <method>; owner: "<words>"`; the `Integration method` field
   (`references/dispatch.md`) and the **Linear history** check follow that line. A yes → squash,
-  integration method merge, for this run only; never edit the project's rule files for it unless the
-  owner asks. A no, or no answer yet → as without the offer.
+  integration method merge, for this run only (which a `/session-handoff` continues); never edit
+  the project's rule files for it unless the owner asks. A no, or no answer yet → as without the
+  offer.
 - **Fast-forward-only landing.** A fast-forward-only project lands by its own rule, typically `git
   push origin <reviewed-sha>:refs/heads/<default>` without force (refused unless it is a
   fast-forward; a refusal because the default just moved is a race → back to 3, not a block).

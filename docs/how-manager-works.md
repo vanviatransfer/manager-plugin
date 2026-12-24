@@ -519,7 +519,7 @@ real work passes). A subagent's line says to run the job in the foreground with 
 timeout set, or to detach a longer one with a log ending in an end-marker line and hand back; the
 main session's (no `agent_id` in the input, since 1.0.40) says to run the job itself with
 `run_in_background`, or to wait with the Monitor tool. Repeating the command runs it. Two foreground forms pass (an owner decision): one marker wait inside `timeout N`
-with N <= 600 s, every sleep >= 10 s, testing a marker or summary file (`grep`, `test`, `[ -s`,
+with N <= 600 s, every sleep >= 3 s, testing a marker or summary file (`grep`, `test`, `[ -s`,
 `ls`, `cat`, `tail`), as the manager briefs' `timeout 540 sh -c 'until grep -qx <marker> <log>; do
 sleep 15; done'`; and a service readiness wait inside `timeout N` with N <= 300 s, every sleep <= 5
 s, probing with `curl`, `wget`, `nc`, `pg_isready`, `redis-cli ping` or `docker` health/inspect. A

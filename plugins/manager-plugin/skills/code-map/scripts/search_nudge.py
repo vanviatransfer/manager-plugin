@@ -16,7 +16,8 @@ Broad means searching the whole repository or a top-level folder: a path that re
 repository root or a top-level directory (no path counts as the working directory), or a Glob
 whose pattern reaches `**` from there. Paths two or more levels deep, files, the vault folder and
 the map pages are narrow. `grep` counts only with -r / -R; `rg`, `ag` and `ack` without a path
-after a pipe read stdin and don't count; `find -maxdepth 0|1` is a listing.
+after a pipe read stdin and don't count; `find -maxdepth 0|1` is a listing. A `find` for rules
+files only (finds_rules_files) is no search, unless it may feed one (feeds_a_search).
 
 The skills branch: a search whose path or file pattern targets skill files (`.claude/skills/`,
 `SKILL.md`, `lessons.md`, a skill's `references/`, a marked skill's records file) in a
@@ -78,6 +79,8 @@ SKILL_FILES = ("SKILL.md", "lessons.md")
 # Options whose value is a file-name pattern: find's tests, rg's globs, grep's --include.
 NAME_TESTS = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename"}
 NAME_OPTIONS = {"-g", "--glob", "--iglob", "--include"}
+RULES_FILES = {"CLAUDE.md", "AGENTS.md", "REVIEW.md"}
+SHELLS = {"sh", "bash", "dash", "zsh", "ksh"}
 MAX_TERM = 60
 
 
@@ -258,9 +261,70 @@ def is_map_use(words):
     return False
 
 
+def runs_a_search(words):
+    """True when the command in `words` (after `xargs` or `-exec`, options before it allowed) is
+    a recursive search, or a shell, whose script isn't read."""
+    for k, word in enumerate(words):
+        name = command_name(word)
+        if name in SHELLS:
+            return True
+        if name in OPTIONS or name in ("find", "git"):
+            return search_paths(name, words[k + 1:], False) is not None
+    return False
+
+
+def finds_rules_files(args):
+    """True for a `find` that lists rules files only, where the map has no answer: every -name /
+    -iname is one, each `-o` alternative holds one that isn't negated (or prunes), and no -exec
+    runs a search."""
+    groups, seen, negated, i = [[True, False, False]], False, False, 0
+    while i < len(args):  # a group: [the alternatives so far, this one, the group is negated]
+        a = args[i]
+        i += 1
+        if a in ("!", "-not"):
+            negated = True
+            continue
+        if a == "(":
+            groups.append([True, False, negated])
+        elif a == ")" and len(groups) > 1:
+            before, this, group_negated = groups.pop()
+            groups[-1][1] |= before and this and not group_negated
+        elif a in ("-o", "-or", ","):
+            groups[-1][0] &= groups[-1][1]
+            groups[-1][1] = False
+        elif a in ("-name", "-iname"):
+            value = args[i] if i < len(args) else ""
+            i += 1
+            if value not in RULES_FILES and not (
+                    a == "-iname" and value.lower() in {n.lower() for n in RULES_FILES}):
+                return False
+            seen = True
+            groups[-1][1] |= not negated
+        elif a == "-prune":
+            groups[-1][1] |= not negated
+        elif a in ("-exec", "-execdir", "-ok", "-okdir"):
+            end = i
+            while end < len(args) and args[end] != ";" and args[end - 1:end + 1] != ["{}", "+"]:
+                end += 1
+            if runs_a_search(args[i:end]):
+                return False
+            i = end + 1
+        negated = False
+    return seen and len(groups) == 1 and groups[0][0] and groups[0][1]
+
+
+def feeds_a_search(words, after_pipe):
+    """True for a recursive search that may take its paths from another command's output: run by
+    `xargs`, or with a `$` in a path (`$(find ...)`, a loop's variable)."""
+    name = command_name(words[0])
+    if name == "xargs":
+        return runs_a_search(words[1:])
+    return any("$" in p for p in search_paths(name, words[1:], after_pipe) or ())
+
+
 def scan_command(cmd, cwd):
     """(used the map, [(path, cwd)] searched) for a Bash command."""
-    used_map, targets = False, []
+    used_map, targets, rules, fed = False, [], [], False
     for words, after_pipe in simple_commands(cmd):
         while words and (words[0] in PREFIXES or is_assignment(words[0])):
             words = words[1:]
@@ -277,9 +341,11 @@ def scan_command(cmd, cwd):
             continue
         if cwd is None:
             continue  # after `cd -`, `cd ~` or `cd $X`: can't tell where it runs
+        fed = fed or feeds_a_search(words, after_pipe)
+        found = rules if name == "find" and finds_rules_files(words[1:]) else targets
         for p in search_paths(name, words[1:], after_pipe) or ():
-            targets.append((p, cwd))
-    return used_map, targets
+            found.append((p, cwd))
+    return used_map, targets + rules if fed else targets
 
 
 def is_assignment(word):

@@ -83,6 +83,8 @@ short wake episodes that only waited, foreground poll loops and marker waits (co
 poll-hint hook judges them), background jobs that only wait, and on the orchestrator's line the
 resume nudge's blocks, the resends within 60 seconds and the switches to a fresh agent within 10
 minutes after one (a wake that dispatches or sends a message acts; it is no wake-only request).
+Since 1.0.60 a marker wait may sleep 3 s (10 s before), so don't compare the poll and marker counts
+with an older version's.
 `--after-green` no longer counts a write outside the repository (a report, the scratchpad) as an
 edit, never counts a `run_in_background` launch as green, counts a command where any test run is
 piped into `tail`/`head` or followed by `;` only when its shown output has a pass summary, never
