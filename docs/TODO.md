@@ -6647,8 +6647,8 @@ Each item in its smallest form.
 - Not tested live: no parallel run has used these texts. The lock rule forbids `;`, `&`, `&&`, `||`,
   `!`, a pipe, `$(...)` and `sh -c` in the command and in the script file, since each can hide a
   failed or skipped step or run a part without the lock. Known limit: a step that truly needs one
-  of them as shell syntax has no form (since 1.0.57 the text says that quoted marks, as in a test
-  filter, are fine).
+  of them as shell syntax has no form (since 1.0.57 the text says that marks quoted as data, as
+  in a test filter, are fine).
 - New open entries: "No waiting" and foreground dispatches, fewer agents after `lock held`, small
   notes on two agent files and the model strategy. Batch landing and the owning phase now say what a
   field result must show.
@@ -6667,23 +6667,29 @@ Each item in its smallest form.
   time, then the saved values with a one-line note. One file per project and machine in the
   plugin's config folder, beside the retro flag, never in the repository.
 - **Approvals never live in that file.** An integration a rule reserves: a working-notes line for
-  the run, and for later runs a Decided entry that quotes the rule and holds only while the rule
-  still reads so. A plain ban stays. The line goes into both dispatches' `Rulings` as before, and
+  the run that quotes the rule, and for later runs also a Decided entry that quotes it; both hold
+  only while the rule still reads so. A plain ban stays. The line goes into both dispatches' `Rulings` as before, and
   now also into the `Integrate` message of a phase dispatched before the yes.
 - **Proposal**: agents = total GB / 5, from 2 to 8; floor = total GB / 8, at least 2. A judgment, not
   a measurement: nothing measured shows that more agents finish sooner; the floor and the locks
   protect the machine, not a low number. No floor on macOS or under a container's memory limit,
   where free memory can't be read simply.
+- **Order and gaps**: the two conditions for parallel phases come before any question or save, for
+  the typed command too. A use that asks for a missing value shows all values and the token cost. A
+  lock added during a wave holds from the next dispatch or resume on; running agents get no message.
 - `brief-parallel.md`: how a locked step gets a variable (`VAR=x <command>` or `export`; alone on a
-  line it reaches no later command), backticks and `bash -c` forbidden like `$(...)` and `sh -c`,
-  and the marks count only as shell syntax, so a quoted test filter is fine.
+  line it reaches no later command), and backticks forbidden like `$(...)`. Quoted marks are fine
+  as data only (a test filter). A command string for another shell or interpreter, also in a
+  container, is never a step: `bash -lc "<build>; <next>"` hid a failed build. Its commands go into
+  the step's script file one per line, each through the container or remote tool by itself.
+- The compaction hook's list of working-notes lines names the approval line too.
 - Paid for in `parallel.md` by the start rules that moved, in `brief-parallel.md` by repeated words
-  and one reason clause, in the marketplace description (at its word limit) by hook details.
+  and three reason clauses, in the marketplace description (at its word limit) by hook details.
 - Not tested live: the typed command in a real client, and the memory commands on macOS and in a
   container. The new texts still need their prompt audit before the series is declared done.
 - Tests: `Release1057Test`, behaviour cases in `StepLockTest`, moved needles (mutation-checked); the
   1.0.56 version pin is relaxed. Ceilings: parallel.md 8363 -> 8342, brief-parallel.md 3975 ->
-  3974; new: parallel-settings.md 4564, paralel/SKILL.md 1314.
+  3973; new: parallel-settings.md 5197, paralel/SKILL.md 1314.
 
 ## Rejected
 

@@ -507,6 +507,31 @@ class StepLockTest(unittest.TestCase):
             self.assertEqual(self.run_step(shell, "p1", "STEP_NOTE=x sh ./say.sh v"),
                              ["exit", "127"], shell)
 
+    def test_a_container_step_is_one_command_per_line(self):
+        """1.0.57: a command list handed to another shell as a string hides its first failure, also
+        through a container tool. In the brief's form each command goes through the tool by
+        itself, and the step ends with the first failure's code."""
+        def write(name, *lines):
+            with open(os.path.join(self.tmp, name), "w", encoding="utf-8", newline="") as fh:
+                fh.write("\n".join(lines) + "\n")
+        write("box.sh", "shift", '"$@"')  # stands in for the tool: box.sh <container> <command>
+        write("say.sh", "state=free", '[ -s "lock file" ] && state=held',
+              'echo "$state $1" >> seen', 'exit "$2"')
+        one, two = "sh ./say.sh one 3", "sh ./say.sh 'two; |' 0"
+        for shell in self.shells:
+            for step, lines, code, said in (
+                    ('sh ./box.sh app sh -c "%s; %s"' % (one, two), (), "0",
+                     "held one\nheld two; |\n"),  # the forbidden form: a false success
+                    ('sh "step.sh"', (one, two), "3", "held one\n"),
+                    ('sh "step.sh"', (two, one), "3", "held two; |\nheld one\n"),
+                    ('sh "step.sh"', (two, two), "0", "held two; |\n" * 2)):
+                write("step.sh", "set -e", *("sh ./box.sh app " + line for line in lines))
+                write("seen")
+                self.assertEqual(self.run_step(shell, "p1", step), ["exit", code], (shell, step))
+                with open(os.path.join(self.tmp, "seen"), encoding="utf-8") as fh:
+                    self.assertEqual(fh.read().lstrip("\n"), said, (shell, step, lines))
+                self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock file")), shell)
+
     def test_held_lock_returns_75_and_stays(self):
         by = os.path.join(self.tmp, "lock file")
         with open(by, "w", encoding="utf-8") as fh:

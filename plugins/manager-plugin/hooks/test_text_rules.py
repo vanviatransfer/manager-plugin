@@ -426,7 +426,7 @@ class Release0953Test(unittest.TestCase):
             self.assertIn(needle, rules)
         self.assertIn("One exception: when the full validation on the integrated tree fails, fix "
                       "it in commits after the merge (in scope, listed under `Changes`); they "
-                      "forfeit the clean integration, so the candidate gets a fresh review.",
+                      "forfeit the clean integration.",
                       " ".join(self.texts["brief-parallel.md"].split()))
         self.assertIn("(or a **Clean integration**)", self.texts["SKILL.md"])
         self.assertIn("a fresh review (parallel phases: **Clean integration**",
@@ -6536,15 +6536,14 @@ class Release1055Test(unittest.TestCase):
             "One lock at a time;",
             # 1.0.55: `mkdir` let two holders in on Ubuntu 26.04, which only a run there shows
             "until (set -C; echo \"<phase> <role> $$\" > \"$l\") 2>/dev/null; do ",
-            "Keep `set -C` (the shell makes the file, one caller wins): `mkdir` lets two in on "
-            "Ubuntu 26.04.",
-            "`lock held` after its 30 minutes: implementer `RESULT: BLOCKED` naming the holder; "
+            "Keep `set -C`: `mkdir` lets two in on Ubuntu 26.04.",
+            "`lock held` (30 minutes): implementer `RESULT: BLOCKED` naming the holder; "
             "reviewer `not run: lock held by <holder>`. Never remove another agent's lock.",
             "Your own script was killed → check that it is dead (`kill -0 <pid>` fails), end its "
             "step, then remove the lock only with `[ ",
             "`<pid>` as your script printed it.",
             "stop every process, browser and container you started, by its id (check that it still "
-            "is yours: ids are reused) or own name, never by program name,"),
+            "is yours) or own name, never by program name,"),
                     self.ref("brief-parallel.md"))
 
     def test_docs(self):
@@ -6584,11 +6583,13 @@ class Release1056Test(unittest.TestCase):
         self.pinned((
             "- Temporary files and logs go in a new folder of your own, never loose in `/tmp` or "
             "the shared scratchpad.",
-            "`<command>` is one simple command; a step with more (`cd`, `VAR=`, nested quotes) goes "
+            "`<command>` is one simple command; a step with more (`cd`, `VAR=`) goes "
             "into its own script file, run as `sh \"<file>\"`: `set -e`, then one simple command per "
-            "line. A variable is `VAR=x <command>` or `export VAR=x`. In neither, unquoted: `;`, "
-            "`&`, `&&`, `||`, `!`, `|` (use a file between), `sh -c`, `bash -c`; outside single "
-            "quotes: `$(...)`, backticks:",
+            "line. A variable is `VAR=x <command>` or `export VAR=x`. In neither: `;`, `&`, `&&`, "
+            "`||`, `!`, `|` (use a file between), unless quoted as data; `$(...)`, backticks, unless "
+            "in single quotes; a command string for another shell or interpreter, also in a "
+            "container (any `-c`, `-Command`, `cmd /c`, `eval`, `ssh`): its commands go into that "
+            "file one per line, each through the container or remote tool by itself:",
             "a conflict elsewhere → `brief-integration.md`; then `git commit` and push.",
             "and list step 5's `<code map> check` under `Validation`."),
             self.ref("brief-parallel.md"))
@@ -6609,8 +6610,8 @@ class Release1056Test(unittest.TestCase):
             "at once; agents queue for locked steps.",
             "3. Only when a project rule allows the integration with the owner's approval and none "
             "stands (a plain ban stays): the rule quoted, and the approval for this and later runs",
-            "For this run: the working-notes line `Integration approval: <method>; owner: "
-            "\"<words>\"`."), self.ref("parallel-settings.md"))
+            "Always the working-notes line `Integration approval: "
+            "<method>; rule: \"<quote>\"; owner: \"<words>\"`."), self.ref("parallel-settings.md"))
 
     def test_handoff_wording(self):
         self.pinned(("Within the cache lifetime, first ask the outgoing implementer for the "
@@ -6690,6 +6691,15 @@ class Release1057Test(unittest.TestCase):
             "**Which value counts.** A project rule's (say so if they gave another); else the "
             "owner's words now (saved too); else the file's; else a proposal.",
             "each value → no question: the request is the yes.",
+            "Otherwise ask only for what is missing, a proposal with it, and show all other values "
+            "and the token cost in the same message: a bare yes accepts what it shows.",
+            "Else `parallel.md`'s two conditions first, where an integration that a rule reserves "
+            "for the owner counts as permitted until they refuse it: one fails → say that phases run "
+            "sequentially, ask and save nothing. Both hold → **Saved before** or **First time**.",
+            "An added lock: every later dispatch or resume carries its `Lock` line, and none that "
+            "needs the resource starts while an agent without that line still runs and may use it. "
+            "Send running agents nothing; tell the owner that until they return, they may still use "
+            "it at once.",
             "another machine → the agents and the floor, unless a rule or the request gives them; a "
             "missing line → that one; an integration approval (item 3 below) → that.",
             "divided by 5, to the nearest whole number, at least 2 and at most 8.",
@@ -6698,7 +6708,8 @@ class Release1057Test(unittest.TestCase):
             "1048576 kB.",
             "free is `MemAvailable`, in Git Bash `MemFree`.",
             "Never call a number safe or faster,",
-            "also a Decided entry (`owner-decisions.md`) that quotes the rule;",
+            "also a Decided entry (`owner-decisions.md`) that quotes the rule; a later run writes its "
+            "line, the quote included, from it.",
             "Both count only while the rules on the default branch still hold that quote, the entry "
             "only while valid.",
             "The rule changed → ask anew, with a new entry; now a ban → the approval lapses,",
@@ -6710,6 +6721,10 @@ class Release1057Test(unittest.TestCase):
             self.assertIn("**%s**" % name, text)
             self.assertIn("**%s.**" % name, self.ref(home))
         self.assertIn("## Decided entry", self.ref("owner-decisions.md"))
+        # a compaction without a notes file keeps the approval line too
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "manager-run-compact.sh"), encoding="utf-8") as fh:
+            self.assertIn("`Integration approval: ...`", fh.read())
 
 
 if __name__ == "__main__":

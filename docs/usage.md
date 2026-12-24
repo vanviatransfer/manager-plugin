@@ -204,7 +204,8 @@ The manager runs phases one by one unless you ask for parallel phases: type `/pa
 `/manager-plugin:paralel`), or say it in plain words during a run. `/paralel 5` sets the number of
 agents that may run at once (implementers and reviewers together; researchers don't count),
 `/paralel kapat` goes back to one phase at a time: open phases are finished, no new one starts
-beside them. Type it in the session of the run: a run in another session isn't reached.
+beside them. Type it in the session of the run: a run in another session isn't reached. A lock you
+add while agents run holds for those started or resumed after it.
 
 The first time in a project the manager asks one question and a bare yes accepts it: the extra
 token cost, a number of agents (total memory in GB / 5, from 2 to 8), a free-memory floor (GB / 8,
