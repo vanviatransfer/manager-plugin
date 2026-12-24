@@ -207,6 +207,8 @@ agents that may run at once (implementers and reviewers together; researchers do
 beside them. Type it in the session of the run: a run in another session isn't reached. A lock you
 add while agents run holds for those started or resumed after it. A `/session-handoff` file carries
 parallel phases on into the new session; the manager says so once, and `/paralel kapat` stops them.
+Where they can't run (no permitted integration, or a single branch to push to), they end as with
+`kapat`.
 
 The first time in a project the manager asks one question, and a bare yes accepts all of it: the
 extra token cost, a number of agents (total memory in GB / 5, from 2 to 8), a free-memory floor (GB
@@ -216,8 +218,9 @@ same message. The numbers are a cautious start, not a measurement. The settings 
 `<config folder>/manager-plugin/parallel/<owner>-<repo>` (the config folder is `CLAUDE_CONFIG_DIR`,
 else `~/.claude`), per project and per machine; later uses start with them and only tell you.
 Another machine asks again for the agents and the floor, a cloud session, which doesn't keep the
-file, for everything. The file never holds an approval, and a project rule beats it. If you want no
-number, say so: then at most 3 phases run at once.
+file, for everything; after a handoff neither asks, and the old machine's values go on unchecked:
+give new ones if they don't fit. The file never holds an approval, and a project rule beats it. If
+you want no number, say so: then at most 3 phases run at once.
 
 More at once means more integrations and reviews, since each landing makes
 the other open phases stale. Count the heavy steps that run one at a time: if agents mostly wait at

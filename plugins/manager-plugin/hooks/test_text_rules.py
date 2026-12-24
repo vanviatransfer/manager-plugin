@@ -6698,10 +6698,10 @@ class Release1057Test(unittest.TestCase):
             "each value → no question: the request is the yes.",
             "Otherwise ask only for what is missing, a proposal with it, and show all other values "
             "and the token cost in the same message: a bare yes accepts these only.",
-            "Else `parallel.md`'s two conditions first, where an integration that a rule reserves "
-            "for the owner counts as permitted until they refuse it: one fails → say that phases run "
-            "sequentially, ask and save nothing. Both hold, now or after a later answer → **Saved "
-            "before** or **First time**.",
+            "Else the two conditions first: one fails → say that phases run sequentially, ask and "
+            "save nothing. Both hold, now or after a later answer → **Saved before** or **First "
+            "time**. An integration that a rule reserves for the owner counts as permitted until "
+            "they refuse it.",
             "A lock added, or set while an agent runs: every later dispatch or resume carries its "
             "`Lock` line, and none that needs the resource starts while an agent without that line "
             "still runs and may use it. "
@@ -6719,7 +6719,8 @@ class Release1057Test(unittest.TestCase):
             "line, the quote included, from it.",
             "Both count only while the rules on the default branch still hold that quote, the entry "
             "only while valid.",
-            "The rule changed → ask anew, with a new entry; now a ban → the approval lapses,",
+            "The rule changed → ask anew, with a new entry; until then no new phase and no "
+            "integration by it; now a ban → the approval lapses (**Already on**).",
             "more agents running → stop none. A limit from **Memory low** is never saved.",
             "add `; closing` to the line: start no new phase, bring the open ones to their end by "
             "the same rules, then remove the line after the wave's plan-only PR",
@@ -6756,9 +6757,10 @@ class Release1058Test(unittest.TestCase):
         text = self.ref("parallel-settings.md")
         self.pinned((
             "Off → **Off**, always. **Already on** (the `Parallel phases:` working-notes line "
-            "stands): no new request (a compaction) → it holds as it is; a request that gives no "
-            "value → tell its values, ask nothing; one that does → **Change**; either drops a `; "
-            "closing`. Else `parallel.md`'s two conditions first,",
+            "stands): one of `parallel.md`'s two conditions fails → **Off**, say so once; no new "
+            "request (a compaction) → it holds as it is; a request that gives no value → tell its "
+            "values, ask nothing; one that does → **Change**; either drops a `; closing`. Else the "
+            "two conditions first:",
             "No `Parallel phases:` line → drop a request still waiting, say that nothing runs in "
             "parallel.",
             "There and in such a container the floor is `none`. Unreadable → 2 agents, no floor."),
@@ -6791,7 +6793,9 @@ class Release1059Test(unittest.TestCase):
                      'src="https://img.shields.io/badge/version-1.0.59-blue">',),
                     self.read("README.md"))
         self.pinned(("A `/session-handoff` file carries parallel phases on into the new session; "
-                     "the manager says so once, and `/paralel kapat` stops them.",),
+                     "the manager says so once, and `/paralel kapat` stops them.",
+                     "they end as with `kapat`.",
+                     "after a handoff neither asks, and the old machine's values go on unchecked"),
                     self.read("docs", "usage.md"))
         todo = self.read("docs", "TODO.md")
         entry = "### 179. Parallel phases go on across a session handoff (1.0.59)"
@@ -6810,12 +6814,12 @@ class Release1059Test(unittest.TestCase):
             "or when a handoff file carries them (**Handoff** first).",
             "**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines "
             "hold as far as the owner's words reach (\"this run\" includes it), nothing asked again; "
-            "the two conditions still apply. Today's form: locks by resource name, once no old agent "
-            "runs; a missing `rule:` from the rules, none fits → ask (a plain ban stays). Not closing "
-            "→ before any dispatch tell the owner once: the values, the token cost, `/paralel "
-            "kapat`.",
-            "unless the owner asks again. A session's end is no off: a `; closing` it set doesn't "
-            "count.",
+            "a condition fails → **Off**. Today's form: locks by resource name, once no old agent "
+            "runs; a missing `rule:` from the rules, none fits → as for a changed rule (**Integration "
+            "approval**). Not closing → before any dispatch tell the owner once: the values, the "
+            "token cost, `/paralel kapat`.",
+            "unless the owner asks again. A handoff's `; closing` holds, unless the file shows that "
+            "only the session's end set it.",
             # a file that can't be written keeps its words; a lost one is a missing one
             "is ignored. Can't be written → ask as the first time."), text)
         self.assertNotIn("or lost (a cloud session)", text)

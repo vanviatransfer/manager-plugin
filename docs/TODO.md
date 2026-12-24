@@ -6729,19 +6729,22 @@ Each item in its smallest form.
   no text said whether they should: "already on" named only a compaction. Asking again would reopen
   an answer the owner had given.
 - **`parallel-settings.md`, Handoff**: the file's `Parallel phases:` and `Integration approval:`
-  lines hold as far as the owner's words reach, "this run" included, and the two conditions still
-  apply. Old forms are brought up to date: locks by resource name once no old agent runs, a missing
-  `rule:` quote from the rules; no fitting rule → ask, a plain ban stays. Unless the line is closing,
+  lines hold as far as the owner's words reach, "this run" included. Old forms are brought up to date: locks by resource name once no old agent runs, a missing
+  `rule:` quote from the rules; no fitting rule → as for a changed one. Unless the line is closing,
   the manager tells the owner once: the values, the token cost and how to stop.
-- **Off**: a `; closing` set because a session ended doesn't count. An off from the owner, or from an
-  approval that lapsed, stays.
+- **A condition that fails while the line stands** → **Off**, for a handoff, a compaction and a
+  request alike. Before, it was only said for a request without a line, so a line left standing
+  could turn parallel phases on again.
+- **A changed rule**: until the owner answers, no new phase starts and none integrates by that
+  method (`parallel.md`: the sequential order continues, permitted only once they approve).
+- **Off**: a handoff's `; closing` holds, unless the file shows that only the session's end set it.
 - **`establish-state.md`**: both lines go into the new session's notes at once.
 - Cut: a lost settings file has no text of its own, since a missing file already leads to the first
   question. The words for a file that can't be written stay.
 - The settings file is not written from a handoff. Later items: **Parallel settings: ideas waiting**.
 - Not tested live: no handoff has been continued with these texts.
 - Tests: `Release1059Test`, the handoff-lines pin moved (mutation-checked); the 1.0.58 version pin is
-  relaxed. Ceiling: parallel-settings.md 5195 -> 5730, a raise.
+  relaxed. Ceiling: parallel-settings.md 5195 -> 5843, a raise.
 
 ## Rejected
 

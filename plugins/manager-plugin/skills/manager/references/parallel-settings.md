@@ -4,18 +4,19 @@ Read by the manager skill when the owner asks for parallel phases, in plain word
 `/manager-plugin:paralel`, changes these settings or turns them off, or when a handoff file carries
 them (**Handoff** first).
 
-Off → **Off**, always. **Already on** (the `Parallel phases:` working-notes line stands): no new
-request (a compaction) → it holds as it is; a request that gives no value → tell its values, ask
-nothing; one that does → **Change**; either drops a `; closing`. Else `parallel.md`'s two conditions
-first, where an integration that a rule reserves for the owner counts as permitted until they refuse
-it: one fails → say that phases run sequentially, ask and save nothing. Both hold, now or after a
-later answer → **Saved before** or **First time**.
+Off → **Off**, always. **Already on** (the `Parallel phases:` working-notes line stands): one of
+`parallel.md`'s two conditions fails → **Off**, say so once; no new request (a compaction) → it
+holds as it is; a request that gives no value → tell its values, ask nothing; one that does →
+**Change**; either drops a `; closing`. Else the two conditions first: one fails → say that phases
+run sequentially, ask and save nothing. Both hold, now or after a later answer → **Saved before** or
+**First time**. An integration that a rule reserves for the owner counts as permitted until they
+refuse it.
 
 **Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines hold as
-far as the owner's words reach ("this run" includes it), nothing asked again; the two conditions
-still apply. Today's form: locks by resource name, once no old agent runs; a missing `rule:`
-from the rules, none fits → ask (a plain ban stays). Not closing → before any dispatch tell the
-owner once: the values, the token cost, `/paralel kapat`.
+far as the owner's words reach ("this run" includes it), nothing asked again; a condition fails →
+**Off**. Today's form: locks by resource name, once no old agent runs; a missing `rule:` from the
+rules, none fits → as for a changed rule (**Integration approval**). Not closing → before any
+dispatch tell the owner once: the values, the token cost, `/paralel kapat`.
 
 **The file.** `<config folder>/manager-plugin/parallel/<owner>-<repo>`: the config folder is
 `CLAUDE_CONFIG_DIR`, else `~/.claude`; the name is the last two parts of `origin`'s URL without
@@ -70,8 +71,8 @@ agents aren't counted.
 "<quote>"; owner: "<words>"`. For later runs too: also a Decided entry (`owner-decisions.md`) that
 quotes the rule; a later run writes its line, the quote included, from it. Both count only while
 the rules on the default branch still hold that quote, the entry only while valid. The rule changed
-→ ask anew, with a new entry; now a ban → the approval lapses, and without another permitted
-integration: **Off**.
+→ ask anew, with a new entry; until then no new phase and no integration by it; now a ban → the
+approval lapses (**Already on**).
 
 **Change.** A new number or value goes into the file and the `Parallel phases:` line, where a
 number replaces a limit from **Memory low** (`parallel.md`) too; more agents running → stop none.
@@ -84,5 +85,5 @@ agents nothing; tell the owner that until they return, they may still use it at 
 waiting, say that nothing runs in parallel. Else add `; closing` to the line: start no new phase,
 bring the open ones to their end by the same rules, then remove the line after the wave's plan-only
 PR (nothing to land in one → at once) and go on one phase at a time. The file stays; the next run
-is sequential unless the owner asks again. A session's end is no off: a `; closing` it set doesn't
-count.
+is sequential unless the owner asks again. A handoff's `; closing` holds, unless the file
+shows that only the session's end set it.
