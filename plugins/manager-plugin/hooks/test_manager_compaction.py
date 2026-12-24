@@ -637,9 +637,11 @@ class SizeCeilingTest(unittest.TestCase):
         dispatch.md (18,218 -> 14,093 characters); both files pinned at their measured lengths.
         1.0.56: parallel.md lowered (8365 -> 8363); cuts paid for the new texts in both.
         1.0.57: both lowered (8363 -> 8342, 3975 -> 3973); the start rules moved to the new
-        parallel-settings.md, which the typed command `paralel` reads too."""
-        for name, chars in (("parallel.md", 8342), ("brief-parallel.md", 3973),
-                            ("parallel-settings.md", 5197), ("../../paralel/SKILL.md", 1314)):
+        parallel-settings.md, which the typed command `paralel` reads too.
+        1.0.58: parallel.md 8342 -> 8304, brief-parallel.md 3973 -> 3971, parallel-settings.md
+        5197 -> 5195; cuts of text that stands elsewhere paid for the new rules."""
+        for name, chars in (("parallel.md", 8304), ("brief-parallel.md", 3971),
+                            ("parallel-settings.md", 5195), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
     def test_rare_path_pointers_resolve(self):

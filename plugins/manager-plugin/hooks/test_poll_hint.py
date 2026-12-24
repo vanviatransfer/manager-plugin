@@ -98,6 +98,19 @@ PASSED = (
 )
 
 
+def lock_wait(brief):
+    """The marker of a locked step (brief-parallel.md) and `brief`'s wait loop with it, waiting on
+    r.log."""
+    texts = []
+    for name in ("brief-parallel.md", brief):
+        with open(os.path.join(MANAGER, "references", name), encoding="utf-8") as fh:
+            texts.append(" ".join(fh.read().split()))
+    marker = re.findall(r"your brief's end-marker wait, marker `([^`]*)`", texts[0])
+    loop = re.findall(r"`(timeout 540 sh -c '[^`]*<marker>[^`]*')`", texts[1])
+    assert len(marker) == len(loop) == 1, (brief, marker, loop)
+    return marker[0], re.sub(r"<(log|summary)>", "r.log", loop[0].replace("<marker>", marker[0]))
+
+
 def data(command, tool="Bash", background=False, **fields):
     ti = {"command": command}
     if background:
@@ -271,12 +284,15 @@ class HookTest(unittest.TestCase):
 
     def test_the_step_lock_of_parallel_phases(self):
         """1.0.55: a script holding `locked` (brief-parallel.md) runs in the background and is
-        waited for with the marker wait; the same loop typed inline is blocked once."""
+        waited for with the marker wait, since 1.0.58 with the brief's own marker for it; the same
+        loop typed inline is blocked once."""
         inline = command_in(os.path.join(MANAGER, "references", "brief-parallel.md"), "locked()")
-        wait = "timeout 540 sh -c 'until grep -qx END r.log; do sleep 15; done'"
+        waits = [lock_wait(name)[1] for name in ("implementer-brief.md", "reviewer-brief.md")]
+        for wait in waits:
+            self.assertEqual(poll_hint.classify("Bash", wait, False), "marker", wait)
         for command, background, code in (
                 ('sh "/tmp/x/build step.sh" > "/tmp/x/build.sum" 2>&1', True, 0),
-                (wait, False, 0), (inline, False, 2), (inline, False, 0)):
+                (waits[0], False, 0), (waits[1], False, 0), (inline, False, 2), (inline, False, 0)):
             got = self.run_hook(data(command, "Bash", background, agent_id="lock"))
             self.assertEqual(got[0], code, (command, got))
 
@@ -420,6 +436,58 @@ class StepLockTest(unittest.TestCase):
                                      ["exit", code], (shell, first, step))
                     self.assertFalse(os.path.exists(lock), (shell, first, step))
 
+    def test_the_end_marker_wait_ends_with_the_step(self):
+        """1.0.58: the briefs' real loops, with the marker the brief gives, end on the script's own
+        output whatever the step's code; a script still at its `pid` line doesn't match."""
+        by, out = (os.path.join(self.tmp, name) for name in ("lock file", "r.log"))
+        for brief in ("implementer-brief.md", "reviewer-brief.md"):
+            marker, wait = lock_wait(brief)
+            # no `timeout` on macOS; only the pause between two looks is shortened
+            loop = wait.replace("timeout 540 ", "").replace("sleep 15;", "sleep 1;")
+            look = "sh -c 'grep -qx %s r.log'" % marker
+            self.assertIn("until grep -qx %s r.log;" % marker, loop)
+            for shell in self.shells:
+                for step, code, held in (("true", 0, False), ("sh -c 'exit 7'", 7, False),
+                                         ("true", 75, True)):
+                    if held:
+                        with open(by, "w", encoding="utf-8") as fh:
+                            fh.write("p9 reviewer 1\n")
+                    name = self.script("p1", step, tries=1)
+                    with open(out, "wb") as fh:
+                        subprocess.run([shell[1], name], cwd=self.tmp, env=ENV, stdout=fh,
+                                       timeout=60)
+                    with open(out, encoding="utf-8") as fh:
+                        lines = fh.read().splitlines()
+                    self.assertEqual(lines[1:], ["exit %d" % code], (shell, step))
+                    self.assertEqual(self.sh(shell, look), 0, (shell, step))  # else it hangs
+                    self.assertEqual(self.sh(shell, loop), 0, (shell, step))
+                    with open(out, "w", encoding="utf-8", newline="") as fh:
+                        fh.write(lines[0] + "\n")
+                    self.assertEqual(self.sh(shell, look), 1, (shell, step))
+                    if held:
+                        os.remove(by)
+
+    def test_two_steps_in_one_script_would_end_the_wait_early(self):
+        """1.0.58: why each locked step has a script of its own: in a shared one the marker matches
+        while the second step still runs, seen here from inside that step."""
+        with open(os.path.join(self.tmp, "look.sh"), "w", encoding="utf-8", newline="") as fh:
+            fh.write("grep -qx %s r.log\n" % lock_wait("reviewer-brief.md")[0])
+        for shell in self.shells:
+            for steps, lines in ((("sh ./look.sh",), ["exit 1"]),
+                                 (("true", "sh ./look.sh"), ["exit 0", "exit 0"])):
+                path = os.path.join(self.tmp, self.script("p1", steps[0]))
+                if len(steps) > 1:
+                    with open(path, encoding="utf-8") as fh:
+                        text = fh.read()
+                    call = text.splitlines()[-1].split("; ", 1)[1]
+                    self.assertEqual(call.count(" true > "), 1)
+                    with open(path, "a", encoding="utf-8", newline="") as fh:
+                        fh.write(call.replace(" true > ", " %s > " % steps[1]) + "\n")
+                with open(os.path.join(self.tmp, "r.log"), "wb") as fh:
+                    subprocess.run([shell[1], path], cwd=self.tmp, env=ENV, stdout=fh, timeout=60)
+                with open(os.path.join(self.tmp, "r.log"), encoding="utf-8") as fh:
+                    self.assertEqual(fh.read().splitlines()[1:], lines, (shell, steps))
+
     def test_the_lock_is_released_when_the_call_is_not_guarded(self):
         """`set -e` with a plain call ends the script at the step's code, never with the lock
         left behind."""
@@ -531,6 +599,30 @@ class StepLockTest(unittest.TestCase):
                 with open(os.path.join(self.tmp, "seen"), encoding="utf-8") as fh:
                     self.assertEqual(fh.read().lstrip("\n"), said, (shell, step, lines))
                 self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock file")), shell)
+
+    def test_a_list_sent_to_another_shell_hides_its_first_failure(self):
+        """1.0.58: also by input or as a script file of the agent's own, not only as a string; one
+        command per line in the brief's script file ends at the first failure. A project's own
+        script stays one simple command."""
+        def write(name, *lines):
+            with open(os.path.join(self.tmp, name), "w", encoding="utf-8", newline="") as fh:
+                fh.write("\n".join(lines) + "\n")
+        write("other.sh", 'exec sh "$@"')  # stands in for another shell
+        write("say.sh", 'echo "$1" >> seen', 'exit "$2"')
+        one, two = "sh ./say.sh one 3", "sh ./say.sh two 0"
+        write("list", one, two)
+        write("project.sh", "set -e", one, two)
+        for shell in self.shells:
+            for step, lines, code, said in (
+                    ('sh "step.sh"', ("sh ./other.sh < list",), "0", "one\ntwo\n"),  # forbidden
+                    ("sh ./other.sh list", (), "0", "one\ntwo\n"),  # forbidden
+                    ('sh "step.sh"', (one, two), "3", "one\n"),
+                    ("sh ./project.sh", (), "3", "one\n")):
+                write("step.sh", "set -e", *lines)
+                write("seen")
+                self.assertEqual(self.run_step(shell, "p1", step), ["exit", code], (shell, step))
+                with open(os.path.join(self.tmp, "seen"), encoding="utf-8") as fh:
+                    self.assertEqual(fh.read().lstrip("\n"), said, (shell, step, lines))
 
     def test_held_lock_returns_75_and_stays(self):
         by = os.path.join(self.tmp, "lock file")
