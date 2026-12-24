@@ -207,16 +207,16 @@ agents that may run at once (implementers and reviewers together; researchers do
 beside them. Type it in the session of the run: a run in another session isn't reached. A lock you
 add while agents run holds for those started or resumed after it.
 
-The first time in a project the manager asks one question and a bare yes accepts it, but
-nothing else asked in the same message: the extra
-token cost, a number of agents (total memory in GB / 5, from 2 to 8), a free-memory floor (GB / 8,
-at least 2; none on macOS), the heavy steps that run one at a time, and, where a project rule
-allows an integration only with your approval, that approval. The numbers are a cautious start, not
-a measurement. The settings are saved in `<config folder>/manager-plugin/parallel/<owner>-<repo>`
-(the config folder is `CLAUDE_CONFIG_DIR`, else `~/.claude`), per project and per machine; later
-uses start with them and only tell you. Another machine asks again for the agents and the floor, a
-cloud session, which doesn't keep the file, for everything. The file never holds an approval, and a
-project rule beats it. If you want no number, say so: then at most 3 phases run at once.
+The first time in a project the manager asks one question, and a bare yes accepts all of it: the
+extra token cost, a number of agents (total memory in GB / 5, from 2 to 8), a free-memory floor (GB
+/ 8, at least 2; none on macOS), the heavy steps that run one at a time, and, where a project rule
+allows an integration only with your approval, that approval. It accepts nothing else asked in the
+same message. The numbers are a cautious start, not a measurement. The settings are saved in
+`<config folder>/manager-plugin/parallel/<owner>-<repo>` (the config folder is `CLAUDE_CONFIG_DIR`,
+else `~/.claude`), per project and per machine; later uses start with them and only tell you.
+Another machine asks again for the agents and the floor, a cloud session, which doesn't keep the
+file, for everything. The file never holds an approval, and a project rule beats it. If you want no
+number, say so: then at most 3 phases run at once.
 
 More at once means more integrations and reviews, since each landing makes
 the other open phases stale. Count the heavy steps that run one at a time: if agents mostly wait at

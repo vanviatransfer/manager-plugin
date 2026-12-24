@@ -1,7 +1,7 @@
 # Parallel settings
 
 Read by the manager skill when the owner asks for parallel phases, in plain words or by typing
-`/manager-plugin:paralel`, and when they change these settings or turn them off.
+`/manager-plugin:paralel`, changes these settings or turns them off.
 
 Off → **Off**, always. **Already on** (the `Parallel phases:` working-notes line stands): no new
 request (a compaction) → it holds as it is; a request that gives no value → tell its values, ask
@@ -70,11 +70,11 @@ integration: **Off**.
 number replaces a limit from **Memory low** (`parallel.md`) too; more agents running → stop none.
 A limit from **Memory low** is never saved. A lock added, or set while an agent runs: every later
 dispatch or resume carries its `Lock` line, and none that needs the resource starts while an agent
-without that line still runs and may use it. Send running agents nothing; tell the
-owner that until they return, they may still use it at once.
+without that line still runs and may use it. Send running
+agents nothing; tell the owner that until they return, they may still use it at once.
 
-**Off** (`kapat`, `off`, plain words). No `Parallel phases:` line → say that nothing runs in
-parallel; the run goes on. Else add `; closing` to the line: start no new phase, bring the open ones
-to their end by the same rules, then remove the line after the wave's plan-only PR (nothing to
-land in one → at once) and go on one phase at a time. The file stays; the next run is sequential
-unless the owner asks again.
+**Off** (`kapat`, `off`, plain words). No `Parallel phases:` line → drop a request still
+waiting, say that nothing runs in parallel. Else add `; closing` to the line: start no new phase,
+bring the open ones to their end by the same rules, then remove the line after the wave's plan-only
+PR (nothing to land in one → at once) and go on one phase at a time. The file stays; the next run
+is sequential unless the owner asks again.

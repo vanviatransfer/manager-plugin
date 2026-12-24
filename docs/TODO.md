@@ -6697,22 +6697,25 @@ Each item in its smallest form.
   owner chose to fix them before the first live use.
 - **Wait for a locked step**: the briefs' wait looks for one fixed whole line, but the lock script
   ends in `exit <code>`. `brief-parallel.md` now gives the marker `"exit [0-9]*"` and says which
-  file to wait on: the script's own output, not the step's log.
+  file to wait on: the script's own output, not the step's log. Each locked step has a script of its
+  own, the reviewer's too: in a shared one the marker matches after the first step.
 - **Pages a brief requires**: generated code-map pages, vault pages and the skill-records row are
   always in a phase's list. One brief ordered them and the parallel brief blocked them.
-- **Commands for another shell**: forbidden in any form (string, input, a script file of the
-  agent's own); the list of flags missed some. A project's own script is still one simple command.
+- **Commands for another shell**: forbidden in any form (string, input, the agent's own script in
+  it, such as a `.ps1`); the list of flags missed some. For an interpreter such as Python or Node a
+  string or input is forbidden, a script file is fine. A project's own script is one simple command.
 - **`parallel-settings.md`**: off comes first, also when nothing runs in parallel; a request that
   names a lock or a floor is a change, not only one with a number; the two conditions are looked at
   again after a later answer, such as a yes to the landing-method offer; a bare yes covers only the
   parallel items, in the later question about a missing value too, and without a yes the manager
   says once that phases run sequentially; the rule for an added lock also holds for one set while
-  an agent runs.
+  an agent runs; off also drops a request that still waits for an answer. `parallel.md` always sends
+  the reader there first, so a later yes to the landing-method offer isn't missed.
 - Paid for by cuts of text that stands elsewhere for the same reader, and one reason clause.
 - Not tested live: no parallel run has used these texts.
 - Tests: `Release1058Test`, the real wait loops and a stand-in shell in `StepLockTest`, moved pins
-  (mutation-checked); the 1.0.57 version pin is relaxed. Ceilings: brief-parallel.md 3973 -> 3970,
-  parallel-settings.md 5197 -> 5194.
+  (mutation-checked); the 1.0.57 version pin is relaxed. Ceilings: parallel.md 8342 -> 8304,
+  brief-parallel.md 3973 -> 3971, parallel-settings.md 5197 -> 5195.
 
 ## Rejected
 

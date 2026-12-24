@@ -384,10 +384,13 @@ class Release0953Test(unittest.TestCase):
                        "Write each run-record line in the same turn as that landing's ledger "
                        "comment, through `scripts/record_row.py`",
                        "least path overlap with the other open phases first, then "
-                       "the smallest diff", "tell the owner they run sequentially",
+                       "the smallest diff",
                        "and no single designated push branch",
                        "Until the owner answers, the sequential order continues."):
             self.assertIn(needle, rules)
+        # moved from parallel.md in 1.0.58
+        self.assertIn("one fails → say that phases run sequentially, ask and save nothing.",
+                      self.texts["parallel-settings.md"])
         # moved from parallel.md in 1.0.57
         self.assertIn("Parallel phases can shorten wall-clock time but cost more tokens",
                       self.texts["parallel-settings.md"])
@@ -6532,8 +6535,9 @@ class Release1055Test(unittest.TestCase):
             "tell each running agent that uses it, once: `<name> went down and is back; re-run the "
             "step it broke.`"), self.ref("parallel.md"))
         self.pinned((
-            "in a script file run in the background, output in a file (not `<log>`); wait on it with "
-            "your brief's end-marker wait, marker `\"exit [0-9]*\"`. One lock at a time;",
+            "run each step that needs it through this function, each in a background script of its "
+            "own (reviewer too), output in a file (not `<log>`); wait on it with your brief's "
+            "end-marker wait, marker `\"exit [0-9]*\"`. One lock at a time;",
             # 1.0.55: `mkdir` let two holders in on Ubuntu 26.04, which only a run there shows
             "until (set -C; echo \"<phase> <role> $$\" > \"$l\") 2>/dev/null; do ",
             "Keep `set -C`: `mkdir` lets two in on Ubuntu 26.04.",
@@ -6587,8 +6591,9 @@ class Release1056Test(unittest.TestCase):
             "into its own script file, run as `sh \"<file>\"`: `set -e`, then one simple command per "
             "line. A variable is `VAR=x <command>` or `export VAR=x`. In neither: `;`, `&`, `&&`, "
             "`||`, `!`, `|` (use a file between), unless quoted as data; `$(...)`, backticks, unless "
-            "in single quotes; commands for another shell or interpreter in any form (string, input, "
-            "your own script file), also in a container: they go into that file one per line, each "
+            "in single quotes; commands for another shell in any form (string, input, your own script) "
+            "or for an interpreter (string, input; a script file is fine): they go into that file "
+            "one per line, each "
             "through the container or remote tool by itself:",
             "a conflict elsewhere → `brief-integration.md`; then `git commit` and push.",
             "and list step 5's `<code map> check` under `Validation`."),
@@ -6596,8 +6601,8 @@ class Release1056Test(unittest.TestCase):
 
     def test_the_start_of_parallel_phases(self):
         self.pinned((
-            "otherwise tell the owner they run sequentially. An integration that a project rule "
-            "allows only with the owner's approval is permitted once they give it (a plain ban "
+            "and no single designated push branch. An integration that a project rule allows only "
+            "with the owner's approval is permitted once they give it (a plain ban "
             "stays).",
             "An `Integration approval:` line goes verbatim into both dispatches' `Rulings`, and into "
             "the `Integrate ... by <method>` message of a phase dispatched before the owner's yes.",
@@ -6671,8 +6676,8 @@ class Release1057Test(unittest.TestCase):
             "Its model-strategy gate and every other gate stay."), " ".join(raw.split()))
 
     def test_both_doors_lead_to_the_settings(self):
-        self.pinned(("When both can hold, first read `parallel-settings.md` (also for a change or "
-                     "off) and go on only as it says.",
+        self.pinned(("Whether or not both hold now, first read `parallel-settings.md` (also for a "
+                     "change or off) and go on only as it says.",
                      "with `; closing` at its end, start no new phase (**Off** there)."),
                     self.ref("parallel.md"))
         self.pinned(("when the owner asks for parallel phases, in plain words or by typing "
@@ -6756,6 +6761,8 @@ class Release1058Test(unittest.TestCase):
             "stands): no new request (a compaction) → it holds as it is; a request that gives no "
             "value → tell its values, ask nothing; one that does → **Change**; either drops a `; "
             "closing`. Else `parallel.md`'s two conditions first,",
+            "No `Parallel phases:` line → drop a request still waiting, say that nothing runs in "
+            "parallel.",
             "There and in such a container the floor is `none`. Unreadable → 2 agents, no floor."),
             text)
         self.assertNotIn("accepts it all", text)

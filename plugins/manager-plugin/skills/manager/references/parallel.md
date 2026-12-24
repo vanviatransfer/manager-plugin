@@ -5,12 +5,12 @@ while the `Parallel phases:` working-notes line stands. **Integration method**, 
 resources** and **Rotation** are in `dispatch.md`.
 
 **Parallel phases** (the exception to **Sequential phases**). They need a permitted integration
-(**Integration method** not none) and no single designated push branch; otherwise tell the owner
-they run sequentially. An integration that a project rule allows only with the owner's approval is
-permitted once they give it (a plain ban stays). When both can hold, first read
-`parallel-settings.md` (also for a change or off) and go on only as it says. Keep a working-notes
-line `Parallel phases: <ids>; agents: <n | no number>; floor: <free memory the owner gave | none>;
-locks: <resources | none>; owner: "<words>"`; with `; closing` at its end, start no new phase
+(**Integration method** not none) and no single designated push branch. An integration that a
+project rule allows only with the owner's approval is permitted once they give it (a plain ban
+stays). Whether or not both hold now, first read `parallel-settings.md` (also for a change or off)
+and go on only as it says. Keep a working-notes line `Parallel phases: <ids>; agents: <n | no
+number>; floor: <free memory the owner gave | none>; locks: <resources | none>; owner: "<words>"`;
+with `; closing` at its end, start no new phase
 (**Off** there). An `Integration approval:` line goes verbatim into both dispatches' `Rulings`, and
 into the `Integrate ... by <method>` message of a phase dispatched before the owner's yes. Until the
 owner answers, the sequential order continues. A wave is every phase started

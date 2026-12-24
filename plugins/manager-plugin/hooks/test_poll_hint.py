@@ -467,6 +467,27 @@ class StepLockTest(unittest.TestCase):
                     if held:
                         os.remove(by)
 
+    def test_two_steps_in_one_script_would_end_the_wait_early(self):
+        """1.0.58: why each locked step has a script of its own: in a shared one the marker matches
+        while the second step still runs, seen here from inside that step."""
+        with open(os.path.join(self.tmp, "look.sh"), "w", encoding="utf-8", newline="") as fh:
+            fh.write("grep -qx %s r.log\n" % lock_wait("reviewer-brief.md")[0])
+        for shell in self.shells:
+            for steps, lines in ((("sh ./look.sh",), ["exit 1"]),
+                                 (("true", "sh ./look.sh"), ["exit 0", "exit 0"])):
+                path = os.path.join(self.tmp, self.script("p1", steps[0]))
+                if len(steps) > 1:
+                    with open(path, encoding="utf-8") as fh:
+                        text = fh.read()
+                    call = text.splitlines()[-1].split("; ", 1)[1]
+                    self.assertEqual(call.count(" true > "), 1)
+                    with open(path, "a", encoding="utf-8", newline="") as fh:
+                        fh.write(call.replace(" true > ", " %s > " % steps[1]) + "\n")
+                with open(os.path.join(self.tmp, "r.log"), "wb") as fh:
+                    subprocess.run([shell[1], path], cwd=self.tmp, env=ENV, stdout=fh, timeout=60)
+                with open(os.path.join(self.tmp, "r.log"), encoding="utf-8") as fh:
+                    self.assertEqual(fh.read().splitlines()[1:], lines, (shell, steps))
+
     def test_the_lock_is_released_when_the_call_is_not_guarded(self):
         """`set -e` with a plain call ends the script at the step's code, never with the lock
         left behind."""

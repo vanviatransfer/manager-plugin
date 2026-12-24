@@ -111,9 +111,9 @@ against run records, not measurements):
   for the owner needs their words in this run, or a Decided entry; both are kept with the rule's
   quote and hold only while the rule still reads so. `kapat` finishes the open phases and then goes on one phase at a time.
   Since 1.0.58 a yes to the parallel question covers nothing else asked in the same message, a yes
-  to the landing-method offer below lets a waiting request go on without typing it again, and the
-  code-map pages, vault pages and skill-records row a brief requires never count as outside a
-  phase's paths.
+  to the landing-method offer below lets a waiting request go on without typing it again
+  (`kapat` drops it), and the code-map pages, vault pages and skill-records row a brief requires
+  never count as outside a phase's paths.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale
