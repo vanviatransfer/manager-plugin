@@ -259,15 +259,19 @@
   references/skill-template.md always reads `reason: owner declined` (both files are near their
   ceilings). Trigger: a training that ends with zero or only deferred proposals.
 
-### Wording fixes held back (prompt audit after 1.0.35) — at the next edit of either file
+### Wording fix held back (prompt audit after 1.0.35) — at the next edit of that file
 
-- Paths under `plugins/manager-plugin/skills/`, lines as of 1.0.35, in this order:
-  - manager/references/model-strategy.md:115-116, "is such a model decision too", fix: "is a
-    model decision too, its options the condition's models".
-  - manager/references/dispatch.md:126, "Within that lifetime, first ask the current one for the
-    brief's note", fix: "Within the cache lifetime, first ask the outgoing implementer for the
-    brief's note".
-- Trigger: the next edit of `model-strategy.md` or `dispatch.md`.
+- `plugins/manager-plugin/skills/manager/references/model-strategy.md:115-116` (lines as of 1.0.35),
+  "is such a model decision too", fix: "is a model decision too, its options the condition's models".
+- Trigger: the next edit of `model-strategy.md`.
+
+### Small notes on two agent files and the model strategy (1.0.56) — at the next edit of each
+
+- `agents/fallback.md`: its description names a `critic` type, but a critic is a researcher dispatch;
+  its deny list has `mcp__Claude_Docs` but not `mcp__claude_ai_Claude_Docs`.
+- `model-strategy.md` and `agents/worker.md`: the prompt audits left one low-harm note on each, whose
+  text is not kept here; audit the file again when it is edited.
+- Trigger: the next edit of the file in question.
 
 ### project-audit in ordinary projects (1.0.37) — on evidence
 
@@ -399,6 +403,9 @@
 - Its `plan.py` command names only `python3`; the implementer brief points to a fallback, this one
   does not. Where `python3` is missing the failure is visible and easy to get round.
 - Fix: add "(no `python3`: `python`, then `py -3`)".
+- Two more places, each at its own next edit: `manager-retro/SKILL.md`, the `usage.py` command of the
+  session's own cost, names only `python3`; `second-opinion/SKILL.md`, the `session_record.py`
+  command, goes from `python3` straight to `py -3`.
 - Trigger: the next edit of `research-brief.md`.
 
 ### Way out of a `sourced` rule when the owner chooses (1.0.54) — at the next edit there
@@ -419,6 +426,19 @@
 - Already answered: GitHub marks a PR as merged once its head commits are reachable from the base
   branch; a squash changes the SHA, so only fast-forward projects qualify; `record_row.py` accepts
   the shared review's line on every PR.
+- An easy case worked: a stack of two phases without a blocker, one joint review, one fast-forward.
+- A field result must show, on a larger stack:
+  1. the joint review's minutes against the separate reviews it avoided;
+  2. one real blocker: was the phase removed or fixed on top, and how much was reviewed again;
+  3. the hours phases with a PASS waited, and the rebases that changes of order caused;
+  4. the default branch unmoved, the landed SHA equal to the reviewed one, no merge commit, every PR
+     shown as merged;
+  5. the one reviewer covered every phase's acceptance, and no defect surfaced after landing;
+  6. a size limit: a large stack against 3 or 4 phases.
+- Build it only if 2, 4 and 5 are clean and 1 minus 3 saves time. Smallest form then: fast-forward
+  projects only, the owner's yes per run, at most 4 phases with a PASS each, one fresh reviewer over
+  the whole range, exactly that SHA landed without force; a blocker or a moved default branch → land
+  one by one.
 - Trigger: the result of a field run that tried it with the owner's yes.
 
 ### Parallel phases: a shared file with an owning phase (1.0.55) — on the field result
@@ -427,7 +447,25 @@
   shared file; the waiting phase finishes the rest, returns "waits for X" and is resumed after X
   lands. That return is no blocked phase, and its partial work gets no review: after X lands it is
   resumed, integrates, then the whole diff is reviewed.
+- First sign, against it: a waiting phase needed a fresh implementer and was resumed on a version of
+  the other phase that had not landed and then changed again in review.
+- A field result must show its total agent minutes and number of integrations, compared with starting
+  the later phase after the earlier one landed.
 - Trigger: the result of a field run that tried it.
+
+### Parallel phases: "No waiting" and foreground dispatches (1.0.56) — on evidence
+
+- `parallel.md` says to act on each return by itself; the manager's `SKILL.md` asks for foreground
+  dispatches, whose returns can come together. Background dispatches are no safe fix: `claude -p`
+  stops background subagents about 10 minutes after the last turn.
+- Trigger: a parallel run in `-p` or the SDK, or with fork mode off, or a wave held by its slowest
+  agent.
+
+### Parallel phases: fewer agents after `lock held` (1.0.56) — on the first such return
+
+- Idea: treat a `lock held` return like **Memory low**: one agent fewer for the rest of the wave.
+  Until then `docs/usage.md` tells the owner to count the heavy steps that run one at a time.
+- Trigger: one `lock held` return in a run on the 1.0.55 texts or later.
 
 ## Done
 
@@ -6569,6 +6607,32 @@ Each item in its smallest form.
 - Tests: `Release1055Test`, `StepLockTest` and the changed pins (mutation-checked); the 1.0.54
   version pin is relaxed. New pins: parallel.md 8365, brief-parallel.md 3975 characters;
   dispatch.md 18218 -> 14093, which has no ceiling. No ceiling was raised.
+
+### 176. Parallel phases: whole step under the lock, own temp folder, ask for a missing integration permission (1.0.56)
+
+- **Whole step under the lock**: `locked "<path>" cd x && <step>` held the lock for the `cd` alone;
+  the step then ran without it and the script still printed `exit 0`. Reproduced in sh, bash and
+  dash. The brief now asks for one simple command, else `sh -c '...'`, which holds the lock while its
+  last part runs.
+- **Own folder**: temporary files and logs of a parallel agent go in a new folder of its own.
+- **Missing permission**: where a project rule allows an integration only with the owner's approval,
+  the manager offers to ask for it before it falls back to one phase at a time. A plain ban is not
+  questioned; the owner's words are kept as a working-notes line.
+- **Told at the start**: parallel phases "can" shorten the time, and agents queue for locked steps;
+  `docs/usage.md` says when to ask for fewer. No computed number.
+- **Late status line**: a phase that lands after its wave's plan-only PR has it in the next one.
+- `dispatch.md`, **Rotation**: the held-back handoff wording.
+- Paid for by cuts of text that stands elsewhere for the same reader. The worktree pointer in
+  `parallel.md` was a candidate and stays: the manager may create a worktree itself and has no other
+  pointer to the rules for removing one safely.
+- Not tested live: no parallel run has used these texts. Known limit: `sh -c` hides a failure before
+  a `;` or a pipe, so the brief names neither.
+- New open entries: "No waiting" and foreground dispatches, fewer agents after `lock held`, small
+  notes on two agent files and the model strategy. Batch landing and the owning phase now say what a
+  field result must show.
+- Tests: `Release1056Test`, one behaviour test in `StepLockTest` and the changed pins
+  (mutation-checked); the 1.0.55 version pin is relaxed. Ceilings: parallel.md 8365 -> 8364;
+  brief-parallel.md stays at 3975 characters.
 
 ## Rejected
 

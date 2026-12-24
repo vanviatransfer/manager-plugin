@@ -203,7 +203,8 @@ when the project's rules allow switching it.
 The manager runs phases one by one unless you ask for parallel phases. When you do, you can also
 give the number of agents that may run at once (implementers and reviewers together); without one
 it is at most 3 phases. More at once means more integrations and reviews, since each landing makes
-the other open phases stale. The plugin ships no lock or memory script; what your machine and
+the other open phases stale. Count the heavy steps that run one at a time: if agents mostly wait at
+locks, ask for fewer; more agents then add tokens, not speed. The plugin ships no lock or memory script; what your machine and
 project need goes into the project's rules or your request. Examples from one project on a 32 GB
 machine, not defaults:
 

@@ -432,6 +432,23 @@ class StepLockTest(unittest.TestCase):
             self.assertEqual(p.returncode, 7, shell)
             self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock file")), shell)
 
+    def test_the_lock_covers_a_whole_sh_c_step(self):
+        """1.0.56: `cd x && <step>` typed bare holds the lock for the `cd` alone and still ends in
+        `exit 0`; as one `sh -c` the lock is there while the last part runs."""
+        os.mkdir(os.path.join(self.tmp, "x"))
+        lock, seen = os.path.join(self.tmp, "lock file"), os.path.join(self.tmp, "seen")
+        last = '[ -s "../lock file" ] && echo held > ../seen || echo free > ../seen'
+        with open(os.path.join(self.tmp, "last.sh"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(last + "\n")
+        for shell in self.shells:
+            for step, state in (("cd x && sh ../last.sh", "free"),
+                                ("sh -c 'cd x && sh ../last.sh'", "held")):
+                self.assertEqual(self.run_step(shell, "p1", step), ["exit", "0"], (shell, step))
+                with open(seen, encoding="utf-8") as fh:
+                    self.assertEqual(fh.read(), state + "\n", (shell, step))
+                os.remove(seen)
+                self.assertFalse(os.path.exists(lock), (shell, step))
+
     def test_held_lock_returns_75_and_stays(self):
         by = os.path.join(self.tmp, "lock file")
         with open(by, "w", encoding="utf-8") as fh:
