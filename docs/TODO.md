@@ -6612,26 +6612,31 @@ Each item in its smallest form.
 
 - **Whole step under the lock**: `locked "<path>" cd x && <step>` held the lock for the `cd` alone;
   the step then ran without it and the script still printed `exit 0`. Reproduced in sh, bash and
-  dash. The brief now asks for one simple command, else `sh -c '...'`, which holds the lock while its
-  last part runs.
+  dash. A step is now one simple command, else a script file of its own with `set -e` and one simple
+  command per line. `sh -c '...'` was dropped in review: quotes inside the step cut its script
+  short, so the last command never ran and the result was `exit 0`.
 - **Own folder**: temporary files and logs of a parallel agent go in a new folder of its own.
 - **Missing permission**: where a project rule allows an integration only with the owner's approval,
   the manager offers to ask for it before it falls back to one phase at a time. A plain ban is not
-  questioned; the owner's words are kept as a working-notes line.
+  questioned; the owner's words are kept as a working-notes line that goes verbatim into the
+  `Rulings` of both dispatches, so neither agent reads the merge as forbidden.
 - **Told at the start**: parallel phases "can" shorten the time, and agents queue for locked steps;
   `docs/usage.md` says when to ask for fewer. No computed number.
 - **Late status line**: a phase that lands after its wave's plan-only PR has it in the next one.
 - `dispatch.md`, **Rotation**: the held-back handoff wording.
-- Paid for by cuts of text that stands elsewhere for the same reader. The worktree pointer in
-  `parallel.md` was a candidate and stays: the manager may create a worktree itself and has no other
-  pointer to the rules for removing one safely.
-- Not tested live: no parallel run has used these texts. Known limit: `sh -c` hides a failure before
-  a `;` or a pipe, so the brief names neither.
+- Paid for by cuts of text that stands elsewhere for the same reader, but for one: the implementer
+  is no longer told that the orchestrator lands its plan-row text in a plan-only PR, which changes
+  nothing it does. The worktree pointer in `parallel.md` was a candidate and stays: the manager may
+  create a worktree itself and has no other pointer to the rules for removing one safely.
+- Not tested live: no parallel run has used these texts. The lock rule forbids `;`, `&`, `&&`, `||`,
+  `!`, a pipe, `$(...)` and `sh -c` in the command and in the script file, since each can hide a
+  failed or skipped step or run a part without the lock. Known limit: a step that truly needs one
+  of them has no form.
 - New open entries: "No waiting" and foreground dispatches, fewer agents after `lock held`, small
   notes on two agent files and the model strategy. Batch landing and the owning phase now say what a
   field result must show.
-- Tests: `Release1056Test`, one behaviour test in `StepLockTest` and the changed pins
-  (mutation-checked); the 1.0.55 version pin is relaxed. Ceilings: parallel.md 8365 -> 8364;
+- Tests: `Release1056Test`, behaviour tests in `StepLockTest` and the changed pins
+  (mutation-checked); the 1.0.55 version pin is relaxed. Ceilings: parallel.md 8365 -> 8363;
   brief-parallel.md stays at 3975 characters.
 
 ## Rejected

@@ -373,8 +373,8 @@ class Release0953Test(unittest.TestCase):
 
     def test_parallel_phases(self):
         rules = self.texts["parallel.md"]  # moved from dispatch.md in 1.0.55
-        for needle in ("**Parallel phases** (the exception to **Sequential phases**; only when "
-                       "the owner asks for them)",
+        for needle in ("Read by the manager skill when the owner asks for parallel phases",
+                       "**Parallel phases** (the exception to **Sequential phases**). They need",
                        "parallel phases can shorten wall-clock time but cost more tokens",
                        "At most 3 ready phases at once, each in its own clone or worktree",
                        "phases whose paths overlap run one after another",
@@ -419,8 +419,8 @@ class Release0953Test(unittest.TestCase):
                        "`review-ledger <run-id> round <k>: PASS (clean integration) at <new>; "
                        "reviewed <reviewed>; blockers: none`", "joins the **Light range**",
                        "a fix commit after the merge (`brief-parallel.md`: validation on the "
-                       "integrated tree failed) fails this, so that candidate gets a fresh "
-                       "review"):
+                       "integrated tree failed) fails this;",
+                       "when all hold (any miss or doubt → a fresh review, as in 4a step 3)"):
             self.assertIn(needle, rules)
         self.assertIn("One exception: when the full validation on the integrated tree fails, fix "
                       "it in commits after the merge (in scope, listed under `Changes`); they "
@@ -6555,9 +6555,9 @@ class Release1055Test(unittest.TestCase):
 
 
 class Release1056Test(unittest.TestCase):
-    """1.0.56: a locked step is one simple command or `sh -c`, temporary files get a folder of the
+    """1.0.56: a locked step is one simple command or a script file, temporary files get a folder of the
     agent's own, an integration that needs the owner's approval is offered before the sequential
-    fallback, and a late phase's status line has a place. The lock over a whole `sh -c` step runs in
+    fallback, and a late phase's status line has a place. The lock over a whole script file runs in
     test_poll_hint.StepLockTest."""
 
     read, pinned, ref = Release1038Test.read, Release1038Test.pinned, Release1055Test.ref
@@ -6585,7 +6585,12 @@ class Release1056Test(unittest.TestCase):
         self.pinned((
             "- Temporary files and logs go in a new folder of your own, never loose in `/tmp` or "
             "the shared scratchpad.",
-            "`<command>` is one simple command; with `cd`, `&&` or `VAR=` it is `sh -c '...'`:"),
+            "`<command>` is one simple command; a step with more (`cd`, `VAR=`, nested quotes) goes "
+            "into its own script file, run as `sh \"<file>\"`: `set -e`, then one simple command per "
+            "line. In neither: `;`, `&`, `&&`, `||`, `!`, `|` (use a file between), `$(...)`, "
+            "`sh -c`:",
+            "a conflict elsewhere → `brief-integration.md`; then `git commit` and push.",
+            "and list step 5's `<code map> check` under `Validation`."),
             self.ref("brief-parallel.md"))
 
     def test_the_start_of_parallel_phases(self):
@@ -6593,9 +6598,10 @@ class Release1056Test(unittest.TestCase):
             "otherwise tell the owner they run sequentially. If a project rule allows an "
             "integration only with the owner's approval (a plain ban stays), first offer it for "
             "this run; only a yes permits it (working-notes line `Integration approval: <method>; "
-            "owner: \"<words>\"`). If both hold, tell the owner in one line that",
-            "since each landing makes the other open phases integrate again; agents queue for "
-            "locked steps; go on only on a yes,",
+            "owner: \"<words>\"`, verbatim in both dispatches' `Rulings`). If both hold, tell the "
+            "owner in one line that",
+            "since each landing makes the other open phases integrate again, more often the more run "
+            "at once; agents queue for locked steps; go on only on a yes,",
             "never the shared checkout (a worktree: the briefs' `brief-worktrees.md` rules)",
             "into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`); a "
             "phase landing after that PR: into the next one."), self.ref("parallel.md"))

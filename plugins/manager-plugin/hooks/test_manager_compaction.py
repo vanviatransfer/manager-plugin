@@ -635,8 +635,8 @@ class SizeCeilingTest(unittest.TestCase):
     def test_parallel_references(self):
         """1.0.55: the parallel-phase rules, read only while that mode is on, moved out of
         dispatch.md (18,218 -> 14,093 characters); both files pinned at their measured lengths.
-        1.0.56: parallel.md lowered (8365 -> 8364); cuts paid for the new texts in both."""
-        for name, chars in (("parallel.md", 8364), ("brief-parallel.md", 3975)):
+        1.0.56: parallel.md lowered (8365 -> 8363); cuts paid for the new texts in both."""
+        for name, chars in (("parallel.md", 8363), ("brief-parallel.md", 3975)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
     def test_rare_path_pointers_resolve(self):

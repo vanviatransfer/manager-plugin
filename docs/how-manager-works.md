@@ -99,7 +99,7 @@ against run records, not measurements):
   shared service comes back each running agent that uses it is told once. Since 1.0.56, where a
   project rule allows an integration only with the owner's approval, the manager first offers to
   ask for it; without a yes the phases run one by one, and a plain ban is never questioned. A
-  locked step of several commands runs as one `sh -c '...'`, so the lock covers all of it, each
+  locked step of several commands runs as one script file, so the lock covers all of it, each
   agent keeps its temporary files in a new folder of its own, and the status line of a phase that
   lands after its wave's plan-only PR goes into the next one.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or

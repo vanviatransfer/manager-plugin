@@ -4,17 +4,18 @@ Read by the manager skill when the owner asks for parallel phases, and again aft
 while the `Parallel phases:` working-notes line stands. **Integration method**, **Exclusive
 resources** and **Rotation** are in `dispatch.md`.
 
-**Parallel phases** (the exception to **Sequential phases**; only when the owner asks for them).
-They need a permitted integration (**Integration method** not none) and no single designated
-push branch; otherwise tell the owner they run sequentially. If a project rule allows an
-integration only with the owner's approval (a plain ban stays), first offer it for this run; only a
-yes permits it (working-notes line `Integration approval: <method>; owner: "<words>"`). If both
-hold, tell the owner in one line that parallel phases can shorten wall-clock time but cost
-more tokens, since each landing makes the other open phases integrate again; agents queue for
-locked steps; go on only on a yes, kept as a working-notes line `Parallel phases: <ids>; agents: <n
-| no number>; floor: <free memory the owner gave | none>; owner: "<words>"`. Until the owner
-answers, the sequential order continues. A wave is every phase started until none is open; a phase
-that is blocked or whose landing waits for the owner isn't open. Per wave:
+**Parallel phases** (the exception to **Sequential phases**). They need a permitted integration
+(**Integration method** not none) and no single designated push branch; otherwise tell the owner
+they run sequentially. If a project rule allows an integration only with the owner's approval (a
+plain ban stays), first offer it for this run; only a yes permits it (working-notes line
+`Integration approval: <method>; owner: "<words>"`, verbatim in both dispatches' `Rulings`). If both
+hold, tell the owner in one line that parallel phases can shorten wall-clock time but cost more
+tokens, since each landing makes the other open phases integrate again, more often the more run at
+once; agents queue for locked steps; go on only on a yes, kept as a working-notes line `Parallel
+phases: <ids>; agents: <n | no number>; floor: <free memory the owner gave | none>; owner:
+"<words>"`. Until the owner answers, the sequential order continues. A wave is every phase started
+until none is open; a phase that is blocked or whose landing waits for the owner isn't open. Per
+wave:
 - **Limit.** At most 3 ready phases at once, each in its own clone or worktree, never the shared
   checkout (a worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming
   it. If the owner gave a number, it replaces the 3 and counts running agents: implementers and
@@ -85,7 +86,7 @@ all hold (any miss or doubt → a fresh review, as in 4a step 3):
 - `git rev-list --first-parent --count <reviewed>..<new>` is 1, and `git rev-list --parents -n 1
   <new>` gives `<new> <reviewed> <default-head>` (the default head the implementer integrated);
   a fix commit after the merge (`brief-parallel.md`: validation on the integrated tree failed)
-  fails this, so that candidate gets a fresh review;
+  fails this;
 - git 2.38 or later (`git merge-tree --write-tree` exists): `git merge-tree
   --write-tree --name-only <default-head> <reviewed>` exits 0 and its first line equals `git
   rev-parse <new>^{tree}`. With a `Code map` command, compare instead with `git diff --quiet
