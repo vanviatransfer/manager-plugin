@@ -100,7 +100,8 @@ against run records, not measurements):
   project rule allows an integration only with the owner's approval, the manager first offers to
   ask for it; without a yes the phases run one by one, and a plain ban is never questioned. A
   locked step of several commands runs as one script file, so the lock covers all of it (since
-  1.0.57 never as a command string for another shell, which can hide a failure), each
+  1.0.57 never as a command string for another shell, since 1.0.58 not as input or a script file
+  for one either: each can hide a failure), each
   agent keeps its temporary files in a new folder of its own, and the status line of a phase that
   lands after its wave's plan-only PR goes into the next one. Since 1.0.57 the owner can type
   `/paralel [agents|kapat]`; the command and plain words lead to the same rules
@@ -109,6 +110,10 @@ against run records, not measurements):
   uses start without a question. The file is never an approval: an integration that a rule reserves
   for the owner needs their words in this run, or a Decided entry; both are kept with the rule's
   quote and hold only while the rule still reads so. `kapat` finishes the open phases and then goes on one phase at a time.
+  Since 1.0.58 a yes to the parallel question covers nothing else asked in the same message, a yes
+  to the landing-method offer below lets a waiting request go on without typing it again, and the
+  code-map pages, vault pages and skill-records row a brief requires never count as outside a
+  phase's paths.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale

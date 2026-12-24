@@ -207,7 +207,8 @@ agents that may run at once (implementers and reviewers together; researchers do
 beside them. Type it in the session of the run: a run in another session isn't reached. A lock you
 add while agents run holds for those started or resumed after it.
 
-The first time in a project the manager asks one question and a bare yes accepts it: the extra
+The first time in a project the manager asks one question and a bare yes accepts it, but
+nothing else asked in the same message: the extra
 token cost, a number of agents (total memory in GB / 5, from 2 to 8), a free-memory floor (GB / 8,
 at least 2; none on macOS), the heavy steps that run one at a time, and, where a project rule
 allows an integration only with your approval, that approval. The numbers are a cautious start, not

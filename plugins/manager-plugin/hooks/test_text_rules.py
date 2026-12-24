@@ -6532,8 +6532,8 @@ class Release1055Test(unittest.TestCase):
             "tell each running agent that uses it, once: `<name> went down and is back; re-run the "
             "step it broke.`"), self.ref("parallel.md"))
         self.pinned((
-            "in a script file run in the background, and wait with your brief's end-marker wait. "
-            "One lock at a time;",
+            "in a script file run in the background, output in a file (not `<log>`); wait on it with "
+            "your brief's end-marker wait, marker `\"exit [0-9]*\"`. One lock at a time;",
             # 1.0.55: `mkdir` let two holders in on Ubuntu 26.04, which only a run there shows
             "until (set -C; echo \"<phase> <role> $$\" > \"$l\") 2>/dev/null; do ",
             "Keep `set -C`: `mkdir` lets two in on Ubuntu 26.04.",
@@ -6587,9 +6587,9 @@ class Release1056Test(unittest.TestCase):
             "into its own script file, run as `sh \"<file>\"`: `set -e`, then one simple command per "
             "line. A variable is `VAR=x <command>` or `export VAR=x`. In neither: `;`, `&`, `&&`, "
             "`||`, `!`, `|` (use a file between), unless quoted as data; `$(...)`, backticks, unless "
-            "in single quotes; a command string for another shell or interpreter, also in a "
-            "container (any `-c`, `-Command`, `cmd /c`, `eval`, `ssh`): its commands go into that "
-            "file one per line, each through the container or remote tool by itself:",
+            "in single quotes; commands for another shell or interpreter in any form (string, input, "
+            "your own script file), also in a container: they go into that file one per line, each "
+            "through the container or remote tool by itself:",
             "a conflict elsewhere → `brief-integration.md`; then `git commit` and push.",
             "and list step 5's `<code map> check` under `Validation`."),
             self.ref("brief-parallel.md"))
@@ -6605,7 +6605,8 @@ class Release1056Test(unittest.TestCase):
             "into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`); a "
             "phase landing after that PR: into the next one."), self.ref("parallel.md"))
         self.pinned((  # moved to parallel-settings.md in 1.0.57
-            "a bare yes accepts it all, and only a yes starts parallel phases:",
+            "a bare yes accepts these items only, nothing else asked there; only a yes starts "
+            "parallel phases; none given → sequential, say so once:",
             "since each landing makes the other open phases integrate again, more often the more run "
             "at once; agents queue for locked steps.",
             "3. Only when a project rule allows the integration with the owner's approval and none "
@@ -6635,10 +6636,8 @@ class Release1057Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.57")
-        self.pinned(('<img alt="version 1.0.57" '
-                     'src="https://img.shields.io/badge/version-1.0.57-blue">',
-                     "| `paralel` | "), self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pins moved to Release1058Test
+        self.pinned(("| `paralel` | ",), self.read("README.md"))
         self.pinned(("- **`paralel`** —",), self.read("docs", "skills.md"))
         todo = self.read("docs", "TODO.md")
         entry = "### 177. Typed command for parallel phases, settings saved per project (1.0.57)"
@@ -6692,12 +6691,14 @@ class Release1057Test(unittest.TestCase):
             "owner's words now (saved too); else the file's; else a proposal.",
             "each value → no question: the request is the yes.",
             "Otherwise ask only for what is missing, a proposal with it, and show all other values "
-            "and the token cost in the same message: a bare yes accepts what it shows.",
+            "and the token cost in the same message: a bare yes accepts these only.",
             "Else `parallel.md`'s two conditions first, where an integration that a rule reserves "
             "for the owner counts as permitted until they refuse it: one fails → say that phases run "
-            "sequentially, ask and save nothing. Both hold → **Saved before** or **First time**.",
-            "An added lock: every later dispatch or resume carries its `Lock` line, and none that "
-            "needs the resource starts while an agent without that line still runs and may use it. "
+            "sequentially, ask and save nothing. Both hold, now or after a later answer → **Saved "
+            "before** or **First time**.",
+            "A lock added, or set while an agent runs: every later dispatch or resume carries its "
+            "`Lock` line, and none that needs the resource starts while an agent without that line "
+            "still runs and may use it. "
             "Send running agents nothing; tell the owner that until they return, they may still use "
             "it at once.",
             "another machine → the agents and the floor, unless a rule or the request gives them; a "
@@ -6725,6 +6726,49 @@ class Release1057Test(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "manager-run-compact.sh"), encoding="utf-8") as fh:
             self.assertIn("`Integration approval: ...`", fh.read())
+
+
+class Release1058Test(unittest.TestCase):
+    """1.0.58: off comes first, a yes covers the parallel items only, the conditions are looked at
+    again after a later answer, and pages a brief requires are never outside the list. The wait
+    for a locked step runs in test_poll_hint.StepLockTest."""
+
+    read, pinned, ref = Release1038Test.read, Release1038Test.pinned, Release1055Test.ref
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.58")
+        self.pinned(('<img alt="version 1.0.58" '
+                     'src="https://img.shields.io/badge/version-1.0.58-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 178. Parallel phases: lock wait marker, required vault pages, scope of a yes, "
+                 "off first (1.0.58)")
+        self.pinned((entry, "`self-training-skills/SKILL.md:97` (\"Ask in Turkish\")"), todo)
+        self.assertLess(todo.index("### 177. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_settings(self):
+        text = self.ref("parallel-settings.md")
+        self.pinned((
+            "Off → **Off**, always. **Already on** (the `Parallel phases:` working-notes line "
+            "stands): no new request (a compaction) → it holds as it is; a request that gives no "
+            "value → tell its values, ask nothing; one that does → **Change**; either drops a `; "
+            "closing`. Else `parallel.md`'s two conditions first,",
+            "There and in such a container the floor is `none`. Unreadable → 2 agents, no floor."),
+            text)
+        self.assertNotIn("accepts it all", text)
+
+    def test_the_brief(self):
+        brief = self.ref("brief-parallel.md")
+        self.pinned((
+            "- Work only in the `Project` path. Touch only the paths the `Rulings` list; a change "
+            "needed elsewhere → `RESULT: BLOCKED`, Blocker `paths outside the list: <paths>`.",
+            "- Leave the living plan untouched. Put its plan-row text (the status line as `done (PR "
+            "#<n>)` and any change-log line) under `Changes`.",
+            "**Both.** - Always in the list: generated code-map pages, vault pages and a "
+            "skill-records row your brief requires."), brief)
 
 
 if __name__ == "__main__":
