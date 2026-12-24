@@ -70,9 +70,9 @@ agents aren't counted.
 **Integration approval.** Always the working-notes line `Integration approval: <method>; rule:
 "<quote>"; owner: "<words>"`. For later runs too: also a Decided entry (`owner-decisions.md`) that
 quotes the rule; a later run writes its line, the quote included, from it. Both count only while
-the rules on the default branch still hold that quote, the entry only while valid. Else: a rule still
-reserves the integration → ask anew, with a new entry; now a ban → the approval lapses (**Already
-on**); no rule reserves it → no approval needed.
+the rules on the default branch still hold that quote, the entry only while valid. Else: a rule
+still reserves the integration → ask anew, with a new entry; now a ban → the approval lapses
+(**Already on**); no rule reserves it → no approval needed.
 
 **Change.** A new number or value goes into the file and the `Parallel phases:` line, where a
 number replaces a limit from **Memory low** (`parallel.md`) too; more agents running → stop none.
