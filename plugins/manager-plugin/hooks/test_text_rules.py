@@ -401,7 +401,7 @@ class Release0953Test(unittest.TestCase):
                        "`brief-integration.md` alone)",
                        "`conflicts: none | code-map pages only | <files>`",
                        "**Reviewer.** Any edit of the living plan or change outside the paths the "
-                       "`Rulings` list for this phase is an out-of-scope blocker; a missing "
+                       "`Rulings` list is an out-of-scope blocker; a missing "
                        "`done` status line is neither a blocker nor a note."):
             self.assertIn(needle, parallel)
         self.assertIn("(parallel: once merged)", self.texts["SKILL.md"])
