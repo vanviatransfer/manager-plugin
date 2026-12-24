@@ -53,18 +53,18 @@ landing waits for the owner isn't open. Per wave:
 - **Locks.** Only for a resource that the project rules or the owner name and that keeps no state
   between steps (a build, static analysis, a browser, a stack each phase runs under its own
   names). Add to the `Rulings` of both dispatches `Lock <resource>: <path>`, the same absolute
-  path for all, outside every repository:
+  file path for all, outside every repository:
   `<home>/.claude/manager-runs/notes/<run-id>-lock-<resource>`.
   Everything else (a shared database, one shared stack, a port, a resource nobody named):
-  **Exclusive resources**. On each return, list this run's locks and read each `by` (`<phase>
-  <role> <process id of the holder's script>`). One whose agent no longer runs (a replacement has
-  another process id) is left over once, checked in this order, that script is dead (`kill -0
-  <process id>` fails) and its step's process is gone. Remove it only with this one command, which
-  spares a new holder:
-  `[ "$(cat "<lock>/by")" = "<the line you read>" ] && rm "<lock>/by" && rmdir "<lock>"`. Alive,
-  can't tell, or no `by` while agents run → leave it; it counts as held. With no agent running,
-  remove one without `by` with `rmdir` only; one you can't tell about is an environment problem
-  (`verify-candidate.md`).
+  **Exclusive resources**. On each return, list this run's locks and read each one's line
+  (`<phase> <role> <process id of the holder's script>`). One whose agent no longer
+  runs (a replacement has another process id) is left over once, checked in this order, that script
+  is dead (`kill -0 <process id>` fails) and its step's process is gone. Remove it only with this
+  one command, which spares a new holder:
+  `[ "$(cat "<lock>")" = "<the line you read>" ] && rm "<lock>"`. Alive, can't tell, or empty (its
+  line not written yet, or a full disk) while agents run → leave it; it counts as held. With no
+  agent running, one still empty after a minute goes with `[ -s "<lock>" ] || rm "<lock>"`; one you
+  can't tell about is an environment problem (`verify-candidate.md`).
 - **Memory low.** With a floor the project or the owner gave: read free memory before each dispatch
   or resume; below it start nothing while another agent runs, and read it again at each return.
   With or without a floor, when an agent reports a step that failed for lack of memory, the limit

@@ -39,17 +39,18 @@ and a missing `done` status line is neither a blocker nor a note. A change outsi
   One lock at a time; the step's own `timeout` goes inside, so waiting doesn't use it up:
   ```
   locked() { l=$1; shift; n=0
-    until mkdir "$l" 2>/dev/null && echo "<phase> <role> $$" > "$l/by"; do n=$((n+1))
-      [ "$n" -le 120 ] || { echo "lock held: $l by $(cat "$l/by" 2>&1)"; return 75; }
+    until (set -C; echo "<phase> <role> $$" > "$l") 2>/dev/null; do n=$((n+1))
+      [ "$n" -le 120 ] || { echo "lock held: $l by $(cat "$l" 2>&1)"; return 75; }
       sleep 15; done
-    r=0; "$@" || r=$?; rm -f "$l/by"; rmdir "$l"; return "$r"; }
+    r=0; "$@" || r=$?; rm -f "$l"; return "$r"; }
   echo "pid $$"; locked "<path>" <command> > "<log>" 2>&1 || r=$?; echo "exit $r"
   ```
+  Keep `set -C` (the shell makes the file, one caller wins): `mkdir` lets two in on Ubuntu 26.04.
   `lock held` after its 30 minutes: implementer `RESULT: BLOCKED` naming the holder; reviewer
   `not run: lock held by <holder>`. Never remove another agent's lock. Your own script was killed →
   check that it is dead (`kill -0 <pid>` fails), end its step, then remove the lock only with
-  `[ "$(cat "<path>/by")" = "<phase> <role> <pid>" ] && rm "<path>/by" && rmdir "<path>"`,
-  `<pid>` as your script printed it. No `Lock` line → your brief's rule for a held resource.
+  `[ "$(cat "<path>")" = "<phase> <role> <pid>" ] && rm "<path>"`, `<pid>` as your
+  script printed it. No `Lock` line → your brief's rule for a held resource.
 - Before you return, stop every process, browser and container you started, by its id (check
   that it still is yours: ids are reused) or own name, never by program name, and check that it is
   gone.

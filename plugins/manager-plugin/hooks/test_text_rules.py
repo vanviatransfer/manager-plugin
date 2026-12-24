@@ -6512,13 +6512,14 @@ class Release1055Test(unittest.TestCase):
             "`<home>/.claude/manager-runs/notes/<run-id>-lock-<resource>`",
             "(a shared database, one shared stack, a port, a resource nobody named): **Exclusive "
             "resources**.",
-            "(`<phase> <role> <process id of the holder's script>`). One whose agent no longer "
-            "runs (a replacement has another process id) is left over once, checked in this "
-            "order, that script is dead (`kill -0 <process id>` fails) and its step's process is "
+            "read each one's line (`<phase> <role> <process id of the holder's script>`). One whose "
+            "agent no longer runs (a replacement has another process id) is left over once, checked in "
+            "this order, that script is dead (`kill -0 <process id>` fails) and its step's process is "
             "gone. Remove it only with this one command, which spares a new holder: `[ ",
-            "Alive, can't tell, or no `by` while agents run → leave it; it counts as held. With no "
-            "agent running, remove one without `by` with `rmdir` only; one you can't tell about is "
-            "an environment problem (`verify-candidate.md`).",
+            "Alive, can't tell, or empty (its line not written yet, or a full disk) while agents "
+            "run → leave it; it counts as held. With no agent running, one still empty after a "
+            "minute goes with `[ -s \"<lock>\" ] || rm \"<lock>\"`; one you can't tell about is an "
+            "environment problem (`verify-candidate.md`).",
             "- **Memory low.** With a floor the project or the owner gave: read free memory before "
             "each dispatch or resume; below it start nothing while another agent runs, and read it "
             "again at each return. With or without a floor, when an agent reports a step that "
@@ -6532,6 +6533,10 @@ class Release1055Test(unittest.TestCase):
         self.pinned((
             "in a script file run in the background, and wait with your brief's end-marker wait. "
             "One lock at a time;",
+            # 1.0.55: `mkdir` let two holders in on Ubuntu 26.04, which only a run there shows
+            "until (set -C; echo \"<phase> <role> $$\" > \"$l\") 2>/dev/null; do ",
+            "Keep `set -C` (the shell makes the file, one caller wins): `mkdir` lets two in on "
+            "Ubuntu 26.04.",
             "`lock held` after its 30 minutes: implementer `RESULT: BLOCKED` naming the holder; "
             "reviewer `not run: lock held by <holder>`. Never remove another agent's lock.",
             "Your own script was killed → check that it is dead (`kill -0 <pid>` fails), end its "

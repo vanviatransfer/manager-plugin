@@ -92,8 +92,8 @@ against run records, not measurements):
   together. Nothing waits for the rest of the wave: a returned phase gets its review, fix round or
   landing at once, before any new phase starts. An implementer integrates a moved default branch
   once, at hand-over; the manager computes the base SHA itself with `git merge-base`. Named
-  resources that keep no state between steps (a build, a browser) are shared through a folder
-  lock held for one step; shared databases and stacks keep one holder at a time. Below a
+  resources that keep no state between steps (a build, a browser) are shared through a lock
+  file held for one step; shared databases and stacks keep one holder at a time. Below a
   given memory floor no agent starts beside another; with or without one, a step that failed for
   memory lowers the number of agents for the rest of the wave. One agent may always run. After a
   shared service comes back each running agent that uses it is told once.
