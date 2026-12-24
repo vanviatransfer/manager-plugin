@@ -386,7 +386,8 @@ class Release0953Test(unittest.TestCase):
                        "least path overlap with the other open phases first, then "
                        "the smallest diff",
                        "and no single designated push branch",
-                       "Until the owner answers, the sequential order continues."):
+                       "Until the owner answers, the sequential order continues: start none "
+                       "beside an open phase."):
             self.assertIn(needle, rules)
         # moved from parallel.md in 1.0.58
         self.assertIn("one fails → say that phases run sequentially, ask and save nothing.",
@@ -1467,9 +1468,10 @@ class Release0969Test(unittest.TestCase):
 
     def test_handoff_lines_go_into_the_notes_at_once(self):
         self.assertIn("A session the owner started with a `/session-handoff` file writes that "
-                      "file's `Owner standing:`, model-strategy, `Merge approval`, `Parallel "
-                      "phases:` and `Integration approval:` lines into its notes at once (the last "
-                      "two as `parallel-settings.md` says).", self.texts["establish-state.md"])
+                      "file's `Owner standing:`, model-strategy, `Merge approval`, `Landing "
+                      "method:`, `Parallel phases:` and `Integration approval:` lines into its notes "
+                      "at once (the last two as `parallel-settings.md` says).",
+                      self.texts["establish-state.md"])
 
     def test_session_checks_settled_in_the_handoff_are_skipped(self):
         clause = "none that the `/session-handoff` file records as applied or declined"
@@ -6719,8 +6721,8 @@ class Release1057Test(unittest.TestCase):
             "line, the quote included, from it.",
             "Both count only while the rules on the default branch still hold that quote, the entry "
             "only while valid.",
-            "The rule changed → ask anew, with a new entry; until then no new phase and no "
-            "integration by it; now a ban → the approval lapses (**Already on**).",
+            "Else: a rule still reserves the integration → ask anew, with a new entry; now a ban → "
+            "the approval lapses (**Already on**); no rule reserves it → no approval needed.",
             "more agents running → stop none. A limit from **Memory low** is never saved.",
             "add `; closing` to the line: start no new phase, bring the open ones to their end by "
             "the same rules, then remove the line after the wave's plan-only PR",
@@ -6813,11 +6815,10 @@ class Release1059Test(unittest.TestCase):
         self.pinned((
             "or when a handoff file carries them (**Handoff** first).",
             "**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines "
-            "hold as far as the owner's words reach (\"this run\" includes it), nothing asked again; "
-            "a condition fails → **Off**. Today's form: locks by resource name, once no old agent "
-            "runs; a missing `rule:` from the rules, none fits → as for a changed rule (**Integration "
-            "approval**). Not closing → before any dispatch tell the owner once: the values, the "
-            "token cost, `/paralel kapat`.",
+            "stand as after a compaction, as far as the owner's words reach (\"this run\" includes "
+            "it). Today's form: locks by resource name, set anew (**Change**); a missing `rule:` from "
+            "the rules, none fits → **Integration approval**. Not closing → before any dispatch "
+            "tell the owner once: the values, the token cost, `/paralel kapat`.",
             "unless the owner asks again. A handoff's `; closing` holds, unless the file shows that "
             "only the session's end set it.",
             # a file that can't be written keeps its words; a lost one is a missing one

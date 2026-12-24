@@ -196,9 +196,9 @@ your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.m
 compaction keeps it); edit only the line that changed, never print the block. Can't be written →
 state each line once, when set or changed. The hooks read both. A session the owner started with a
 `/session-handoff` file writes that file's `Owner standing:`, model-strategy, `Merge approval`,
-`Parallel phases:` and `Integration approval:` lines into its notes at once (the last two as
-`parallel-settings.md` says). `${CLAUDE_SESSION_ID}` in these paths is the literal id: the one
-SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in the
+`Landing method:`, `Parallel phases:` and `Integration approval:` lines into its notes at once
+(the last two as `parallel-settings.md` says). `${CLAUDE_SESSION_ID}` in these paths is the
+literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in the
 `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
 the manager skill again for the substituted id, once per compaction (a run already known to have
 no id skips it); an id found so: the same run (no context check; no new run id, unlike the

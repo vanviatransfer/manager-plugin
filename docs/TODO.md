@@ -6729,22 +6729,26 @@ Each item in its smallest form.
   no text said whether they should: "already on" named only a compaction. Asking again would reopen
   an answer the owner had given.
 - **`parallel-settings.md`, Handoff**: the file's `Parallel phases:` and `Integration approval:`
-  lines hold as far as the owner's words reach, "this run" included. Old forms are brought up to date: locks by resource name once no old agent runs, a missing
-  `rule:` quote from the rules; no fitting rule → as for a changed one. Unless the line is closing,
-  the manager tells the owner once: the values, the token cost and how to stop.
+  lines stand as after a compaction, as far as the owner's words reach, "this run" included. Old
+  forms are brought up to date: locks by resource name, set anew under the rule for a lock set while
+  an agent runs, and a missing `rule:` quote from the rules. Unless the line is closing, the manager
+  tells the owner once: the values, the token cost and how to stop.
 - **A condition that fails while the line stands** → **Off**, for a handoff, a compaction and a
   request alike. Before, it was only said for a request without a line, so a line left standing
   could turn parallel phases on again.
-- **A changed rule**: until the owner answers, no new phase starts and none integrates by that
-  method (`parallel.md`: the sequential order continues, permitted only once they approve).
+- **An approval whose rule quote no longer stands**: a rule still reserves the integration → ask
+  anew; a ban → the approval lapses; no rule reserves it → no approval needed. While the question
+  waits, `parallel.md`'s sequential order continues, now with its meaning beside open phases: none
+  starts beside an open one.
 - **Off**: a handoff's `; closing` holds, unless the file shows that only the session's end set it.
-- **`establish-state.md`**: both lines go into the new session's notes at once.
+- **`establish-state.md`**: both lines and `Landing method:` go into the new session's notes at
+  once; parallel phases can rest on that answer, which holds for this run like the approval.
 - Cut: a lost settings file has no text of its own, since a missing file already leads to the first
   question. The words for a file that can't be written stay.
 - The settings file is not written from a handoff. Later items: **Parallel settings: ideas waiting**.
 - Not tested live: no handoff has been continued with these texts.
 - Tests: `Release1059Test`, the handoff-lines pin moved (mutation-checked); the 1.0.58 version pin is
-  relaxed. Ceiling: parallel-settings.md 5195 -> 5843, a raise.
+  relaxed. Ceiling: parallel-settings.md 5195 -> 5811, a raise.
 
 ## Rejected
 

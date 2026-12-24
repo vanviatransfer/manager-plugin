@@ -640,10 +640,10 @@ class SizeCeilingTest(unittest.TestCase):
         parallel-settings.md, which the typed command `paralel` reads too.
         1.0.58: parallel.md 8342 -> 8304, brief-parallel.md 3973 -> 3971, parallel-settings.md
         5197 -> 5195; cuts of text that stands elsewhere paid for the new rules.
-        1.0.59: parallel-settings.md raised (5195 -> 5843) for phases handed over by a session
+        1.0.59: parallel-settings.md raised (5195 -> 5811) for phases handed over by a session
         handoff."""
         for name, chars in (("parallel.md", 8304), ("brief-parallel.md", 3971),
-                            ("parallel-settings.md", 5843), ("../../paralel/SKILL.md", 1314)):
+                            ("parallel-settings.md", 5811), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
     def test_rare_path_pointers_resolve(self):

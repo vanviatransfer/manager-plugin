@@ -12,11 +12,11 @@ run sequentially, ask and save nothing. Both hold, now or after a later answer �
 **First time**. An integration that a rule reserves for the owner counts as permitted until they
 refuse it.
 
-**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines hold as
-far as the owner's words reach ("this run" includes it), nothing asked again; a condition fails →
-**Off**. Today's form: locks by resource name, once no old agent runs; a missing `rule:` from the
-rules, none fits → as for a changed rule (**Integration approval**). Not closing → before any
-dispatch tell the owner once: the values, the token cost, `/paralel kapat`.
+**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines stand as
+after a compaction, as far as the owner's words reach ("this run" includes it). Today's form: locks
+by resource name, set anew (**Change**); a missing `rule:` from the rules, none fits →
+**Integration approval**. Not closing → before any dispatch tell the owner once: the values, the
+token cost, `/paralel kapat`.
 
 **The file.** `<config folder>/manager-plugin/parallel/<owner>-<repo>`: the config folder is
 `CLAUDE_CONFIG_DIR`, else `~/.claude`; the name is the last two parts of `origin`'s URL without
@@ -70,9 +70,9 @@ agents aren't counted.
 **Integration approval.** Always the working-notes line `Integration approval: <method>; rule:
 "<quote>"; owner: "<words>"`. For later runs too: also a Decided entry (`owner-decisions.md`) that
 quotes the rule; a later run writes its line, the quote included, from it. Both count only while
-the rules on the default branch still hold that quote, the entry only while valid. The rule changed
-→ ask anew, with a new entry; until then no new phase and no integration by it; now a ban → the
-approval lapses (**Already on**).
+the rules on the default branch still hold that quote, the entry only while valid. Else: a rule still
+reserves the integration → ask anew, with a new entry; now a ban → the approval lapses (**Already
+on**); no rule reserves it → no approval needed.
 
 **Change.** A new number or value goes into the file and the `Parallel phases:` line, where a
 number replaces a limit from **Memory low** (`parallel.md`) too; more agents running → stop none.
