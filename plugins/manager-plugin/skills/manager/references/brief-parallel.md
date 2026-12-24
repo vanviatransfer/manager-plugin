@@ -1,15 +1,14 @@
 # Parallel phase
 
-Read by either brief on a `Parallel: yes` dispatch field: this phase runs beside others,
-each in its own clone or worktree.
+Read by either brief on a `Parallel: yes` field: this phase runs beside others.
 
 **Implementer.**
 - Work only in the `Project` path, never in another checkout. Touch only the paths the `Rulings`
   list for this phase; a change needed outside them → `RESULT: BLOCKED`, Blocker `paths outside
   the list: <paths>`.
 - Leave the living plan untouched: no status line, no change-log line, no plan record. Put
-  the phase's plan-row text (its status line as `done (PR #<n>)` and any change-log line you would
-  have written) under `Changes` in the report. Generated code-map pages still ride your PR.
+  its plan-row text (the status line as `done (PR #<n>)` and any change-log line) under `Changes`
+  in the report. Generated code-map pages still ride your PR.
 - **Hand-over.** Don't follow the default branch while you work. When the phase's or fix round's
   changes are done, before the final validation, fetch `<default>` once. If your branch lacks its
   head, integrate that head by the dispatch's `Integration method` as `brief-integration.md` says
@@ -35,10 +34,12 @@ phase is an out-of-scope blocker; a missing `done` status line is neither a bloc
   scratchpad.
 - A `Lock <resource>: <path>` line in the `Rulings`: run each step that needs it through this
   function, in a script file run in the background, and wait with your brief's end-marker wait.
-  One lock at a time; the step's own `timeout` goes inside, so waiting doesn't use it up.
+  One lock at a time; the step's own `timeout` goes inside.
   `<command>` is one simple command; a step with more (`cd`, `VAR=`, nested quotes) goes into its
-  own script file, run as `sh "<file>"`: `set -e`, then one simple command per line. In neither:
-  `;`, `&`, `&&`, `||`, `!`, `|` (use a file between), `$(...)`, `sh -c`:
+  own script file, run as `sh "<file>"`: `set -e`, then one simple command per line. A
+  variable is `VAR=x <command>` or `export VAR=x`. In neither, unquoted: `;`, `&`, `&&`,
+  `||`, `!`, `|` (use a file between), `sh -c`, `bash -c`; outside single quotes: `$(...)`,
+  backticks:
   ```
   locked() { l=$1; shift; n=0
     until (set -C; echo "<phase> <role> $$" > "$l") 2>/dev/null; do n=$((n+1))

@@ -6,14 +6,14 @@ resources** and **Rotation** are in `dispatch.md`.
 
 **Parallel phases** (the exception to **Sequential phases**). They need a permitted integration
 (**Integration method** not none) and no single designated push branch; otherwise tell the owner
-they run sequentially. If a project rule allows an integration only with the owner's approval (a
-plain ban stays), first offer it for this run; only a yes permits it (working-notes line
-`Integration approval: <method>; owner: "<words>"`, verbatim in both dispatches' `Rulings`). If both
-hold, tell the owner in one line that parallel phases can shorten wall-clock time but cost more
-tokens, since each landing makes the other open phases integrate again, more often the more run at
-once; agents queue for locked steps; go on only on a yes, kept as a working-notes line `Parallel
-phases: <ids>; agents: <n | no number>; floor: <free memory the owner gave | none>; owner:
-"<words>"`. Until the owner answers, the sequential order continues. A wave is every phase started
+they run sequentially. An integration that a project rule allows only with the owner's approval is
+permitted once they give it (a plain ban stays). When both can hold, first read
+`parallel-settings.md` (also for a change or off) and go on only as it says. Keep a working-notes
+line `Parallel phases: <ids>; agents: <n | no number>; floor: <free memory the owner gave | none>;
+locks: <resources | none>; owner: "<words>"`; with `; closing` at its end, start no new phase
+(**Off** there). An `Integration approval:` line goes verbatim into both dispatches' `Rulings`, and
+into the `Integrate ... by <method>` message of a phase dispatched before the owner's yes. Until the
+owner answers, the sequential order continues. A wave is every phase started
 until none is open; a phase that is blocked or whose landing waits for the owner isn't open. Per
 wave:
 - **Limit.** At most 3 ready phases at once, each in its own clone or worktree, never the shared

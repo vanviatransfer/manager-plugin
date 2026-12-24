@@ -200,12 +200,26 @@ when the project's rules allow switching it.
 
 ### Parallel phases on one machine
 
-The manager runs phases one by one unless you ask for parallel phases. When you do, you can also
-give the number of agents that may run at once (implementers and reviewers together); without one
-it is at most 3 phases. More at once means more integrations and reviews, since each landing makes
+The manager runs phases one by one unless you ask for parallel phases: type `/paralel` (in full
+`/manager-plugin:paralel`), or say it in plain words during a run. `/paralel 5` sets the number of
+agents that may run at once (implementers and reviewers together; researchers don't count),
+`/paralel kapat` goes back to one phase at a time: open phases are finished, no new one starts
+beside them. Type it in the session of the run: a run in another session isn't reached.
+
+The first time in a project the manager asks one question and a bare yes accepts it: the extra
+token cost, a number of agents (total memory in GB / 5, from 2 to 8), a free-memory floor (GB / 8,
+at least 2; none on macOS), the heavy steps that run one at a time, and, where a project rule
+allows an integration only with your approval, that approval. The numbers are a cautious start, not
+a measurement. The settings are saved in `<config folder>/manager-plugin/parallel/<owner>-<repo>`
+(the config folder is `CLAUDE_CONFIG_DIR`, else `~/.claude`), per project and per machine; later
+uses start with them and only tell you. Another machine asks again for the agents and the floor, a
+cloud session, which doesn't keep the file, for everything. The file never holds an approval, and a
+project rule beats it. If you want no number, say so: then at most 3 phases run at once.
+
+More at once means more integrations and reviews, since each landing makes
 the other open phases stale. Count the heavy steps that run one at a time: if agents mostly wait at
-locks, ask for fewer; more agents then add tokens, not speed. The plugin ships no lock or memory script; what your machine and
-project need goes into the project's rules or your request. Examples from one project on a 32 GB
+locks, ask for fewer; more agents then add tokens, not speed. The plugin ships no lock or memory
+script; what your project needs beyond these settings goes into its rules or your request. Examples from one project on a 32 GB
 machine, not defaults:
 
 - A free-memory wait before a heavy step: at least 4 GB free, waiting at most 10 minutes, and

@@ -635,8 +635,11 @@ class SizeCeilingTest(unittest.TestCase):
     def test_parallel_references(self):
         """1.0.55: the parallel-phase rules, read only while that mode is on, moved out of
         dispatch.md (18,218 -> 14,093 characters); both files pinned at their measured lengths.
-        1.0.56: parallel.md lowered (8365 -> 8363); cuts paid for the new texts in both."""
-        for name, chars in (("parallel.md", 8363), ("brief-parallel.md", 3975)):
+        1.0.56: parallel.md lowered (8365 -> 8363); cuts paid for the new texts in both.
+        1.0.57: both lowered (8363 -> 8342, 3975 -> 3974); the start rules moved to the new
+        parallel-settings.md, which the typed command `paralel` reads too."""
+        for name, chars in (("parallel.md", 8342), ("brief-parallel.md", 3974),
+                            ("parallel-settings.md", 4564), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
     def test_rare_path_pointers_resolve(self):
@@ -739,6 +742,9 @@ class ReferencePointerTest(unittest.TestCase):
         self.assertIn("references/research-brief.md",
                       " ".join(self.texts["research-step.md"].split()))
         named.add("research-brief.md")
+        # The parallel settings, reached through parallel.md and the typed command (1.0.57).
+        self.assertIn("`parallel-settings.md`", self.texts["parallel.md"])
+        named.add("parallel-settings.md")
         for name in self.texts:
             if name == "SKILL.md":
                 continue
@@ -754,7 +760,7 @@ class ReferencePointerTest(unittest.TestCase):
     def test_references_state_their_trigger(self):
         for name in ("approach-check.md", "code-map-check.md", "dispatch.md", "establish-state.md",
                      "final-report.md", "improvement-pass.md", "landing.md",
-                     "model-strategy.md", "no-report.md", "parallel.md",
+                     "model-strategy.md", "no-report.md", "parallel.md", "parallel-settings.md",
                      "plan-only-pr.md", "recurring-blocker.md", "review-round.md",
                      "research-step.md", "run-record.md", "self-training-due.md",
                      "session-check.md", "verify-candidate.md"):
@@ -1234,7 +1240,7 @@ class LightReviewTierTest(unittest.TestCase):
     def test_new_text_fits_100_columns(self):
         for name in ("brief-light-range.md", "dispatch.md", "review-round.md",
                      "final-report.md", "establish-state.md", "parallel.md",
-                     "brief-parallel.md"):
+                     "brief-parallel.md", "parallel-settings.md"):
             for number, line in enumerate(read(os.path.join(REFS, name)).splitlines(), 1):
                 self.assertLessEqual(len(line), 100, "%s:%d" % (name, number))
 

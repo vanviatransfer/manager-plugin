@@ -476,6 +476,37 @@ class StepLockTest(unittest.TestCase):
                     self.assertEqual(fh.read().lstrip("\n"), said, (shell, step, lines))
                 self.assertFalse(os.path.exists(lock), (shell, step, lines))
 
+    def test_quoted_marks_and_variables(self):
+        """1.0.57: the forbidden marks count as shell syntax only, so a quoted test filter reaches
+        the step whole, as `<command>` and in a script file; a variable reaches the step on its
+        own line or by `export`, never alone on a line."""
+        def write(name, *lines):
+            with open(os.path.join(self.tmp, name), "w", encoding="utf-8", newline="") as fh:
+                fh.write("\n".join(lines) + "\n")
+        write("say.sh", "state=free", '[ -s "lock file" ] && state=held',
+              'printf "%s\\n" "$state $1 ${STEP_NOTE:-unset}" > seen')
+        marks = "a|b & (c); !d && e || f"
+        single = marks + " $(touch ran) `touch ran`"
+        lock = os.path.join(self.tmp, "lock file")
+        for shell in self.shells:
+            for step, lines, said in (
+                    ('sh ./say.sh "%s"' % marks, (), "held %s unset" % marks),
+                    ("sh ./say.sh '%s'" % single, (), "held %s unset" % single),
+                    ('sh "step.sh"', ("sh ./say.sh '%s'" % single,), "held %s unset" % single),
+                    ('sh "step.sh"', ("STEP_NOTE=x sh ./say.sh v",), "held v x"),
+                    ('sh "step.sh"', ("export STEP_NOTE=x", "sh ./say.sh v"), "held v x"),
+                    ('sh "step.sh"', ("STEP_NOTE=x", "sh ./say.sh v"), "held v unset")):
+                write("step.sh", "set -e", *lines)
+                write("seen", "nothing")
+                self.assertEqual(self.run_step(shell, "p1", step), ["exit", "0"], (shell, step))
+                with open(os.path.join(self.tmp, "seen"), encoding="utf-8") as fh:
+                    self.assertEqual(fh.read(), said + "\n", (shell, step, lines))
+                self.assertFalse(os.path.exists(os.path.join(self.tmp, "ran")), (shell, step))
+                self.assertFalse(os.path.exists(lock), (shell, step))
+            # `VAR=x <command>` is no `<command>`: it needs the script file
+            self.assertEqual(self.run_step(shell, "p1", "STEP_NOTE=x sh ./say.sh v"),
+                             ["exit", "127"], shell)
+
     def test_held_lock_returns_75_and_stays(self):
         by = os.path.join(self.tmp, "lock file")
         with open(by, "w", encoding="utf-8") as fh:

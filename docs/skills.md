@@ -3,7 +3,7 @@
 Back to the [README](../README.md). Moved from the README; the text is unchanged
 apart from link paths and the repository name; later versions add to it.
 
-A Claude Code plugin with ten skills:
+A Claude Code plugin with eleven skills:
 
 - **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
   for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
@@ -230,3 +230,12 @@ A Claude Code plugin with ten skills:
   Where they fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one
   for a behavior that began with a new model, one for the project's own hooks or agent code.
   It changes nothing until you pick items, which then land through a reviewed PR.
+- **`paralel`** — turns parallel phases on or off (since 1.0.57). Only you start it, by typing
+  `/manager-plugin:paralel` (or `/paralel`, unless another command has that name): alone it starts
+  them, with a number (`5`) it sets how many implementers and reviewers may run at once, with
+  `kapat` or `off` it goes back to one phase at a time. The first use in a project asks once, with
+  a proposal for this machine; the answer is saved per project outside the repository, so later uses
+  start without a question. In a session without a manager run it starts one, whose model-strategy
+  question stays. The rules are the manager's own (`references/parallel-settings.md`), so asking in
+  plain words during a run does the same. Details: [Install and use](usage.md), "Parallel phases on
+  one machine".
