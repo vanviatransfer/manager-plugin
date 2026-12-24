@@ -269,8 +269,14 @@
 
 - `agents/fallback.md`: its description names a `critic` type, but a critic is a researcher dispatch;
   its deny list has `mcp__Claude_Docs` but not `mcp__claude_ai_Claude_Docs`.
-- `model-strategy.md` and `agents/worker.md`: the prompt audits left one low-harm note on each, whose
-  text is not kept here; audit the file again when it is edited.
+- Turkish named where the manager's `SKILL.md` says "the owner's language" (Turkish unless they say
+  otherwise), so an owner who writes another language gets two rules. Under
+  `plugins/manager-plugin/skills/`, lines as of 1.0.57:
+  `manager/references/model-strategy.md:26-27` ("ask in Turkish"), `living-plan/SKILL.md:138` ("ask
+  in Turkish"), `self-training-skills/SKILL.md:98` ("Ask in Turkish") and `:188` ("Short, in
+  Turkish"). Fix: "in the owner's language"; the Turkish question text stays as the template.
+- `plugins/manager-plugin/agents/worker.md:22` (as of 1.0.57), "only files this phase changed": a
+  worker's dispatch names no phase. Fix: "only files this task changed".
 - Trigger: the next edit of the file in question.
 
 ### project-audit in ordinary projects (1.0.37) — on evidence
@@ -466,6 +472,16 @@
 - Idea: treat a `lock held` return like **Memory low**: one agent fewer for the rest of the wave.
   Until then `docs/usage.md` tells the owner to count the heavy steps that run one at a time.
 - Trigger: one `lock held` return in a run on the 1.0.55 texts or later.
+
+### Parallel settings: ideas waiting (1.0.57) — on evidence
+
+- A cloud environment variable for the settings, since a cloud session doesn't keep the file.
+  Trigger: the first parallel run in a cloud session.
+- Counting agents across sessions. Trigger: two parallel runs exhaust one machine.
+- A proposal from recorded runs instead of the memory rule. Trigger: three parallel runs recorded.
+- An English twin, `parallel`. Trigger: someone else asks for it.
+- Check in a live client, the desktop app included, that the bare `/paralel` reaches the skill.
+  Trigger: the first use after the install.
 
 ## Done
 
@@ -6631,13 +6647,49 @@ Each item in its smallest form.
 - Not tested live: no parallel run has used these texts. The lock rule forbids `;`, `&`, `&&`, `||`,
   `!`, a pipe, `$(...)` and `sh -c` in the command and in the script file, since each can hide a
   failed or skipped step or run a part without the lock. Known limit: a step that truly needs one
-  of them has no form.
+  of them as shell syntax has no form (since 1.0.57 the text says that marks quoted as data, as
+  in a test filter, are fine).
 - New open entries: "No waiting" and foreground dispatches, fewer agents after `lock held`, small
   notes on two agent files and the model strategy. Batch landing and the owning phase now say what a
   field result must show.
 - Tests: `Release1056Test`, behaviour tests in `StepLockTest` and the changed pins
   (mutation-checked); the 1.0.55 version pin is relaxed. Ceilings: parallel.md 8365 -> 8363;
   brief-parallel.md stays at 3975 characters.
+
+### 177. Typed command for parallel phases, settings saved per project (1.0.57)
+
+- **Why**: the owner had to write the number of agents, the memory floor, the locks, the yes to the
+  token cost and any integration approval into every request.
+- **`paralel`**: a skill only the owner can start, by typing it: alone, with a number, or `kapat` /
+  `off`. It is a door to rules in the manager's references and costs no context until typed. The
+  Turkish spelling is the owner's; skills have no alias.
+- **`parallel-settings.md`**: read by the command and by plain words alike. One question the first
+  time, then the saved values with a one-line note. One file per project and machine in the
+  plugin's config folder, beside the retro flag, never in the repository.
+- **Approvals never live in that file.** An integration a rule reserves: a working-notes line for
+  the run that quotes the rule, and for later runs also a Decided entry that quotes it; both hold
+  only while the rule still reads so. A plain ban stays. The line goes into both dispatches' `Rulings` as before, and
+  now also into the `Integrate` message of a phase dispatched before the yes.
+- **Proposal**: agents = total GB / 5, from 2 to 8; floor = total GB / 8, at least 2. A judgment, not
+  a measurement: nothing measured shows that more agents finish sooner; the floor and the locks
+  protect the machine, not a low number. No floor on macOS or under a container's memory limit,
+  where free memory can't be read simply.
+- **Order and gaps**: the two conditions for parallel phases come before any question or save, for
+  the typed command too. A use that asks for a missing value shows all values and the token cost. A
+  lock added during a wave holds from the next dispatch or resume on; running agents get no message.
+- `brief-parallel.md`: how a locked step gets a variable (`VAR=x <command>` or `export`; alone on a
+  line it reaches no later command), and backticks forbidden like `$(...)`. Quoted marks are fine
+  as data only (a test filter). A command string for another shell or interpreter, also in a
+  container, is never a step: `bash -lc "<build>; <next>"` hid a failed build. Its commands go into
+  the step's script file one per line, each through the container or remote tool by itself.
+- The compaction hook's list of working-notes lines names the approval line too.
+- Paid for in `parallel.md` by the start rules that moved, in `brief-parallel.md` by repeated words
+  and three reason clauses, in the marketplace description (at its word limit) by hook details.
+- Not tested live: the typed command in a real client, and the memory commands on macOS and in a
+  container. The new texts still need their prompt audit before the series is declared done.
+- Tests: `Release1057Test`, behaviour cases in `StepLockTest`, moved needles (mutation-checked); the
+  1.0.56 version pin is relaxed. Ceilings: parallel.md 8363 -> 8342, brief-parallel.md 3975 ->
+  3973; new: parallel-settings.md 5197, paralel/SKILL.md 1314.
 
 ## Rejected
 

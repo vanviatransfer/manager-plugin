@@ -375,7 +375,6 @@ class Release0953Test(unittest.TestCase):
         rules = self.texts["parallel.md"]  # moved from dispatch.md in 1.0.55
         for needle in ("Read by the manager skill when the owner asks for parallel phases",
                        "**Parallel phases** (the exception to **Sequential phases**). They need",
-                       "parallel phases can shorten wall-clock time but cost more tokens",
                        "At most 3 ready phases at once, each in its own clone or worktree",
                        "phases whose paths overlap run one after another",
                        "(never `manager-plugin:worker`)", "plus `Parallel: yes`",
@@ -389,6 +388,9 @@ class Release0953Test(unittest.TestCase):
                        "and no single designated push branch",
                        "Until the owner answers, the sequential order continues."):
             self.assertIn(needle, rules)
+        # moved from parallel.md in 1.0.57
+        self.assertIn("Parallel phases can shorten wall-clock time but cost more tokens",
+                      self.texts["parallel-settings.md"])
         for brief in ("implementer-brief.md", "reviewer-brief.md"):
             self.assertIn("- `Parallel: yes` → `brief-parallel.md`.", self.texts[brief])
             self.assertIn("Parallel: <yes; parallel phase only>", self.texts[brief])
@@ -399,7 +401,7 @@ class Release0953Test(unittest.TestCase):
                        "`brief-integration.md` alone)",
                        "`conflicts: none | code-map pages only | <files>`",
                        "**Reviewer.** Any edit of the living plan or change outside the paths the "
-                       "`Rulings` list for this phase is an out-of-scope blocker; a missing "
+                       "`Rulings` list is an out-of-scope blocker; a missing "
                        "`done` status line is neither a blocker nor a note."):
             self.assertIn(needle, parallel)
         self.assertIn("(parallel: once merged)", self.texts["SKILL.md"])
@@ -424,7 +426,7 @@ class Release0953Test(unittest.TestCase):
             self.assertIn(needle, rules)
         self.assertIn("One exception: when the full validation on the integrated tree fails, fix "
                       "it in commits after the merge (in scope, listed under `Changes`); they "
-                      "forfeit the clean integration, so the candidate gets a fresh review.",
+                      "forfeit the clean integration.",
                       " ".join(self.texts["brief-parallel.md"].split()))
         self.assertIn("(or a **Clean integration**)", self.texts["SKILL.md"])
         self.assertIn("a fresh review (parallel phases: **Clean integration**",
@@ -2238,7 +2240,7 @@ class Release0987Test(unittest.TestCase):
                       "ask the user.", line)
 
     def test_version_and_notes(self):
-        self.assertIn("A Claude Code plugin with ten skills:", self.readme)  # 1.0.37
+        self.assertIn("A Claude Code plugin with eleven skills:", self.readme)  # 1.0.57
         self.assertIn("- **`second-opinion`** —", self.readme)
         self.assertIn("a settled decision, a repeat consult, every question round or inside a "
                       "manager phase)", self.readme)
@@ -6471,7 +6473,7 @@ class Release1055Test(unittest.TestCase):
     def test_limit_and_order(self):
         self.pinned((
             "`Parallel phases: <ids>; agents: <n | no number>; floor: <free memory the "
-            "owner gave | none>; owner: \"<words>\"`",
+            "owner gave | none>; locks: <resources | none>; owner: \"<words>\"`",
             "A wave is every phase started until none is open; a phase that is blocked or whose "
             "landing waits for the owner isn't open.",
             "If the owner gave a number, it replaces the 3 and counts running agents: implementers "
@@ -6534,15 +6536,14 @@ class Release1055Test(unittest.TestCase):
             "One lock at a time;",
             # 1.0.55: `mkdir` let two holders in on Ubuntu 26.04, which only a run there shows
             "until (set -C; echo \"<phase> <role> $$\" > \"$l\") 2>/dev/null; do ",
-            "Keep `set -C` (the shell makes the file, one caller wins): `mkdir` lets two in on "
-            "Ubuntu 26.04.",
-            "`lock held` after its 30 minutes: implementer `RESULT: BLOCKED` naming the holder; "
+            "Keep `set -C`: `mkdir` lets two in on Ubuntu 26.04.",
+            "`lock held` (30 minutes): implementer `RESULT: BLOCKED` naming the holder; "
             "reviewer `not run: lock held by <holder>`. Never remove another agent's lock.",
             "Your own script was killed → check that it is dead (`kill -0 <pid>` fails), end its "
             "step, then remove the lock only with `[ ",
             "`<pid>` as your script printed it.",
             "stop every process, browser and container you started, by its id (check that it still "
-            "is yours: ids are reused) or own name, never by program name,"),
+            "is yours) or own name, never by program name,"),
                     self.ref("brief-parallel.md"))
 
     def test_docs(self):
@@ -6565,10 +6566,7 @@ class Release1056Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.56")
-        self.pinned(('<img alt="version 1.0.56" '
-                     'src="https://img.shields.io/badge/version-1.0.56-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1057Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 176. Parallel phases: whole step under the lock, own temp folder, ask for a "
                  "missing integration permission (1.0.56)")
@@ -6585,26 +6583,35 @@ class Release1056Test(unittest.TestCase):
         self.pinned((
             "- Temporary files and logs go in a new folder of your own, never loose in `/tmp` or "
             "the shared scratchpad.",
-            "`<command>` is one simple command; a step with more (`cd`, `VAR=`, nested quotes) goes "
+            "`<command>` is one simple command; a step with more (`cd`, `VAR=`) goes "
             "into its own script file, run as `sh \"<file>\"`: `set -e`, then one simple command per "
-            "line. In neither: `;`, `&`, `&&`, `||`, `!`, `|` (use a file between), `$(...)`, "
-            "`sh -c`:",
+            "line. A variable is `VAR=x <command>` or `export VAR=x`. In neither: `;`, `&`, `&&`, "
+            "`||`, `!`, `|` (use a file between), unless quoted as data; `$(...)`, backticks, unless "
+            "in single quotes; a command string for another shell or interpreter, also in a "
+            "container (any `-c`, `-Command`, `cmd /c`, `eval`, `ssh`): its commands go into that "
+            "file one per line, each through the container or remote tool by itself:",
             "a conflict elsewhere → `brief-integration.md`; then `git commit` and push.",
             "and list step 5's `<code map> check` under `Validation`."),
             self.ref("brief-parallel.md"))
 
     def test_the_start_of_parallel_phases(self):
         self.pinned((
-            "otherwise tell the owner they run sequentially. If a project rule allows an "
-            "integration only with the owner's approval (a plain ban stays), first offer it for "
-            "this run; only a yes permits it (working-notes line `Integration approval: <method>; "
-            "owner: \"<words>\"`, verbatim in both dispatches' `Rulings`). If both hold, tell the "
-            "owner in one line that",
-            "since each landing makes the other open phases integrate again, more often the more run "
-            "at once; agents queue for locked steps; go on only on a yes,",
+            "otherwise tell the owner they run sequentially. An integration that a project rule "
+            "allows only with the owner's approval is permitted once they give it (a plain ban "
+            "stays).",
+            "An `Integration approval:` line goes verbatim into both dispatches' `Rulings`, and into "
+            "the `Integrate ... by <method>` message of a phase dispatched before the owner's yes.",
             "never the shared checkout (a worktree: the briefs' `brief-worktrees.md` rules)",
             "into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`); a "
             "phase landing after that PR: into the next one."), self.ref("parallel.md"))
+        self.pinned((  # moved to parallel-settings.md in 1.0.57
+            "a bare yes accepts it all, and only a yes starts parallel phases:",
+            "since each landing makes the other open phases integrate again, more often the more run "
+            "at once; agents queue for locked steps.",
+            "3. Only when a project rule allows the integration with the owner's approval and none "
+            "stands (a plain ban stays): the rule quoted, and the approval for this and later runs",
+            "Always the working-notes line `Integration approval: "
+            "<method>; rule: \"<quote>\"; owner: \"<words>\"`."), self.ref("parallel-settings.md"))
 
     def test_handoff_wording(self):
         self.pinned(("Within the cache lifetime, first ask the outgoing implementer for the "
@@ -6617,6 +6624,107 @@ class Release1056Test(unittest.TestCase):
                     self.read("docs", "usage.md"))
         self.pinned(("without a yes the phases run one by one, and a plain ban is never "
                      "questioned.",), self.read("docs", "how-manager-works.md"))
+
+
+class Release1057Test(unittest.TestCase):
+    """1.0.57: the typed command `paralel` and plain words lead to one reference,
+    `parallel-settings.md`, with settings saved per project and machine, never an approval."""
+
+    read, pinned, ref = Release1038Test.read, Release1038Test.pinned, Release1055Test.ref
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.57")
+        self.pinned(('<img alt="version 1.0.57" '
+                     'src="https://img.shields.io/badge/version-1.0.57-blue">',
+                     "| `paralel` | "), self.read("README.md"))
+        self.pinned(("- **`paralel`** —",), self.read("docs", "skills.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 177. Typed command for parallel phases, settings saved per project (1.0.57)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 176. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertLess(todo.index("### Parallel settings: ideas waiting"),
+                        todo.index("## Done"))
+        # the two notes 1.0.56 left without their places
+        self.pinned(("`manager/references/model-strategy.md:26-27`",
+                     "`plugins/manager-plugin/agents/worker.md:22`"), todo)
+
+    def test_the_command(self):
+        with open(os.path.join(SKILLS, "paralel", "SKILL.md"), encoding="utf-8") as fh:
+            raw = fh.read()
+        front = raw.split("---")[1]
+        self.assertEqual(re.findall(r"^([A-Za-z-]+):", front, re.M),
+                         ["name", "description", "argument-hint", "disable-model-invocation"])
+        self.assertIn("\nname: paralel\n", front)
+        self.assertIn("\ndisable-model-invocation: true\n", front)
+        paths = re.findall(r"\$\{CLAUDE_SKILL_DIR\}/([^`]+)`", raw)
+        self.assertEqual(paths, ["../manager/references/parallel-settings.md"])
+        self.assertTrue(os.path.isfile(os.path.join(SKILLS, "manager", "references",
+                                                    os.path.basename(paths[0]))))
+        self.pinned((
+            "It is their request for this run, once: a copy brought back by a compaction asks for "
+            "nothing new.",
+            "Anything else → name these forms and stop; an open run goes on unchanged.",
+            "or the file `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists →",
+            "- No run here, `kapat` or `off` → say that nothing runs in parallel here, and stop.",
+            "Its model-strategy gate and every other gate stay."), " ".join(raw.split()))
+
+    def test_both_doors_lead_to_the_settings(self):
+        self.pinned(("When both can hold, first read `parallel-settings.md` (also for a change or "
+                     "off) and go on only as it says.",
+                     "with `; closing` at its end, start no new phase (**Off** there)."),
+                    self.ref("parallel.md"))
+        self.pinned(("when the owner asks for parallel phases, in plain words or by typing "
+                     "`/manager-plugin:paralel`,",
+                     "no new request (a compaction) → it holds as it is;"),
+                    self.ref("parallel-settings.md"))
+
+    def test_the_settings(self):
+        text = self.ref("parallel-settings.md")
+        self.pinned((
+            "`<config folder>/manager-plugin/parallel/<owner>-<repo>`: the config folder is "
+            "`CLAUDE_CONFIG_DIR`, else `~/.claude`;",
+            "Write it only on the owner's yes below or their later change, never before,",
+            "It holds numbers and names, never an approval: a line that claims one is ignored.",
+            "**Which value counts.** A project rule's (say so if they gave another); else the "
+            "owner's words now (saved too); else the file's; else a proposal.",
+            "each value → no question: the request is the yes.",
+            "Otherwise ask only for what is missing, a proposal with it, and show all other values "
+            "and the token cost in the same message: a bare yes accepts what it shows.",
+            "Else `parallel.md`'s two conditions first, where an integration that a rule reserves "
+            "for the owner counts as permitted until they refuse it: one fails → say that phases run "
+            "sequentially, ask and save nothing. Both hold → **Saved before** or **First time**.",
+            "An added lock: every later dispatch or resume carries its `Lock` line, and none that "
+            "needs the resource starts while an agent without that line still runs and may use it. "
+            "Send running agents nothing; tell the owner that until they return, they may still use "
+            "it at once.",
+            "another machine → the agents and the floor, unless a rule or the request gives them; a "
+            "missing line → that one; an integration approval (item 3 below) → that.",
+            "divided by 5, to the nearest whole number, at least 2 and at most 8.",
+            "(implementers and reviewers; researchers don't count)",
+            "Floor: total GB divided by 8, to the nearest whole number, at least 2 GB. 1 GB is "
+            "1048576 kB.",
+            "free is `MemAvailable`, in Git Bash `MemFree`.",
+            "Never call a number safe or faster,",
+            "also a Decided entry (`owner-decisions.md`) that quotes the rule; a later run writes its "
+            "line, the quote included, from it.",
+            "Both count only while the rules on the default branch still hold that quote, the entry "
+            "only while valid.",
+            "The rule changed → ask anew, with a new entry; now a ban → the approval lapses,",
+            "more agents running → stop none. A limit from **Memory low** is never saved.",
+            "add `; closing` to the line: start no new phase, bring the open ones to their end by "
+            "the same rules, then remove the line after the wave's plan-only PR",
+            "The file stays; the next run is sequential unless the owner asks again."), text)
+        for name, home in (("Locks", "parallel.md"), ("Memory low", "parallel.md")):
+            self.assertIn("**%s**" % name, text)
+            self.assertIn("**%s.**" % name, self.ref(home))
+        self.assertIn("## Decided entry", self.ref("owner-decisions.md"))
+        # a compaction without a notes file keeps the approval line too
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "manager-run-compact.sh"), encoding="utf-8") as fh:
+            self.assertIn("`Integration approval: ...`", fh.read())
 
 
 if __name__ == "__main__":
