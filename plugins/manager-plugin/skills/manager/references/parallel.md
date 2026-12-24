@@ -13,9 +13,9 @@ number>; floor: <free memory the owner gave | none>; locks: <resources | none>; 
 with `; closing` at its end, start no new phase
 (**Off** there). An `Integration approval:` line goes verbatim into both dispatches' `Rulings`, and
 into the `Integrate ... by <method>` message of a phase dispatched before the owner's yes. Until the
-owner answers, the sequential order continues. A wave is every phase started
-until none is open; a phase that is blocked or whose landing waits for the owner isn't open. Per
-wave:
+owner answers, the sequential order continues: start none beside an open phase. A wave is every
+phase started until none is open; a phase that is blocked or whose landing waits for the owner isn't
+open. Per wave:
 - **Limit.** At most 3 ready phases at once, each in its own clone or worktree, never the shared
   checkout (a worktree: the briefs' `brief-worktrees.md` rules), each dispatch's `Project` naming
   it. If the owner gave a number, it replaces the 3 and counts running agents: implementers and
@@ -42,7 +42,7 @@ wave:
   landing after that PR: into the next one. Generated code-map pages stay in the phase PRs.
   Write each run-record line in the same turn as that landing's ledger comment, through
   `scripts/record_row.py` with the phase's agent ids (`references/run-record.md`).
-- Land order, when several candidates may land: least path overlap with the other open phases
+- Land order: least path overlap with the other open phases
   first, then the smallest diff (`git diff --shortstat`).
 - Each landing makes the other open phases stale. One still being implemented or fixed takes the
   new head in at its hand-over (`brief-parallel.md`): no `INTEGRATE` line, not counted. Any other:

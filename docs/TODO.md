@@ -482,6 +482,12 @@
 - An English twin, `parallel`. Trigger: someone else asks for it.
 - Check in a live client, the desktop app included, that the bare `/paralel` reaches the skill.
   Trigger: the first use after the install.
+- A handoff continued on another machine: the `Parallel phases:` line has no `machine`, so its agents
+  and floor would hold there unchecked (1.0.59). Trigger: the first parallel handoff continued on
+  another machine or in the cloud.
+- Save the values a handoff carried over in the settings file, which is written only on the owner's
+  yes there or a later change (1.0.59). Trigger: an owner is asked again for values a handoff had
+  quoted.
 
 ## Done
 
@@ -6716,6 +6722,33 @@ Each item in its smallest form.
 - Tests: `Release1058Test`, the real wait loops and a stand-in shell in `StepLockTest`, moved pins
   (mutation-checked); the 1.0.57 version pin is relaxed. Ceilings: parallel.md 8342 -> 8304,
   brief-parallel.md 3973 -> 3971, parallel-settings.md 5197 -> 5195.
+
+### 179. Parallel phases go on across a session handoff (1.0.59)
+
+- **Why**: two sessions continued from a handoff ran phases in parallel without a new request, and
+  no text said whether they should: "already on" named only a compaction. Asking again would reopen
+  an answer the owner had given.
+- **`parallel-settings.md`, Handoff**: the file's `Parallel phases:` and `Integration approval:`
+  lines stand as after a compaction, as far as the owner's words reach, "this run" included. Old
+  forms are brought up to date: locks by resource name, set anew under the rule for a lock set while
+  an agent runs, and a missing `rule:` quote from the rules. Unless the line is closing, the manager
+  tells the owner once: the values, the token cost and how to stop.
+- **A condition that fails while the line stands** → **Off**, for a handoff, a compaction and a
+  request alike. Before, it was only said for a request without a line, so a line left standing
+  could turn parallel phases on again.
+- **An approval whose rule quote no longer stands**: a rule still reserves the integration → ask
+  anew; a ban → the approval lapses; no rule reserves it → no approval needed. While the question
+  waits, `parallel.md`'s sequential order continues, now with its meaning beside open phases: none
+  starts beside an open one.
+- **Off**: a handoff's `; closing` holds, unless the file shows that only the session's end set it.
+- **`establish-state.md`**: both lines and `Landing method:` go into the new session's notes at
+  once; parallel phases can rest on that answer, which holds for this run like the approval.
+- Cut: a lost settings file has no text of its own, since a missing file already leads to the first
+  question. The words for a file that can't be written stay.
+- The settings file is not written from a handoff. Later items: **Parallel settings: ideas waiting**.
+- Not tested live: no handoff has been continued with these texts.
+- Tests: `Release1059Test`, the handoff-lines pin moved (mutation-checked); the 1.0.58 version pin is
+  relaxed. Ceiling: parallel-settings.md 5195 -> 5811, a raise.
 
 ## Rejected
 
