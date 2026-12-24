@@ -197,3 +197,23 @@ browser per project, the remote-session server at user level), what that loses, 
 
 At the end of a run the manager leaves a clean shared checkout on `origin/<default>` (detached),
 when the project's rules allow switching it.
+
+### Parallel phases on one machine
+
+The manager runs phases one by one unless you ask for parallel phases. When you do, you can also
+give the number of agents that may run at once (implementers and reviewers together); without one
+it is at most 3 phases. More at once means more integrations and reviews, since each landing makes
+the other open phases stale. The plugin ships no lock or memory script; what your machine and
+project need goes into the project's rules or your request. Examples from one project on a 32 GB
+machine, not defaults:
+
+- A free-memory wait before a heavy step: at least 4 GB free, waiting at most 10 minutes, and
+  always before taking a lock, never while holding one. Free memory is read differently per system:
+  `MemAvailable` in `/proc/meminfo` on Linux, only `MemFree` in Git Bash, `vm_stat` on macOS.
+- At most 2 browser pages open at once.
+- Its own clone, ports, compose project name and throwaway database per phase.
+- One heavy step at a time per agent (a build, static analysis, the full test suite).
+- Named resources to lock for one step: the build, static analysis, the browser. A shared
+  database or one shared stack is not such a resource: it keeps one agent at a time.
+
+These limit only what runs at the same time. Tests are never reduced.

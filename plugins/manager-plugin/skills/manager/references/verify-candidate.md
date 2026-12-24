@@ -20,6 +20,8 @@ the diff requires them; a setup PR: only vault and map files, `.codemap.json` an
 `AGENTS.md`/`CLAUDE.md` `rules-hint` edits. One records row in the records file of a skill the
 phase's `Notes` cite passes too.
 
+A parallel phase's base SHA: `references/parallel.md`, **Base SHA**.
+
 After an integration (4a), the base SHA becomes the default head the implementer integrated, once
 `git merge-base --is-ancestor` confirms it is in the candidate; list the rules files again as on
 it (`references/establish-state.md`, item 3).

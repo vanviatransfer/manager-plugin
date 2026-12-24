@@ -130,7 +130,7 @@ decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <
 before its run-record row (`references/run-record.md`).
 A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
 blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A clean integration
-(`references/dispatch.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;
+(`references/parallel.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;
 blockers: none` after its `INTEGRATE` line, with the same `Light check: ...; light range base
 <sha>` line, and its landing joins the **Light range** like a light-checked PR's.
 

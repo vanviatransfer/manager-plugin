@@ -408,6 +408,27 @@
   written way on.
 - Trigger: the next edit of `auto-train.md` or of Train step 7.
 
+### Parallel phases: batch landing (1.0.55) — on the field result
+
+- Each landing makes the other open phases stale; where landings need a linear history, each of
+  those then needs a new full review. Idea: phases with a PASS wait for ones about to finish, 3 or
+  4 are rebased into one linear stack, one new independent review covers every phase's acceptance
+  at the stack's last SHA, then one fast-forward lands them. A phase others wait for is not held
+  back; a phase with a problem leaves the stack and the rest is reviewed again.
+- It breaks today's step 4a (each PR's head is its reviewed SHA), so it needs its own rule.
+- Already answered: GitHub marks a PR as merged once its head commits are reachable from the base
+  branch; a squash changes the SHA, so only fast-forward projects qualify; `record_row.py` accepts
+  the shared review's line on every PR.
+- Trigger: the result of a field run that tried it with the owner's yes.
+
+### Parallel phases: a shared file with an owning phase (1.0.55) — on the field result
+
+- Phases whose paths overlap run one after another. Idea: the dispatch names the phase that owns a
+  shared file; the waiting phase finishes the rest, returns "waits for X" and is resumed after X
+  lands. That return is no blocked phase, and its partial work gets no review: after X lands it is
+  resumed, integrates, then the whole diff is reviewed.
+- Trigger: the result of a field run that tried it.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -6515,6 +6536,39 @@ Each item in its smallest form.
   the way out of a `sourced` rule when the owner chooses.
 - Tests: `Release1054Test` and the changed pins (mutation-checked); the 1.0.53 version pin is
   relaxed. Ceilings: auto-train.md 4160 -> 4154, session-handoff SKILL.md 8357 -> 8355 characters.
+
+### 175. Parallel phases: own file, agent limit, hand-over integration, step locks (1.0.55)
+
+- Why: a long owner-ordered parallel run was held to 3 phases, waited for whole waves, and ran low
+  on memory with several agents on one machine.
+- **Own file**: the rules and **Clean integration** moved from `dispatch.md` to
+  `references/parallel.md`, read only while the mode is on; without it nothing changes.
+- **Limit and order**: a number the owner gives replaces the 3 phases and counts running
+  implementers and reviewers together. Each return is acted on at once; waiting work of open phases
+  goes before a new phase. A wave is every phase started until none is open; a blocked phase or one
+  waiting for the owner isn't open, so it holds no slot.
+- **Hand-over**: the implementer integrates a moved default branch once, before its final
+  validation; no `INTEGRATE` line, not counted. The manager computes the base SHA with `git
+  merge-base`, never takes the reported one, and lists the rules files again when it moved.
+- **Locks**: a lock file held for one step, only for named resources that keep no state;
+  shared databases and stacks keep **Exclusive resources**. No expiry by age: a killed holder's step
+  may still run, so only the manager clears a leftover, and only while the file still holds the dead
+  script's line (it holds the script's process id), never a new holder's lock. The function
+  also releases its lock when a step fails under `set -e`. No script ships.
+  The shell makes the file (`set -C`): the `mkdir` of Ubuntu 26.04 (uutils coreutils 0.10.0)
+  returns 0 to several callers at once (294 of 300 rounds with 6 callers; GNU 9.4: 0 of 300).
+  No shipped hook or script takes a coreutils call as a claim: the two that need one use
+  Python's `O_EXCL` (`search_nudge.py`, `record_row.py`).
+- **Memory, environment, processes**: below a given memory floor no agent starts beside another;
+  with or without a floor, a step that failed for memory lowers the agent limit for the rest
+  of the wave, kept in the working-notes line; one agent may always run. Running agents are told
+  once when a shared service is back; each agent closes what it started.
+- Not tested live: no parallel run has used these texts. Known cost: more agents mean more
+  integrations and reviews where landings need a linear history.
+- New open entries: batch landing, a shared file with an owning phase.
+- Tests: `Release1055Test`, `StepLockTest` and the changed pins (mutation-checked); the 1.0.54
+  version pin is relaxed. New pins: parallel.md 8365, brief-parallel.md 3975 characters;
+  dispatch.md 18218 -> 14093, which has no ceiling. No ceiling was raised.
 
 ## Rejected
 

@@ -3,17 +3,19 @@ skills/manager/scripts/poll_hint.py, on synthetic commands.
 python3 -m unittest discover -s <this folder>"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(HERE))  # portability.py, in the plugin folder
 import portability  # noqa: E402
-from test_prefer_plugin_agents import ENV, MANAGER  # noqa: E402
+from test_prefer_plugin_agents import ENV, MANAGER, command_in  # noqa: E402
 
 sys.path.insert(0, os.path.join(MANAGER, "scripts"))
 import poll_hint  # noqa: E402
@@ -266,6 +268,213 @@ class HookTest(unittest.TestCase):
         self.assertEqual(self.run_hook(poll, TMPDIR=inside, TEMP=inside, TMP=inside),
                          (0, "", ""))
         self.assertEqual(os.listdir(inside), [])
+
+    def test_the_step_lock_of_parallel_phases(self):
+        """1.0.55: a script holding `locked` (brief-parallel.md) runs in the background and is
+        waited for with the marker wait; the same loop typed inline is blocked once."""
+        inline = command_in(os.path.join(MANAGER, "references", "brief-parallel.md"), "locked()")
+        wait = "timeout 540 sh -c 'until grep -qx END r.log; do sleep 15; done'"
+        for command, background, code in (
+                ('sh "/tmp/x/build step.sh" > "/tmp/x/build.sum" 2>&1', True, 0),
+                (wait, False, 0), (inline, False, 2), (inline, False, 0)):
+            got = self.run_hook(data(command, "Bash", background, agent_id="lock"))
+            self.assertEqual(got[0], code, (command, got))
+
+
+@unittest.skipIf(shutil.which("sh") is None, "no sh on PATH")
+class StepLockTest(unittest.TestCase):
+    """1.0.55: `locked` as brief-parallel.md gives it, run under each shell found; only its wait
+    is shortened."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(portability.rmtree, self.tmp)
+        block = command_in(os.path.join(MANAGER, "references", "brief-parallel.md"), "locked()")
+        self.assertNotRegex(block, r"\b(local|function)\b|\[\[")
+        self.assertIn("-le 120 ]", block)
+        self.assertIn("sleep 15;", block)
+        self.block = block.replace("sleep 15;", "sleep 1;")
+        # portability.bash: a bare `bash` can start WSL's on Windows
+        found = (("sh", shutil.which("sh")), ("bash", portability.bash()),
+                 ("dash", shutil.which("dash")))
+        self.shells = [(name, path) for name, path in found if path]
+
+    def script(self, name, step, tries=120, first=""):
+        text = self.block.replace("-le 120 ]", "-le %d ]" % tries)
+        for slot, value in (('"<path>"', '"$PWD/lock file"'), ("<command>", step),
+                            ('"<log>"', '"%s.log"' % name), ("<phase> <role>", name)):
+            self.assertIn(slot, text)
+            text = text.replace(slot, value)
+        with open(os.path.join(self.tmp, name + ".sh"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(first + text + "\n")
+        return name + ".sh"
+
+    def run_step(self, shell, *args, **kw):
+        p = subprocess.run([shell[1], self.script(*args, **kw)], cwd=self.tmp, env=ENV,
+                           capture_output=True, timeout=60)
+        words = p.stdout.decode().split()
+        self.assertEqual(words[0], "pid")
+        return words[2:]
+
+    def removals(self):
+        """The removal command of each text, with its slots for the lock and the line."""
+        out = []
+        for name in ("parallel.md", "brief-parallel.md"):
+            with open(os.path.join(MANAGER, "references", name), encoding="utf-8") as fh:
+                found = re.findall(r"`(\[ \"\$\(cat [^`]*)`", " ".join(fh.read().split()))
+            self.assertEqual(len(found), 1, name)
+            out.append(re.sub(r"<lock>|<path>", "lock file", re.sub(
+                r'= "<[^"]*>"', '= "$1"', found[0])))
+        return out
+
+    def sh(self, shell, command, *args):
+        return subprocess.run([shell[1], "-c", command, "sh", *args], cwd=self.tmp, env=ENV,
+                              capture_output=True, timeout=60).returncode
+
+    def start(self, shell, name, step):
+        """A running holder and its lock line, whose process id is the one its script printed."""
+        own = "%d.sh" % len(os.listdir(self.tmp))  # a running script's file is never rewritten
+        os.replace(os.path.join(self.tmp, self.script(name, step)), os.path.join(self.tmp, own))
+        p = subprocess.Popen([shell[1], own], cwd=self.tmp, env=ENV,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.addCleanup(p.stdout.close)
+        pid = p.stdout.readline().decode().split()[1]
+        return p, "%s %s" % (name, pid), pid
+
+    def wait_by(self, line):
+        by, end = os.path.join(self.tmp, "lock file"), time.monotonic() + 30
+        while time.monotonic() < end:
+            try:
+                with open(by, encoding="utf-8") as fh:
+                    if fh.read() == line + "\n":
+                        return
+            except OSError:
+                pass
+            time.sleep(0.1)
+        self.fail("no lock held by " + line)
+
+    def test_the_removal_spares_a_live_second_holder(self):
+        """The first holder's step ends by itself while its lock is looked at and a waiting script
+        with the same phase and role takes it: the removal leaves that lock."""
+        lock = os.path.join(self.tmp, "lock file")
+        for shell in self.shells:
+            for removal in self.removals():
+                first, line, pid = self.start(shell, "p1", "sleep 1")
+                self.wait_by(line)
+                second, new, _ = self.start(
+                    shell, "p1", "sh -c 'until [ -f go ]; do sleep 1; done'")
+                self.assertEqual(first.wait(timeout=60), 0)
+                self.wait_by(new)
+                self.assertNotEqual(self.sh(shell, 'kill -0 "$1"', pid), 0)
+                self.assertNotEqual(self.sh(shell, removal, line), 0)
+                self.wait_by(new)
+                open(os.path.join(self.tmp, "go"), "w").close()
+                self.assertEqual(second.wait(timeout=60), 0)
+                os.remove(os.path.join(self.tmp, "go"))
+                self.assertFalse(os.path.exists(lock))
+
+    def test_the_removal_clears_a_dead_holders_lock(self):
+        lock = os.path.join(self.tmp, "lock file")
+        for shell in self.shells:
+            for removal in self.removals():
+                p, line, pid = self.start(shell, "p1", "sleep 2")
+                self.wait_by(line)
+                self.assertEqual(self.sh(shell, 'kill -0 "$1"', pid), 0)
+                self.assertEqual(self.sh(shell, 'kill -9 "$1"', pid), 0)
+                p.wait(timeout=60)
+                self.assertNotEqual(self.sh(shell, 'kill -0 "$1"', pid), 0)
+                self.wait_by(line)
+                self.assertEqual(self.sh(shell, removal, line), 0)
+                self.assertFalse(os.path.exists(lock))
+
+    def test_an_empty_lock_file_counts_as_held(self):
+        """Made but its line not written yet: a waiting script leaves it, and the text's removal
+        takes only an empty one."""
+        lock = os.path.join(self.tmp, "lock file")
+        with open(os.path.join(MANAGER, "references", "parallel.md"), encoding="utf-8") as fh:
+            found = re.findall(r'`(\[ -s [^`]*)`', fh.read())
+        self.assertEqual(len(found), 1)
+        removal = found[0].replace("<lock>", "lock file")
+        for shell in self.shells:
+            open(lock, "w").close()
+            self.assertEqual(self.run_step(shell, "p1", "touch ran", tries=1), ["exit", "75"])
+            self.assertEqual(os.path.getsize(lock), 0)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "ran")))
+            self.assertEqual(self.sh(shell, removal), 0)
+            self.assertFalse(os.path.exists(lock))
+            with open(lock, "w", encoding="utf-8") as fh:
+                fh.write("p9 reviewer 1\n")
+            self.sh(shell, removal)
+            self.assertTrue(os.path.exists(lock))
+            os.remove(lock)
+
+    def test_exit_code_and_release(self):
+        """The step's own code comes out, a killed step's too, and the lock is gone after it, also
+        under `set -e`."""
+        lock = os.path.join(self.tmp, "lock file")
+        for shell in self.shells:
+            for first in ("", "set -e\n", "set -eu\n"):
+                for step, code in (("true", "0"), ("sh -c 'exit 7'", "7"),
+                                   ("sh -c 'kill -9 $$'", "137")):
+                    self.assertEqual(self.run_step(shell, "p1", step, first=first),
+                                     ["exit", code], (shell, first, step))
+                    self.assertFalse(os.path.exists(lock), (shell, first, step))
+
+    def test_the_lock_is_released_when_the_call_is_not_guarded(self):
+        """`set -e` with a plain call ends the script at the step's code, never with the lock
+        left behind."""
+        self.assertEqual(self.block.count(" || r=$?; echo "), 1)
+        self.block = self.block.replace(" || r=$?; echo ", "; echo ")
+        for shell in self.shells:
+            name = self.script("p1", "sh -c 'exit 7'", first="set -e\n")
+            p = subprocess.run([shell[1], name], cwd=self.tmp, env=ENV, timeout=60,
+                               stdout=subprocess.DEVNULL)
+            self.assertEqual(p.returncode, 7, shell)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock file")), shell)
+
+    def test_held_lock_returns_75_and_stays(self):
+        by = os.path.join(self.tmp, "lock file")
+        with open(by, "w", encoding="utf-8") as fh:
+            fh.write("p9 reviewer\n")
+        for shell in self.shells:
+            self.assertEqual(self.run_step(shell, "p1", "touch ran", tries=1), ["exit", "75"])
+            with open(os.path.join(self.tmp, "p1.log"), encoding="utf-8") as fh:
+                self.assertRegex(fh.read(), r"^lock held: .*/lock file by p9 reviewer\n$")
+            self.assertTrue(os.path.exists(by))
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "ran")))
+
+    # noclobber, as in `locked`: on Ubuntu 26.04 `mkdir` can succeed for two callers at once
+    PROBE = "(set -C; : > in) 2>/dev/null || echo clash >> clash; "
+
+    def test_one_holder_at_a_time(self):
+        step = "sh -c '%scat \"lock file\" >> order; sleep 1; rm -f in'" % self.PROBE
+        running = [subprocess.Popen([path, self.script("%s%d" % (name, k), step)],
+                                    cwd=self.tmp, env=ENV, stdout=subprocess.PIPE)
+                   for name, path in self.shells for k in (1, 2)]
+        self.assertEqual([p.communicate(timeout=90)[0].split()[2:] for p in running],
+                         [[b"exit", b"0"]] * len(running))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "clash")))
+        with open(os.path.join(self.tmp, "order"), encoding="utf-8") as fh:
+            self.assertEqual(sorted(line.split()[0] for line in fh),
+                             sorted("%s%d" % (name, k) for name, _ in self.shells for k in (1, 2)))
+
+    def test_the_probe_catches_a_lock_that_does_not_lock(self):
+        self.assertEqual(self.block.count("(set -C; "), 1)
+        self.block = self.block.replace("(set -C; ", "(")
+        clash = os.path.join(self.tmp, "clash")
+        for shell in self.shells:
+            first, _, _ = self.start(
+                shell, "p1", "sh -c '%suntil [ -f go ]; do sleep 1; done; rm -f in'" % self.PROBE)
+            end = time.monotonic() + 30
+            while not os.path.exists(os.path.join(self.tmp, "in")) and time.monotonic() < end:
+                time.sleep(0.1)
+            self.assertFalse(os.path.exists(clash), shell)
+            self.assertEqual(self.run_step(shell, "p2", "sh -c '%s'" % self.PROBE), ["exit", "0"])
+            self.assertTrue(os.path.exists(clash), shell)
+            open(os.path.join(self.tmp, "go"), "w").close()
+            self.assertEqual(first.wait(timeout=60), 0)
+            for name in ("clash", "go"):
+                os.remove(os.path.join(self.tmp, name))
 
 
 if __name__ == "__main__":
