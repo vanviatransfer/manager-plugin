@@ -33,6 +33,7 @@ CWD = "/home/tester/proj"
 # Bash commands refused from CWD.
 BLOCK_BASH = [
     "find / -name codemap.py -path '*manager*'",
+    "find / -name CLAUDE.md",  # a rules file: the search nudge passes it, this guard doesn't
     "find -L / -name x", "find . / -name x", "find -H -- / -name x", "find / -type f",
     # Git Bash, Cygwin and WSL drive roots, any letter and case
     "find /c -name x", "find /c/ -name x", "find /C -name x", "find /d/ -name x",

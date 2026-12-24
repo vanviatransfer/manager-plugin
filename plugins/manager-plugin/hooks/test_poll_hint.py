@@ -24,8 +24,7 @@ HOOK = os.path.join(HERE, "poll-hint.sh")
 
 # (tool, command, run_in_background) of commands that poll.
 FLAGGED = (
-    ("Bash", "timeout 590 bash -c 'until grep -q DONE out.log; do sleep 5; done'", False),
-    ("Bash", "timeout 300 sh -c 'until grep -q DONE x.log; do sleep 5; done'", False),
+    ("Bash", "timeout 590 bash -c 'until grep -q DONE out.log; do sleep 2; done'", False),
     ("Bash", "for i in $(seq 1 40); do grep -q OK r.log && break; sleep 60; done", False),
     ("Bash", "until [ -s r.txt ]; do sleep 20; done", False),
     ("Bash", "while ! [ -f x ]; do sleep 30; done", False),
@@ -61,6 +60,8 @@ FLAGGED = (
 )
 # (tool, command, run_in_background) of commands that pass.
 PASSED = (
+    ("Bash", "timeout 590 bash -c 'until grep -q DONE out.log; do sleep 5; done'", False),
+    ("Bash", "timeout 300 sh -c 'until grep -q DONE x.log; do sleep 5; done'", False),
     ("Bash", "sleep 2", False),
     ("Bash", "pytest -q", False),
     ("Bash", "timeout 600 pytest", False),
@@ -165,6 +166,33 @@ class ReviewNotesTest(unittest.TestCase):
             self.assertEqual(poll_hint.classify("Bash", command, background), kind, command)
 
 
+class MarkerSleepTest(unittest.TestCase):
+    """1.0.60: a marker wait may check every 3 s (10 s before)."""
+
+    def kind(self, limit, test, body):
+        return poll_hint.classify("Bash", "timeout %s sh -c 'until %s; do %s; done'"
+                                  % (limit, test, body), False)
+
+    def test_the_minimum_is_three_seconds(self):
+        for body, kind in (("sleep 2", "poll"), ("sleep 2.9", "poll"), ("sleep 0.04m", "poll"),
+                           ("sleep 3", "marker"), ("sleep 3s", "marker"), ("sleep 5", "marker"),
+                           ("sleep 10", "marker"), ("sleep 0.1m", "marker"),
+                           ("sleep $n", "poll"), ("sleep 15; sleep 1", "poll"),
+                           ("sleep 1; sleep 15", "poll"), ("sleep 3; sleep 15", "marker")):
+            self.assertEqual(self.kind(600, "grep -qx END r.log", body), kind, body)
+        self.assertEqual(self.kind(601, "grep -qx END r.log", "sleep 3"), "poll")
+
+    def test_a_wait_that_fits_both_forms_is_a_marker_wait(self):
+        probe = "curl -sf localhost:1"
+        piped = probe + " | grep -q ok"
+        for limit, test, body, kind in (
+                (300, piped, "sleep 2", "ready"), (300, piped, "sleep 3", "marker"),
+                (300, piped, "sleep 5", "marker"), (600, piped, "sleep 5", "marker"),
+                (600, piped, "sleep 2", "poll"), (601, piped, "sleep 5", "poll"),
+                (300, probe, "sleep 5", "ready"), (301, probe, "sleep 5", "poll")):
+            self.assertEqual(self.kind(limit, test, body), kind, (limit, test, body))
+
+
 class LineTest(unittest.TestCase):
 
     def setUp(self):
@@ -242,8 +270,7 @@ class HookTest(unittest.TestCase):
         return p.returncode, p.stdout.decode(), p.stderr.decode()
 
     def test_blocks_once_per_agent_then_allows(self):
-        poll = data("timeout 590 bash -c 'until grep -q DONE out.log; do sleep 5; done'",
-                    agent_id="a1")
+        poll = data("until grep -q DONE out.log; do sleep 5; done", agent_id="a1")
         code, out, err = self.run_hook(poll)
         self.assertEqual((code, out), (2, ""), err)
         self.assertTrue(err.startswith("manager-plugin: a wait or poll loop: "), err)

@@ -271,6 +271,60 @@ class SearchNudgeTest(unittest.TestCase):
         self.assertEqual(self.bash("rg foo", cwd=os.path.join(self.root, "src", "pkg")), 0)
         self.assertEqual(self.hook("Grep", pattern="foo")[0], 2, "narrow ones didn't count")
 
+    # 1.0.60: a `find` for rules files only is no broad search ...
+    RULES_FINDS = (
+        "find . -name CLAUDE.md", "find . -name 'CLAUDE.md' -o -name \"AGENTS.md\" | head",
+        "find . -iname claude.md", "find . -iname 'Review.md' -type f",
+        "find . \\( -name CLAUDE.md -o -name AGENTS.md \\) -not -path './.git/*'",
+        "find . '(' -name CLAUDE.md -or -name REVIEW.md ')' ! -path '*/node_modules/*' -print",
+        "find . -path ./node_modules -prune -o -name CLAUDE.md -print",
+        "find . \\( -path ./a -o -path ./b \\) -prune -o -name AGENTS.md -print",
+        "find src -path '*/pkg/*' -name CLAUDE.md", "find . -regex '.*pkg.*' -name CLAUDE.md",
+        "find . -name CLAUDE.md -exec grep -n foo {} \\;",
+        "find . -name CLAUDE.md -exec grep -Hn foo {} +",
+        "find . -name CLAUDE.md -exec cat {} + -o -name AGENTS.md -print",
+        "find . -name CLAUDE.md | xargs grep -n foo", "find . -name CLAUDE.md -print0 | xargs -0 cat",
+        "find . -name CLAUDE.md; grep -rn foo src/pkg",
+        "find . -name CLAUDE.md; find src -name AGENTS.md; find vault -name '*.md'",
+        "find . -name CLAUDE.md | while read f; do grep -n foo \"$f\"; done")
+    # ... but the block stays where it lists other files, or may feed or stand beside a search.
+    OTHER_FINDS = (
+        "find . -name CLAUDE.md -o -name '*.py'", "find . -name '*.md'", "find . -name claude.md",
+        "find . -type f", "find . -path '*/CLAUDE.md'", "find . -regex '.*CLAUDE.md'",
+        "find . -name CLAUDE.md -o -path '*.py'", "find . -regex '.*py' -o -name CLAUDE.md",
+        "find . -name CLAUDE.md -o -type f", "find . -name CLAUDE.md , -type f",
+        "find . -not -name CLAUDE.md", "find . ! \\( -name CLAUDE.md -o -name AGENTS.md \\)",
+        "find . -type f \\( -name CLAUDE.md -o -size +9k \\)",
+        "find . -path ./node_modules -prune", "find . -name",
+        "find . -name CLAUDE.md; grep -rn foo .", "rg foo; find . -name CLAUDE.md",
+        "find . -name CLAUDE.md; find . -name '*.py'",
+        "find . -name CLAUDE.md -exec grep -rn foo . \\;",
+        "find . -name CLAUDE.md -exec cat {} + -exec rg foo . \\;",
+        "find . -name CLAUDE.md -execdir sh -c 'rg foo' \\;",
+        "find . -name CLAUDE.md | xargs dirname | xargs grep -rn foo",
+        "find . -name CLAUDE.md | xargs -I{} sh -c 'grep -rn foo .'",
+        "grep -rn foo $(find . -name CLAUDE.md -exec dirname {} \\;)",
+        "find . -name CLAUDE.md | while read f; do rg foo $(dirname $f); done")
+
+    @needs_sh
+    def test_a_find_for_rules_files_leaves_the_block_unspent(self):
+        for cmd in self.RULES_FINDS[:5]:
+            self.assertEqual(self.hook("Bash", command=cmd), (0, ""), cmd)
+        self.assertEqual(self.bash("find . -name CLAUDE.md; grep -rn foo ."), 2)
+        self.new_session("other names")
+        self.assertEqual(self.bash("find . -name CLAUDE.md -o -name '*.py'"), 2)
+
+    def test_which_finds_are_for_rules_files_only(self):
+        cfg = json.loads(CONFIG)
+
+        def broad(cmd):
+            _, targets = search_nudge.scan_command(cmd, SL(self.root))
+            return any(search_nudge.is_broad(p, c, self.root, cfg) for p, c in targets)
+        for cmd in self.RULES_FINDS:
+            self.assertFalse(broad(cmd), cmd)
+        for cmd in self.OTHER_FINDS:
+            self.assertTrue(broad(cmd), cmd)
+
     @needs_sh
     def test_map_query_first_prevents_the_block(self):
         script = os.path.join(SCRIPTS, "codemap.py")

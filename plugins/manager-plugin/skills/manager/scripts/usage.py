@@ -195,18 +195,19 @@ new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits`
   commands, those the hook blocks in the foreground (a sleep/poll loop, more than one, a
   PowerShell loop with a sleep); foreground marker waits, apart and in no poll count, the form the
   implementer and reviewer briefs prescribe (exactly one loop, in the foreground, inside `timeout
-  N` with N <= 600, every sleep >= 10 s, testing a marker or summary file); background poll-loop
-  commands, the `run_in_background` calls that only wait. A service readiness wait (the hook's
-  other allowed form) counts in none. The last three count on the sender's line (the agent whose
-  transcript holds the SendMessage calls, usually the orchestrator; 0 on the others):
-  resume-nudge blocks, SendMessage results that are an error (or say blocked) and hold the resume
-  nudge's line (`resume_nudge.py`'s `LINE`: its fixed opening and `ended its turn`); resume
-  resends, blocks whose next SendMessage to the same target sends the same message within 60
-  seconds of the block; blocks then fresh dispatch, blocks followed by an Agent (or Task) call
-  within 10 minutes (600 seconds) after the block and before the next SendMessage to that target
-  (the caller switched to a fresh agent; a later dispatch is another phase's; without timestamps
-  none counts). Changes are judged against the call record's `cwd` as the repository's root, as
-  for `--after-green` (and with its limitation).
+  N` with N <= 600, every sleep >= 3 s, testing a marker or summary file; the minimum was 10 s
+  before 1.0.60, so don't compare the poll and marker counts with an older version's); background
+  poll-loop commands, the `run_in_background` calls that only wait. A service readiness wait (the
+  hook's other allowed form) counts in none, one that also fits the marker form as a marker wait.
+  The last three count on the sender's line (the agent whose transcript holds the SendMessage
+  calls, usually the orchestrator; 0 on the others): resume-nudge blocks, SendMessage results that
+  are an error (or say blocked) and hold the resume nudge's line (`resume_nudge.py`'s `LINE`: its
+  fixed opening and `ended its turn`); resume resends, blocks whose next SendMessage to the same
+  target sends the same message within 60 seconds of the block; blocks then fresh dispatch, blocks
+  followed by an Agent (or Task) call within 10 minutes (600 seconds) after the block and before
+  the next SendMessage to that target (the caller switched to a fresh agent; a later dispatch is
+  another phase's; without timestamps none counts). Changes are judged against the call record's
+  `cwd` as the repository's root, as for `--after-green` (and with its limitation).
 
 The tool names are printed, never their inputs, paths or commands; `unknown` (one `tools` line)
 for a transcript that can't be read (and every `waits` field). `--since` bounds them too.

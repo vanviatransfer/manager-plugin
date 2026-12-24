@@ -14,15 +14,15 @@ refuse it.
 
 **Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines stand as
 after a compaction, as far as the owner's words reach ("this run" includes it). Today's form: locks
-by resource name, set anew (**Change**); a missing `rule:` from the rules, none fits →
-**Integration approval**. Not closing → before any dispatch tell the owner once: the values, the
-token cost, `/paralel kapat`.
+by resource name, set anew (**Change**, file untouched); a missing `rule:` from the rules, none
+fits → **Integration approval**. Not closing → before any dispatch tell the owner once: the values,
+the token cost, `/paralel kapat`.
 
 **The file.** `<config folder>/manager-plugin/parallel/<owner>-<repo>`: the config folder is
 `CLAUDE_CONFIG_DIR`, else `~/.claude`; the name is the last two parts of `origin`'s URL without
 `.git` (no remote: the shared checkout's folder name), each space replaced by `-`. Write it only on
-the owner's yes below or their later change, never before, with these lines (leave out one that a
-project rule settles):
+the owner's yes below or their later change, never before, with these lines (none that a project
+rule settles):
 
 ```
 agents: <n | no number>
@@ -63,7 +63,7 @@ Git Bash), in kB: `MemTotal`; free is `MemAvailable`, in Git Bash `MemFree`. A l
 `/sys/fs/cgroup/memory.max` (a container, in bytes) is the total. macOS: `sysctl -n hw.memsize`,
 in bytes.
 There and in such a container the floor is `none`. Unreadable → 2 agents, no floor. Locks: the
-steps of the project's validation that build, analyse the whole code or drive a browser, and keep no
+project's validation steps that build, analyse the whole code or drive a browser, and keep no
 state (**Locks**, `parallel.md`). Never call a number safe or faster, and say that other sessions'
 agents aren't counted.
 

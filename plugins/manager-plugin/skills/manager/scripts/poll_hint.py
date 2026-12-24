@@ -20,14 +20,17 @@ LINE for a subagent, MAIN_LINE for the main session) when it is:
   removed, nothing remains. A background job that does real work passes; the allowed forms don't
   apply to the background.
 
-Allowed (owner decision, 0.9.39), in the foreground only (no `run_in_background`, no lone `&`):
+Allowed (owner decision, 0.9.39; the 3 s: 1.0.60), in the foreground only (no
+`run_in_background`, no lone `&`):
 - a marker wait: exactly one poll loop, inside `timeout N` (`timeout [opts] N sh -c '<loop>'`)
-  with N <= 600 s, every sleep >= 10 s, its test a marker or summary file (grep, test, `[ -s`,
+  with N <= 600 s, every sleep >= 3 s, its test a marker or summary file (grep, test, `[ -s`,
   `[ -f`, ls, cat, tail), e.g. the manager briefs' `timeout 540 sh -c 'until grep -qx <marker>
   <log>; do sleep 15; done'`;
 - a service readiness wait: exactly one poll loop inside `timeout N` with N <= 300 s, every sleep
   <= 5 s, its test probing a service (curl, wget, nc, pg_isready, `redis-cli ping`, docker
   health or `docker inspect`).
+A wait that fits both (`curl ... | grep -q ok`, sleeps of 3 to 5 s) is a marker wait, so N may be up
+to 600 s.
 No rule for a plain foreground `sleep N`: it is no poll loop, and since Claude Code 2.1.349 a long
 one runs and moves to the background at its timeout.
 
@@ -68,7 +71,7 @@ MAIN_LINE = ("manager-plugin: a wait or poll loop: run the job itself in the bac
              "condition with the Monitor tool if you have it. Repeat the command to run it "
              "anyway.")
 
-MARKER_MAX, MARKER_SLEEP = 600, 10  # a marker wait: timeout <= 600 s, every sleep >= 10 s
+MARKER_MAX, MARKER_SLEEP = 600, 3  # a marker wait: timeout <= 600 s, every sleep >= 3 s
 READY_MAX, READY_SLEEP = 300, 5  # a readiness wait: timeout <= 300 s, every sleep <= 5 s
 OPEN, CLOSE = "\x01", "\x02"  # around a `sh -c` script inlined as code
 OPS = set(";&|(){}\n`" + OPEN + CLOSE)

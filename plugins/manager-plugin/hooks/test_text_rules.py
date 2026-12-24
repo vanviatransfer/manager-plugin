@@ -360,8 +360,8 @@ class Release0953Test(unittest.TestCase):
                        "prohibition).", "(its landing line, `references/model-strategy.md`)",
                        "The question never ends the turn",
                        "`Landing method: <method>; owner: \"<words>\"`",
-                       "for this run only; never edit the project's rule files for it unless the "
-                       "owner asks"):
+                       "for this run only (which a `/session-handoff` continues); never edit the "
+                       "project's rule files for it unless the owner asks"):
             self.assertIn(needle, landing)
         self.assertIn("a different merge method (except the owner's yes to "
                       "`references/landing.md`'s offer)", self.texts["SKILL.md"])
@@ -6790,10 +6790,7 @@ class Release1059Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.59")
-        self.pinned(('<img alt="version 1.0.59" '
-                     'src="https://img.shields.io/badge/version-1.0.59-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pins moved to Release1060Test
         self.pinned(("A `/session-handoff` file carries parallel phases on into the new session; "
                      "the manager says so once, and `/paralel kapat` stops them.",
                      "they end as with `kapat`.",
@@ -6816,14 +6813,54 @@ class Release1059Test(unittest.TestCase):
             "or when a handoff file carries them (**Handoff** first).",
             "**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines "
             "stand as after a compaction, as far as the owner's words reach (\"this run\" includes "
-            "it). Today's form: locks by resource name, set anew (**Change**); a missing `rule:` from "
-            "the rules, none fits → **Integration approval**. Not closing → before any dispatch "
-            "tell the owner once: the values, the token cost, `/paralel kapat`.",
+            "it). Today's form: locks by resource name, set anew (**Change**, file untouched); a "
+            "missing `rule:` from the rules, none fits → **Integration approval**. Not closing → "
+            "before any dispatch tell the owner once: the values, the token cost, `/paralel kapat`.",
             "unless the owner asks again. A handoff's `; closing` holds, unless the file shows that "
             "only the session's end set it.",
             # a file that can't be written keeps its words; a lost one is a missing one
             "is ignored. Can't be written → ask as the first time."), text)
         self.assertNotIn("or lost (a cloud session)", text)
+
+
+class Release1060Test(unittest.TestCase):
+    """1.0.60: the map-first block passes a `find` for rules files only, a marker wait may check
+    every 3 s. The behaviour is tested in test_search_nudge.py and test_poll_hint.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.60")
+        self.pinned(('<img alt="version 1.0.60" '
+                     'src="https://img.shields.io/badge/version-1.0.60-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 180. Two needless hook blocks removed (1.0.60)"
+        later = "### Hook blocks: ideas waiting (1.0.60)"
+        self.pinned((entry, later, "(10 s until 1.0.60, entry 180)"), todo)
+        self.assertLess(todo.index("### 179. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertLess(todo.index(later), todo.index("## Done"))
+
+    def test_every_text_states_the_same_minimum(self):
+        words = "every sleep >= 3 s, "
+        for parts in (("docs", "how-manager-works.md"),
+                      ("plugins", "manager-plugin", "skills", "manager", "scripts",
+                       "poll_hint.py"),
+                      ("plugins", "manager-plugin", "skills", "manager", "scripts", "usage.py")):
+            text = self.read(*parts)
+            self.pinned((words,), text)
+            self.assertNotIn("every sleep >= 10 s", text)
+        self.pinned(("don't compare",), self.read("docs", "learning-from-runs.md"))
+
+    def test_the_rules_files_exemption_is_documented(self):
+        with open(os.path.join(SKILLS, "code-map", "references", "search-nudge.md"),
+                  encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.pinned(("a `find` that can list only `CLAUDE.md`, `AGENTS.md` or `REVIEW.md` "
+                     "(every `-name` is one), unless a recursive search may run on its result",), text)
 
 
 if __name__ == "__main__":

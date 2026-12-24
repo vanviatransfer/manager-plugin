@@ -489,6 +489,16 @@
   yes there or a later change (1.0.59). Trigger: an owner is asked again for values a handoff had
   quoted.
 
+### Hook blocks: ideas waiting (1.0.60) — on evidence
+
+- Polling hint: let a bounded `for` wait (count x sleep <= 600 s) pass. It was 72 of 261 blocks and
+  costs what a marker wait costs, but needs new parsing. Trigger: still over 20% of the poll blocks
+  a week after 1.0.60 is in use.
+- Map first as a notice (`additionalContext`) instead of a block. Agents repeat the search first and
+  query then, so the block works as a reminder; that a notice works as well is unproven. Trigger: a
+  comparison of map use within 5 messages.
+- Map first: here-document text read as a search, 3 of 341 blocks. Trigger: over 5%.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -3050,9 +3060,9 @@ per call; repeating the command runs it. It fails open; `MANAGER_POLL_HINT=off` 
 agent-visible message names it (`test_hook_silence.py`).
 
 Exemptions (owner decision), foreground only:
-- a marker wait: one loop inside `timeout N`, N <= 600 s, every sleep >= 10 s, testing a marker or
-  summary file (grep, test, `[ -s`/`[ -f`, ls, cat, tail): the briefs' `timeout 540 sh -c 'until
-  grep -qx <marker> <log>; do sleep 15; done'`;
+- a marker wait: one loop inside `timeout N`, N <= 600 s, every sleep >= 3 s (10 s until 1.0.60,
+  entry 180), testing a marker or summary file (grep, test, `[ -s`/`[ -f`, ls, cat, tail): the
+  briefs' `timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'`;
 - a service readiness wait: one loop inside `timeout N`, N <= 300 s, every sleep <= 5 s, probing
   curl, wget, nc, pg_isready, `redis-cli ping` or docker health/inspect.
 
@@ -6749,6 +6759,31 @@ Each item in its smallest form.
 - Not tested live: no handoff has been continued with these texts.
 - Tests: `Release1059Test`, the handoff-lines pin moved (mutation-checked); the 1.0.58 version pin is
   relaxed. Ceiling: parallel-settings.md 5195 -> 5811, a raise.
+
+### 180. Two needless hook blocks removed (1.0.60)
+
+- **Why**: the blocks of the two one-time hooks were counted over 7 days of transcripts. Both hooks
+  stay; each blocked one class of commands for nothing.
+- **Polling hint**: 101 of 260 blocks (39%) hit a marker wait only because it slept under 10 s, and
+  each was repeated unchanged in the next message. Inside one foreground call the interval costs no
+  tokens and no wakes. The minimum is now 3 s, which covers 100 of the 101. The owner approved it on
+  2026-12-24; it replaces their 0.9.39 decision for this number only. The briefs keep `sleep 15`.
+- A service probe piped to `grep` with sleeps of 3 to 5 s now fits both allowed forms and counts as a
+  marker wait, so up to 600 s instead of 300. The poll and marker counts of `usage.py --tools` can't
+  be compared with an older version's; its docstring and `docs/learning-from-runs.md` say so.
+- **Map first**: 28 of 341 blocks (8%) hit a `find` for `CLAUDE.md`, `AGENTS.md` or `REVIEW.md`, which
+  the agents' own rules ask for and the map can't answer. Such a `find` now blocks nothing and leaves
+  the block unspent. The block stays where another file can be listed (an `-o` alternative without a
+  rules name, a negated one, any other `-name`, a pruned folder's included), and where a recursive
+  search may run on the result: through `xargs`, `-exec` or a `$` path.
+- The scan guard is unchanged: `find / -name CLAUDE.md` stays refused.
+- **Two notes from 1.0.59's review**: a handoff's lock names stay out of the settings file, also for
+  one who follows **Change** literally; a handed-over landing-method yes for "this run" includes the
+  handoff.
+- Not measured: whether the blocks cause the later map use or the better waits.
+- Tests: `Release1060Test`, `MarkerSleepTest`, the rules-file cases in `test_search_nudge.py`; two
+  poll cases at `sleep 5` now pass, two text pins moved (mutation-checked); the 1.0.59 version pin is
+  relaxed. No ceiling changes.
 
 ## Rejected
 
