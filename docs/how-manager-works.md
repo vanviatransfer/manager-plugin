@@ -113,7 +113,9 @@ against run records, not measurements):
   Since 1.0.58 a yes to the parallel question covers nothing else asked in the same message, a yes
   to the landing-method offer below lets a waiting request go on without typing it again
   (`kapat` drops it), and the code-map pages, vault pages and skill-records row a brief requires
-  never count as outside a phase's paths.
+  never count as outside a phase's paths. Since 1.0.59 a `/session-handoff` file carries parallel
+  phases and the integration approval on into the new session without a new question, as far as the
+  owner's words reach; the manager tells the values and the token cost once.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale

@@ -1467,8 +1467,9 @@ class Release0969Test(unittest.TestCase):
 
     def test_handoff_lines_go_into_the_notes_at_once(self):
         self.assertIn("A session the owner started with a `/session-handoff` file writes that "
-                      "file's `Owner standing:`, model-strategy and `Merge approval` lines into "
-                      "its notes at once.", self.texts["establish-state.md"])
+                      "file's `Owner standing:`, model-strategy, `Merge approval`, `Parallel "
+                      "phases:` and `Integration approval:` lines into its notes at once (the last "
+                      "two as `parallel-settings.md` says).", self.texts["establish-state.md"])
 
     def test_session_checks_settled_in_the_handoff_are_skipped(self):
         clause = "none that the `/session-handoff` file records as applied or declined"
@@ -6743,10 +6744,7 @@ class Release1058Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.58")
-        self.pinned(('<img alt="version 1.0.58" '
-                     'src="https://img.shields.io/badge/version-1.0.58-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pins moved to Release1059Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 178. Parallel phases: lock wait marker, required vault pages, scope of a yes, "
                  "off first (1.0.58)")
@@ -6776,6 +6774,51 @@ class Release1058Test(unittest.TestCase):
             "#<n>)` and any change-log line) under `Changes`.",
             "**Both.** - Always in the list: generated code-map pages, vault pages and a "
             "skill-records row your brief requires."), brief)
+
+
+class Release1059Test(unittest.TestCase):
+    """1.0.59: a `/session-handoff` file carries parallel phases and their integration approval on
+    into the new session; the pin of the notes lines is in
+    test_handoff_lines_go_into_the_notes_at_once."""
+
+    read, pinned, ref = Release1038Test.read, Release1038Test.pinned, Release1055Test.ref
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.59")
+        self.pinned(('<img alt="version 1.0.59" '
+                     'src="https://img.shields.io/badge/version-1.0.59-blue">',),
+                    self.read("README.md"))
+        self.pinned(("A `/session-handoff` file carries parallel phases on into the new session; "
+                     "the manager says so once, and `/paralel kapat` stops them.",),
+                    self.read("docs", "usage.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 179. Parallel phases go on across a session handoff (1.0.59)"
+        later = ("Trigger: the first parallel handoff continued on another machine or in the cloud.",
+                 "Trigger: an owner is asked again for values a handoff had quoted.")
+        self.pinned((entry,) + later, todo)
+        self.assertLess(todo.index("### 178. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for item in later:
+            self.assertLess(todo.index("### Parallel settings: ideas waiting"), todo.index(item))
+            self.assertLess(todo.index(item), todo.index("## Done"))
+
+    def test_the_settings(self):
+        text = self.ref("parallel-settings.md")
+        self.pinned((
+            "or when a handoff file carries them (**Handoff** first).",
+            "**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines "
+            "hold as far as the owner's words reach (\"this run\" includes it), nothing asked again; "
+            "the two conditions still apply. Today's form: locks by resource name, once no old agent "
+            "runs; a missing `rule:` from the rules, none fits → ask (a plain ban stays). Not closing "
+            "→ before any dispatch tell the owner once: the values, the token cost, `/paralel "
+            "kapat`.",
+            "unless the owner asks again. A session's end is no off: a `; closing` it set doesn't "
+            "count.",
+            # a file that can't be written keeps its words; a lost one is a missing one
+            "is ignored. Can't be written → ask as the first time."), text)
+        self.assertNotIn("or lost (a cloud session)", text)
 
 
 if __name__ == "__main__":

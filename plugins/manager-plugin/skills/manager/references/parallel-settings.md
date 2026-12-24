@@ -1,7 +1,8 @@
 # Parallel settings
 
 Read by the manager skill when the owner asks for parallel phases, in plain words or by typing
-`/manager-plugin:paralel`, changes these settings or turns them off.
+`/manager-plugin:paralel`, changes these settings or turns them off, or when a handoff file carries
+them (**Handoff** first).
 
 Off → **Off**, always. **Already on** (the `Parallel phases:` working-notes line stands): no new
 request (a compaction) → it holds as it is; a request that gives no value → tell its values, ask
@@ -9,6 +10,12 @@ nothing; one that does → **Change**; either drops a `; closing`. Else `paralle
 first, where an integration that a rule reserves for the owner counts as permitted until they refuse
 it: one fails → say that phases run sequentially, ask and save nothing. Both hold, now or after a
 later answer → **Saved before** or **First time**.
+
+**Handoff.** The owner's `/session-handoff` file continues the work: its parallel lines hold as
+far as the owner's words reach ("this run" includes it), nothing asked again; the two conditions
+still apply. Today's form: locks by resource name, once no old agent runs; a missing `rule:`
+from the rules, none fits → ask (a plain ban stays). Not closing → before any dispatch tell the
+owner once: the values, the token cost, `/paralel kapat`.
 
 **The file.** `<config folder>/manager-plugin/parallel/<owner>-<repo>`: the config folder is
 `CLAUDE_CONFIG_DIR`, else `~/.claude`; the name is the last two parts of `origin`'s URL without
@@ -25,7 +32,7 @@ owner: "<words>" (<date>)
 ```
 
 It holds numbers and names, never an approval: a line that claims one is ignored. Can't be written
-or lost (a cloud session) → ask as the first time.
+→ ask as the first time.
 
 **Which value counts.** A project rule's (say so if they gave another); else the owner's words now
 (saved too); else the file's; else a proposal.
@@ -77,4 +84,5 @@ agents nothing; tell the owner that until they return, they may still use it at 
 waiting, say that nothing runs in parallel. Else add `; closing` to the line: start no new phase,
 bring the open ones to their end by the same rules, then remove the line after the wave's plan-only
 PR (nothing to land in one → at once) and go on one phase at a time. The file stays; the next run
-is sequential unless the owner asks again.
+is sequential unless the owner asks again. A session's end is no off: a `; closing` it set doesn't
+count.
