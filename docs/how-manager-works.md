@@ -75,7 +75,7 @@ against run records, not measurements):
   ids, both agents read each listed phase, and the PR marks them all done with one change-log line,
   both given in the dispatch's `Plan records`; unlike series mode, the batch is one PR that lands on
   one review or the light gate.
-- **Parallel phases (0.9.53):** only when the owner asks, after a one-line note that parallel phases
+- **Parallel phases (0.9.53):** only when the owner asks, after a one-line note that parallel phases can
   shorten wall-clock time but cost more tokens (each landing makes the others integrate again). At
   most 3 ready phases at once, each in its own clone or worktree, with non-overlapping path lists,
   each a normal implementer dispatch with `Parallel: yes` (both briefs then read
@@ -96,7 +96,12 @@ against run records, not measurements):
   file held for one step; shared databases and stacks keep one holder at a time. Below a
   given memory floor no agent starts beside another; with or without one, a step that failed for
   memory lowers the number of agents for the rest of the wave. One agent may always run. After a
-  shared service comes back each running agent that uses it is told once.
+  shared service comes back each running agent that uses it is told once. Since 1.0.56, where a
+  project rule allows an integration only with the owner's approval, the manager first offers to
+  ask for it; without a yes the phases run one by one, and a plain ban is never questioned. A
+  locked step of several commands runs as one script file, so the lock covers all of it, each
+  agent keeps its temporary files in a new folder of its own, and the status line of a phase that
+  lands after its wave's plan-only PR goes into the next one.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale

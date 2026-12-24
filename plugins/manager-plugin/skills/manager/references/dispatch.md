@@ -123,8 +123,8 @@ request wrote a 1-hour cache (the worker and implementer ask for one; it may be 
 Mid-phase it gets the `Fix round` field (an integration: `blockers: none (integration)`, Base
 SHA = the default head to integrate), never a transcript; its `earlier:` part: this phase's
 earlier rounds, from the review ledger and the PR's commits. A size-only re-split's fresh step
-implementer: `verify-candidate.md`. Within that lifetime, first ask the current one for the
-brief's note (`Handoff: write the note to <path>.`, outside every repository) and send
+implementer: `verify-candidate.md`. Within the cache lifetime, first ask the outgoing implementer
+for the brief's note (`Handoff: write the note to <path>.`, outside every repository) and send
 `Handoff: <path>`; later, skip that: the field, the PR and git are the state.
 Keep `<phase>: rotated at round <k>` as a working-notes line.
 

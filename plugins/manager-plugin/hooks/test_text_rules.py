@@ -373,9 +373,9 @@ class Release0953Test(unittest.TestCase):
 
     def test_parallel_phases(self):
         rules = self.texts["parallel.md"]  # moved from dispatch.md in 1.0.55
-        for needle in ("**Parallel phases** (the exception to **Sequential phases**; only when "
-                       "the owner asks for them)",
-                       "parallel phases shorten wall-clock time but cost more tokens",
+        for needle in ("Read by the manager skill when the owner asks for parallel phases",
+                       "**Parallel phases** (the exception to **Sequential phases**). They need",
+                       "parallel phases can shorten wall-clock time but cost more tokens",
                        "At most 3 ready phases at once, each in its own clone or worktree",
                        "phases whose paths overlap run one after another",
                        "(never `manager-plugin:worker`)", "plus `Parallel: yes`",
@@ -398,7 +398,9 @@ class Release0953Test(unittest.TestCase):
                        "An `Integrate ... by merge` message (any other method: "
                        "`brief-integration.md` alone)",
                        "`conflicts: none | code-map pages only | <files>`",
-                       "any plan edit is an out-of-scope blocker"):
+                       "**Reviewer.** Any edit of the living plan or change outside the paths the "
+                       "`Rulings` list for this phase is an out-of-scope blocker; a missing "
+                       "`done` status line is neither a blocker nor a note."):
             self.assertIn(needle, parallel)
         self.assertIn("(parallel: once merged)", self.texts["SKILL.md"])
         self.assertIn("(parallel phases: the wave's plan-only PR)", self.texts["SKILL.md"])
@@ -417,8 +419,8 @@ class Release0953Test(unittest.TestCase):
                        "`review-ledger <run-id> round <k>: PASS (clean integration) at <new>; "
                        "reviewed <reviewed>; blockers: none`", "joins the **Light range**",
                        "a fix commit after the merge (`brief-parallel.md`: validation on the "
-                       "integrated tree failed) fails this, so that candidate gets a fresh "
-                       "review"):
+                       "integrated tree failed) fails this;",
+                       "when all hold (any miss or doubt → a fresh review, as in 4a step 3)"):
             self.assertIn(needle, rules)
         self.assertIn("One exception: when the full validation on the integrated tree fails, fix "
                       "it in commits after the merge (in scope, listed under `Changes`); they "
@@ -5146,8 +5148,8 @@ class Release1032Test(unittest.TestCase):
                       "next step instead of a review.", self.read("docs", "how-manager-works.md"))
         dispatch = self.ref("dispatch.md")
         self.assertIn("earlier rounds, from the review ledger and the PR's commits. A size-only "
-                      "re-split's fresh step implementer: `verify-candidate.md`. Within that "
-                      "lifetime,", dispatch)
+                      "re-split's fresh step implementer: `verify-candidate.md`. Within the "
+                      "cache lifetime,", dispatch)
         self.assertNotIn("Step <k> of <n>", dispatch)
         for name in ("verify-candidate.md", "establish-state.md", "dispatch.md"):
             self.assertNotIn("re-split once", self.ref(name), name)
@@ -6405,8 +6407,8 @@ class Release1054Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         entry = ("### 174. Sourced-rule way out recorded, handoff questions stay askable, "
                  "think-first goes on (1.0.54)")
-        self.pinned((entry, "- Trigger: the next edit of `model-strategy.md` or `dispatch.md`."),
-                    todo)
+        # the dispatch.md half of that entry was done in 1.0.56
+        self.pinned((entry, "- Trigger: the next edit of `model-strategy.md`."), todo)
         self.assertLess(todo.index("### 173. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         for waiting in ("### Slow path pattern in `usage.py`",
@@ -6439,10 +6441,7 @@ class Release1055Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.55")
-        self.pinned(('<img alt="version 1.0.55" '
-                     'src="https://img.shields.io/badge/version-1.0.55-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1056Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 175. Parallel phases: own file, agent limit, hand-over integration, step "
                  "locks (1.0.55)")
@@ -6480,8 +6479,8 @@ class Release1055Test(unittest.TestCase):
             "agent number reached start nothing; without one, at 3 open phases only a new phase "
             "waits, and reviews and fix rounds of open phases go on. A limit from **Memory low** counts like the owner's "
             "number. Never stop an agent to make room.",
-            "its review, its fix round after CHANGES REQUIRED or its landing starts at once, never "
-            "held for the rest of the wave.",
+            "- **No waiting.** Act on each return by itself: its review, its fix round after "
+            "CHANGES REQUIRED or its landing starts at once.",
             "first waiting work of open phases, the closest to landing first (a review before a fix "
             "round); then the ready phase that the most unfinished phases depend on, directly or "
             "not; a tie → the lowest-numbered."), self.ref("parallel.md"))
@@ -6553,6 +6552,71 @@ class Release1055Test(unittest.TestCase):
                         usage.index("### Parallel phases on one machine"))
         self.pinned(("Since 1.0.55 the rules live in their own file (`references/parallel.md`)",),
                     self.read("docs", "how-manager-works.md"))
+
+
+class Release1056Test(unittest.TestCase):
+    """1.0.56: a locked step is one simple command or a script file, temporary files get a folder of the
+    agent's own, an integration that needs the owner's approval is offered before the sequential
+    fallback, and a late phase's status line has a place. The lock over a whole script file runs in
+    test_poll_hint.StepLockTest."""
+
+    read, pinned, ref = Release1038Test.read, Release1038Test.pinned, Release1055Test.ref
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.56")
+        self.pinned(('<img alt="version 1.0.56" '
+                     'src="https://img.shields.io/badge/version-1.0.56-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 176. Parallel phases: whole step under the lock, own temp folder, ask for a "
+                 "missing integration permission (1.0.56)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 175. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for waiting in ('### Parallel phases: "No waiting" and foreground dispatches',
+                        "### Parallel phases: fewer agents after `lock held`",
+                        "### Small notes on two agent files and the model strategy"):
+            self.assertLess(todo.index(waiting), todo.index("## Done"))
+        self.assertNotIn("manager/references/dispatch.md:126", todo)
+
+    def test_agents_on_one_machine(self):
+        self.pinned((
+            "- Temporary files and logs go in a new folder of your own, never loose in `/tmp` or "
+            "the shared scratchpad.",
+            "`<command>` is one simple command; a step with more (`cd`, `VAR=`, nested quotes) goes "
+            "into its own script file, run as `sh \"<file>\"`: `set -e`, then one simple command per "
+            "line. In neither: `;`, `&`, `&&`, `||`, `!`, `|` (use a file between), `$(...)`, "
+            "`sh -c`:",
+            "a conflict elsewhere → `brief-integration.md`; then `git commit` and push.",
+            "and list step 5's `<code map> check` under `Validation`."),
+            self.ref("brief-parallel.md"))
+
+    def test_the_start_of_parallel_phases(self):
+        self.pinned((
+            "otherwise tell the owner they run sequentially. If a project rule allows an "
+            "integration only with the owner's approval (a plain ban stays), first offer it for "
+            "this run; only a yes permits it (working-notes line `Integration approval: <method>; "
+            "owner: \"<words>\"`, verbatim in both dispatches' `Rulings`). If both hold, tell the "
+            "owner in one line that",
+            "since each landing makes the other open phases integrate again, more often the more run "
+            "at once; agents queue for locked steps; go on only on a yes,",
+            "never the shared checkout (a worktree: the briefs' `brief-worktrees.md` rules)",
+            "into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`); a "
+            "phase landing after that PR: into the next one."), self.ref("parallel.md"))
+
+    def test_handoff_wording(self):
+        self.pinned(("Within the cache lifetime, first ask the outgoing implementer for the "
+                     "brief's note (`Handoff: write the note to <path>.`,",),
+                    self.ref("dispatch.md"))
+
+    def test_docs(self):
+        self.pinned(("Count the heavy steps that run one at a time: if agents mostly wait at "
+                     "locks, ask for fewer; more agents then add tokens, not speed.",),
+                    self.read("docs", "usage.md"))
+        self.pinned(("without a yes the phases run one by one, and a plain ban is never "
+                     "questioned.",), self.read("docs", "how-manager-works.md"))
 
 
 if __name__ == "__main__":

@@ -432,6 +432,50 @@ class StepLockTest(unittest.TestCase):
             self.assertEqual(p.returncode, 7, shell)
             self.assertFalse(os.path.exists(os.path.join(self.tmp, "lock file")), shell)
 
+    def test_a_step_of_several_commands_is_a_script_file(self):
+        """1.0.56: `cd x && <step>` typed bare holds the lock for the `cd` alone and still ends in
+        `exit 0`. As the script file the brief asks for, here at a path with a space, the lock is
+        there while each command runs, quotes reach it whole and the first failure is the result."""
+        with open(os.path.join(MANAGER, "references", "brief-parallel.md"), encoding="utf-8") as fh:
+            form = re.findall(r"own script file, run as `([^`]*<file>[^`]*)`: `([^`]*)`, then one "
+                              r"simple command per line\.", " ".join(fh.read().split()))
+        self.assertEqual(len(form), 1)
+        call, head = form[0]
+        for folder in ("x", "my steps"):
+            os.mkdir(os.path.join(self.tmp, folder))
+
+        def write(name, text):
+            with open(os.path.join(self.tmp, name), "w", encoding="utf-8", newline="") as fh:
+                fh.write(text + "\n")
+        # says whether the lock is held, and its first argument; ends in its second one
+        write("say.sh", 'cd "${0%/*}"\nstate=free\n[ -s "lock file" ] && state=held\n'
+                        'echo "$state $1" >> seen\nexit "$2"')
+        path = "my steps/a step.sh"
+        call = call.replace("<file>", path)
+        seen, lock = (os.path.join(self.tmp, name) for name in ("seen", "lock file"))
+        cases = (("cd x && sh ../say.sh bare 0", None, "0", "free bare\n"),
+                 (call, ("cd x", "sh ../say.sh 'q r' 0"), "0", "held q r\n"),
+                 (call, ("cd x", "printf %s 'q r'", "sh ../say.sh 'it is' 4"), "4", "held it is\n"),
+                 (call, ("sh ./say.sh one 3", "sh ./say.sh two 0"), "3", "held one\n"),
+                 (call, ("cd missing", "sh ./say.sh two 0"), None, ""),
+                 (call, ("sh ./say.sh one 5 > out", "cat < out"), "5", "held one\n"),
+                 (call, ("LC_ALL=C sh ./say.sh one 0", "sh ./say.sh two 0"), "0",
+                  "held one\nheld two\n"))
+        for shell in self.shells:
+            for step, lines, code, said in cases:
+                if lines:
+                    write(path, "\n".join((head,) + lines))
+                write("seen", "")
+                got = self.run_step(shell, "p1", step)
+                self.assertEqual(got[0], "exit")
+                if code is None:  # a shell's own code for a failed `cd`: 1 or 2
+                    self.assertNotEqual(got[1], "0", (shell, lines))
+                else:
+                    self.assertEqual(got[1], code, (shell, step, lines))
+                with open(seen, encoding="utf-8") as fh:
+                    self.assertEqual(fh.read().lstrip("\n"), said, (shell, step, lines))
+                self.assertFalse(os.path.exists(lock), (shell, step, lines))
+
     def test_held_lock_returns_75_and_stays(self):
         by = os.path.join(self.tmp, "lock file")
         with open(by, "w", encoding="utf-8") as fh:
