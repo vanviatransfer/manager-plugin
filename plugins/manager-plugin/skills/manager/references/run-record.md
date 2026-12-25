@@ -42,7 +42,9 @@ copied, never your judgment, written lower-cased; a light-checked row without it
 reviewed row without it gets `standard`), `--models
 <impl>/<rev>`, `--blockers`, `--skipped`, `--fallback` and `--not-observed <n>` for what the
 ledger lacks. Without ids it refuses, unless `--no-agents <why>`
-(an id lost to a compaction). It writes those agents' `usage` lines and the row in one append, and
+(an id lost to a compaction). An agent of the session a handoff continues: pass its id from the
+handed-over notes; the script finds its transcript in the same project. It writes the agents'
+`usage` lines and the row in one append, and
 takes each context from `context at return`: never typed, never summed across rounds, never a size
 from before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one
 `context from usage:` note; it stays only for an agent without a figure; a reviewer resumed
@@ -124,13 +126,12 @@ in the `usage` columns above: `<python> "${CLAUDE_SKILL_DIR}/scripts/usage.py" <
 <agent>[=<model>]... >> <file>`. For a phase, `record_row.py` runs it in-process (`--session`)
 and writes the lines with the row. `<python>` is the Python as the code-map skill's rule picks it
 (none → no `usage` lines; say so in the final report); `<session id>` is this session's id as
-SKILL.md gives it (**Run marker** paragraph), written in literally; an `<agent>` is an agent id
-as the Agent tool returned it, or `orchestrator` for you; `=<model>` (subagents only): the
+SKILL.md gives it (**Run marker**), written literally; an `<agent>` is an agent id,
+or `orchestrator` for you; `=<model>` (subagents only): the
 strategy's model.
 
-- With a phase's line: that phase's agents (every implementer, every round's reviewer and its
-  research step's agents),
-  written by `record_row.py`, so an interrupted run still leaves them. The run-end audit's
+- With a phase's line: that phase's agents, written by `record_row.py`, so an interrupted run
+  still leaves them. The run-end audit's
   reviewer (no phase line): in front of the next Bash command after it returns.
   `usage.py` writes that line.
 - Before each `summary:` line, in the same Bash call and before the marker is removed:
@@ -139,7 +140,7 @@ strategy's model.
   file → no `orchestrator` line; say so in the final report. (`--since` left out: `usage.py`
   reads the marker itself and says so on standard error.)
 - An id you no longer hold (a compaction): leave it out. Always name the agents: with none, the
-  script prints every subagent of the session, another run's and other work's included.
+  script prints every subagent of the session, other work's included.
 
 A later line for the same agent replaces its earlier one (an implementer resumed after its phase's
 line, a run that continues). The column line above names the fields (`scripts/usage.py`'s

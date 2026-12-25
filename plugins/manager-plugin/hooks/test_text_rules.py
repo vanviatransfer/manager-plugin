@@ -5111,8 +5111,7 @@ class Release1032Test(unittest.TestCase):
         self.assertLess(todo.index("### 151. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         for watch in ("### Fable on the gate menu (1.0.32)",
-                      "### Improvement-pass token figure (1.0.32)",
-                      "### Small single-change dispatches and inline lookups (1.0.32)"):
+                      "### Improvement-pass token figure (1.0.32)"):
             self.assertLess(todo.index("## Watching"), todo.index(watch))
             self.assertLess(todo.index(watch), todo.index("## Done"))
 
@@ -6109,9 +6108,8 @@ class Release1048Test(unittest.TestCase):
         check = self.read(SKILLS, "manager", "references", "session-check.md")
         usage = self.read("docs", "usage.md")
         self.pinned(("It also caps the plugin agents: each uses the smaller of this window and "
-                     "its own (implementer, worker, fallback 300k; reviewer, researcher 200k), so "
-                     "200k here holds implementers and workers at 200k when they run on the model "
-                     "it is saved for (on another model: not measured). A changed value reaches "
+                     "its own (300k), so 200k here holds them at 200k (a value saved for one "
+                     "model, on another model: not measured). A changed value reaches "
                      "the session where `/autocompact` was typed and sessions started later, not "
                      "others already running.",
                      "A value of 200k to 300k is the owner's choice: leave it;"), check)
@@ -6126,7 +6124,7 @@ class Release1048Test(unittest.TestCase):
                 self.assertNotIn(false, text)
         # The sizes the text names are the agents' own.
         for name, size in (("implementer", 300000), ("worker", 300000), ("fallback", 300000),
-                           ("reviewer", 200000), ("researcher", 200000)):
+                           ("reviewer", 300000), ("researcher", 300000)):
             self.pinned(("autoCompactWindow: %d " % size,),
                         self.read(SKILLS, "..", "agents", name + ".md"))
 
@@ -6832,10 +6830,7 @@ class Release1060Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.60")
-        self.pinned(('<img alt="version 1.0.60" '
-                     'src="https://img.shields.io/badge/version-1.0.60-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pins moved to Release1061Test
         todo = self.read("docs", "TODO.md")
         entry = "### 180. Two needless hook blocks removed (1.0.60)"
         later = "### Hook blocks: ideas waiting (1.0.60)"
@@ -6861,6 +6856,43 @@ class Release1060Test(unittest.TestCase):
             text = " ".join(fh.read().split())
         self.pinned(("a `find` that can list only `CLAUDE.md`, `AGENTS.md` or `REVIEW.md` "
                      "(every `-name` is one), unless a recursive search may run on its result",), text)
+
+
+class Release1061Test(unittest.TestCase):
+    """1.0.61: every plugin agent has a 300k window, and a record finds the agents of the session a
+    handoff continues. The windows are pinned in Release1048Test, the lookup is tested in
+    test_record_row.ElsewhereTest."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.61")
+        self.pinned(('<img alt="version 1.0.61" '
+                     'src="https://img.shields.io/badge/version-1.0.61-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 181. Reviewer and researcher window 300k, records after a handoff (1.0.61)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 180. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_window_and_its_revert_rule(self):
+        self.pinned(("the plugin's agents set `autoCompactWindow` (300000; reviewer and researcher "
+                     "200000 before 1.0.61)",), self.read("docs", "how-manager-works.md"))
+        self.pinned(("300k matches the plugin agents' own cap",), self.read("docs", "usage.md"))
+        todo = self.read("docs", "TODO.md")
+        rule = ("Revert rule: after at least 40 reviewers on 1.0.61 or later, back to 200000 if "
+                "more than 35% of them compact, or if the input cost per review of similar size is more "
+                "than 45% higher.")
+        self.pinned((rule,), todo)
+        self.assertLess(todo.index(rule), todo.index("## Done"))
+
+    def test_the_handed_over_ids(self):
+        self.pinned(("An agent of the session a handoff continues: pass its id from the "
+                     "handed-over notes; the script finds its transcript in the same project.",),
+                    self.read(SKILLS, "manager", "references", "run-record.md"))
 
 
 if __name__ == "__main__":

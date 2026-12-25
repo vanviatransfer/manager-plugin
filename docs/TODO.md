@@ -24,40 +24,16 @@
 - Sources: InfoQ and MarkTechPost coverage (November 2026); check the official Claude Code docs
   before acting.
 
-### Context budget vs the owner's auto-compact window — `GROWTH_RUN` still open
+### Context notes to the owner (0.9.77-0.9.79) — on evidence
 
-- Window advice decided in 0.9.99 from one project's records: at a 150k window, 41 compactions,
-  14 of them under 3 minutes after the previous one, post-compaction floor median about 88k; at
-  200k, 14 compactions, none under 3 minutes, floor median about 97k. The session check now
-  recommends 200k and the compaction hook names a compaction under 3 minutes after the previous
-  one; re-reads after a compaction are unchanged.
-- Still open: whether the hook's floor + `GROWTH_RUN` (100,000) line ever appears at 200k, and
-  whether the floor can drop (fixed load: CLI about 47k, Desktop about 60k; unused MCP connectors
-  add tool definitions). Measure the hook lines and per-request context (`usage.py --prefix`) at
-  the next retro, then decide `GROWTH_RUN`.
-
-### Self-training lessons that cite only a decision record — after the retro
-
-- The migration guard and the re-confirmation steps are done (item 72). Still open: whether a
-  decision record that holds the owner's verbatim, dated words should count as evidence without
-  the owner re-confirming; `references/lessons-format.md` now says it counts only with those
-  words quoted in the lesson's evidence. Decide after a retro shows how many lessons this leaves
-  for the owner to re-confirm.
-
-### Context notes to the owner (0.9.77-0.9.79) — check in the next retro
-
-- Not measured: no eval or run has shown that the run-start `over` note and the context-hook line
-  are given as statements (no question, no stop, no file but the notes file), the run-start note
-  at the right place (the gate's message; with no gate asked, the first message to the owner or
-  before the first dispatch, whichever comes first), and that the notes line records `told`.
+- Measured 2026-12-25: of 8 run starts that printed `over`, 5 show the note as a statement without a
+  question; in 3 a word search of the first five messages found none, though the notes line says
+  `told`. Hook-line wording: not checked.
 - Checked in the 0.9.79 review, not an open defect: a code-map question coming before the gate's
   message cannot delay the note, because the code-map questions join the gate when it is asked
   (`skills/manager/references/code-map-check.md`, the "Its questions join the gate" sentence).
-- Next retro: look for a run whose start check printed `over` and confirm the note's place and
-  wording and the `Start context:` line. A paid eval case for it needs the owner's approval.
-- 2026-12-08 retro: the note was not exercised (1 run's check never ran because its session id
-  was empty; that run's growth, recomputed afterwards from its transcript, was under the
-  threshold); still unmeasured.
+- Trigger: another run whose notes say `told` without a note in the transcript. A paid eval case
+  needs the owner's approval.
 
 ### Skill-directory variable in SKILL.md, `--resume` session id (0.9.81) — on evidence only
 
@@ -66,41 +42,6 @@
   applies to it too. No failure observed; reword only on evidence.
 - Unverified: that a session resumed with `--resume` keeps the same session id (and so the same
   marker and notes file).
-
-### Advisor model (`/advisor`) in the manager's model strategy — research after the retro
-
-- Source: the "advisor strategy" article (claude.com/resources/articles/the-advisor-strategy)
-  and the Claude Code advisor docs (code.claude.com/docs/en/advisor). A cheaper executor
-  (Sonnet, Haiku) runs the task and consults an Opus advisor inside the same request at hard
-  decisions; the advisor returns a short plan (about 400-700 tokens), calls no tools. Article's
-  own numbers: Sonnet + Opus advisor +2.7 points on SWE-bench Multilingual at 11.9% lower cost
-  per task than Sonnet alone. Not measured here.
-- In Claude Code (per the docs, experimental): `/advisor opus`, `advisorModel` in settings,
-  `claude --advisor`; subagents inherit it with the same pairing check; no per-subagent
-  frontmatter field and nothing for plugins documented. Not on Bedrock, Vertex or Foundry.
-- So the plugin cannot turn it on. Possible use: the manager reads `advisorModel` read-only in
-  step 0 (as it does for the auto-compact window) and offers, in the model-strategy question,
-  Sonnet implementers with an Opus advisor as a cheaper option than Opus implementers; reviewers
-  stay as they are. Open questions before building anything:
-  - Does it apply when the main session is Opus (the advisor would be a no-op there, while
-    Sonnet subagents get it)? Read the pairing rule exactly.
-  - Do the transcripts record advisor tokens, so `usage.py` can count them?
-  - One paid comparison on a real phase: Opus implementer vs Sonnet + Opus advisor (tokens,
-    cost, review rounds, findings).
-- Not in scope: building an advisor pattern by hand (an implementer handing questions back to
-  the coordinator loses the shared context that makes the advisor cheap).
-- Findings (0.9.56 research, no paid comparison): an Opus executor with an Opus advisor is a valid
-  pair; the advisor's read of the transcript is not cached; there is no per-subagent off switch;
-  `usage.py` ignores `usage.iterations`, so advisor tokens are not counted in its figures.
-  Recommendation: do not enable it for manager runs for now.
-
-### Run-size estimate (H#6) — not built; revisit at about 10 records on 0.9.80+
-
-- Rule tested: build a run-size estimate only if implementer tokens per landed phase spread
-  Q3/Q1 <= 3. Measured: Q3/Q1 6.07 over 153 phases in 11 records (3.06 on 0.9.80+, 2.64 without
-  light checks; per record 2.40-3.20); the orchestrator 2.24 overall but 5.88 on 0.9.80+ (n=4).
-  The spread is too wide for an estimate worth showing, so none was built (1.0.0).
-- Revisit when records from 0.9.80 on reach about 10; re-measure both roles with the same rule.
 
 ### `isolation: worktree` for the reviewer — on evidence only
 
@@ -184,22 +125,11 @@
   criterion for recommending it yet.
 - Trigger: the owner gives a criterion, or a gate recommends Fable without a reason.
 
-### Improvement-pass token figure (1.0.32) — at the next retro
+### Improvement-pass token figure (1.0.32) — on the first run with the pass on
 
-- model-strategy.md's "~100–200k token" figure for the improvement pass is an estimate; one
-  measured sample was far lower. Re-measure it from the improvement pass's `usage` lines at the
-  next retro and correct the figure.
-
-### Small single-change dispatches and inline lookups (1.0.32) — at the next retro
-
-- Owner concern: sessions dispatch an agent for the smallest single change. Outside a run, the
-  rules block already keeps a small owner-feedback change in the session. At the next retro,
-  count small single-change worker tasks in session records on 1.0.13+; if they are common, widen
-  the rules-block clause to any small change.
-- 1.0.32 lets the orchestrator answer a lookup inline (a few targeted reads or one short
-  read-only command). Inline output stays in its context until a compaction, so compare the
-  orchestrator's usage per landed phase before and after 1.0.32 at the same retro; if it grows,
-  revert that rule.
+- model-strategy.md's "~100–200k token" figure is an estimate; the one sample (21,371 tokens, a tiny
+  project) was far lower. The pass was off in every run found on 2026-12-25. Trigger: the first run
+  with it on; correct the figure from its `usage` lines.
 
 ### Re-split recovery gaps (review notes on 1.0.34) — on evidence
 
@@ -220,30 +150,24 @@
 - Trigger: a run record shows a partial PR reviewed after a re-split, or a step list that
   differs from the Ruling's.
 
-### Reviewer compactions (retro 2026-12-21) — at the next retro
+### Reviewer compactions (retro 2026-12-21) — the revert check at the next retro
 
-- One manager run on 1.0.20-1.0.34: reviewer agents with a compaction rose to 14/43 (33%), from
-  9/107 (8%) in the three earlier runs of the same project. Compacted rounds returned CHANGES
-  REQUIRED 8/14 against 7/29 uncompacted, but that link predates the rise (5/9 against 18/91
-  earlier) and those rejections carried concrete classes followed by fixes, so nothing shows
-  they were false. Most compacted phases were `standard` risk (5 of 8). Unexamined confounds:
-  the run's model strategy added effort medium; phase size; reviewer prose grew about 4% since
-  1.0.11.
-- Trigger: at the next retro, measure the reviewer compaction share in a second project's
-  manager run, by version and model strategy, from the records (no cost). If it stays high
-  there, ask the owner for a capped paid comparison of a larger reviewer `autoCompactWindow`
-  (now 200000 in `agents/reviewer.md`). Do not raise it before that.
-- Measured again 2026-12-23: the share rose again, together with a change of the reviewers' model,
-  so confounded; no evidence of harm to verdicts. It stays at 200000.
-- Figures of that measurement, reviewers with a compaction: on Opus 5.6 18 of 23, 17 of 28 and 2 of
-  9 in three projects; on Opus 5.5 26 of 113 in the first. The trigger's second-project condition
-  looks met, but confounded by the model change. The capped paid comparison is the owner's call;
-  until then it stays at 200000.
+- Measured 2026-12-25, at a window of 200000, in several projects: 126 of 235 reviewers (54%)
+  compacted, 33 of them more than once. No harm to verdicts shown: passing rounds followed by a
+  rejection were 5 of 29 with one compaction, 1 of 16 with none; small and confounded.
+- The owner chose 300000 for the reviewer and the researcher on 2026-12-25 (1.0.61), the reviewer's
+  as a trial, without the paid comparison.
+- Expected, from a model, not measured: about 17% of reviewers still compact, and reviewer input cost
+  rises about 30% (16 to 41%). Researchers' input cost changes by -3% to +14%, and about two thirds of
+  those that compact would still do so. No better verdicts and no saving are claimed.
+- Revert rule: after at least 40 reviewers on 1.0.61 or later, back to 200000 if more than 35% of them
+  compact, or if the input cost per review of similar size is more than 45% higher.
+- Trigger: the next retro.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
   researcher has neither, a reviewer resumes from its notes outside the repository, and a worker
-  may have no plan. No recorded harm. Trigger: the same retro, or a compacted agent of one of these
-  types that lost its place.
+  may have no plan. No recorded harm. Trigger: a compacted agent of one of these types that lost its
+  place.
 
 ### Audit findings held back (prompt audit after 1.0.35) — on evidence
 
@@ -363,10 +287,11 @@
 - On the next failure, add exit code, stderr, `python-owed` and `hook-timing.log` to these tests'
   failure messages before re-running. No blind retry.
 
-### Blockers sorted by origin (1.0.49) — at the next retro
+### Blockers sorted by origin (1.0.49) — once more at the next retro
 
-- By hand, no script: sort later-round blockers into `fix-induced`, `missed earlier` or `unknown`.
-  Drop the idea if over a third are `unknown`.
+- Sorted by hand 2026-12-25: of 12 later-round rejections, 10 `missed earlier` (the code was already
+  there at an earlier review), 1 incomplete fix, 1 unclear. Under a third unclear: the idea stays.
+- Next retro: repeat by hand with a fourth class, `incomplete fix`. No script.
 
 ### Ideas waiting from the 1.0.49 consult — on evidence
 
@@ -386,14 +311,6 @@
 - Fix: line 9 "The user still decides, except as **When** says for Train."; both descriptions
   "second-opinion: a blind consult before a costly decision." (pinned in `test_text_rules.py`).
 - Trigger: second-opinion or either description is next edited.
-
-### "Not measured" note on the agent window (1.0.50) — at the next edit of that item
-
-- `session-check.md` item (a) puts "on another model: not measured" on every window value. It fits
-  only a value saved for one model, not the environment variable or the top-level key.
-- Fix: "holds implementers and workers at 200k (a value saved for one model, on another model: not
-  measured)".
-- Trigger: item (a) is next edited, or an agent window is measured on another model.
 
 ### Slow path pattern in `usage.py` (1.0.54) — at the next edit of `usage.py`
 
@@ -421,7 +338,7 @@
   written way on.
 - Trigger: the next edit of `auto-train.md` or of Train step 7.
 
-### Parallel phases: batch landing (1.0.55) — on the field result
+### Parallel phases: batch landing (1.0.55) — on the first blocker in a stack
 
 - Each landing makes the other open phases stale; where landings need a linear history, each of
   those then needs a new full review. Idea: phases with a PASS wait for ones about to finish, 3 or
@@ -432,7 +349,8 @@
 - Already answered: GitHub marks a PR as merged once its head commits are reachable from the base
   branch; a squash changes the SHA, so only fast-forward projects qualify; `record_row.py` accepts
   the shared review's line on every PR.
-- An easy case worked: a stack of two phases without a blocker, one joint review, one fast-forward.
+- Field result to 2026-12-25: 5 stacks (2, 6, 7, 4 and 4 phases), no blocker, no phase taken out;
+  joint reviews of four stacks took about 105 to 334 minutes. Conditions 2 and 6 stay open.
 - A field result must show, on a larger stack:
   1. the joint review's minutes against the separate reviews it avoided;
   2. one real blocker: was the phase removed or fixed on top, and how much was reviewed again;
@@ -445,7 +363,7 @@
   projects only, the owner's yes per run, at most 4 phases with a PASS each, one fresh reviewer over
   the whole range, exactly that SHA landed without force; a blocker or a moved default branch → land
   one by one.
-- Trigger: the result of a field run that tried it with the owner's yes.
+- Trigger: the first real blocker in a stack.
 
 ### Parallel phases: a shared file with an owning phase (1.0.55) — on the field result
 
@@ -478,7 +396,8 @@
 - A cloud environment variable for the settings, since a cloud session doesn't keep the file.
   Trigger: the first parallel run in a cloud session.
 - Counting agents across sessions. Trigger: two parallel runs exhaust one machine.
-- A proposal from recorded runs instead of the memory rule. Trigger: three parallel runs recorded.
+- A proposal from recorded runs instead of the memory rule. Trigger: recorded runs of one project with
+  different agent numbers (four runs by 2026-12-25, none comparable).
 - An English twin, `parallel`. Trigger: someone else asks for it.
 - Check in a live client, the desktop app included, that the bare `/paralel` reaches the skill.
   Trigger: the first use after the install.
@@ -488,6 +407,10 @@
 - Save the values a handoff carried over in the settings file, which is written only on the owner's
   yes there or a later change (1.0.59). Trigger: an owner is asked again for values a handoff had
   quoted.
+- `session-handoff`, Manager-run item: "each phase in flight (PR, head SHA, clone, review round,
+  latest verdict, blockers), plan text owed;", paid for by cutting "(the new session won't read it by
+  itself)" (1.0.61). Trigger: a continued run loses a clone or a landed phase's plan text, or the next
+  edit of that item.
 
 ### Hook blocks: ideas waiting (1.0.60) — on evidence
 
@@ -498,6 +421,10 @@
   query then, so the block works as a reminder; that a notice works as well is unproven. Trigger: a
   comparison of map use within 5 messages.
 - Map first: here-document text read as a search, 3 of 341 blocks. Trigger: over 5%.
+- `prefer-plugin-agents.sh` timed out on 3 of about 255 agent calls on 2026-12-24; nothing wrong got
+  through (1.0.61). Trigger: a call it should have blocked starts after a timeout, or timeouts pass 5%
+  of a day's calls. Then: a shell `case` path without child processes for plugin types with no `"name"`
+  (the reviewer check stays), measured with `dev/bench_hooks.py`.
 
 ## Done
 
@@ -548,7 +475,8 @@
   implementer, each PR still reviewed and landed on its own exact-SHA verdict; a short implementer
   return with the full report in a file.
 - Agent caps: `autoCompactWindow` (300000 implementer and worker, 200000 the others; fallback
-  300000 since 0.8.3) and `maxTurns` (500 / 300). The window is a ceiling over the parent's;
+  300000 since 0.8.3, all since 1.0.61, entry 181) and `maxTurns` (500 / 300). The window is a
+  ceiling over the parent's;
   `maxTurns` is per run, so a resume gets a fresh budget.
 - Measured inputs (small samples): restricted agents start at about 9–14k tokens,
   general-purpose about 77k; a phase's implementer median is about 207k (Sonnet) / 353k (Opus).
@@ -6785,6 +6713,33 @@ Each item in its smallest form.
   poll cases at `sleep 5` now pass, two text pins moved (mutation-checked); the 1.0.59 version pin is
   relaxed. No ceiling changes.
 
+### 181. Reviewer and researcher window 300k, records after a handoff (1.0.61)
+
+- **Agent window**: `agents/reviewer.md` and `agents/researcher.md` set `autoCompactWindow: 300000`
+  (200000 before), like the other three. The owner's choice of 2026-12-25, without the paid comparison.
+  Expected effect, cost and the revert rule: **Reviewer compactions**, under Watching.
+- **`record_row.py`**: an agent with no transcript in the `--session` given (a handoff continued an
+  earlier one) is looked up under the other sessions of the same project folder. The largest copy
+  counts, never a sum; role, `large results` and `context at return` come from it, and a note names its
+  session. Not found: `unknown`, as before. Never for `orchestrator`, never in another project's
+  folder, so a run continued from another worktree stays `unknown`. `run-record.md` says to pass the
+  handed-over ids.
+- **`session-check.md`**, item (a): "not measured" now stands only by a value saved for one model, as
+  its Watching entry asked at the next edit; that entry is closed.
+- **Watching, closed after the measurements of 2026-12-25**:
+  - `GROWTH_RUN` stays 100,000: at a 200k window its line never came in 159 segments (floor median
+    123k, so no useful constant fits), at 300k 29 lines in 79 segments.
+  - Self-training lessons that cite only a decision record: the rule stays; at most 83 of 1,563 active
+    lessons (5%) lack both a quote and a run id.
+  - Advisor model: under Rejected.
+  - Small single-change dispatches: none of 102 worker tasks had 5 requests or fewer. The effect of
+    inline lookups on the orchestrator's use was not measurable.
+  - Run-size estimate, not built: implementer Q3/Q1 3.8 over 169 phases in 16 records, limit 3.
+- Six more entries changed to the same measurements; two ideas added.
+- Not measured: the new window's effect on real runs.
+- Tests: `Release1061Test`, `ElsewhereTest` in `test_record_row.py`; the 1.0.48 window pins and the
+  1.0.32 heading pin follow the texts, the 1.0.60 version pin is relaxed. No ceiling changes.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -6837,3 +6792,5 @@ under Done; this section stays last.
 - A research round on agent-orchestration repositories (2026-12-15) found nothing to adopt. Its
   one candidate, running CI at landing, was rejected by the owner: the plugin does not push CI
   on its users.
+- Advisor model in the model strategy: Claude Code's advisor is deprecated and turns off from
+  2027-01-05; its docs recommend one strong model (code.claude.com/docs/en/advisor, 2026-12-25).

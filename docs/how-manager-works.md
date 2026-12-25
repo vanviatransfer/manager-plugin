@@ -115,8 +115,9 @@ against run records, not measurements):
   (`kapat` drops it), and the code-map pages, vault pages and skill-records row a brief requires
   never count as outside a phase's paths. Since 1.0.59 a `/session-handoff` file carries parallel
   phases and the integration approval on into the new session as far as the owner's words reach,
-  asking again only when the rule behind the approval changed; the manager tells the values and the
-  token cost once. A condition that fails while they are on ends them as `kapat` does.
+  asking again only when the approval's exact words are lost or no longer match a rule; the manager
+  tells the values and the token cost once. A condition that fails while they are on ends them as
+  `kapat` does.
 - **Landing-method offer (0.9.53):** where the project's method would force a rebase or
   fast-forward landing while force-pushing is forbidden or refused, and the repository allows
   squash merges, the manager asks the owner once whether to land by squash for this run (a stale
@@ -218,8 +219,8 @@ against run records, not measurements):
   `/compact` and say "continue", and goes on without waiting. The three
   hooks and their limits (no compaction of a real manager run has been observed with them yet)
   are described with the other hooks, below.
-- **Agent caps:** the plugin's agents set `autoCompactWindow` (implementer, worker and fallback
-  300000; reviewer and researcher 200000) and `maxTurns` (implementer, worker and fallback 500;
+- **Agent caps:** the plugin's agents set `autoCompactWindow` (300000; reviewer and
+  researcher 200000 before 1.0.61) and `maxTurns` (implementer, worker and fallback 500;
   reviewer and researcher 300). The window is a ceiling: when the parent session's window is
   smaller, the smaller one wins (an agent on another model than that window is saved for: not
   measured). `maxTurns` caps one run of an agent: each resume (a fix round sent
