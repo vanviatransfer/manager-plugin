@@ -152,16 +152,32 @@
 
 ### Reviewer compactions (retro 2026-12-21) — the revert check at the next retro
 
-- Measured 2026-12-25, at a window of 200000, in several projects: 126 of 235 reviewers (54%)
-  compacted, 33 of them more than once. No harm to verdicts shown: passing rounds followed by a
-  rejection were 5 of 29 with one compaction, 1 of 16 with none; small and confounded.
+- Measured 2026-12-25 from transcripts, at a window of 200000, in several projects: 126 of 235
+  reviewers (54%) compacted, 33 of them more than once. No harm to verdicts shown: passing rounds
+  followed by a rejection were 5 of 29 with one compaction, 1 of 16 with none; small and confounded.
 - The owner chose 300000 for the reviewer and the researcher on 2026-12-25 (1.0.61), the reviewer's
   as a trial, without the paid comparison.
 - Expected, from a model, not measured: about 17% of reviewers still compact, and reviewer input cost
   rises about 30% (16 to 41%). Researchers' input cost changes by -3% to +14%, and about two thirds of
   those that compact would still do so. No better verdicts and no saving are claimed.
-- Revert rule: after at least 40 reviewers on 1.0.61 or later, back to 200000 if more than 35% of them
-  compact, or if the input cost per review of similar size is more than 45% higher.
+- Baseline at 200000, from the `usage` lines of run and session records (plugin 1.0.48 to 1.0.60, Opus
+  5.6, each agent's last line, 134 reviewers): 77 compacted (57%, `compactions` of 1 or more). Input
+  cost per reviewer, in thousands: `input + 1.25 x cache write 5m + 2 x cache write 1h + 0.1 x cache
+  read` (tokens weighted by price); median of all 374. Size is the line's `requests`:
+
+  | requests | reviewers | compacted | median | mean |
+  |---|---|---|---|---|
+  | under 15 | 43 | 9 | 240 | 228 |
+  | 15 to 30 | 73 | 50 | 426 | 462 |
+  | over 30 | 18 | 18 | 1318 | 1486 |
+
+- Compare records with records: the 126 of 235 comes from transcripts, so it is not the baseline.
+- Revert rule, computed the same way from the records on 1.0.61 or later, once they hold at least 40
+  reviewers on Opus 5.6: the reviewer's window goes back to 200000 if more than 35% of them compacted,
+  or if the median cost of the 15 to 30 band is above 618 (45% over 426). Fewer than 15 reviewers in
+  that band: the cost half waits for more.
+- A larger window can itself lower the number of requests, so the bands are an approximation. Another
+  model is not comparable with this baseline: say so instead of deciding.
 - Trigger: the next retro.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
@@ -290,8 +306,9 @@
 ### Blockers sorted by origin (1.0.49) — once more at the next retro
 
 - Sorted by hand 2026-12-25: of 12 later-round rejections, 10 `missed earlier` (the code was already
-  there at an earlier review), 1 incomplete fix, 1 unclear. Under a third unclear: the idea stays.
-- Next retro: repeat by hand with a fourth class, `incomplete fix`. No script.
+  there at an earlier review), 1 incomplete fix, 1 `unknown`. Under a third `unknown`: the idea stays.
+- Next retro: repeat by hand with a fourth class, `incomplete fix`. No script. Drop the idea if over
+  a third of the sorted blockers are `unknown`.
 
 ### Ideas waiting from the 1.0.49 consult — on evidence
 
@@ -425,6 +442,12 @@
   through (1.0.61). Trigger: a call it should have blocked starts after a timeout, or timeouts pass 5%
   of a day's calls. Then: a shell `case` path without child processes for plugin types with no `"name"`
   (the reviewer check stays), measured with `dev/bench_hooks.py`.
+
+### Agent ids in the handed-over notes (1.0.61) — on evidence
+
+- No rule names a place for agent ids in the notes a handoff passes on, so a row written after it often
+  has none and needs `--no-agents`. Candidate: the notes' `Review <phase> r<k>:` line.
+- Trigger: the next retro finds rows after a handoff with `unknown` contexts on 1.0.61 or later.
 
 ## Done
 
@@ -3667,7 +3690,7 @@ Adopted:
   error). SKILL.md and `lessons-format.md`: migrate at the skill's own next training, never as a
   bulk step; a lesson only a decision record or handoff backs is re-confirmed one at a time, the
   owner's words as `owner: "<words>", <YYYY-MM-DD>` in a superseding row; a decision record counts
-  only with the owner's verbatim, dated words. Open: the decision-record question (Watching).
+  only with the owner's verbatim, dated words. Decided in entry 181: the rule stays.
 - `calls` for JavaScript, TypeScript and the other line-pattern languages (small part):
   definitions from the map's line patterns as `path:line kind name`, `callers: not resolved for
   <languages>; grep -n -w <name>`, the whole-word lines of the same pattern group under
@@ -6723,7 +6746,7 @@ Each item in its smallest form.
   counts, never a sum; role, `large results` and `context at return` come from it, and a note names its
   session. Not found: `unknown`, as before. Never for `orchestrator`, never in another project's
   folder, so a run continued from another worktree stays `unknown`. `run-record.md` says to pass the
-  handed-over ids.
+  ids the handed-over notes have; none there: `--no-agents`, and an entry under Watching.
 - **`session-check.md`**, item (a): "not measured" now stands only by a value saved for one model, as
   its Watching entry asked at the next edit; that entry is closed.
 - **Watching, closed after the measurements of 2026-12-25**:
@@ -6735,7 +6758,7 @@ Each item in its smallest form.
   - Small single-change dispatches: none of 102 worker tasks had 5 requests or fewer. The effect of
     inline lookups on the orchestrator's use was not measurable.
   - Run-size estimate, not built: implementer Q3/Q1 3.8 over 169 phases in 16 records, limit 3.
-- Six more entries changed to the same measurements; two ideas added.
+- Six more entries changed to the same measurements; three ideas added.
 - Not measured: the new window's effect on real runs.
 - Tests: `Release1061Test`, `ElsewhereTest` in `test_record_row.py`; the 1.0.48 window pins and the
   1.0.32 heading pin follow the texts, the 1.0.60 version pin is relaxed. No ceiling changes.

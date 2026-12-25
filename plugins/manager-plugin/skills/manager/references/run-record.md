@@ -42,8 +42,9 @@ copied, never your judgment, written lower-cased; a light-checked row without it
 reviewed row without it gets `standard`), `--models
 <impl>/<rev>`, `--blockers`, `--skipped`, `--fallback` and `--not-observed <n>` for what the
 ledger lacks. Without ids it refuses, unless `--no-agents <why>`
-(an id lost to a compaction). An agent of the session a handoff continues: pass its id from the
-handed-over notes; the script finds its transcript in the same project. It writes the agents'
+(an id lost to a compaction). An agent of the session a handoff continues: its id, when the
+handed-over notes have it (the script finds its transcript in the same project), else
+`--no-agents`. It writes the agents'
 `usage` lines and the row in one append, and
 takes each context from `context at return`: never typed, never summed across rounds, never a size
 from before a compaction (a typed `--impl-context` or `--review-context` is replaced, with one

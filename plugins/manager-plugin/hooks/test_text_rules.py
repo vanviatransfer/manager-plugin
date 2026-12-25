@@ -6883,15 +6883,17 @@ class Release1061Test(unittest.TestCase):
                      "200000 before 1.0.61)",), self.read("docs", "how-manager-works.md"))
         self.pinned(("300k matches the plugin agents' own cap",), self.read("docs", "usage.md"))
         todo = self.read("docs", "TODO.md")
-        rule = ("Revert rule: after at least 40 reviewers on 1.0.61 or later, back to 200000 if "
-                "more than 35% of them compact, or if the input cost per review of similar size is more "
-                "than 45% higher.")
-        self.pinned((rule,), todo)
+        rule = ("once they hold at least 40 reviewers on Opus 5.6: the reviewer's window goes back to "
+                "200000 if more than 35% of them compacted, or if the median cost of the 15 to 30 "
+                "band is above 618 (45% over 426).")
+        self.pinned((rule, "| 15 to 30 | 73 | 50 | 426 | 462 |",
+                     "`input + 1.25 x cache write 5m + 2 x cache write 1h + 0.1 x cache read`"), todo)
         self.assertLess(todo.index(rule), todo.index("## Done"))
 
     def test_the_handed_over_ids(self):
-        self.pinned(("An agent of the session a handoff continues: pass its id from the "
-                     "handed-over notes; the script finds its transcript in the same project.",),
+        self.pinned(("An agent of the session a handoff continues: its id, when the handed-over "
+                     "notes have it (the script finds its transcript in the same project), else "
+                     "`--no-agents`.",),
                     self.read(SKILLS, "manager", "references", "run-record.md"))
 
 
