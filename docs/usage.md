@@ -139,7 +139,7 @@ can't change them itself):
 - `/autocompact 300k`: sets the main session's auto-compact window to 300k tokens, saved per model
   in your user settings (when none is set, or one above 500k, the manager recommends it; a value of
   200k to 500k that you set is left alone, and one above 300k is named once). 300k matches the
-  implementer's and worker's own cap (a subagent's window is the smaller of the two), and Claude
+  plugin agents' own cap (a subagent's window is the smaller of the two), and Claude
   4.6 and later Opus and Sonnet models bill the full 1M window at the standard per-token rate.
   Claude Code caps it at the model's context window. It also caps the plugin's agents: a smaller
   window lowers their own caps ([agent caps](how-manager-works.md)) when they run on the model it
@@ -153,7 +153,8 @@ Three habits keep the main session's own cost down:
 
 - Start a run in a new session when the current conversation already holds unrelated work (the
   manager says so in its first question). A manager run needs no handoff note: it rebuilds its
-  state from git, the plan and the review ledger.
+  state from git, the plan and the review ledger. To carry parallel phases or a run's approvals over,
+  use `/session-handoff`.
 - On a Claude subscription the main session's prompt cache lasts an hour (5 minutes on an API key,
   usage credits or a cloud provider, unless you set `promptCacheTtl`). When the manager stops to
   wait for you and you will answer later than about 50 minutes, run `/compact` before you leave,

@@ -34,9 +34,12 @@ for a second round is named twice), each an id as the Agent tool returned it, `=
 `usage.py` takes it. Without `--impl-agent`, or with review rounds and no `--review-agent`, the
 row is refused unless `--no-agents WHY` says why no id is held (a compaction lost it). With
 `--session SID` (the **Run marker** file's name), `usage.py` runs in-process for those agents and
-their `usage` lines are written with the row, before it, in the same locked append. Each agent's
-`context at return` (from those lines; without `--session`, from the record's last `usage` line
-of that id) then replaces a typed `--impl-context` (joined by `+`) or round's
+their `usage` lines are written with the row, before it, in the same locked append. An agent
+without a transcript in that session (since 1.0.61: a handoff continued an earlier one) is looked
+up under the other sessions of the same project folder, never another project's; of several copies
+the largest file counts, never a sum, and a note names the session. Never `orchestrator`. Each
+agent's `context at return` (from those lines; without `--session`, from the record's last
+`usage` line of that id) then replaces a typed `--impl-context` (joined by `+`) or round's
 `--review-context`: a figure measured after a compaction is the real one, a typed one may be a
 size from before it. A repeated id (a resumed agent) gives its figure only to its last place;
 earlier places count as having none. A part with no figure keeps its typed value when the typed
@@ -82,6 +85,7 @@ Standard library only; prints one line: `appended: <row>` or `already recorded: 
 go to stderr.
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -187,19 +191,57 @@ def require_agents(args, rounds):
                       "or --no-agents <why>" % rounds)
 
 
+def elsewhere(session, names):
+    """{agent id: its transcript file} for those of `names` with one under another session of
+    the project folder(s) that hold `session`; of several copies the largest. The folders are
+    listed and the ids compared: an id is never part of a path or a pattern."""
+    transcripts, folders = usage.find(session)
+    projects = {os.path.dirname(path) for path in transcripts}
+    projects.update(os.path.dirname(os.path.dirname(folder)) for folder in folders)
+    found = {}
+    for project in projects:
+        for path in glob.glob(os.path.join(glob.escape(project), "*", "subagents",
+                                           "agent-*.jsonl")):
+            name = os.path.basename(path)[len("agent-"):-len(".jsonl")]
+            if name not in names or session_of(path) == session:
+                continue
+            try:
+                copy = (os.path.getsize(path), path)
+            except OSError:
+                continue
+            found[name] = max(found.get(name, copy), copy)
+    return {name: path for name, (_, path) in found.items()}
+
+
+def session_of(path):
+    """The session id in a subagent transcript's path (`<session>/subagents/agent-<id>.jsonl`)."""
+    return os.path.basename(os.path.dirname(os.path.dirname(path)))
+
+
 def usage_lines(session, agents):
-    """`usage.py`'s lines for the agents (`ID[=MODEL]`, each once), and the ids of those it
-    found no transcript of."""
+    """`usage.py`'s lines for the agents (`ID[=MODEL]`, each once), and the notes on those with
+    no transcript in the session: found under another one (`elsewhere`), or nowhere."""
     if not usage.NAME.fullmatch(session):
         raise Refused("--session is no session id: %r" % session)
     expected = dict(usage.expect(agent) for agent in agents)
-    found, missing = [], []
-    for row in usage.rows(session, list(expected)):
-        if row[2] is None:
-            missing.append(row[0])
-        big = usage.large(usage.paths(session, row[0]))
-        found.append(usage.render(*row, expected=expected.get(row[0], ()), big=big))
-    return found, missing
+    rows = usage.rows(session, list(expected))
+    lost = {name for name, _, totals in rows if totals is None} - {"orchestrator"}
+    others = elsewhere(session, lost) if lost else {}
+    found, notes = [], []
+    for name, role, totals in rows:
+        files = usage.paths(session, name)
+        if name in others:
+            files = [others[name]]
+            role = usage.role([os.path.dirname(files[0])], name)
+            totals = usage.read(files, waits=False)
+        if totals is None:
+            notes.append("note: no transcript of agent %s in session %s" % (name, session))
+        elif name in others:
+            notes.append("note: agent %s read from session %s of the same project; none in "
+                         "session %s" % (name, session_of(files[0]), session))
+        found.append(usage.render(name, role, totals, expected=expected.get(name, ()),
+                                  big=usage.large(files)))
+    return found, notes
 
 
 def critic_role(lines, critics):
@@ -537,9 +579,9 @@ def main(argv=None):
         for agent in agents:
             if not usage.NAME.fullmatch(agent_id(agent)):
                 raise Refused("no agent id: %r" % agent)
-        before, missing = [], []
+        before, lookups = [], []
         if args.session and agents:
-            before, missing = usage_lines(args.session, agents)
+            before, lookups = usage_lines(args.session, agents)
             before = critic_role(before, {agent_id(agent) for agent in args.critic_agent})
         said = fill(args, before if args.session else recorded, rounds)
         row = build_row(args, rounds, verdicts)
@@ -553,9 +595,7 @@ def main(argv=None):
         print("record_row.py: %s" % error, file=sys.stderr)
         return 3
     print("%s: %s" % (status, line))
-    notes = [said, version] if status == "appended" else []
-    notes += ["note: no transcript of agent %s in session %s" % (name, args.session)
-              for name in missing]
+    notes = ([said, version] if status == "appended" else []) + lookups
     if status == "appended" and verdicts[-1:] in (["PASS (light check)"],
                                                   ["PASS (clean integration)"]):
         notes.append(light_note(after))

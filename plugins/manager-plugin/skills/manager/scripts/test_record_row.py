@@ -713,5 +713,105 @@ class RecordRowTest(unittest.TestCase):
         self.assertIn("Exit 2: a usage error; exit 3: a file error", rules)
 
 
+class ElsewhereTest(unittest.TestCase):
+    """1.0.61: an agent with no transcript in `--session` is read from another session of the same
+    project folder."""
+
+    OLD, OLDER = "0ld5e550-0000-4000-8000-000000000002", "0ld5e550-0000-4000-8000-000000000003"
+    setUp, run_row, lines = RecordRowTest.setUp, RecordRowTest.run_row, RecordRowTest.lines
+    clean, transcripts = RecordRowTest.clean, RecordRowTest.transcripts
+    ONE = ("--line", L + "round 1: PASS at 0123abc; blockers: none")
+
+    def agent(self, name, session, size, project="-p", kind=None, pad=0, big=0):
+        """One request of `size` tokens in `session`'s transcript of `name`; `pad` characters of
+        file size without tokens, `big` tool results over 8,000 characters."""
+        sub = os.path.join(self.tmp.name, "config", "projects", project, session, "subagents")
+        os.makedirs(sub, exist_ok=True)
+        records = [{"type": "assistant", "timestamp": "2026-01-01T09:07:00.000Z",
+                    "message": {"id": "m" + name, "model": "model-a", "usage": {
+                        "input_tokens": 0, "cache_read_input_tokens": size,
+                        "cache_creation_input_tokens": 0, "output_tokens": 100},
+                        "content": [{"type": "tool_use", "id": "t%d" % n, "name": "Read",
+                                     "input": {}} for n in range(big)]}}]
+        records += [{"type": "user", "timestamp": "2026-01-01T09:07:01.000Z", "message": {
+            "role": "user", "content": [{"type": "tool_result", "tool_use_id": "t%d" % n,
+                                         "content": "x" * 9000}]}} for n in range(big)]
+        records.append({"type": "note", "text": "x" * pad})
+        with open(os.path.join(sub, "agent-%s.jsonl" % name), "w", encoding="utf-8") as fh:
+            fh.write("".join(json.dumps(record) + "\n" for record in records))
+        if kind:
+            with open(os.path.join(sub, "agent-%s.meta.json" % name), "w",
+                      encoding="utf-8") as fh:
+                json.dump({"agentType": kind}, fh)
+
+    def row(self, *agents):
+        """({agent: its usage fields}, the row's fields, stderr) of a one-round phase."""
+        code, out, err = self.run_row("1", "--outcome", "landed", "--header", HEADER, *self.ONE,
+                                      "--session", SID, *agents, bare=True)
+        self.assertEqual(code, 0, err)
+        usage = [line.split(" | ") for line in self.lines()[3:] if line.startswith("usage | ")]
+        self.clean()
+        return {parts[1]: parts for parts in usage}, out.split(" | "), err
+
+    def test_found_in_a_sibling_session(self):
+        self.transcripts()
+        self.agent("h1", self.OLD, 70000, kind="manager-plugin:implementer", big=2)
+        self.agent("c1", self.OLD, 20000, kind="manager-plugin:researcher")
+        usage, row, err = self.row("--impl-agent", "h1", "--review-agent", "v1",
+                                   "--critic-agent", "c1")
+        self.assertEqual((usage["h1"][2], usage["h1"][10], usage["h1"][14]),
+                         ("manager-plugin:implementer", "70100", "2"))
+        self.assertEqual(usage["c1"][2], "critic")
+        self.assertEqual(row[4:6], ["70100", "30100"])
+        self.assertIn("note: agent h1 read from session %s of the same project; none in session %s"
+                      % (self.OLD, SID), err)
+        self.assertNotIn("agent v1", err)
+        self.assertNotIn("no transcript", err)
+
+    def test_the_largest_of_two_copies_never_a_sum(self):
+        self.transcripts()
+        # the largest file, whatever its place in the order of the names, not the most tokens
+        for small, large in ((self.OLD, self.OLDER), (self.OLDER, self.OLD)):
+            with self.subTest(large=large):
+                if os.path.exists(self.record):
+                    os.remove(self.record)
+                self.agent("h1", small, 90000)
+                self.agent("h1", large, 50000, pad=5000)
+                usage, row, err = self.row("--impl-agent", "h1", "--review-agent", "v1")
+                self.assertEqual((usage["h1"][4], usage["h1"][6], row[4]), ("1", "50000", "50100"))
+                self.assertIn("read from session %s of" % large, err)
+
+    def test_this_sessions_copy_wins(self):
+        self.transcripts()
+        self.agent("v1", self.OLD, 90000, pad=9000)
+        usage, row, err = self.row("--impl-agent", "i2", "--review-agent", "v1")
+        self.assertEqual((usage["v1"][4], row[5]), ("1", "30100"))
+        self.assertNotIn("of the same project", err)
+
+    def test_another_project_is_not_searched(self):
+        self.transcripts()
+        self.agent("h1", self.OLD, 70000, project="-q")
+        self.agent("h2", self.OLD, 70000)  # its session is in both projects: one file is read
+        self.agent("h2", self.OLD, 80000, project="-q", pad=5000)
+        usage, row, err = self.row("--impl-agent", "h1", "--impl-agent", "h2",
+                                   "--review-agent", "v1")
+        self.assertEqual(row[4], "unknown+70100")
+        self.assertIn("note: no transcript of agent h1 in session " + SID, err)
+
+    def test_the_orchestrator_never_falls_back(self):
+        self.transcripts()
+        os.remove(os.path.join(self.tmp.name, "config", "projects", "-p", SID + ".jsonl"))
+        self.agent("orchestrator", self.OLD, 70000)
+        _, row, err = self.row("--impl-agent", "orchestrator", "--review-agent", "v1")
+        self.assertEqual(row[4], "unknown")
+        self.assertIn("no transcript of agent orchestrator", err)
+
+    def test_an_id_is_compared_never_a_pattern(self):
+        self.transcripts()
+        self.agent("h1", self.OLD, 70000)
+        self.assertEqual(record_row.elsewhere(SID, {"*", "h?", "../subagents/agent-h1", "h"}), {})
+        self.assertEqual(list(record_row.elsewhere(SID, {"h1"})), ["h1"])
+
+
 if __name__ == "__main__":
     unittest.main()

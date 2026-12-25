@@ -147,6 +147,11 @@ with `compactions`. `record_check.py` flags trailing light-checked rows that no 
 line names (`open-light-range`), and in a manager run the subagent hook refuses a reviewer
 dispatch without the `Light-checked since last full review:` field.
 
+Since 1.0.61 an agent without a transcript in that session (a handoff continued an earlier one) is
+looked up under the other sessions of the same project folder; a note names the session. Reviewers
+and researchers also compact at 300000 tokens since then (200000 before), so compare their
+compactions and input per version.
+
 Since 0.9.60 a trailing `PASS (clean integration)` landing joins the light range too (the run-end
 audit names its phase), `record_check.py` flags a repeated phase and outcome (`duplicate-row`), the
 retro gives each earlier change one verdict (helped, hurt, no observed effect, confounded, not
