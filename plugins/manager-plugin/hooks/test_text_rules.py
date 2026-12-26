@@ -2246,7 +2246,7 @@ class Release0987Test(unittest.TestCase):
                       "ask the user.", line)
 
     def test_version_and_notes(self):
-        self.assertIn("A Claude Code plugin with eleven skills:", self.readme)  # 1.0.57
+        self.assertIn("A Claude Code plugin with twelve skills:", self.readme)  # 1.0.62
         self.assertIn("- **`second-opinion`** —", self.readme)
         self.assertIn("a settled decision, a repeat consult, every question round or inside a "
                       "manager phase)", self.readme)
@@ -2329,7 +2329,7 @@ class Release0989Test(unittest.TestCase):
         with open(os.path.join(self.root, ".claude-plugin", "marketplace.json"),
                   encoding="utf-8") as fh:
             market = json.load(fh)["plugins"][0]["description"]
-        line = ("second-opinion: an opt-in blind consult before a costly decision. "
+        line = ("second-opinion: a blind consult before a costly decision. "
                 "session-handoff: a handoff to a new session.")
         for text in (plugin["description"], market):
             self.assertIn(line, text)
@@ -6868,10 +6868,7 @@ class Release1061Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.61")
-        self.pinned(('<img alt="version 1.0.61" '
-                     'src="https://img.shields.io/badge/version-1.0.61-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1062Test
         todo = self.read("docs", "TODO.md")
         entry = "### 181. Reviewer and researcher window 300k, records after a handoff (1.0.61)"
         self.pinned((entry,), todo)
@@ -6895,6 +6892,95 @@ class Release1061Test(unittest.TestCase):
                      "notes have it (the script finds its transcript in the same project), else "
                      "`--no-agents`.",),
                     self.read(SKILLS, "manager", "references", "run-record.md"))
+
+
+class Release1062Test(unittest.TestCase):
+    """1.0.62: the final-check skill, rules block v10 (its text is pinned in test_codemap.py), the
+    reviewer ids of a run record after a handoff. The start cases are in evals/test_triggers.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.62")
+        self.pinned(('<img alt="version 1.0.62" '
+                     'src="https://img.shields.io/badge/version-1.0.62-blue">',
+                     "| `final-check` |"), self.read("README.md"))
+        self.pinned(("- **`final-check`** —",), self.read("docs", "skills.md"))
+        self.pinned(("**1.0.62** changes the code-map rules block (`v10`:",),
+                    self.read("docs", "usage.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 182. Final check of finished work, rules block v10 (1.0.62)"
+        watch = "### final-check: starts, findings and cost (1.0.62)"
+        rule = "Leave out a reviewer whose session window was below 300000;"
+        self.pinned((entry, watch, rule, "more than a third of the open items are false",
+                     "The same split arises when a handoff takes a new id."), todo)
+        self.assertLess(todo.index(watch), todo.index("## Done"))
+        self.assertLess(todo.index("### 181. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_description(self):
+        with open(os.path.join(SKILLS, "final-check", "SKILL.md"), encoding="utf-8") as fh:
+            raw = fh.read()
+        self.assertNotIn("disable-model-invocation", raw)  # it starts by itself
+        line = re.search(r"^description: (.*)$", raw.split("---")[1], re.M).group(1)
+        self.assertLessEqual(len(line.split()), 60)  # it is listed in every session
+        self.assertNotIn(": ", line)  # unquoted YAML
+        self.pinned(("Use when work with several parts, or work that rests on research, looks "
+                     "finished, before telling the user that it is done;", "Never for a question, a "
+                     "lookup, a plan or consult answer, a small or one-step change, a manager run, "
+                     "a waiting turn, or work already checked."), line)
+        self.assertLessEqual(len(raw.splitlines()), 65)  # about 60, and the typed starts
+
+    def test_the_skill(self):
+        self.pinned((
+            '"When you think you\'re done, treat that as your first draft. Have a fresh subagent '
+            "critique it like a picky expert would, and then take another full pass. At the end, "
+            'tell me what\'s still weak or what you couldn\'t check."',
+            "https://claude.dev/blog/getting-the-most-out-of-opus-5-6/",
+            "- By itself only outside a manager run,",
+            "before the PR's independent review when there is one (fixes change the SHA it "
+            "reviews), else before the merge, publish or send, else before the final message.",
+            "verbatim and in order, answers to your questions included; no summary. A secret is "
+            "replaced by where it lives.",
+            "- With a new request, or named anywhere in a request's message: do the work first, as "
+            "usual; the check runs at its normal moment near the end. Keep the user's words from "
+            "the start. Never check before there is a result.",
+            "- Alone, after work: check the latest work of this conversation with several parts. "
+            "Collect every message that states or widens that request yourself; the user repeats "
+            "nothing. If it is unclear which work is meant, ask one short question.",
+            "Never rebuild a quote from memory.",
+            "Never your summary, defence or suspicion.",
+            '"Manual review (a final check): read the brief at <path> and follow it exactly.", to a '
+            "fresh `manager-plugin:reviewer`;",
+            "Check each one yourself before acting on it.",
+            "an owner-reserved, costly or irreversible step still asks. A finding not yet tested "
+            "never becomes a rule:",
+            "Two rounds at most."), self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_the_critic_brief_keeps_the_rules_of_the_trial(self):
+        brief = self.read(SKILLS, "final-check", "references", "critic-brief.md")
+        self.pinned((
+            "treat it as a first draft. You did not do it, and nobody tells you what to expect: it "
+            "may be complete.",
+            "Read only; change nothing, start no job. Never read session transcripts.",
+            '(scope words such as "in general" count)',
+            "test first (untested, or the report says to wait) / left out for a stated reason / not "
+            "carried in and nobody said so.",
+            "Was the research or the work narrower than the request?",
+            "judge by what you opened, never by a claim that it was done. An item is open only if "
+            "you looked where it should be and it is not there; name the place.",
+            "Never ask for things the owner didn't ask for: at most three such ideas",
+            'An untested recipe is never "add as a rule".',
+            "in at most 450 words, in your final message (no file): `Open: <n>` on the first line,",
+            "This brief has no field for the session's view; do not add one."), brief)
+
+    def test_the_records(self):
+        self.pinned(("A reviewer only when its round's ledger line has this record's run id.",),
+                    self.read(SKILLS, "manager", "references", "run-record.md"))
+        self.pinned(("`final-check` lines (open items), review verdicts,",),
+                    self.read(SKILLS, "manager-retro", "SKILL.md"))
 
 
 if __name__ == "__main__":

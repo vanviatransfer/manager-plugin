@@ -189,6 +189,11 @@ class SessionRecordTest(unittest.TestCase):
                                       agent_transcript_path=path))
         self.assertEqual(self.lines()[-1], "task | e5f6a7 | researcher | consult | 0")
 
+    def test_a_final_check_is_no_review_without_a_verdict(self):
+        """1.0.62: the critic answers `Open: <n>`; the line says so, never `none`."""
+        session_record.hook(self.stop(message="Open: 2\n1. no notes page\n2. no test"))
+        self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | final-check | 2")
+
     def test_mixed_case_verdict_from_a_handback_only(self):
         """Fix round 1: a reviewer whose only report is a handback starting `**Verdict: PASS**`
         records PASS, not consult."""
@@ -312,6 +317,12 @@ class SessionRecordTest(unittest.TestCase):
                  ("verdict: pass with notes", ("PASS WITH NOTES", 0)),
                  ("## Verdict: Pass", ("PASS", 0)),
                  ("verdict: keep the cron job", ("consult", 0)),
+                 ("Open: 3\n1. x\n\nCan't tell: y", ("final-check", 3)),  # 1.0.62
+                 ("\n**Open: 0**\nNothing is open.", ("final-check", 0)),
+                 ("`Open: 2` items", ("final-check", 2)),
+                 ("Done.\nOpen: 2", ("none", 0)),  # not the first line
+                 ("Open: none\nB1. x", ("none", 1)),
+                 ("Open: 2\nVERDICT: PASS", ("PASS", 0)),  # a review's verdict wins
                  ("", ("none", 0)), (None, ("none", 0)))
         for text, expected in cases:
             self.assertEqual(session_record.verdict_of(text), expected, text)

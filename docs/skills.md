@@ -3,7 +3,7 @@
 Back to the [README](../README.md). Moved from the README; the text is unchanged
 apart from link paths and the repository name; later versions add to it.
 
-A Claude Code plugin with eleven skills:
+A Claude Code plugin with twelve skills:
 
 - **`living-plan`** — writes a project's living plan: goal, scope, binding decisions, phases sized
   for one PR each (with acceptance criteria and validation), and open owner decisions. Acceptance
@@ -208,6 +208,16 @@ A Claude Code plugin with eleven skills:
   since 1.0.48 so does `manager-retro` on its proposals, and there the choice stays yours.
   With the retro switch on and no manager run, the outcome (agreement, reconcile, your
   choice; research ideas adopted) goes into the session record for `manager-retro`.
+- **`final-check`** — a fresh agent compares your request and the reports with what exists, before
+  the session calls the work finished (since 1.0.62). It starts by itself outside a manager run when
+  the request had several parts or its result rests on research, or when you type
+  `/manager-plugin:final-check` (after work: checks the latest work; with a new request: the work is
+  done first and checked near its end); by itself never for questions, lookups, small or one-step
+  changes, plans or consults. It comes before the PR's review when there is one, else before a merge, publish or send,
+  and replaces neither that review nor a required validation. The agent gets your messages verbatim
+  and the reports as produced, never the session's own summary. The session checks each open item,
+  finishes the ones inside your request, and runs at most one more round. The final message names what
+  is not done and what could not be checked. Cost: one fresh read-only subagent per round.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
   during a manager run); `living-plan` runs it first. It triages the request (a clear one stops

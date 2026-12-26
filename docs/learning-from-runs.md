@@ -152,6 +152,9 @@ looked up under the other sessions of the same project folder; a note names the 
 and researchers also compact at 300000 tokens since then (200000 before), so compare their
 compactions and input per version.
 
+Since 1.0.62 a session record's `task` line reads `final-check` for the critic of the `final-check`
+skill, and its number is the open items it found, not blockers.
+
 Since 0.9.60 a trailing `PASS (clean integration)` landing joins the light range too (the run-end
 audit names its phase), `record_check.py` flags a repeated phase and outcome (`duplicate-row`), the
 retro gives each earlier change one verdict (helped, hurt, no observed effect, confounded, not

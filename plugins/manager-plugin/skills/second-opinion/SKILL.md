@@ -6,7 +6,8 @@ description: Use when about to ask the user a costly or hard-to-reverse decision
 # Second opinion
 
 One independent consult on one decision: a fresh read-only agent answers the question without
-seeing the session's view, then weighs that view once. The user still decides.
+seeing the session's view, then weighs that view once. The user still decides,
+except as **When** says for Train.
 
 ## When
 

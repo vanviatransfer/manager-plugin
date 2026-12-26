@@ -96,6 +96,7 @@
 - On a split record (a new run id after a compaction), the final report reconciles and checks only
   the new file; the old file gets no final reconcile or check, so a row it lacks stays missing.
 - Trigger: a retro finds a split record with a phase missing from both files.
+- The same split arises when a handoff takes a new id.
 - Pitfall for the fix: a phase in flight at the split has ledger rounds of both ids, and
   `record_row.py` keeps only the record header's run id. So reconcile the old file only for the
   phases whose ledger comments carry only the old id, and never run `record_check` on the old file
@@ -175,9 +176,12 @@
 - Revert rule, computed the same way from the records on 1.0.61 or later, once they hold at least 40
   reviewers on Opus 5.6: the reviewer's window goes back to 200000 if more than 35% of them compacted,
   or if the median cost of the 15 to 30 band is above 618 (45% over 426). Fewer than 15 reviewers in
-  that band: the cost half waits for more.
+  that band: the cost half waits for more. Leave out a reviewer whose session window was below
+  300000; `preTokens` in its transcript's `compact_boundary` shows where it compacted.
 - A larger window can itself lower the number of requests, so the bands are an approximation. Another
   model is not comparable with this baseline: say so instead of deciding.
+- Model the agents' cache lifetime again once the 300000 reviewer window has records: each expiry got
+  dearer, since more context is written again.
 - Trigger: the next retro.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
@@ -318,17 +322,6 @@
 - Finding docs a change made stale: no count of stale docs exists. Reopen after the verdict on the
   `skills:` line (its kill rule, above).
 
-### second-opinion's shipped descriptions (1.0.50) — at the next edit of one of them
-
-- `second-opinion/SKILL.md` line 9 says "The user still decides", but Train applies what both sides
-  agree on; the plugin and marketplace descriptions call it "opt-in". The skill's **When** already
-  says how it works, so nothing goes wrong today.
-- Both descriptions name only general-purpose for the spawn hook, which since 1.0.53 also blocks
-  the built-in `claude` type: true but incomplete. Name both in the same edit.
-- Fix: line 9 "The user still decides, except as **When** says for Train."; both descriptions
-  "second-opinion: a blind consult before a costly decision." (pinned in `test_text_rules.py`).
-- Trigger: second-opinion or either description is next edited.
-
 ### Slow path pattern in `usage.py` (1.0.54) — at the next edit of `usage.py`
 
 - The path pattern in `NORMAL`, which shortens error lines, takes quadratic time on one long run of
@@ -442,6 +435,18 @@
   through (1.0.61). Trigger: a call it should have blocked starts after a timeout, or timeouts pass 5%
   of a day's calls. Then: a shell `case` path without child processes for plugin types with no `"name"`
   (the reviewer check stays), measured with `dev/bench_hooks.py`.
+
+### final-check: starts, findings and cost (1.0.62) — at the next retro
+
+- Count from the session records and transcripts: its runs; the open items found, and how many were
+  true; runs that should have started and didn't; starts on small work; tokens per run (trial: 104k
+  and 64k, one run each).
+- The trial was one run per case, on two cases: one with known gaps (all named), one finished (one
+  open item, true and minor). It says nothing about how often the critic is right, or whether the
+  skill starts at the right moment.
+- Failure signal: more than a third of the open items are false, or it starts on small work
+  repeatedly. Then: typed-only, or the description narrowed.
+- Trigger: the next retro.
 
 ### Agent ids in the handed-over notes (1.0.61) — on evidence
 
@@ -6762,6 +6767,35 @@ Each item in its smallest form.
 - Not measured: the new window's effect on real runs.
 - Tests: `Release1061Test`, `ElsewhereTest` in `test_record_row.py`; the 1.0.48 window pins and the
   1.0.32 heading pin follow the texts, the 1.0.60 version pin is relaxed. No ceiling changes.
+
+### 182. Final check of finished work, rules block v10 (1.0.62)
+
+- **Why**: outside a manager run nothing compared the main session's finished work with the whole
+  request. In one case a session merged its work without carrying over research findings it had been
+  asked to save, and the owner had to ask again.
+- **New skill `final-check`**: before work with several parts, or work that rests on research, is
+  called finished, a fresh reviewer compares the user's messages (verbatim) and the reports with what
+  exists; the session checks each open item, finishes those inside the request, and runs at most one
+  more round. It starts by itself, or typed: the owner's choice of 2026-12-27; the consult preferred
+  typed-only, since nothing showed yet that it starts at the right moment.
+- **Backtest before building**: two cases, one run each, both passed a bar written first. How it is
+  watched: **final-check**, under Watching.
+- Start trial: pending
+- **Rules block `v10`** (268 -> 313 words without the markers): a message calling work finished names
+  what is not done, and why; `final-check` before such a message; a brief carries the owner's request
+  verbatim. Run `rules-hint` once in each project.
+- **`session_record.py`**: a first line `Open: <n>` is recorded as `final-check` with its open items,
+  not as `none`, a review without a verdict; `manager-retro` counts these lines apart.
+- **`run-record.md`**: after a handoff that took a new run id, a reviewer is passed only when its
+  round's ledger line has this record's run id; the others were refused as more reviewers than rounds.
+- **Ten trigger cases** (`evals/triggers/final-check-*`), a pass bar written before any run, and
+  `rate.py` scores the two skills apart.
+- Riding along: second-opinion's line 9 and both plugin descriptions (their Watching entry is closed);
+  the compaction-hook, floor and window sentences in the docs follow the measurements.
+- Not measured: whether the new sentence or the skill changes what a session reports.
+- Tests: `Release1062Test`, `FinalCheckCasesTest`, the bar tests in `test_triggers.py`, two
+  session-record cases; the rules-block pins, the description pin and the skill count follow the
+  texts, the 1.0.61 version pin is relaxed.
 
 ## Rejected
 

@@ -21,7 +21,7 @@ and a `--autocompact` flag isn't visible to you), and for a value above 500k you
 win over `/autocompact`). A value above 300k and at most 500k is the owner's choice (perhaps
 raised after a compaction notice): name it once (`şu an <değer>`) and do not recommend lowering
 it. Below 200k, recommend 200k (`/autocompact 200k`): after a
-compaction a run starts again at about 85-100k (one run measured), so a smaller window leaves
+compaction a run starts again at about 85-125k (measured), so a smaller window leaves
 too little room for the re-reads a compaction requires and compactions can follow each other
 within minutes. A value of 200k to 300k is the owner's choice: leave it; if compactions then
 come minutes apart, the compaction hook asks them to raise it (never lower). It also caps the

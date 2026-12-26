@@ -79,6 +79,11 @@ commit-hook clause): run `codemap.py rules-hint` once in each project and commit
 **1.0.13** changes the code-map rules block (`v9`: the small owner-feedback clause holds outside
 a manager run): run `codemap.py rules-hint` once in each project and commit the change.
 
+**1.0.62** changes the code-map rules block (`v10`: a brief carries your request verbatim, a message
+that calls work finished names what is not done, and `final-check` runs before such a message for
+work with several parts or work resting on research): run `codemap.py rules-hint` once in each
+project and commit the change.
+
 <a id="restart-after-update"></a>
 
 **After an update, restart open sessions.** A session loads the plugin's hooks and agents when it
@@ -139,7 +144,7 @@ can't change them itself):
 - `/autocompact 300k`: sets the main session's auto-compact window to 300k tokens, saved per model
   in your user settings (when none is set, or one above 500k, the manager recommends it; a value of
   200k to 500k that you set is left alone, and one above 300k is named once). 300k matches the
-  plugin agents' own cap (a subagent's window is the smaller of the two), and Claude
+  plugin agents' own cap, and Claude
   4.6 and later Opus and Sonnet models bill the full 1M window at the standard per-token rate.
   Claude Code caps it at the model's context window. It also caps the plugin's agents: a smaller
   window lowers their own caps ([agent caps](how-manager-works.md)) when they run on the model it
@@ -185,7 +190,8 @@ Three habits keep the main session's own cost down:
   200,000 tokens) fires about 54 minutes after the main session's last request.
 - During a run, once the orchestrator's context has grown 100,000 tokens past its start (its
   first dispatch since the last compaction or the run's start; the context hook, above) the
-  manager tells you so in one line at the next phase boundary and goes on. To compact, interrupt
+  manager tells you so in one line at the next phase boundary and goes on. At a 200k window
+  automatic compaction usually comes first. To compact, interrupt
   (Esc), best when the next agent returns so no fresh implementer or reviewer is lost, run
   `/compact`, then say "continue". Run it: every later
   request then carries a smaller context, and the compaction hooks bring the run's working notes

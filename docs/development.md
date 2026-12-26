@@ -179,6 +179,11 @@ with no offer. One run per case says little; compare description edits at `--run
 `python3 -m unittest discover -s plugins/manager-plugin/evals` checks the cases, builds every
 scaffold twice and tests rate.py, without a paid run.
 
+The ten `final-check` cases measure when that skill starts by itself: five positives
+(`final-check-01` to `final-check-05`) and five near misses (`final-check-06` to `final-check-10`).
+Their pass bar and run command are in `plugins/manager-plugin/evals/triggers/README.md`; `rate.py`
+scores them apart. They have not run yet.
+
 ## Reviewer calibration (built, not yet run)
 
 `plugins/manager-plugin/evals/reviewer-calibration/` measures the reviewer agent with its brief
