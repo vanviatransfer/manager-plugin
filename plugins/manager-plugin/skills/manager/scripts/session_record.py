@@ -44,7 +44,8 @@ PASS or CHANGES REQUIRED reads as a review), else `none`. `Open: <n>` on the fir
 not blank (`final-check`: the final-check skill's critic) wins over all of these but a later
 all-caps `VERDICT: <v>`. Markdown around the label counts too (`**VERDICT:**`,
 `**Verdict: PASS**`, `**Verdict**:`); `<n>` counts the `B<digits>.` blocker lines, for
-`final-check` its open items.
+`final-check` its open items. A final check with a line `Steps gone through` is the skill's trial
+of finished instructions (`final-check-trial`, its findings).
 Nothing else of the message is stored. A missing
 field reads `unknown`. It prints nothing and exits 0 on any input or error.
 
@@ -77,6 +78,7 @@ REVIEW = re.compile(
 RECONCILE = re.compile(r"^[\s>*_`#-]*Reconcile verdict[*_`]*:", re.I)
 CONSULT = re.compile(r"^[\s>*_`#-]*[Vv]erdict[*_`]*:")  # an all-caps label is a review's
 CHECK = re.compile(r"^[\s>*_`#-]*Open[*_`]*:[\s*_`]*(\d+)\b")  # a final check's first line
+TRIAL = re.compile(r"^[\s>*_`#-]*Steps gone through\b", re.I | re.M)  # in trial-brief.md's Answer
 HANDBACK = "SubagentHandback"
 BLOCKER = re.compile(r"^[\s>*_`#-]*B\d+\.")
 TAIL = 4 * 1024 * 1024  # the transcript's last bytes read for its final message
@@ -142,7 +144,7 @@ def verdict_of(text):
         if BLOCKER.match(line):
             blockers += 1
     if check and verdict == "none":  # its number of open items stands in the blockers column
-        return "final-check", int(check.group(1))
+        return "final-check-trial" if TRIAL.search(text) else "final-check", int(check.group(1))
     return verdict, blockers
 
 

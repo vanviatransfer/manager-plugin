@@ -153,7 +153,8 @@ and researchers also compact at 300000 tokens since then (200000 before), so com
 compactions and input per version.
 
 Since 1.0.62 a session record's `task` line reads `final-check` for the critic of the `final-check`
-skill, and its number is the open items it found, not blockers.
+skill, and its number is the open items it found, not blockers. Since 1.0.64 the skill's trial of
+finished instructions reads `final-check-trial`, so the two agents of one round count apart.
 
 Since 0.9.60 a trailing `PASS (clean integration)` landing joins the light range too (the run-end
 audit names its phase), `record_check.py` flags a repeated phase and outcome (`duplicate-row`), the

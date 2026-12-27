@@ -24,7 +24,7 @@ the critic; using it for completeness is this plugin's own extension.
 - By itself never for a question or lookup, a one-step or small change, a manager run, phase or retro, a
   plan or consult answer, a turn that only waits, or a second time for the same work after its rounds.
 - It runs in the main session: this plugin's agents can start neither skills nor agents.
-- Cost: one fresh read-only subagent per round.
+- Cost: one fresh read-only subagent per round, one more for a trial (step 3).
 
 ## Typed by the user
 
@@ -34,16 +34,17 @@ Typed with these words (maybe none): `$ARGUMENTS`
   check runs at its normal moment near the end. Keep the user's words from the start. Never check
   before there is a result.
 - Alone, after work: check the latest work of this conversation with several parts. Collect every
-  message that states or widens that request yourself; the user repeats nothing. If it is unclear
-  which work is meant, ask one short question.
+  message that states, widens or narrows that request, or puts off or gives away a part of it,
+  yourself; the user repeats nothing. If it is unclear which work is meant, ask one short question.
 - After work, with words that point at something ("the docs part"): check that part.
 - Work already checked: a new check is allowed, since the user asked.
 
 ## Procedure
 
-1. **The request.** Write every message of the user that states or widens the request to a file
-   outside the repository (the session scratchpad, or a temp folder), verbatim and in order, answers
-   to your questions included; no summary. A secret is replaced by where it lives. Words a
+1. **The request.** Write every message of the user that states, widens or narrows the request, or
+   puts off or gives away a part of it (the critic looks for those words here), to a file outside
+   the repository (the session scratchpad, or a temp folder), verbatim and in order, answers to your
+   questions included; no summary. A secret is replaced by where it lives. Words a
    compaction may have lost: look them up with the `recall.py` command the session-start line gives;
    not found, say so and ask, or name it in step 6. Never rebuild a quote from memory.
 2. **The brief.** Copy `references/critic-brief.md` (next to this file) to a file beside it and fill
@@ -55,11 +56,19 @@ Typed with these words (maybe none): `$ARGUMENTS`
    to `manager-plugin:fallback` with `Role: reviewer`, else to `general-purpose` with
    `[general-purpose: <reason>]` and that line. If none can run, go to step 6 and say
    `no final check: <reason>`; your own look is not one.
-4. **Its open items.** Check each one yourself before acting on it. Finish those inside the request
-   without asking, under the same project rules and gates as before; an owner-reserved, costly or
-   irreversible step still asks. A finding not yet tested never becomes a rule: label it untested or
-   put it into a test. Ideas outside the request are only listed.
+   **A trial.** Is the result something others follow (a skill, guide, recipe, example)? Beside the
+   first critic, send a second fresh agent of the same type the same line with a filled copy of
+   `references/trial-brief.md`; once per work, not in the second round, and not if a fresh agent
+   already tried it out that way. Fill in one real task from the user's own messages, verbatim, that
+   the instructions are meant for (none: one plain example request you make up, named as made up in
+   step 6); the instructions at their commit; the reports, reviews and earlier checks not to open.
+   Never your suspicion.
+4. **The open items**, a trial's findings too. Check each one yourself before acting on it. Finish
+   those inside the request without asking, under the same project rules and gates as before; an
+   owner-reserved, costly or irreversible step still asks. A finding not yet tested never becomes a
+   rule: label it untested or put it into a test. Ideas outside the request are only listed.
 5. **A second round**, with a new agent and the same inputs (the result brought up to date), only
-   when the first one's open items led to more than small fixes. Two rounds at most.
+   when the first round's open items led to more than small fixes. Two rounds at most.
 6. **The final message.** What is done; what is not done, and why, each part put off or still to
-   come by name; what could not be checked; at most three ideas.
+   come by name; what could not be checked (a trial only reads: a fault that needs a run is not
+   covered); at most three ideas.

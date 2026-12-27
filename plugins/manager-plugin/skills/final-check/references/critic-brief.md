@@ -28,8 +28,10 @@ This brief has no field for the session's view; do not add one.
    done / still to come / can't tell (why). A part named above as still to come: if it has happened
    since, it is done. It is still to come only if you found what it rests on: the result shows that
    the later step is still ahead, the job is running, the request has the owner's words that put it off or
-   gave it away, or the other job's own record has it. Otherwise it is open. A part put off without
-   the owner's word is open; a note or a TODO line does not change that.
+   gave it away, or the other job's own record has it. If you could not look at what it rests on (a
+   job you may not open), it is `can't tell`, not open. Otherwise it is open, also when nothing is
+   named that it rests on. A part put off without the owner's word is open; a note or a TODO line
+   does not change that.
 2. **Findings.** For each usable finding or recommendation in the reports: carried in (where) / test
    first (untested, or the report says to wait) / left out for a stated reason / not carried in and
    nobody said so. Only list the last kind in full; count the others.

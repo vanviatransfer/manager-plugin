@@ -194,6 +194,15 @@ class SessionRecordTest(unittest.TestCase):
         session_record.hook(self.stop(message="Open: 2\n1. no notes page\n2. no test"))
         self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | final-check | 2")
 
+    def test_a_trial_beside_the_critic_is_told_apart(self):
+        """1.0.64: both answer `Open: <n>` in one round; the trial also lists its steps."""
+        session_record.hook(self.stop(message="Open: 2\n1. no notes page\n2. no test"))
+        session_record.hook(self.stop("b2c3d4", message="Open: 1\n1. a.md:3 against a.md:9\n\n"
+                                                        "**Steps gone through**: 1 to 4"))
+        self.assertEqual([line for line in self.lines() if line.startswith("task | ")][-2:],
+                         ["task | a1b2c3 | reviewer | final-check | 2",
+                          "task | b2c3d4 | reviewer | final-check-trial | 1"])
+
     def test_mixed_case_verdict_from_a_handback_only(self):
         """Fix round 1: a reviewer whose only report is a handback starting `**Verdict: PASS**`
         records PASS, not consult."""
@@ -320,6 +329,10 @@ class SessionRecordTest(unittest.TestCase):
                  ("Open: 3\n1. x\n\nCan't tell: y", ("final-check", 3)),  # 1.0.62
                  ("\n**Open: 0**\nNothing is open.", ("final-check", 0)),
                  ("`Open: 2` items", ("final-check", 2)),
+                 ("Open: 0\nSteps gone through: all", ("final-check-trial", 0)),  # 1.0.64
+                 ("Open: 2\n1. the steps gone through", ("final-check", 2)),
+                 ("Steps gone through: 1", ("none", 0)),
+                 ("Open: 2\nSteps gone through: 1\nVERDICT: PASS", ("PASS", 0)),
                  ("Done.\nOpen: 2", ("none", 0)),  # not the first line
                  ("Open: none\nB1. x", ("none", 1)),
                  ("Open: 2\nVERDICT: PASS", ("PASS", 0)),  # a review's verdict wins
