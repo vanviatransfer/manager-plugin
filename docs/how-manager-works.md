@@ -552,7 +552,8 @@ researcher and second-opinion loops) feeds the retro too. With the retro switch 
 plugin's worker, reviewer, researcher or fallback agent stops in a session with no manager-run
 marker, the hook appends that agent's `usage` line and a `task | <agent> | <role> | <verdict> |
 <blockers>` line (the verdict token and the count of `B<n>.` lines from its final message, nothing
-else of it; since 1.0.62 a final check's `Open: <n>` gives `final-check` and `<n>`) to
+else of it; since 1.0.62 a final check's `Open: <n>` gives `final-check` and `<n>`,
+and since 1.0.64 its trial of finished instructions `final-check-trial`) to
 `~/.claude/manager-runs/<date>-<repo>-S<first 8 characters of the session id>.md`;
 the `second-opinion` skill adds `outcome` lines (consult agreement, reconcile, the user's choice;
 research ideas adopted) through the same script. The sh script starts Python only for those agent

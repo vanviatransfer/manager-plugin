@@ -218,8 +218,12 @@ A Claude Code plugin with twelve skills:
   agent gets your messages verbatim, the reports as produced and a list of what is still to come
   (later steps, running ones, parts you put off or gave to another job), never the session's own
   summary; a part the session put off by itself counts as open. The session checks each open item,
-  finishes the ones inside your request, and runs at most one more round. The final message names what
-  is not done and what could not be checked. Cost: one fresh read-only subagent per round.
+  finishes the ones inside your request, and runs at most one more round. When the result is
+  something others follow (a skill, guide, recipe or example), a second fresh agent beside the first
+  one tries it out once on a real task from your messages, or on a made-up one the final message
+  names as such (since 1.0.64). It reads and runs nothing, so a fault that needs a run is not
+  covered. The final message names what is not done and what could not be checked, also a check or
+  trial that could not run. Cost: one fresh read-only subagent per round, one more for a trial.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
   during a manager run); `living-plan` runs it first. It triages the request (a clear one stops

@@ -6929,7 +6929,8 @@ class Release1062Test(unittest.TestCase):
                      "finished, before telling the user that it is done;", "Never for a question, a "
                      "lookup, a plan or consult answer, a small or one-step change, a manager run, "
                      "a waiting turn, or work already checked."), line)
-        self.assertLessEqual(len(raw.splitlines()), 65)  # about 60, and the typed starts
+        # 1.0.64, raised by the lines it needs: the trial of finished instructions, 65 -> 78.
+        self.assertLessEqual(len(raw.splitlines()), 78)  # about 60, and the typed starts
 
     def test_the_skill(self):
         self.pinned((
@@ -6946,8 +6947,9 @@ class Release1062Test(unittest.TestCase):
             "usual; the check runs at its normal moment near the end. Keep the user's words from "
             "the start. Never check before there is a result.",
             "- Alone, after work: check the latest work of this conversation with several parts. "
-            "Collect every message that states or widens that request yourself; the user repeats "
-            "nothing. If it is unclear which work is meant, ask one short question.",
+            "Collect every message that states, widens or narrows that request, or puts off or "
+            "gives away a part of it, yourself; the user repeats nothing. If it is unclear which "
+            "work is meant, ask one short question.",
             "Never rebuild a quote from memory.",
             "Never your summary, defence or suspicion.",
             '"Manual review (a final check): read the brief at <path> and follow it exactly.", to a '
@@ -6977,7 +6979,8 @@ class Release1062Test(unittest.TestCase):
     def test_the_records(self):
         self.pinned(("A reviewer only when its round's ledger line has this record's run id.",),
                     self.read(SKILLS, "manager", "references", "run-record.md"))
-        self.pinned(("`final-check` lines (open items), review verdicts,",),
+        self.pinned(("`final-check` and `final-check-trial` lines apart (open items), review "
+                     "verdicts,",),  # the trial since 1.0.64
                     self.read(SKILLS, "manager-retro", "SKILL.md"))
 
 
@@ -6989,15 +6992,10 @@ class Release1063Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.63")
-        self.pinned(('<img alt="version 1.0.63" '
-                     'src="https://img.shields.io/badge/version-1.0.63-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1064Test
         todo = self.read("docs", "TODO.md")
         entry = "### 183. final-check: work still to come, retro excluded (1.0.63)"
-        watch = "### Trial agent for finished instructions (1.0.63)"
-        self.pinned((entry, watch), todo)
-        self.assertLess(todo.index(watch), todo.index("## Done"))
+        self.pinned((entry,), todo)  # its Watching entry on a trial agent: Release1064Test
         self.assertLess(todo.index("### 182. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
 
@@ -7006,12 +7004,14 @@ class Release1063Test(unittest.TestCase):
             "- Still to come, never a part the session itself put off: <later steps (review, merge, "
             "publish, send); steps running now, each with its job; parts the owner put off or gave "
             "to another job, each with the owner's words or that job's own record; or none>",
-            "/ not done / still to come / can't tell (why). A part named above as still to come: if "
-            "it has happened since, it is done. It is still to come only if you found what it rests "
-            "on: the result shows that the later step is still ahead, the job is running, the "
-            "request has the owner's words that put it off or gave it away, or the other job's own "
-            "record has it. Otherwise it is open. A part put off without the owner's word is open; a note or a TODO line "
-            "does not change that.",
+            "/ not done / still to come / can't tell (why). A part named above as still to come, "
+            "in this order: it has happened since: done. The session itself put it off or handed "
+            "it away without the owner's word: open, whatever job has it; a note or a TODO line "
+            "does not change that. You found what it rests on (the result shows that the later "
+            "step is still ahead, the job is running, the request has the owner's words that put "
+            "it off or gave it away, or the other job's own record has it): still to come. You "
+            "could not look at what it rests on (a job you may not open): `can't tell`, not open. "
+            "Anything else, also when nothing is named that it rests on: open.",
             "then `Still to come`, one short line for each such part (not counted in `Open`); then "
             "`Can't tell`, then `Ideas`."),
             self.read(SKILLS, "final-check", "references", "critic-brief.md"))
@@ -7027,6 +7027,102 @@ class Release1063Test(unittest.TestCase):
         self.pinned(("plans, consults or a manager retro.",
                      "a part the session put off by itself counts as open."),
                     self.read("docs", "skills.md"))
+
+
+class Release1064Test(unittest.TestCase):
+    """1.0.64: a second fresh agent tries out finished instructions; the request file holds the
+    words that narrow it. Its record line is in test_session_record.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.64")
+        self.pinned(('<img alt="version 1.0.64" '
+                     'src="https://img.shields.io/badge/version-1.0.64-blue">',
+                     "a second one tries out finished instructions. |"),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 184. final-check: a fresh agent tries out finished instructions (1.0.64)"
+        watch = "- Count the trials of finished instructions apart (1.0.64;"
+        self.pinned((entry, watch, "the stricter line was not re-run."), todo)
+        self.assertNotIn("### Trial agent for finished instructions", todo)  # closed
+        self.assertLess(todo.index(watch), todo.index("## Done"))
+        self.assertLess(todo.index("### 183. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("It reads and runs nothing, so a fault that needs a run is not covered.",
+                     "Cost: one fresh read-only subagent per round, one more for a trial."),
+                    self.read("docs", "skills.md"))
+
+    def test_when_and_how_a_trial_runs(self):
+        self.pinned((
+            "- Cost: one fresh read-only subagent per round, one more for a trial (step 3).",
+            "Is the result something others follow (a skill, guide, recipe, example)? Beside the "
+            "first critic, send a second fresh agent the same line, by the same types, with a "
+            "filled copy of `references/trial-brief.md`; once per work, not in the second round, "
+            "and not if a fresh agent already tried it out that way. Fill in one real task from "
+            "the user's own messages, verbatim (secrets as in step 1), that the instructions are "
+            "meant for (none: one plain example request you make up, named as made up in step 6); "
+            "the instructions where they are (commit, or the files); the reports, reviews and "
+            "earlier checks not to open. Never your suspicion.",
+            "4. **The open items**, a trial's findings too, once every agent of the round has "
+            "answered or failed (none reads while you change things). Check each one yourself"),
+            self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_every_failed_agent_has_one_outcome(self):
+        self.pinned((
+            "if that type is unavailable or fails (no usable answer), to `manager-plugin:fallback`",
+            "If all fail, say `no final check: <reason>` in step 6 and go on with a trial's items, "
+            "if any; your own look is not a check.",
+            "If all fail, say `no trial: <reason>` in step 6 and go on with the critic's items; "
+            "your own look is not a trial.",
+            "If its agents all fail, say `no second round: <reason>` in step 6.",
+            "what could not be checked: each `no ...: <reason>` above, the agents' `Can't tell`, "
+            "after a trial that it only read (a fault that needs a run is not covered);"),
+            self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_the_trial_reads_the_instructions_where_they_are(self):
+        self.pinned((
+            "- Follow: <the instructions: repository, commit or branch, paths; files, uncommitted "
+            "ones named; PR; or files outside any repository; and what they point to>",
+            "anything the instructions don't point to; paths, jobs, services>. This line wins over "
+            "Follow; what you miss by it is `Can't tell`."),
+            self.read(SKILLS, "final-check", "references", "trial-brief.md"))
+
+    def test_a_typed_check_of_one_part(self):
+        self.pinned(('("the docs part"): check that part; it is then the result, also for a trial, '
+                     "and a trial of one part counts for that part only.",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_the_retro_names_a_python_fallback(self):
+        self.pinned(("Session cost (no `python3`: `python`, then `py -3`): `python3 \"",),
+                    self.read(SKILLS, "manager-retro", "SKILL.md"))
+
+    def test_the_request_file_holds_what_narrows_it(self):
+        self.pinned(("Write every message of the user that states, widens or narrows the request, "
+                     "or puts off or gives away a part of it (the critic looks for those words "
+                     "here), to a file outside the repository",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_the_trial_brief_keeps_the_tested_text(self):
+        """Tested nearly word for word: a change to Do or Answer needs new trials."""
+        self.pinned((
+            "Read only; run no code, not even in memory; make no copies, change nothing, start no "
+            "job. Never read session transcripts.",
+            "This brief has no field for the session's view; do not add one.",
+            "Do the whole request step by step as the instructions say, up to and including its "
+            "last part. Where a step needs something that does not exist yet (a build, an "
+            "approval, a file), note it, assume it is there and go on. Never stop early.",
+            '"As the page says" is not enough.',
+            "read the rules on its own page and on the pages that led you there, and compare it "
+            "with them line by line.",
+            "Judge by what you opened, never by a claim. Check each finding once more at both "
+            "places before you list it;",
+            "In your final message (no file): `Open (trial): <n>` on the first line, then the "
+            "findings,",
+            "never drop a finding to save space. Then `Steps gone through`, one line, and "
+            "`Can't tell`."), self.read(SKILLS, "final-check", "references", "trial-brief.md"))
 
 
 if __name__ == "__main__":

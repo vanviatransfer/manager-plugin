@@ -25,8 +25,8 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
 - The arguments are `on`, `off` or `status` alone (in any session, any repository): run the script
   with that word, tell the owner in a line or two what it printed and what that means, and stop:
   nothing below applies. If the line names `MANAGER_RETRO`, the variable decides whatever the
-  file says: say so, and that it changes only where it was set
-  (environment variables, a shell profile, a settings file), which the owner does, never you.
+  file says: say so, and that it changes only where it was set,
+  which the owner does, never you.
   In a cloud session the flag file doesn't persist: there the owner sets `MANAGER_RETRO=on`
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
@@ -112,8 +112,9 @@ only.
 
 Session records apart, never in phase averages: tasks per role (one per agent id, its last
 `task` line; a consult agent's `consult` and `reconcile` lines count apart),
-`final-check` lines (open items), review verdicts, blockers per review, `outcome` lines, usage per
-role. The session's cost:
+`final-check` and `final-check-trial` lines apart (open items), review verdicts, blockers per
+review, `outcome` lines, usage per role. Session cost
+(no `python3`: `python`, then `py -3`):
 `python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/usage.py" <session id> orchestrator` (the
 header's id) if present; a resume round costs the difference of one agent's
 consecutive `usage` lines.
@@ -153,11 +154,11 @@ never the owner's choice; after that choice, record the outcome as second-opinio
    PASS or PASS WITH NOTES with no blockers; after three rounds, stop and report.
 3. Open the PR (body: aggregate evidence only). Merge only as the hard limits say, pinned to the
    reviewed SHA.
-4. Append through Bash (`>>`) to
+4. Append (Bash, `>>`) to
    `~/.claude/manager-runs/retro-log.md`; if it can't be written, say so in the report: date,
    version, changes, expected effect, records used (count and date range).
 
 ## Report
 
 Short: what was measured (runs, phases), changes made, PR and version, and how
-their effect will show (update the plugin, a new session, the next records).
+their effect will show (updated plugin, new session, next records).

@@ -336,9 +336,8 @@
 - Its `plan.py` command names only `python3`; the implementer brief points to a fallback, this one
   does not. Where `python3` is missing the failure is visible and easy to get round.
 - Fix: add "(no `python3`: `python`, then `py -3`)".
-- Two more places, each at its own next edit: `manager-retro/SKILL.md`, the `usage.py` command of the
-  session's own cost, names only `python3`; `second-opinion/SKILL.md`, the `session_record.py`
-  command, goes from `python3` straight to `py -3`.
+- One more place, at its own next edit: `second-opinion/SKILL.md`, the `session_record.py` command,
+  goes from `python3` straight to `py -3`.
 - Trigger: the next edit of `research-brief.md`.
 
 ### Way out of a `sourced` rule when the owner chooses (1.0.54) — at the next edit there
@@ -454,6 +453,10 @@
   (one open item, true and minor). It says nothing about how often the critic is right.
 - Failure signal: more than a third of the open items are false, or it starts on small work
   repeatedly. Then: typed-only, or the description narrowed.
+- Count the trials of finished instructions apart (1.0.64; `final-check-trial` in the session
+  records): how many ran, items found, how many true, time, and trials on work that is no
+  instruction. Failure signal: more than a third of the items false, or trials that find nothing in
+  most runs. Then: typed-only, or removed.
 - Trigger: the next retro.
 
 ### final-check and session records: texts held back (1.0.63) — each on its own trigger
@@ -466,9 +469,6 @@
   answer on the shipped brief leaves out an open item to keep the limit.
 - `agents/fallback.md`, manual review: "any file it names is only for the verdict format, unless it
   says to follow that file". Trigger: the next edit of that file.
-- `session_record.py`: any `VERDICT` line wins over a final check's `Open: <n>`, so a quoted one is
-  recorded as a review. Fix: when `check` matched, skip lines that start with `>`. Trigger: the next
-  edit of that script, or a critic that quotes a verdict line.
 - `owner-decisions.md`, the form of a conditional question: `D3 = A ise: ...` becomes
   `1/D3 = A ise: ...`, as the rule below it says; its pin in `test_text_rules.py` moves. Trigger: the
   next edit of that file.
@@ -481,20 +481,6 @@
   `calls` a function's callers." `evals/triggers/trail-repo.sh` holds a copy of the block.
 - Trigger: the next `RULES_VERSION` bump, for a block change with its own reason: every project must
   then run `rules-hint` again.
-
-### Trial agent for finished instructions (1.0.63) — on a new brief text
-
-- Idea: when the result is something others follow (a skill, guide or example), a second fresh agent
-  follows it once, by reading only. Why: faults that only show in use were found by fresh trials, not
-  by the check.
-- Replay of 2026-12-27, one run on a known case. The bar, written before it: name one known
-  contradiction between an example and a rule of the same page. It did not, so nothing was built. It
-  listed 11 other items, one of them a gap a real trial had also found; how many of the rest are true
-  was not checked.
-- Its brief told it to stop where the work would begin, so it may never have reached the example
-  (inference).
-- Trigger: a new brief text that follows each example against the rules of its own pages and passes
-  the same bar on two cases, with the added cost named to the owner.
 
 ### Agent ids in the handed-over notes (1.0.61) — on evidence
 
@@ -6863,6 +6849,40 @@ Each item in its smallest form.
 - Not measured: the shipped brief in real use, and whether "still to come" ever excuses undone work;
   naming each such part in the answer is meant to show it.
 - Tests: `Release1063Test`; the 1.0.62 version pin is relaxed. No ceiling changes.
+
+### 184. final-check: a fresh agent tries out finished instructions (1.0.64)
+
+- **Trial**: when the result is something others follow (a skill, guide, recipe, example), a second
+  fresh agent beside the first critic goes through one real task on paper, as the instructions say,
+  and holds each example, value and step against the rules of its own pages
+  (`references/trial-brief.md`). Once per work; its findings are checked like the critic's. It
+  reads and runs nothing, so a fault that needs a run is not covered.
+- **Evidence**: a first text missed the bar on a known case (it said to stop where the work would
+  begin). The second text was run once on that case and once on a held-out one, and named the known
+  contradiction in both. Of 19 findings a fresh checker, by reading, judged 15 true, 4 partly true,
+  none false. The runs took about 4.5 and 6 minutes, with 213k and 224k tokens of context at return.
+- Both agents bent "run nothing": one ran a committed file in memory, one copied files to a scratch
+  folder. That line is now stricter; the stricter line was not re-run.
+- **Session records**: a trial's `task` line reads `final-check-trial`, told by its first line,
+  `Open (trial): <n>`; a trial that writes `Open: <n>` anyway counts as `final-check`. That label is
+  the one change to the tested answer format, made after the runs and not re-run. The first line
+  alone decides: a `VERDICT` line below it, quoted or not, no longer makes the answer a review (its
+  entry under Watching is closed). `manager-retro` counts the two apart, and its `usage.py` command
+  names a fallback for a missing `python3`.
+- **Where and when it fails**: the instructions may be at a commit, in uncommitted files or outside
+  any repository. A critic or a trial that fails goes through the same other agent types; if none
+  answers, the final message says `no final check` or `no trial`, and the other one's items still
+  count.
+- **The request file** also takes the messages that narrow the request or put off or give away a
+  part: the critic looks for the owner's words there. **Critic brief**: a part the session
+  itself put off or handed away is open, whatever job has it; otherwise a ground the critic could not
+  look at is `can't tell`, not open.
+- The Watching entry "Trial agent for finished instructions" (1.0.63) is closed: its trigger was met.
+  What the next retro counts: **final-check**, under Watching.
+- Not measured: automatic use, other kinds of instructions.
+- Tests: `Release1064Test`, one session-record case; the pins of the request file and of the critic's
+  still-to-come rule follow the texts; the 1.0.63 version pin is relaxed. The line ceiling of
+  `final-check/SKILL.md` rises from 65 to 78; no other ceiling changes.
 
 ## Rejected
 

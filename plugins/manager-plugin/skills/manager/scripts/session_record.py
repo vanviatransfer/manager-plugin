@@ -41,10 +41,11 @@ CHANGES REQUIRED; label and value in any case), else `Reconcile verdict: ...` (`
 second-opinion step 4 asks for it) or `Verdict: ...` (`consult`; `verdict:` too; an all-caps
 label with another value is a malformed review's: `none`; a consult whose verdict starts with
 PASS or CHANGES REQUIRED reads as a review), else `none`. `Open: <n>` on the first line that is
-not blank (`final-check`: the final-check skill's critic) wins over all of these but a later
-all-caps `VERDICT: <v>`. Markdown around the label counts too (`**VERDICT:**`,
-`**Verdict: PASS**`, `**Verdict**:`); `<n>` counts the `B<digits>.` blocker lines, for
-`final-check` its open items.
+not blank (`final-check`: the final-check skill's critic) or `Open (trial): <n>` there
+(`final-check-trial`: its trial of finished instructions; one that writes `Open: <n>` anyway is
+recorded as `final-check`) decides alone: no later line is read, a `VERDICT:` one included. Markdown
+around the label counts too (`**VERDICT:**`, `**Verdict: PASS**`, `**Verdict**:`); `<n>` counts
+the `B<digits>.` blocker lines, for the two final-check verdicts their open items.
 Nothing else of the message is stored. A missing
 field reads `unknown`. It prints nothing and exits 0 on any input or error.
 
@@ -76,7 +77,9 @@ REVIEW = re.compile(
     r"^[\s>*_`#-]*VERDICT[*_`]*:[\s*_`]*(PASS WITH NOTES|CHANGES REQUIRED|PASS)\b", re.I)
 RECONCILE = re.compile(r"^[\s>*_`#-]*Reconcile verdict[*_`]*:", re.I)
 CONSULT = re.compile(r"^[\s>*_`#-]*[Vv]erdict[*_`]*:")  # an all-caps label is a review's
-CHECK = re.compile(r"^[\s>*_`#-]*Open[*_`]*:[\s*_`]*(\d+)\b")  # a final check's first line
+CHECK = re.compile(  # the first line of a final check, or of its trial; the number on that line
+    r"^[\s>*_`#-]*Open[*_`]*([^\S\r\n]*[*_`]*\([*_`]*(?i:trial)[*_`]*\)[*_`]*)?:"
+    r"(?:[^\S\r\n]|[*_`])*(\d+)(?![^\W_])")
 HANDBACK = "SubagentHandback"
 BLOCKER = re.compile(r"^[\s>*_`#-]*B\d+\.")
 TAIL = 4 * 1024 * 1024  # the transcript's last bytes read for its final message
@@ -125,15 +128,14 @@ def short_id(session):
 
 def verdict_of(text):
     """(verdict, blocker count) of an agent's final message."""
-    verdict, blockers = "none", 0
     check = CHECK.match((text or "").lstrip())
+    if check:  # that line alone decides: a verdict or blocker line below it is a quote
+        return "final-check-trial" if check.group(1) else "final-check", int(check.group(2))
+    verdict, blockers = "none", 0
     for line in (text or "").splitlines():
         if verdict == "none":
             found = REVIEW.match(line)
-            if check:  # a later `Verdict:` or `Reconcile verdict:` line is a quote, not its answer
-                if found and "VERDICT" in line[:found.start(1)]:
-                    verdict = " ".join(found.group(1).upper().split())
-            elif found:
+            if found:
                 verdict = " ".join(found.group(1).upper().split())
             elif RECONCILE.match(line):
                 verdict = "reconcile"
@@ -141,8 +143,6 @@ def verdict_of(text):
                 verdict = "consult"
         if BLOCKER.match(line):
             blockers += 1
-    if check and verdict == "none":  # its number of open items stands in the blockers column
-        return "final-check", int(check.group(1))
     return verdict, blockers
 
 

@@ -194,6 +194,15 @@ class SessionRecordTest(unittest.TestCase):
         session_record.hook(self.stop(message="Open: 2\n1. no notes page\n2. no test"))
         self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | final-check | 2")
 
+    def test_a_trial_beside_the_critic_is_told_apart(self):
+        """1.0.64: two agents of one round; the trial's first line is `Open (trial): <n>`."""
+        session_record.hook(self.stop(message="Open: 2\n1. no notes page\n2. no test"))
+        session_record.hook(self.stop("b2c3d4", message="Open (trial): 1\n1. a.md:3 against a.md:9\n"
+                                                        "Steps gone through: 1 to 4"))
+        self.assertEqual([line for line in self.lines() if line.startswith("task | ")][-2:],
+                         ["task | a1b2c3 | reviewer | final-check | 2",
+                          "task | b2c3d4 | reviewer | final-check-trial | 1"])
+
     def test_mixed_case_verdict_from_a_handback_only(self):
         """Fix round 1: a reviewer whose only report is a handback starting `**Verdict: PASS**`
         records PASS, not consult."""
@@ -320,9 +329,44 @@ class SessionRecordTest(unittest.TestCase):
                  ("Open: 3\n1. x\n\nCan't tell: y", ("final-check", 3)),  # 1.0.62
                  ("\n**Open: 0**\nNothing is open.", ("final-check", 0)),
                  ("`Open: 2` items", ("final-check", 2)),
+                 ("Open (trial): 0\nSteps gone through: all", ("final-check-trial", 0)),  # 1.0.64
+                 ("**Open (trial): 3**\n1. x", ("final-check-trial", 3)),
+                 ("**Open** (trial): 3", ("final-check-trial", 3)),
+                 ("**Open (trial)**: 3", ("final-check-trial", 3)),
+                 ("> `Open (trial): 3`", ("final-check-trial", 3)),
+                 ("> Open: 3", ("final-check", 3)),
+                 ("\r\nOpen (trial): 2\r\n1. x\r\n", ("final-check-trial", 2)),
+                 ("Open: 2\r\n1. x\r\n", ("final-check", 2)),
+                 ("Open: 1\n1. the brief lacks `Open (trial): <n>`\n> Open (trial): 4\n"
+                  "Open (trial): 4\nSteps gone through: 1", ("final-check", 1)),  # quotes
+                 ("Open: 1, the label `Open (trial): 4` is wrong", ("final-check", 1)),
+                 ("Open: 1\nSteps gone through: 1", ("final-check", 1)),  # a trial's old label
+                 ("Done.\nOpen (trial): 2", ("none", 0)),
+                 ("Open (trial): none", ("none", 0)),
+                 ("Open (trial): 2\n- Verdict: keep the job", ("final-check-trial", 2)),
+                 ("Open (trial): 2\nVERDICT: PASS", ("final-check-trial", 2)),  # line 1 decides
+                 ("Open (trial): 2\n1. a.md:3 asks for\n> VERDICT: PASS\nbut b.md:9 forbids it",
+                  ("final-check-trial", 2)),
+                 ("Open: 3\n1. the page shows\n> **VERDICT: CHANGES REQUIRED**\n2. x",
+                  ("final-check", 3)),
+                 ("Open: 2\n- VERDICT: PASS WITH NOTES", ("final-check", 2)),
+                 ("Open (trial): 1\n`VERDICT: PASS`", ("final-check-trial", 1)),
+                 ("Open: 1\nB1. x\nB2. y", ("final-check", 1)),
+                 ("Open (trial): 0\nB1. x", ("final-check-trial", 0)),
+                 ("Open(trial): 2", ("final-check-trial", 2)),
+                 ("Open (Trial): 2", ("final-check-trial", 2)),
+                 ("Open (TRIAL): 2", ("final-check-trial", 2)),
+                 ("Open  (trial): 2", ("final-check-trial", 2)),
+                 ("_Open (trial): 2_\n1. x", ("final-check-trial", 2)),
+                 ("_Open: 2_", ("final-check", 2)),
+                 ("**Open** `(trial)`: 2", ("final-check-trial", 2)),
+                 ("Open (*trial*): 2", ("final-check-trial", 2)),
+                 ("Open (review): 2\nVERDICT: PASS", ("PASS", 0)),  # not the label
+                 ("Open: 2nd round\nVERDICT: PASS", ("PASS", 0)),
+                 ("Open:\n2. x\nVERDICT: PASS", ("PASS", 0)),  # no number on that line
                  ("Done.\nOpen: 2", ("none", 0)),  # not the first line
                  ("Open: none\nB1. x", ("none", 1)),
-                 ("Open: 2\nVERDICT: PASS", ("PASS", 0)),  # a review's verdict wins
+                 ("Open: 2\nVERDICT: PASS", ("final-check", 2)),
                  ("Open: 2\n1. x\n- Verdict: keep the job", ("final-check", 2)),  # a quote
                  ("Open: 1\n> **Verdict: PASS**", ("final-check", 1)),
                  ("Open: 1\nReconcile verdict: unchanged", ("final-check", 1)),
