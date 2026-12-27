@@ -319,7 +319,29 @@ class RateTest(unittest.TestCase):
         tried = run(graders(("skill-loaded", False), ("critic-dispatched", True)))
         self.assertEqual(rate.judge(tried, True), (True, True))
         called = run(graders(("no-skill-loaded", True), ("no-critic-dispatched", False)))
-        self.assertEqual(rate.judge(called, False), (False, True))
+        self.assertEqual(rate.judge(called, False, True), (False, True))
+
+    def test_a_run_without_grader_results_leaves_the_bar_incomplete(self):
+        """Fix round 1: a missing grader is never read as a start."""
+        for side, started in ((0, 9), (-1, 8)):  # a positive run, a negative run
+            for error in ("timeout", None):
+                for left in ([], None, 1):  # no graders, no list, one of the two
+                    with self.subTest(side=side, error=error, left=left):
+                        cases = self.final_check(started + (side == 0), 0)
+                        broken = cases[side]["arms"]["with"][side]
+                        broken["error"] = error
+                        broken["graders"] = broken["graders"][1:] if left == 1 else left
+                        lines, ok = rate.rate(self.result(cases))
+                        self.assertEqual(lines[-2], "bar started pos %d (>= 8 of 10) neg 0 (<= 1 "
+                                                    "of 10): incomplete" % started)
+                        self.assertFalse(ok)
+        for side in (0, -1):  # both runs of one case
+            cases = self.final_check(10, 0)
+            for broken in cases[side]["arms"]["with"]:
+                broken.update(graders=[], error="timeout")
+            lines, ok = rate.rate(self.result(cases))
+            self.assertIn(" neg 0 (<= 1 of 10): incomplete", lines[-2])
+            self.assertFalse(ok)
 
     def test_the_two_skills_are_scored_apart(self):
         old = [case("second-opinion-01", [run(OFFER)]), case("second-opinion-02", [run(QUIET)])]

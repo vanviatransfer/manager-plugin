@@ -323,6 +323,12 @@ class SessionRecordTest(unittest.TestCase):
                  ("Done.\nOpen: 2", ("none", 0)),  # not the first line
                  ("Open: none\nB1. x", ("none", 1)),
                  ("Open: 2\nVERDICT: PASS", ("PASS", 0)),  # a review's verdict wins
+                 ("Open: 2\n1. x\n- Verdict: keep the job", ("final-check", 2)),  # a quote
+                 ("Open: 1\n> **Verdict: PASS**", ("final-check", 1)),
+                 ("Open: 1\nReconcile verdict: unchanged", ("final-check", 1)),
+                 ("Verdict: keep the job\nOpen: 2", ("consult", 0)),
+                 ("Reconcile verdict: unchanged\nOpen: 2", ("reconcile", 0)),
+                 ("**Verdict: PASS**\nOpen: 2", ("PASS", 0)),
                  ("", ("none", 0)), (None, ("none", 0)))
         for text, expected in cases:
             self.assertEqual(session_record.verdict_of(text), expected, text)

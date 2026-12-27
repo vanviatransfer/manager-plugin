@@ -439,11 +439,12 @@
 ### final-check: starts, findings and cost (1.0.62) — at the next retro
 
 - Count from the session records and transcripts: its runs; the open items found, and how many were
-  true; runs that should have started and didn't; starts on small work; tokens per run (trial: 104k
-  and 64k, one run each).
-- The trial was one run per case, on two cases: one with known gaps (all named), one finished (one
-  open item, true and minor). It says nothing about how often the critic is right, or whether the
-  skill starts at the right moment.
+  true; runs that should have started and didn't; starts on small work; tokens per run (backtest:
+  104k and 64k, one run each).
+- Start baseline (ten synthetic cases, two runs each): 8 of 10 positive runs, 0 of 10 negative; both
+  misses are one case, several parts without research.
+- The backtest was one run per case, on two cases: one with known gaps (all named), one finished
+  (one open item, true and minor). It says nothing about how often the critic is right.
 - Failure signal: more than a third of the open items are false, or it starts on small work
   repeatedly. Then: typed-only, or the description narrowed.
 - Trigger: the next retro.

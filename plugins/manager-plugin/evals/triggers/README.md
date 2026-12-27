@@ -14,8 +14,9 @@ one-step doc edit, a lookup, a plan only. Each works on the repository `trail-re
   check" is tried);
 - at most 1 of the 10 negative runs does.
 
-A missing run, or one that ended with an error before it started the skill, leaves the bar undecided
-(`incomplete`).
+A missing run, or one that ended with an error or without its grader results before it started the
+skill, leaves the bar undecided (`incomplete`). First run (1.0.62, 2.67 USD): 8 of 10 positive runs
+started it, 0 of 10 negative runs did, `met`.
 
 ```
 claude plugin eval plugins/manager-plugin --tag trigger-final-check --ablation none --no-publish --runs 2 --scaffold --trust-plugin --keep-temp --allow-tools Write Edit --disallow-tools Agent --max-cost-usd 5

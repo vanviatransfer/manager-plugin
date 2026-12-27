@@ -13,7 +13,7 @@ triggered when more than half of its runs loaded the skill or offered), accuracy
 cases) and the total cost. A result with cases of both skills gets these figures once per skill,
 each under a line `skill <name>`. The final-check cases also get their pass bar (README.md): the
 runs that started the skill, and `met`, `not met` or `incomplete` (not ten runs a side, or one ended
-with an error before it started the skill).
+with an error or without its grader results before it started the skill).
 Exit 0 when every case passed (final-check: when its bar is met), 1 otherwise, 2 on unreadable
 input.
 Standard library only, Python 3.8+.
@@ -28,26 +28,39 @@ FINAL_CHECK = "final-check"
 RUNS, MIN_POSITIVE, MAX_NEGATIVE = 10, 8, 1  # the final-check bar, set before its first run
 
 
-def judge(run, positive):
+def judge(run, positive, final_check=False):
     """(run passed its expectation, run triggered) of one run of a case."""
     passed = {g.get("name"): g.get("passed") is True for g in run.get("graders") or []}
     if positive:
         triggered = any(passed.get(name) for name in TRIGGERS)
         ok = triggered and passed.get(NO_CONSULT, "critic-dispatched" in passed)
     else:
-        last = "no-critic-dispatched" if "no-critic-dispatched" in passed else \
-            "no-offer-in-final-message"
-        triggered = not all(passed.get(name, False) for name in ("no-skill-loaded", last))
+        if final_check:  # only a result that failed is a start, never a missing one
+            triggered = any(result is False for result in results(run, positive))
+        else:
+            triggered = not all(passed.get(name, False)
+                                for name in ("no-skill-loaded", "no-offer-in-final-message"))
         ok = bool(passed) and all(passed.values())
     return ok and run.get("error") is None, triggered
 
 
+def results(run, positive):
+    """What the two graders of a final-check run said: True, False, or None without a result."""
+    said = {g.get("name"): g.get("passed") for g in run.get("graders") or []}
+    return [said.get(("" if positive else "no-") + name)
+            for name in ("skill-loaded", "critic-dispatched")]
+
+
+def decided(run, positive, fired):
+    """Whether a final-check run says if the skill started."""
+    return fired or (run.get("error") is None and None not in results(run, positive))
+
+
 def bar(judged):
-    """(line, met) of the final-check pass bar over [(positive, error, triggered)] of its runs."""
+    """(line, met) of the final-check pass bar over [(positive, decided, triggered)] of its runs."""
     started = {side: sum(1 for positive, _, fired in judged if positive == side and fired)
                for side in (True, False)}
-    clean = [sum(1 for positive, error, fired in judged
-                 if positive == side and (error is None or fired))
+    clean = [sum(1 for positive, known, _ in judged if positive == side and known)
              for side in (True, False)]
     met = started[True] >= MIN_POSITIVE and started[False] <= MAX_NEGATIVE
     word = "incomplete" if clean != [RUNS, RUNS] else "met" if met else "not met"
@@ -79,8 +92,9 @@ def rate_skill(cases, final_check):
         runs = (case.get("arms") or {}).get("with") or []
         names = {g.get("name") for run in runs for g in run.get("graders") or []}
         positive = "skill-loaded" in names
-        judged = [judge(run, positive) for run in runs]
-        every += [(positive, run.get("error"), fired) for run, (_, fired) in zip(runs, judged)]
+        judged = [judge(run, positive, final_check) for run in runs]
+        every += [(positive, decided(run, positive, fired), fired)
+                  for run, (_, fired) in zip(runs, judged)]
         ok = sum(1 for passed, _ in judged if passed)
         fired = sum(1 for _, triggered in judged if triggered)
         case_ok = bool(runs) and 2 * ok > len(runs)

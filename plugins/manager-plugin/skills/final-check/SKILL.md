@@ -23,7 +23,7 @@ the critic; using it for completeness is this plugin's own extension.
   validation the project requires.
 - By itself never for a question or lookup, a one-step or small change, a manager run or phase, a plan or
   consult answer, a turn that only waits, or a second time for the same work after its rounds.
-- It runs in the main session: subagents can start neither skills nor agents.
+- It runs in the main session: this plugin's agents can start neither skills nor agents.
 - Cost: one fresh read-only subagent per round.
 
 ## Typed by the user

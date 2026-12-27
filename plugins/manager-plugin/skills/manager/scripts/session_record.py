@@ -40,10 +40,11 @@ re-records an earlier round's verdict): the first line `VERDICT: <v>` (PASS, PAS
 CHANGES REQUIRED; label and value in any case), else `Reconcile verdict: ...` (`reconcile`:
 second-opinion step 4 asks for it) or `Verdict: ...` (`consult`; `verdict:` too; an all-caps
 label with another value is a malformed review's: `none`; a consult whose verdict starts with
-PASS or CHANGES REQUIRED reads as a review), else `Open: <n>` on the first line that is not blank
-(`final-check`: the final-check skill's critic; no review verdict), else `none`; markdown around
-the label counts too (`**VERDICT:**`, `**Verdict: PASS**`, `**Verdict**:`);
-`<n>` counts the `B<digits>.` blocker lines, for `final-check` its open items.
+PASS or CHANGES REQUIRED reads as a review), else `none`. `Open: <n>` on the first line that is
+not blank (`final-check`: the final-check skill's critic) wins over all of these but a later
+all-caps `VERDICT: <v>`. Markdown around the label counts too (`**VERDICT:**`,
+`**Verdict: PASS**`, `**Verdict**:`); `<n>` counts the `B<digits>.` blocker lines, for
+`final-check` its open items.
 Nothing else of the message is stored. A missing
 field reads `unknown`. It prints nothing and exits 0 on any input or error.
 
@@ -125,10 +126,14 @@ def short_id(session):
 def verdict_of(text):
     """(verdict, blocker count) of an agent's final message."""
     verdict, blockers = "none", 0
+    check = CHECK.match((text or "").lstrip())
     for line in (text or "").splitlines():
         if verdict == "none":
             found = REVIEW.match(line)
-            if found:
+            if check:  # a later `Verdict:` or `Reconcile verdict:` line is a quote, not its answer
+                if found and "VERDICT" in line[:found.start(1)]:
+                    verdict = " ".join(found.group(1).upper().split())
+            elif found:
                 verdict = " ".join(found.group(1).upper().split())
             elif RECONCILE.match(line):
                 verdict = "reconcile"
@@ -136,8 +141,7 @@ def verdict_of(text):
                 verdict = "consult"
         if BLOCKER.match(line):
             blockers += 1
-    check = CHECK.match((text or "").lstrip()) if verdict == "none" else None
-    if check:  # its number of open items stands in the blockers column
+    if check and verdict == "none":  # its number of open items stands in the blockers column
         return "final-check", int(check.group(1))
     return verdict, blockers
 
