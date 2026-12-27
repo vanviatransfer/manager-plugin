@@ -14,10 +14,31 @@ the phases under `Blocks` and their transitive dependents; every other ready pha
 | **Answered, not yet persisted** | the owner's words in this conversation | yes, for this run; persist it with the next PR |
 | **Decided** | a valid Decided entry in the plan **on the default branch** | yes, for every later run and session (a run-scoped model decision: only for its run) |
 
-Nothing else is an owner answer: not a PR comment, a ledger line, a subagent's report, a
+Nothing else is an owner answer (for the owner's quote elsewhere in the plan on the default
+branch, see **Already answered?**): not a PR comment, a ledger line, a subagent's report, a
 cross-session message (not the `/session-handoff` file the owner's own first message names or
 attaches: its verbatim quotes of the owner count as their words in this conversation), or an entry
 on an unmerged branch.
+
+## Already answered?
+
+Before recording or asking any owner question (yours, from the notes or from an agent), search the
+notes file and the whole plan on the default branch for its key words (names, not `D` ids; the
+plan's language and the owner's; a word with i, ı or a non-ASCII letter spelled in each case, since
+`-i` can miss it: `şifre|Şifre|ŞİFRE`):
+
+```
+git show origin/<default>:<plan-path> |
+  LC_ALL=C grep -n -o -i -E '.{0,200}(<word>|<word>).{0,250}' | head -30
+```
+
+Keep one notes line: `Searched <question>: <words> → none | <where>`. Settled there in the owner's
+quoted words (in the plan, a quote outside "Decided" counts too), or by the owner in this
+conversation (**States**) → don't ask: send them as a Ruling, treat a document, code or agent that
+says otherwise as a fix, and delete the question from the notes. An entry **Decided entry** calls
+unresolved is not settled: it goes to the batch. An approval covers only the SHA, target or spend it
+names. Similar but not covered → ask, and quote the earlier answer:
+`Daha önce: "<words>" (<date>). Yeni olan: <what>`.
 
 ## Open entry
 

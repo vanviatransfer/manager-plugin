@@ -241,10 +241,10 @@ phase (`references/github-backends.md`, "Designated branch"). Row: `record_row.p
 
 ## Owner decisions — block dependents only
 
-When a phase needs something only the owner can decide:
+When a phase needs an owner decision:
 
-1. Record it with `references/owner-decisions.md` and mark the phase and its transitive
-   dependents blocked; keep running every other ready phase.
+1. Not already answered → record it with `references/owner-decisions.md`, mark the phase and its
+   transitive dependents blocked; keep running every other ready phase.
 2. With no ready phase left (or at a checkpoint the owner chose), batch only unresolved
    decisions; one hinging on an open one waits a round or is conditional.
 3. When the owner answers, the answer counts at once: unblock the phases and continue. The answer
