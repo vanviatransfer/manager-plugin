@@ -125,9 +125,9 @@ to, migrate, seed, reset or drop any other database, cache or service you did no
 development ones included), removing any throwaway one you create.
 Before the diff, start one background script (parallel only if sharing nothing) whose summary of
 exit codes and logs ends in an end-marker line; review meanwhile, read it when notified; never end
-your turn while it runs (that kills it); if done first, one foreground `timeout 540 sh -c 'until
-grep -qx <marker> <summary>; do sleep 15; done'` per call (Bash tool `timeout` 600000 ms), no other
-wait. First place that works:
+your turn while it runs (that kills it); if done first, one foreground `timeout 170 sh -c 'until
+grep -qx <marker> <summary>; do sleep 15; done'` alone in its message (Bash tool `timeout` 180000
+ms), no other wait; no marker: repeat next message. First place that works:
 1. the shared checkout, if `git rev-parse HEAD` = Candidate SHA and `git status --short` is empty;
    recheck both afterwards. Delete and list only untracked files your run created.
    A modified tracked file invalidates the result: report `not run: validation changed <files>`,
@@ -138,14 +138,14 @@ wait. First place that works:
    `Validation env`: not here). Never imply a pass.
 
 **Validation-only resume:** same Candidate SHA; redo these checks, run only the missing
-validation, answer again (**Answer**). **Previous blockers:** only after your own review, check
+validation, then **Answer**. **Previous blockers:** only after your own review, check
 each separately.
 
 **Answer** (the full review's form: `brief-review-format.md`, read before answering). With a
 `Review file`: write the full review there (one Bash heredoc with a quoted delimiter,
 `<<'END_<candidate-SHA>'`, so nothing in it expands; replacing it; your only write besides
-validation), then answer only this; none, or the write fails: the full review instead. Never
-open another review file: read no review file this brief does not name.
+validation), then answer only this; none, or the write fails: the full review. Read no
+review file this brief does not name.
 
 ```
 VERDICT: PASS | PASS WITH NOTES | CHANGES REQUIRED

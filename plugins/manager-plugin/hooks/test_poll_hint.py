@@ -71,7 +71,7 @@ PASSED = (
     ("Bash", "timeout 60 sh -c 'until curl -sf http://localhost:8000/health; do sleep 1; done'",
      False),
     ("Bash", "timeout 540 sh -c 'until grep -qx <marker> <log>; do sleep 15; done'", False),
-    ("Bash", "timeout 540 sh -c 'until grep -qx <marker> <summary>; do sleep 15; done'", False),
+    ("Bash", "timeout 170 sh -c 'until grep -qx <marker> <summary>; do sleep 15; done'", False),
     ("Bash", "timeout -k 5 540 bash -c \"until [ -s summary.txt ]; do sleep 15; done\"", False),
     ("Bash", "pytest -q > t.log 2>&1; until grep -q passed t.log; do sleep 5; done", True),
     ("Bash", "for f in a b c; do process $f; sleep 1; done", False),
@@ -107,7 +107,7 @@ def lock_wait(brief):
         with open(os.path.join(MANAGER, "references", name), encoding="utf-8") as fh:
             texts.append(" ".join(fh.read().split()))
     marker = re.findall(r"your brief's end-marker wait, marker `([^`]*)`", texts[0])
-    loop = re.findall(r"`(timeout 540 sh -c '[^`]*<marker>[^`]*')`", texts[1])
+    loop = re.findall(r"`(timeout \d+ sh -c '[^`]*<marker>[^`]*')`", texts[1])
     assert len(marker) == len(loop) == 1, (brief, marker, loop)
     return marker[0], re.sub(r"<(log|summary)>", "r.log", loop[0].replace("<marker>", marker[0]))
 
@@ -228,6 +228,10 @@ class LineTest(unittest.TestCase):
         sub = poll_hint.line(data(poll, agent_id="a1"), self.mark)
         self.assertIn("hand back with the log path", sub)
         self.assertNotIn("Monitor", sub)
+        # 1.0.66: each brief gives its own wait, so the line names no number
+        self.assertIn("as a manager implementer or reviewer, wait with your brief's own foreground "
+                      "marker wait, one per message;", sub)
+        self.assertNotRegex(sub, r"timeout \d")
         main = poll_hint.line(data(poll), self.mark)
         self.assertTrue(main.startswith("manager-plugin: a wait or poll loop: "), main)
         self.assertEqual(len(main.splitlines()), 1)
@@ -291,6 +295,14 @@ class HookTest(unittest.TestCase):
         for tool, command, background in PASSED:
             self.assertEqual(self.run_hook(data(command, tool, background)), (0, "", ""),
                              command)
+
+    def test_each_briefs_own_wait_passes(self):
+        """1.0.66: the loops as the two briefs give them, repeated by one agent."""
+        for brief, limit in (("implementer-brief.md", 540), ("reviewer-brief.md", 170)):
+            wait = lock_wait(brief)[1]
+            self.assertTrue(wait.startswith("timeout %d sh -c 'until grep -qx " % limit), wait)
+            for _ in range(2):
+                self.assertEqual(self.run_hook(data(wait, agent_id=brief)), (0, "", ""), wait)
 
     def test_off_switch_and_bad_input(self):
         poll = data("until [ -s r.txt ]; do sleep 20; done")
@@ -470,7 +482,7 @@ class StepLockTest(unittest.TestCase):
         for brief in ("implementer-brief.md", "reviewer-brief.md"):
             marker, wait = lock_wait(brief)
             # no `timeout` on macOS; only the pause between two looks is shortened
-            loop = wait.replace("timeout 540 ", "").replace("sleep 15;", "sleep 1;")
+            loop = re.sub(r"^timeout \d+ ", "", wait).replace("sleep 15;", "sleep 1;")
             look = "sh -c 'grep -qx %s r.log'" % marker
             self.assertIn("until grep -qx %s r.log;" % marker, loop)
             for shell in self.shells:

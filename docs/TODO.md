@@ -164,7 +164,11 @@
 - Baseline at 200000, from the `usage` lines of run and session records (plugin 1.0.48 to 1.0.60, Opus
   5.6, each agent's last line, 134 reviewers): 77 compacted (57%, `compactions` of 1 or more). Input
   cost per reviewer, in thousands: `input + 1.25 x cache write 5m + 2 x cache write 1h + 0.1 x cache
-  read` (tokens weighted by price); median of all 374. Size is the line's `requests`:
+  read`; median of all 374. The weights are prices, except that Opus 5.6 reads its cache at 0.05 of
+  the input price, not 0.1
+  (https://platform.claude.com/docs/en/build-with-claude/prompt-caching, read on 2026-12-28): the
+  formula keeps 0.1 so that old and new values compare, and so overstates what cache reads cost.
+  Size is the line's `requests`:
 
   | requests | reviewers | compacted | median | mean |
   |---|---|---|---|---|
@@ -173,11 +177,24 @@
   | over 30 | 18 | 18 | 1318 | 1486 |
 
 - Compare records with records: the 126 of 235 comes from transcripts, so it is not the baseline.
-- Revert rule, computed the same way from the records on 1.0.61 or later, once they hold at least 40
-  reviewers on Opus 5.6: the reviewer's window goes back to 200000 if more than 35% of them compacted,
-  or if the median cost of the 15 to 30 band is above 618 (45% over 426). Fewer than 15 reviewers in
-  that band: the cost half waits for more. Leave out a reviewer whose session window was below
-  300000; `preTokens` in its transcript's `compact_boundary` shows where it compacted.
+- The first revert rule (1.0.61) sent the window back to 200000 if more than 35% of at least 40
+  reviewers compacted, or if the median cost of the 15 to 30 band was above 618. On 2026-12-27 it
+  fired on its compaction half: 26 of 55 reviewers with a real 300000 window compacted (47%); the
+  cost half had 14 of the 15 reviewers it needs.
+- Within projects compactions fell: 34 of 34 to 26 of 46 in the heavy project, 43 of 64 to 0 of 9 in
+  the other. Cost per request in the heavy project rose 12%.
+- The owner chose to keep 300000 for one more round, as an exception to that rule, until the
+  reviewers' single short wait (1.0.66, entry 186) is measured.
+- Revert rule since 1.0.66, per project, from the records on 1.0.66 or later, for each project with
+  at least 15 reviewers on Opus 5.6 whose session window was at least 300000: the reviewer's window
+  goes back to 200000 if in any of them more than 60% compacted, or if the mean cost per request (the
+  formula above, reads at 0.1) is above that project's value at 200000: 28.8 thousand in the heavy
+  project, 23.1 thousand in the other. A project without a value at 200000 is judged by compactions
+  alone. No further exception without new evidence.
+- Leave out a reviewer whose session window was below 300000; `preTokens` in its transcript's
+  `compact_boundary` shows where it compacted.
+- Failure signal of the single short wait: in a project with 8 or more new reviewers, cache re-writes
+  after turns with two or more waits stay above 1 per reviewer (over 5 before).
 - A larger window can itself lower the number of requests, so the bands are an approximation. Another
   model is not comparable with this baseline: say so instead of deciding.
 - Model the agents' cache lifetime again once the 300000 reviewer window has records: each expiry got
@@ -6932,9 +6949,34 @@ Each item in its smallest form.
 - Docs: "It only reads and runs nothing"; where `MANAGER_RETRO` can be set; one reading of
   `hook-timing.log` (entry 127); three audit and review notes under Watching.
 - Tests: `Release1065Test`; the typed-only pin in `test_retro.py` and the moved pins follow the texts;
-  the 1.0.64 version pin is relaxed. Ceilings: `final-check/SKILL.md` 78 -> 79 lines (five lines cut
+  the 1.0.64 version pin is relaxed. Ceilings: `final-check/SKILL.md` 78 -> 79 lines (four lines cut
   nearby; the rest is the retro refusal and what changed after a trial); `manager-retro/SKILL.md`
   10828 -> 11315 characters (the start rule).
+
+### 186. Reviewers wait once per turn; window rule per project (1.0.66)
+
+- **One short wait per message.** A reviewer's cache lives 5 minutes, and its brief allowed waits of
+  540 s without saying how many go into one turn. The reviewer brief now gives the same marker loop
+  with `timeout 170` (Bash tool `timeout` 180000 ms), alone in its message, repeated in the next
+  message while the marker is missing. The polling hint's line for agents names the brief's own
+  marker wait, one per message, instead of `timeout 540`. Implementer and worker texts are unchanged:
+  their cache lives an hour, and no harm was found.
+- **Measured, before the change**: of 330 cache re-writes after a wait in new reviewers, 326 followed
+  a turn with several wait calls run one after another; none followed one wait over 270 s. Of 332
+  turns with one lone wait of 150 to 185 s, none lost the cache.
+- **A model, not measured**: that reviewers follow the new text and the re-writes fall with it. A
+  long wait now takes more requests, each a cheap cache read. Failure signal: **Reviewer
+  compactions**, under Watching.
+- **Window rule**: the first rule fired and the owner kept 300000 for one more round; the new rule
+  judges each project against its own values. The numbers and the rule stand in the same Watching
+  section, with the cache-read price of Opus 5.6 corrected (`docs/usage.md` too).
+- **Review notes on 1.0.65**: a retro named in a request with a final check runs as usual, only the
+  check is refused; `manager-retro` says once that the switch needs the owner's exact request; entry
+  185's count of cut lines. These come from reading.
+- Tests: `Release1066Test`; both briefs' real loops pass the polling hook; the pins of the old wait,
+  the old revert rule and the retro texts follow; the 1.0.65 version pin is relaxed. Ceilings: the
+  reviewer brief stays at 1623 words (cut: a doubled sentence on other review files, two filler
+  words); `final-check/SKILL.md` stays at 79 lines; `manager-retro/SKILL.md` 11315 -> 11229 characters.
 
 ## Rejected
 

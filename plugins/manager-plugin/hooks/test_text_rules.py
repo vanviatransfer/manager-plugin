@@ -111,12 +111,13 @@ class ReviewerValidationTest(unittest.TestCase):
         self.assertIn("Before the diff, start one background script (parallel only if sharing "
                       "nothing) whose summary of exit codes and logs ends in an end-marker line; "
                       "review meanwhile, read it when notified; never end your turn while it "
-                      "runs (that kills it); if done first, one foreground `timeout 540 sh -c "
-                      "'until grep -qx <marker> <summary>; do sleep 15; done'` per call (Bash "
-                      "tool `timeout` 600000 ms), no other wait. First place that works: "
+                      "runs (that kills it); if done first, one foreground `timeout 170 sh -c "
+                      "'until grep -qx <marker> <summary>; do sleep 15; done'` alone in its "
+                      "message (Bash tool `timeout` 180000 ms), no other wait; no marker: repeat "
+                      "next message. First place that works: "
                       "1. the shared checkout,",
                       self.brief)  # 0.9.33: started before the diff; 0.9.38: the turn's end;
-        # 0.9.39: a marker wait (a partial summary is not done), the Bash timeout parameter set
+        # 0.9.39: a marker wait (a partial summary is not done), the Bash timeout parameter set; 1.0.66: one short wait per message, inside the 5-minute cache
         self.assertNotIn("never poll:", self.brief)
         self.assertNotIn("SHA check below", self.brief)
 
@@ -527,9 +528,8 @@ class ReviewerShortReturnTest(unittest.TestCase):
         self.assertIn("With a `Review file`: write the full review there (one Bash heredoc "
                       "with a quoted delimiter, `<<'END_<candidate-SHA>'`, so nothing in it "
                       "expands; replacing it; your only write besides validation), then answer "
-                      "only this; none, or the write fails: the full review instead.", brief)
-        self.assertIn("Never open another review file: read no review file this brief does not "
-                      "name.", brief)
+                      "only this; none, or the write fails: the full review.", brief)
+        self.assertIn("Read no review file this brief does not name.", brief)
         self.assertNotIn("read only what this brief names", brief)  # 0.9.57: reads stay open
         self.assertIn("one Bash heredoc with a quoted delimiter, `<<'END_<candidate-SHA>'`;",
                       self.texts["brief-review-format.md"])
@@ -698,8 +698,9 @@ class Release0960Test(unittest.TestCase):
         # decision; +723 after cuts nearby): 10105 -> 10828, the measured new length.
         # 1.0.65, raised by the exact overflow: the start rule, now that the owner asks for a retro
         # in words (owner decision): 10828 -> 11315, the measured new length.
+        # 1.0.66: lowered to the measured length after a doubled rule was cut (11315 -> 11229).
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 11315)
+            self.assertLessEqual(len(fh.read()), 11229)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -6882,9 +6883,8 @@ class Release1061Test(unittest.TestCase):
                      "200000 before 1.0.61)",), self.read("docs", "how-manager-works.md"))
         self.pinned(("300k matches the plugin agents' own cap",), self.read("docs", "usage.md"))
         todo = self.read("docs", "TODO.md")
-        rule = ("once they hold at least 40 reviewers on Opus 5.6: the reviewer's window goes back to "
-                "200000 if more than 35% of them compacted, or if the median cost of the 15 to 30 "
-                "band is above 618 (45% over 426).")
+        # the revert rule itself moved to Release1066Test
+        rule = "### Reviewer compactions (retro 2026-12-21)"
         self.pinned((rule, "| 15 to 30 | 73 | 50 | 426 | 462 |",
                      "`input + 1.25 x cache write 5m + 2 x cache write 1h + 0.1 x cache read`"), todo)
         self.assertLess(todo.index(rule), todo.index("## Done"))
@@ -7135,10 +7135,7 @@ class Release1065Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.65")
-        self.pinned(('<img alt="version 1.0.65" '
-                     'src="https://img.shields.io/badge/version-1.0.65-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1066Test
         todo = self.read("docs", "TODO.md")
         entry = "### 185. final-check fixes; the retro starts when asked for (1.0.65)"
         watch = "### manager-retro starts when asked for (1.0.65)"
@@ -7152,9 +7149,10 @@ class Release1065Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
 
     def test_a_retro_is_refused_when_typed_too(self):
-        self.pinned(("- For a manager-retro, refuse: say in one line why (the owner's words must "
-                     "not reach a review prompt; its change gets its own independent review) and "
-                     "stop, no critic, no trial. After other work too, check only that work: "
+        self.pinned(("- For a manager-retro, refuse the check, not the retro: say in one line why "
+                     "(the owner's words must not reach a review prompt; its change gets its own "
+                     "independent review), no critic, no trial. After other work too, check only "
+                     "that work: "
                      "nothing of the retro goes into the request file or a brief.",),
                     self.read(SKILLS, "final-check", "SKILL.md"))
         self.pinned(("A retro is refused when typed too,",), self.read("docs", "skills.md"))
@@ -7185,13 +7183,59 @@ class Release1065Test(unittest.TestCase):
             "a subagent.",
             "elsewhere only the switch works: for a retro, say where to ask for it and stop.",
             "Arguments, typed by the owner or passed by you (maybe none): `$ARGUMENTS`",
-            "Pass `on`, `off` or `status` only when the owner asked for exactly that: without "
-            "their clear word the switch is never turned. Asking for a retro is no yes to applying "
-            "or merging anything."), retro)
+            "Pass `on`, `off` or `status` only when the owner asked for exactly that. Asking "
+            "for a retro is no yes to applying or merging anything.",
+            "- The arguments are `on`, `off` or `status` alone: run the script with that word,"),
+            retro)
         guide = self.read("docs", "learning-from-runs.md")
         self.pinned(("it never starts unasked, and asking for it approves no change;",
                      "a shell profile or from `env` in a Claude Code settings file"), guide)
         self.assertNotIn("never from a phrase", guide)
+
+
+class Release1066Test(unittest.TestCase):
+    """1.0.66: a reviewer waits once per message, inside its 5-minute cache (the loop is pinned in
+    ReviewerValidationTest, the hook's side in test_poll_hint.py); the window rule per project."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.66")
+        self.pinned(('<img alt="version 1.0.66" '
+                     'src="https://img.shields.io/badge/version-1.0.66-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 186. Reviewers wait once per turn; window rule per project (1.0.66)"
+        self.pinned((entry, "of 330 cache re-writes after a wait in new reviewers, 326 followed a "
+                     "turn with several wait calls", "78 -> 79 lines (four lines cut nearby;"), todo)
+        self.assertLess(todo.index("### 185. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_reviewer_wait_fits_the_cache(self):
+        """The Bash timeout is above the command's own, both under 5 minutes."""
+        brief = self.read(SKILLS, "manager", "references", "reviewer-brief.md")
+        own, tool = re.search(r"`timeout (\d+) sh -c '[^`]*<marker>[^`]*'` alone in its message "
+                              r"\(Bash tool `timeout` (\d+) ms\)", brief).groups()
+        self.assertLess(int(own) * 1000, int(tool))
+        self.assertLess(int(tool), 300000)
+
+    def test_the_window_rule(self):
+        todo = self.read("docs", "TODO.md")
+        rule = ("for each project with at least 15 reviewers on Opus 5.6 whose session window was at "
+                "least 300000: the reviewer's window goes back to 200000 if in any of them more than "
+                "60% compacted, or if the mean cost per request (the formula above, reads at 0.1) is "
+                "above that project's value at 200000: 28.8 thousand in the heavy project, 23.1 "
+                "thousand in the other. A project without a value at 200000 is judged by compactions "
+                "alone. No further exception without new evidence.")
+        self.pinned((rule, "26 of 55 reviewers with a real 300000 window compacted (47%)",
+                     "Opus 5.6 reads its cache at 0.05 of the input price, not 0.1",
+                     "in a project with 8 or more new reviewers, cache re-writes after turns with "
+                     "two or more waits stay above 1 per reviewer (over 5 before)."), todo)
+        self.assertLess(todo.index("### Reviewer compactions"), todo.index(rule))
+        self.assertLess(todo.index(rule), todo.index("## Done"))
+        self.pinned(("a cache read 0.1 times, on Opus 5.6 0.05)",), self.read("docs", "usage.md"))
 
 
 if __name__ == "__main__":
