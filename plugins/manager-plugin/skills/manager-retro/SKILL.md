@@ -26,11 +26,11 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
   with that word, tell the owner in a line or two what it printed and what that means, and stop:
   nothing below applies. If the line names `MANAGER_RETRO`, the variable decides whatever the
   file says: say so, and that it changes only where it was set
-  (environment variables, a shell profile, a settings file), which the owner does, never you.
+  (environment, shell profile, settings file), which the owner does, never you.
   In a cloud session the flag file doesn't persist: there the owner sets `MANAGER_RETRO=on`
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
-  recording is off, and that `/manager-plugin:manager-retro on`
+  recording is off, so nothing is recorded, and that `/manager-plugin:manager-retro on`
   turns it on. Then look for dated run records, session records included
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
@@ -153,11 +153,11 @@ never the owner's choice; after that choice, record the outcome as second-opinio
    PASS or PASS WITH NOTES with no blockers; after three rounds, stop and report.
 3. Open the PR (body: aggregate evidence only). Merge only as the hard limits say, pinned to the
    reviewed SHA.
-4. Append through Bash (`>>`) to
+4. Append (Bash, `>>`) to
    `~/.claude/manager-runs/retro-log.md`; if it can't be written, say so in the report: date,
    version, changes, expected effect, records used (count and date range).
 
 ## Report
 
 Short: what was measured (runs, phases), changes made, PR and version, and how
-their effect will show (update the plugin, a new session, the next records).
+their effect will show (updated plugin, new session, next records).
