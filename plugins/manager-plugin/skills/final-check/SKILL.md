@@ -1,0 +1,64 @@
+---
+name: final-check
+description: Use when work with several parts, or work that rests on research, looks finished, before telling the user that it is done; a fresh critic compares the request and the reports with what exists. Never for a question, a lookup, a plan or consult answer, a small or one-step change, a manager run, a waiting turn, or work already checked.
+argument-hint: "[request | what to check]"
+---
+
+# Final check
+
+Before work is called finished, a fresh agent that did not do it compares the user's request and the
+reports with what exists. The article https://claude.dev/blog/getting-the-most-out-of-opus-5-6/
+recommends such a critic for things people will see: "When you think you're done, treat that as your
+first draft. Have a fresh subagent critique it like a picky expert would, and then take another full
+pass. At the end, tell me what's still weak or what you couldn't check." It gives no measurement of
+the critic; using it for completeness is this plugin's own extension.
+
+## When
+
+- By itself only outside a manager run, when the request had several parts or
+  its result rests on research, before the message that calls the work finished.
+- Once the work is complete and before the steps that are hard to take back: before the PR's
+  independent review when there is one (fixes change the SHA it reviews), else before the merge,
+  publish or send, else before the final message. It replaces neither that review nor any
+  validation the project requires.
+- By itself never for a question or lookup, a one-step or small change, a manager run or phase, a plan or
+  consult answer, a turn that only waits, or a second time for the same work after its rounds.
+- It runs in the main session: this plugin's agents can start neither skills nor agents.
+- Cost: one fresh read-only subagent per round.
+
+## Typed by the user
+
+Typed with these words (maybe none): `$ARGUMENTS`
+
+- With a new request, or named anywhere in a request's message: do the work first, as usual; the
+  check runs at its normal moment near the end. Keep the user's words from the start. Never check
+  before there is a result.
+- Alone, after work: check the latest work of this conversation with several parts. Collect every
+  message that states or widens that request yourself; the user repeats nothing. If it is unclear
+  which work is meant, ask one short question.
+- After work, with words that point at something ("the docs part"): check that part.
+- Work already checked: a new check is allowed, since the user asked.
+
+## Procedure
+
+1. **The request.** Write every message of the user that states or widens the request to a file
+   outside the repository (the session scratchpad, or a temp folder), verbatim and in order, answers
+   to your questions included; no summary. A secret is replaced by where it lives. Words a
+   compaction may have lost: look them up with the `recall.py` command the session-start line gives;
+   not found, say so and ask, or name it in step 6. Never rebuild a quote from memory.
+2. **The brief.** Copy `references/critic-brief.md` (next to this file) to a file beside it and fill
+   its fields: the request file, the reports as produced (paths), the result, and what must not be
+   opened or started. Never your summary, defence or suspicion.
+3. **The critic.** Dispatch one line, "Manual review (a final check): read the brief at <path> and
+   follow it exactly.", to a fresh `manager-plugin:reviewer`; if that type is unavailable or fails,
+   to `manager-plugin:fallback` with `Role: reviewer`, else to `general-purpose` with
+   `[general-purpose: <reason>]` and that line. If none can run, go to step 6 and say
+   `no final check: <reason>`; your own look is not one.
+4. **Its open items.** Check each one yourself before acting on it. Finish those inside the request
+   without asking, under the same project rules and gates as before; an owner-reserved, costly or
+   irreversible step still asks. A finding not yet tested never becomes a rule: label it untested or
+   put it into a test. Ideas outside the request are only listed.
+5. **A second round**, with a new agent and the same inputs (the result brought up to date), only
+   when the first one's open items led to more than small fixes. Two rounds at most.
+6. **The final message.** What is done; what is not done, and why; what could not be checked; at
+   most three ideas.

@@ -217,8 +217,8 @@ against run records, not measurements):
   phase boundary, brings the notes file current, tells you in one line that you may interrupt
   (Esc; best when the next agent returns, so no fresh implementer or reviewer is lost), run
   `/compact` and say "continue", and goes on without waiting. The three
-  hooks and their limits (no compaction of a real manager run has been observed with them yet)
-  are described with the other hooks, below.
+  hooks and their limits (after real compactions of manager runs the SessionStart hook has printed
+  the notes; the PreCompact hook was not checked) are described with the other hooks, below.
 - **Agent caps:** the plugin's agents set `autoCompactWindow` (300000; reviewer and
   researcher 200000 before 1.0.61) and `maxTurns` (implementer, worker and fallback 500;
   reviewer and researcher 300). The window is a ceiling: when the parent session's window is
@@ -552,7 +552,8 @@ researcher and second-opinion loops) feeds the retro too. With the retro switch 
 plugin's worker, reviewer, researcher or fallback agent stops in a session with no manager-run
 marker, the hook appends that agent's `usage` line and a `task | <agent> | <role> | <verdict> |
 <blockers>` line (the verdict token and the count of `B<n>.` lines from its final message, nothing
-else of it) to `~/.claude/manager-runs/<date>-<repo>-S<first 8 characters of the session id>.md`;
+else of it; since 1.0.62 a final check's `Open: <n>` gives `final-check` and `<n>`) to
+`~/.claude/manager-runs/<date>-<repo>-S<first 8 characters of the session id>.md`;
 the `second-opinion` skill adds `outcome` lines (consult agreement, reconcile, the user's choice;
 research ideas adopted) through the same script. The sh script starts Python only for those agent
 types with the switch on; it prints nothing, never blocks and fails open. A stop the
@@ -617,8 +618,9 @@ None of the three writes anything. Their limits: they are tested through their s
 synthetic hook input. Inside a live session they have fired once (Claude Code 2.1.330, with a
 marker written by hand, a lowered budget and a manual `/compact`, not a manager run): all three
 spoke, and the summary took the note on a leftover marker for a fact and wrote that no run was
-in progress, so 0.9.1 words that note as a condition. No real compaction of a manager run has
-been observed with them. A summary can still drop a line, which is why a resumed run is rebuilt
+in progress, so 0.9.1 words that note as a condition. After real compactions of manager runs the
+SessionStart hook has printed the notes; the PreCompact hook was not checked. A summary can still
+drop a line, which is why a resumed run is rebuilt
 from the plan, `git` and the review ledger and not from the notes alone; the notes file is only as
 current as the manager keeps it; an Agent call that runs no `PostToolUse` hook (denied, or
 failed before it ran) can leave the next crossing silent, the first call of a batch included;
