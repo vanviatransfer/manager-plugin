@@ -62,7 +62,7 @@ Typed with these words (maybe none): `$ARGUMENTS`
    `references/trial-brief.md`; once per work, not in the second round, and not if a fresh agent
    already tried it out that way (typed again: see above). Fill in one real task from the user's
    messages, verbatim (secrets as in step 1), that the instructions are meant for (none: one plain
-   example you make up; step 6 says so); the instructions where they are (commit, or the files); the
+   request, named in step 6 as made up); the instructions where they are (commit, or the files); the
    reports, reviews and earlier checks not to open. Never your suspicion. If all fail, say `no
    trial: <reason>` in step 6 and go on with the critic's items; your own look is not a trial.
 4. **The open items**, a trial's findings too, once every agent of the round has answered or failed

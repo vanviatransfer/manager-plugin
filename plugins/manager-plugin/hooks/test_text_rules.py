@@ -697,9 +697,9 @@ class Release0960Test(unittest.TestCase):
         # 1.0.48, raised by the exact overflow: step 3's second opinion on the proposals (owner
         # decision; +723 after cuts nearby): 10105 -> 10828, the measured new length.
         # 1.0.65, raised by the exact overflow: the start rule, now that the owner asks for a retro
-        # in words (owner decision): 10828 -> 11403, the measured new length.
+        # in words (owner decision): 10828 -> 11315, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 11403)
+            self.assertLessEqual(len(fh.read()), 11315)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -7063,7 +7063,7 @@ class Release1064Test(unittest.TestCase):
             "filled copy of `references/trial-brief.md`; once per work, not in the second round, "
             "and not if a fresh agent already tried it out that way (typed again: see above). Fill "
             "in one real task from the user's messages, verbatim (secrets as in step 1), that the "
-            "instructions are meant for (none: one plain example you make up; step 6 says so); "
+            "instructions are meant for (none: one plain request, named in step 6 as made up); "
             "the instructions where they are (commit, or the files); the reports, reviews and "
             "earlier checks not to open. Never your suspicion.",
             "4. **The open items**, a trial's findings too, once every agent of the round has "
@@ -7185,8 +7185,7 @@ class Release1065Test(unittest.TestCase):
             "a subagent.",
             "elsewhere only the switch works: for a retro, say where to ask for it and stop.",
             "Arguments, typed by the owner or passed by you (maybe none): `$ARGUMENTS`",
-            "You start this skill only when the owner's own message in this conversation asks for "
-            "it, and pass `on`, `off` or `status` only when they asked for exactly that: without "
+            "Pass `on`, `off` or `status` only when the owner asked for exactly that: without "
             "their clear word the switch is never turned. Asking for a retro is no yes to applying "
             "or merging anything."), retro)
         guide = self.read("docs", "learning-from-runs.md")

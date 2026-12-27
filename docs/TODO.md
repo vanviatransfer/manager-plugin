@@ -6934,7 +6934,7 @@ Each item in its smallest form.
 - Tests: `Release1065Test`; the typed-only pin in `test_retro.py` and the moved pins follow the texts;
   the 1.0.64 version pin is relaxed. Ceilings: `final-check/SKILL.md` 78 -> 79 lines (five lines cut
   nearby; the rest is the retro refusal and what changed after a trial); `manager-retro/SKILL.md`
-  10828 -> 11403 characters (the start rule).
+  10828 -> 11315 characters (the start rule).
 
 ## Rejected
 

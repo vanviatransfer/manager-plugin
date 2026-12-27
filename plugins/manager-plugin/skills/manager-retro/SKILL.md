@@ -14,9 +14,8 @@ unless they write otherwise. Before anything else: **The retro switch**.
 
 Arguments, typed by the owner or passed by you (maybe none): `$ARGUMENTS`
 
-You start this skill only when the owner's own message in this conversation asks for it, and pass
-`on`, `off` or `status` only when they asked for exactly that: without their clear word the switch
-is never turned. Asking for a retro is no yes to applying or merging anything.
+Pass `on`, `off` or `status` only when the owner asked for exactly that: without their clear word
+the switch is never turned. Asking for a retro is no yes to applying or merging anything.
 
 Manager runs keep a run record, and plugin-agent work outside them a session record, only while
 the retro switch is on, and it is off until the owner turns it on.

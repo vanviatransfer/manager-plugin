@@ -167,7 +167,7 @@ class RetroSwitchTest(unittest.TestCase):
 
 class RetroTextTest(unittest.TestCase):
     """The manager checks the switch at step 0 and keeps no run record while it is off; the
-    manager-retro skill turns it on and off and costs other sessions nothing."""
+    manager-retro skill turns it on and off; its description is listed in every session."""
 
     def test_the_manager_skill_checks_the_switch_before_any_run_record(self):
         """The command stands in step 0's own list, its first action: a pointer to it from the
