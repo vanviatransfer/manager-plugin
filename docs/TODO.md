@@ -190,15 +190,20 @@
   200000; the cost value below uses only the 22. Cost per request in the heavy project rose 12%.
 - The owner chose to keep 300000 for one more round, as an exception to that rule, until the
   reviewers' single short wait (1.0.66, entry 186) is measured.
-- Revert rule since 1.0.66, per project, from the records on 1.0.66 or later, for each project with
-  at least 15 reviewers on Opus 5.6 whose session window was at least 300000: the reviewer's window
-  goes back to 200000 if in any of them more than 60% compacted, or if the cost per request (the
-  formula above, reads at 0.1, summed over the project's reviewers, divided by their summed
-  `requests`) is above that project's value at 200000, from the baseline's records: 28.8 thousand in
-  the heavy project (22 reviewers), 23.1 thousand in the other (64). A project without a value at
-  200000 is judged by compactions alone. No further exception without new evidence.
-- Leave out a reviewer whose session window was below 300000; `preTokens` in its transcript's
-  `compact_boundary` shows where it compacted.
+- Revert rule since 1.0.66, per project, from the records on 1.0.66 or later. Counted: reviewers on
+  Opus 5.6 whose session window was 300000, by the next point. A project with at least 15 counted
+  reviewers decides; one with fewer waits. The reviewer's window goes back to 200000 if in any
+  deciding project more than 60% of the counted reviewers compacted (`compactions` of 1 or more), or
+  if the cost per request (the formula above, reads at 0.1, summed over them, divided by their summed
+  `requests`) is above that project's value at 200000. Only two projects have such a value, from the
+  baseline's records: 28.8 thousand in the heavy project (22 reviewers), 23.1 thousand in the other
+  (64). Every other project is judged by compactions alone, also when an old value could be computed
+  from the records. No further exception without new evidence.
+- The session window: a reviewer counts as 300000, unless an agent of the same session whose own
+  `autoCompactWindow` is 300000 (itself included) compacted with `preTokens` below 200000
+  (`compactMetadata` of a `compact_boundary` record, in the transcripts in the session's `subagents`
+  folder); then every reviewer of that session is left out. A reviewer whose own transcript is gone
+  is left out too, and the retro says how many; another agent's missing transcript changes nothing.
 - Failure signal of the single short wait: in a project with 8 or more new reviewers, cache re-writes
   after turns with two or more waits stay above 1 per reviewer (over 5 before).
 - A larger window can itself lower the number of requests, so the bands are an approximation. Another
@@ -427,8 +432,9 @@
 
 - Idea: treat a `lock held` return like **Memory low**: one agent fewer for the rest of the wave.
   Until then `docs/usage.md` tells the owner to count the heavy steps that run one at a time.
-- To 2026-12-27: no such return. One locked step gave up after 30 minutes. In one project with its own
-  lock form, waits took up to 7,600 agent minutes, and its owner allowed fewer agents.
+- To 2026-12-27: no such return. One locked step of a reviewer printed `lock held` after 30 minutes;
+  the reviewer ran it again, got the lock and returned its verdict. In one project with its own lock
+  form, waits took up to 7,600 agent minutes, and its owner allowed fewer agents.
 - Trigger: such a return, or long lock waits in a second project.
 
 ### Parallel settings: ideas waiting (1.0.57) — on evidence

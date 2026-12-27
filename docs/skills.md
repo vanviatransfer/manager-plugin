@@ -213,8 +213,8 @@ A Claude Code plugin with twelve skills:
   the request had several parts or its result rests on research, or when you type
   `/manager-plugin:final-check` (after work: checks the latest work; with a new request: the work is
   done first and checked near its end); by itself never for questions, lookups, small or one-step
-  changes, plans, consults or a manager retro. A retro is refused when typed too, since your words
-  must not reach a review prompt (since 1.0.65). It comes before the PR's review when there is one,
+  changes, plans, consults or a manager retro. A check of a retro is refused when typed too, since your
+  words must not reach a review prompt (since 1.0.65); the retro itself runs. It comes before the PR's review when there is one,
   else before a merge, publish or send, and replaces neither that review nor a required validation. The
   agent gets your messages verbatim, the reports as produced and a list of what is still to come
   (later steps, running ones, parts you put off or gave to another job), never the session's own

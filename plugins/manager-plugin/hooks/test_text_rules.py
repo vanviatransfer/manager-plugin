@@ -6913,8 +6913,7 @@ class Release1062Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         entry = "### 182. Final check of finished work, rules block v10 (1.0.62)"
         watch = "### final-check: starts, findings and cost (1.0.62)"
-        rule = "Leave out a reviewer whose session window was below 300000;"
-        self.pinned((entry, watch, rule, "more than a third of the open items are false",
+        self.pinned((entry, watch, "more than a third of the open items are false",
                      "The same split arises when a handoff takes a new id."), todo)
         self.assertLess(todo.index(watch), todo.index("## Done"))
         self.assertLess(todo.index("### 181. "), todo.index(entry))
@@ -7155,7 +7154,7 @@ class Release1065Test(unittest.TestCase):
                      "that work: "
                      "nothing of the retro goes into the request file or a brief.",),
                     self.read(SKILLS, "final-check", "SKILL.md"))
-        self.pinned(("A retro is refused when typed too,",), self.read("docs", "skills.md"))
+        self.pinned(("A check of a retro is refused when typed too,", "the retro itself runs."), self.read("docs", "skills.md"))
 
     def test_the_trial_may_read_the_rules_files(self):
         brief = self.read(SKILLS, "final-check", "references", "trial-brief.md")
@@ -7227,20 +7226,28 @@ class Release1066Test(unittest.TestCase):
 
     def test_the_window_rule(self):
         todo = self.read("docs", "TODO.md")
-        rule = ("for each project with at least 15 reviewers on Opus 5.6 whose session window was at "
-                "least 300000: the reviewer's window goes back to 200000 if in any of them more than "
-                "60% compacted, or if the cost per request (the formula above, reads at 0.1, summed "
-                "over the project's reviewers, divided by their summed `requests`) is above that "
-                "project's value at 200000, from the baseline's records: 28.8 thousand in the heavy "
-                "project (22 reviewers), 23.1 thousand in the other (64). A project without a value "
-                "at 200000 is judged by compactions alone. No further exception without new evidence.")
-        self.pinned((rule, "26 of 55 reviewers with a real 300000 window compacted (47%)",
+        rule = ("A project with at least 15 counted reviewers decides; one with fewer waits. The "
+                "reviewer's window goes back to 200000 if in any deciding project more than 60% of "
+                "the counted reviewers compacted (`compactions` of 1 or more), or if the cost per "
+                "request (the formula above, reads at 0.1, summed over them, divided by their summed "
+                "`requests`) is above that project's value at 200000. Only two projects have such a "
+                "value, from the baseline's records: 28.8 thousand in the heavy project (22 "
+                "reviewers), 23.1 thousand in the other (64). Every other project is judged by "
+                "compactions alone, also when an old value could be computed from the records. No "
+                "further exception without new evidence.")
+        window = ("a reviewer counts as 300000, unless an agent of the same session whose own "
+                  "`autoCompactWindow` is 300000 (itself included) compacted with `preTokens` below "
+                  "200000 (`compactMetadata` of a `compact_boundary` record, in the transcripts in "
+                  "the session's `subagents` folder); then every reviewer of that session is left "
+                  "out. A reviewer whose own transcript is gone is left out too, and the retro says "
+                  "how many; another agent's missing transcript changes nothing.")
+        self.pinned((rule, window, "26 of 55 reviewers with a real 300000 window compacted (47%)",
                      "Opus 5.6 reads its cache at 0.05 of the input price, not 0.1",
                      "in a project with 8 or more new reviewers, cache re-writes after turns with "
                      "two or more waits stay above 1 per reviewer (over 5 before)."), todo)
         self.assertLess(todo.index("### Reviewer compactions"), todo.index(rule))
         self.assertLess(todo.index(rule), todo.index("## Done"))
-        self.pinned(("a cache read 0.1 times, on Opus 5.6 0.05)",), self.read("docs", "usage.md"))
+        self.pinned(("a cache read 0.1 times, on some models less: 0.05 on Opus 5.6;",), self.read("docs", "usage.md"))
 
 
 if __name__ == "__main__":
