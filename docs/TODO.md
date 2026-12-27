@@ -186,7 +186,8 @@
   fired on its compaction half: 26 of 55 reviewers with a real 300000 window compacted (47%); the
   cost half had 14 of the 15 reviewers it needs.
 - Within projects compactions fell: 34 of 34 to 26 of 46 in the heavy project, 43 of 64 to 0 of 9 in
-  the other. Cost per request in the heavy project rose 12%.
+  the other. The 34, counted by the real window: the baseline's 22 and 12 on 1.0.61 or later still at
+  200000; the cost value below uses only the 22. Cost per request in the heavy project rose 12%.
 - The owner chose to keep 300000 for one more round, as an exception to that rule, until the
   reviewers' single short wait (1.0.66, entry 186) is measured.
 - Revert rule since 1.0.66, per project, from the records on 1.0.66 or later, for each project with
