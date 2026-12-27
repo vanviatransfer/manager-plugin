@@ -7212,6 +7212,10 @@ class Release1066Test(unittest.TestCase):
                      "turn with several wait calls", "78 -> 79 lines (four lines cut nearby;"), todo)
         self.assertLess(todo.index("### 185. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        watch = "### A plan-only PR without its own row (1.0.66)"
+        self.pinned((watch,), todo)
+        self.assertLess(todo.index(watch), todo.index("## Done"))
+        self.assertNotIn("### Agent ids in the handed-over notes", todo)
 
     def test_the_reviewer_wait_fits_the_cache(self):
         """The Bash timeout is above the command's own, both under 5 minutes."""

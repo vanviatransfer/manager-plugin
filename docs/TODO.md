@@ -32,8 +32,12 @@
 - Checked in the 0.9.79 review, not an open defect: a code-map question coming before the gate's
   message cannot delay the note, because the code-map questions join the gate when it is asked
   (`skills/manager/references/code-map-check.md`, the "Its questions join the gate" sentence).
-- Trigger: another run whose notes say `told` without a note in the transcript. A paid eval case
-  needs the owner's approval.
+- 2026-12-27: the trigger was met once more: a run on 1.0.61 that continued a handoff, so no gate was
+  asked. No harm found, nothing built.
+- Candidate, at the next edit of that paragraph in `establish-state.md`: the notes say `owed` for
+  `over` until the note is sent, then `told`. Untested: it makes the line true, not the note certain.
+- Trigger: that edit, or an owner who missed the note and says it mattered. A paid eval case needs the
+  owner's approval.
 
 ### Skill-directory variable in SKILL.md, `--resume` session id (0.9.81) — on evidence only
 
@@ -197,8 +201,9 @@
   after turns with two or more waits stay above 1 per reviewer (over 5 before).
 - A larger window can itself lower the number of requests, so the bands are an approximation. Another
   model is not comparable with this baseline: say so instead of deciding.
-- Model the agents' cache lifetime again once the 300000 reviewer window has records: each expiry got
-  dearer, since more context is written again.
+- Cache lifetime modelled again 2026-12-27: one hour for reviewers saves 32% and 11% of input cost in
+  two projects on new records, costs 17% more on old ones. Not taken. Trigger: the single short wait's
+  failure signal; model then with cache reads at 0.05.
 - Trigger: the next retro.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
@@ -324,12 +329,12 @@
 - On the next failure, add exit code, stderr, `python-owed` and `hook-timing.log` to these tests'
   failure messages before re-running. No blind retry.
 
-### Blockers sorted by origin (1.0.49) — once more at the next retro
+### Blockers sorted by origin (1.0.49) — when a proposal needs it
 
-- Sorted by hand 2026-12-25: of 12 later-round rejections, 10 `missed earlier` (the code was already
-  there at an earlier review), 1 incomplete fix, 1 `unknown`. Under a third `unknown`: the idea stays.
-- Next retro: repeat by hand with a fourth class, `incomplete fix`. No script. Drop the idea if over
-  a third of the sorted blockers are `unknown`.
+- By hand 2026-12-25: 12 rejections, 10 `missed earlier`, 1 incomplete fix, 1 `unknown`. 2026-12-27:
+  31 blockers, 16 `missed earlier`, 10 new in the fix, 5 incomplete fix, 0 `unknown`. No change
+  followed.
+- Trigger: a proposal that needs the split. No script.
 
 ### Ideas waiting from the 1.0.49 consult — on evidence
 
@@ -364,7 +369,7 @@
   written way on.
 - Trigger: the next edit of `auto-train.md` or of Train step 7.
 
-### Parallel phases: batch landing (1.0.55) — on the first blocker in a stack
+### Parallel phases: batch landing (1.0.55) — owner decision
 
 - Each landing makes the other open phases stale; where landings need a linear history, each of
   those then needs a new full review. Idea: phases with a PASS wait for ones about to finish, 3 or
@@ -375,8 +380,14 @@
 - Already answered: GitHub marks a PR as merged once its head commits are reachable from the base
   branch; a squash changes the SHA, so only fast-forward projects qualify; `record_row.py` accepts
   the shared review's line on every PR.
-- Field result to 2026-12-25: 5 stacks (2, 6, 7, 4 and 4 phases), no blocker, no phase taken out;
-  joint reviews of four stacks took about 105 to 334 minutes. Conditions 2 and 6 stay open.
+- Field result to 2026-12-26: 9 stacks (2 to 7 phases, 36 in all). One blocker, in a correction commit
+  made after that phase's own review. Fixed on top, whole stack reviewed again by a new reviewer: 60
+  minutes from verdict to landing.
+- 1: the joint reviews of the last four stacks took 25 to 126 minutes each; a single review's median is
+  85. 3: phases with a PASS waited about 6 to 16 hours (one owner pause included), and one stack was
+  moved three times. 4: linear, reviewed SHAs landed. 5: defects after landing not measured.
+- If built: fix a blocker on top and review the whole stack again; name every correction made while
+  stacking to the joint reviewer.
 - A field result must show, on a larger stack:
   1. the joint review's minutes against the separate reviews it avoided;
   2. one real blocker: was the phase removed or fixed on top, and how much was reviewed again;
@@ -387,9 +398,8 @@
   6. a size limit: a large stack against 3 or 4 phases.
 - Build it only if 2, 4 and 5 are clean and 1 minus 3 saves time. Smallest form then: fast-forward
   projects only, the owner's yes per run, at most 4 phases with a PASS each, one fresh reviewer over
-  the whole range, exactly that SHA landed without force; a blocker or a moved default branch → land
-  one by one.
-- Trigger: the first real blocker in a stack.
+  the whole range, exactly that SHA landed without force; a moved default branch → land one by one.
+- Trigger: the owner decides; measure 3 and 5 first.
 
 ### Parallel phases: a shared file with an owning phase (1.0.55) — on the field result
 
@@ -415,7 +425,9 @@
 
 - Idea: treat a `lock held` return like **Memory low**: one agent fewer for the rest of the wave.
   Until then `docs/usage.md` tells the owner to count the heavy steps that run one at a time.
-- Trigger: one `lock held` return in a run on the 1.0.55 texts or later.
+- To 2026-12-27: no such return. One locked step gave up after 30 minutes. In one project with its own
+  lock form, waits took up to 7,600 agent minutes, and its owner allowed fewer agents.
+- Trigger: such a return, or long lock waits in a second project.
 
 ### Parallel settings: ideas waiting (1.0.57) — on evidence
 
@@ -452,7 +464,7 @@
   of a day's calls. Then: a shell `case` path without child processes for plugin types with no `"name"`
   (the reviewer check stays), measured with `dev/bench_hooks.py`.
 
-### final-check: starts, findings and cost (1.0.62) — at the next retro
+### final-check: starts, findings and cost (1.0.62) — on five runs in projects
 
 - Count from the session records and transcripts: its runs; the open items found, and how many were
   true; runs that should have started and didn't; starts on small work; tokens per run (backtest:
@@ -476,7 +488,9 @@
   most runs. Then: typed-only, or removed.
 - The first real trial on 1.0.65: did it read the project's rules files, now allowed by its input
   line? That line was not run.
-- Trigger: the next retro.
+- 2026-12-27: no run in a project yet. Leave out the plugin's own release trials, which also write
+  `final-check` lines.
+- Trigger: the first retro with five runs in projects; with fewer, look only for missed starts.
 
 ### manager-retro starts when asked for (1.0.65) — on evidence
 
@@ -520,11 +534,13 @@
 - Trigger: the next `RULES_VERSION` bump, for a block change with its own reason: every project must
   then run `rules-hint` again.
 
-### Agent ids in the handed-over notes (1.0.61) — on evidence
+### A plan-only PR without its own row (1.0.66) — on evidence
 
-- No rule names a place for agent ids in the notes a handoff passes on, so a row written after it often
-  has none and needs `--no-agents`. Candidate: the notes' `Review <phase> r<k>:` line.
-- Trigger: the next retro finds rows after a handoff with `unknown` contexts on 1.0.61 or later.
+- A landed plan-only PR got no run-record row: the caller gave the id `plan`, not `plan-<n>`
+  (`run-record.md`), and `record_row.py` answered `already recorded` while the notes said that the row
+  was written. By reading: it looks up phase and outcome alone and accepts `plan`, so a second landed
+  row with that id counts as the first one. One case.
+- Trigger: a second such missing row, or the next edit of `record_row.py` or of that id rule.
 
 ## Done
 
@@ -6973,6 +6989,9 @@ Each item in its smallest form.
 - **Review notes on 1.0.65**: a retro named in a request with a final check runs as usual, only the
   check is refused; `manager-retro` says once that the switch needs the owner's exact request; entry
   185's count of cut lines. These come from reading.
+- **Watching brought up to date** after the retro: context notes, the agents' cache lifetime, blockers
+  by origin, batch landing, `lock held`, final-check; the entry on agent ids in handed-over notes is
+  closed; new: a plan-only PR without its own row.
 - Tests: `Release1066Test`; both briefs' real loops pass the polling hook; the pins of the old wait,
   the old revert rule and the retro texts follow; the 1.0.65 version pin is relaxed. Ceilings: the
   reviewer brief stays at 1623 words (cut: a doubled sentence on other review files, two filler
