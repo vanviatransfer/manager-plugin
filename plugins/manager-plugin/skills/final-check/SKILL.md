@@ -21,8 +21,9 @@ the critic; using it for completeness is this plugin's own extension.
   independent review when there is one (fixes change the SHA it reviews), else before the merge,
   publish or send, else before the final message. It replaces neither that review nor any
   validation the project requires.
-- By itself never for a question or lookup, a one-step or small change, a manager run or phase, a plan or
-  consult answer, a turn that only waits, or a second time for the same work after its rounds.
+- By itself never for a question or lookup, a one-step or small change, a manager run, phase or
+  retro, a plan or consult answer, a turn that only waits, or a second time for the
+  same work after its rounds.
 - It runs in the main session: this plugin's agents can start neither skills nor agents.
 - Cost: one fresh read-only subagent per round.
 
@@ -47,8 +48,8 @@ Typed with these words (maybe none): `$ARGUMENTS`
    compaction may have lost: look them up with the `recall.py` command the session-start line gives;
    not found, say so and ask, or name it in step 6. Never rebuild a quote from memory.
 2. **The brief.** Copy `references/critic-brief.md` (next to this file) to a file beside it and fill
-   its fields: the request file, the reports as produced (paths), the result, and what must not be
-   opened or started. Never your summary, defence or suspicion.
+   its fields: the request file, the reports as produced (paths), the result, what is still to
+   come, and what must not be opened or started. Never your summary, defence or suspicion.
 3. **The critic.** Dispatch one line, "Manual review (a final check): read the brief at <path> and
    follow it exactly.", to a fresh `manager-plugin:reviewer`; if that type is unavailable or fails,
    to `manager-plugin:fallback` with `Role: reviewer`, else to `general-purpose` with

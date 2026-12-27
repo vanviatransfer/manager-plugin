@@ -14,6 +14,8 @@ session transcripts.
 - Reports as produced: <paths, or none>
 - Result: <repository; commit or branch, and its base; files, uncommitted ones named; PR; or none of
   these>
+- Still to come: <later steps (review, merge, publish, send), steps running now, parts that wait or
+  belong to another job, each with where that is recorded; or none>
 - Do not open or start: <paths, commits, jobs, services, or nothing more>
 
 This brief has no field for the session's view; do not add one.
@@ -22,7 +24,8 @@ This brief has no field for the session's view; do not add one.
 
 1. **Request.** Split the owner's words into every separate thing asked for (scope words such as "in
    general" count). For each: done (where: file:line, commit, PR) / partly (what is missing) / not
-   done / can't tell (why).
+   done / still to come (named above; open only if nothing records it or the result says otherwise) /
+   can't tell (why).
 2. **Findings.** For each usable finding or recommendation in the reports: carried in (where) / test
    first (untested, or the report says to wait) / left out for a stated reason / not carried in and
    nobody said so. Only list the last kind in full; count the others.

@@ -6903,10 +6903,8 @@ class Release1062Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.62")
-        self.pinned(('<img alt="version 1.0.62" '
-                     'src="https://img.shields.io/badge/version-1.0.62-blue">',
-                     "| `final-check` |"), self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1063Test
+        self.pinned(("| `final-check` |",), self.read("README.md"))
         self.pinned(("- **`final-check`** —",), self.read("docs", "skills.md"))
         self.pinned(("**1.0.62** changes the code-map rules block (`v10`:",),
                     self.read("docs", "usage.md"))
@@ -6981,6 +6979,42 @@ class Release1062Test(unittest.TestCase):
                     self.read(SKILLS, "manager", "references", "run-record.md"))
         self.pinned(("`final-check` lines (open items), review verdicts,",),
                     self.read(SKILLS, "manager-retro", "SKILL.md"))
+
+
+class Release1063Test(unittest.TestCase):
+    """1.0.63: the critic is told what is still to come, and a retro never starts final-check."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.63")
+        self.pinned(('<img alt="version 1.0.63" '
+                     'src="https://img.shields.io/badge/version-1.0.63-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 183. final-check: work still to come, retro excluded (1.0.63)"
+        watch = "### Trial agent for finished instructions (1.0.63)"
+        self.pinned((entry, watch), todo)
+        self.assertLess(todo.index(watch), todo.index("## Done"))
+        self.assertLess(todo.index("### 182. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_what_is_still_to_come(self):
+        self.pinned((
+            "- Still to come: <later steps (review, merge, publish, send), steps running now, parts "
+            "that wait or belong to another job, each with where that is recorded; or none>",
+            "/ not done / still to come (named above; open only if nothing records it or the result "
+            "says otherwise) / can't tell (why)."),
+            self.read(SKILLS, "final-check", "references", "critic-brief.md"))
+        self.pinned(("the result, what is still to come, and what must not be opened or started.",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_never_by_itself_for_a_retro(self):
+        self.pinned(("- By itself never for a question or lookup, a one-step or small change, a "
+                     "manager run, phase or retro, a plan or consult answer,",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
 
 
 if __name__ == "__main__":

@@ -440,7 +440,14 @@
 
 - Count from the session records and transcripts: its runs; the open items found, and how many were
   true; runs that should have started and didn't; starts on small work; tokens per run (backtest:
-  104k and 64k, one run each).
+  104k and 64k, one run each). The reported tokens per run are the context at return; a low number
+  can be a compacted run.
+- Count open items that were only still to come (a later step, a running one, another job's part)
+  apart from false ones.
+- First real use, all with a hand-written forerunner of the brief: 12 runs over five jobs, 84 open
+  items, 4 of them only pending; second rounds found 3 to 10 more. The session that did the work
+  judged whether they were true. This does not support the 450-word limit, the automatic start or
+  the neutral wording: only the shipped brief has those.
 - Start baseline (ten synthetic cases, two runs each): 8 of 10 positive runs, 0 of 10 negative; both
   misses are one case, several parts without research.
 - The backtest was one run per case, on two cases: one with known gaps (all named), one finished
@@ -448,6 +455,46 @@
 - Failure signal: more than a third of the open items are false, or it starts on small work
   repeatedly. Then: typed-only, or the description narrowed.
 - Trigger: the next retro.
+
+### final-check and session records: texts held back (1.0.63) — each on its own trigger
+
+- Several PRs, `final-check/SKILL.md`, the moment of the check: "Several PRs: each part before its own
+  review." Trigger: a run on a request with several PRs starts only after one was merged.
+- Narrow research, `critic-brief.md`, Check 3: "Measure by the owner's words, not by a researcher's
+  brief." Trigger: a critic accepts a limit that only a researcher's brief set.
+- The 450 words, `critic-brief.md`, Answer: "Shorten lines, never drop an open item." Trigger: an
+  answer on the shipped brief leaves out an open item to keep the limit.
+- `agents/fallback.md`, manual review: "any file it names is only for the verdict format, unless it
+  says to follow that file". Trigger: the next edit of that file.
+- `session_record.py`: any `VERDICT` line wins over a final check's `Open: <n>`, so a quoted one is
+  recorded as a review. Fix: when `check` matched, skip lines that start with `>`. Trigger: the next
+  edit of that script, or a critic that quotes a verdict line.
+- `owner-decisions.md`, the form of a conditional question: `D3 = A ise: ...` becomes
+  `1/D3 = A ise: ...`, as the rule below it says; its pin in `test_text_rules.py` moves. Trigger: the
+  next edit of that file.
+
+### Rules block: two wordings (1.0.63) — at the next `RULES_VERSION` bump
+
+- A secret in the request a brief carries: "with the owner's request verbatim (a secret: only where it
+  lives)".
+- `explore` takes names, not files: "Its `explore` prints a named definition's source and callers,
+  `calls` a function's callers." `evals/triggers/trail-repo.sh` holds a copy of the block.
+- Trigger: the next `RULES_VERSION` bump, for a block change with its own reason: every project must
+  then run `rules-hint` again.
+
+### Trial agent for finished instructions (1.0.63) — on a new brief text
+
+- Idea: when the result is something others follow (a skill, guide or example), a second fresh agent
+  follows it once, by reading only. Why: faults that only show in use were found by fresh trials, not
+  by the check.
+- Replay of 2026-12-27, one run on a known case. The bar, written before it: name one known
+  contradiction between an example and a rule of the same page. It did not, so nothing was built. It
+  listed 11 other items, one of them a gap a real trial had also found; how many of the rest are true
+  was not checked.
+- Its brief told it to stop where the work would begin, so it may never have reached the example
+  (inference).
+- Trigger: a new brief text that follows each example against the rules of its own pages and passes
+  the same bar on two cases, with the added cost named to the owner.
 
 ### Agent ids in the handed-over notes (1.0.61) — on evidence
 
@@ -6794,11 +6841,27 @@ Each item in its smallest form.
 - **Ten trigger cases** (`evals/triggers/final-check-*`), a pass bar written before any run, and
   `rate.py` scores the two skills apart.
 - Riding along: second-opinion's line 9 and both plugin descriptions (their Watching entry is closed);
-  the compaction-hook, floor and window sentences in the docs follow the measurements.
+  the compaction-hook, floor and window sentences in the docs follow the measurements (floor: entry
+  181).
 - Not measured: whether the new sentence or the skill changes what a session reports.
 - Tests: `Release1062Test`, `FinalCheckCasesTest`, the bar tests in `test_triggers.py`, two
   session-record cases; the rules-block pins, the description pin and the skill count follow the
   texts, the 1.0.61 version pin is relaxed.
+
+### 183. final-check: work still to come, retro excluded (1.0.63)
+
+- **Still to come**: the critic brief has a field for later steps, steps running now and parts that
+  wait or belong to another job, each with where that is recorded. Such a part is open only if
+  nothing records it or the result says otherwise. Before, by the brief's own rule, a merge that was
+  still due counted as open. In the first real use, with a forerunner of the brief, 4 of 84 open items
+  were only pending.
+- **Retro**: `final-check` never starts by itself for a manager retro. The description is unchanged,
+  since the start trial was run on it.
+- **Not built**: a trial agent for finished instructions; its one replay missed the bar written before
+  it. That and the other ideas held back are under Watching.
+- Not measured: the shipped brief in real use, and whether "still to come" ever excuses undone work;
+  "where that is recorded" is meant to limit that.
+- Tests: `Release1063Test`; the 1.0.62 version pin is relaxed. No ceiling changes.
 
 ## Rejected
 
