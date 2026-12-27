@@ -184,7 +184,7 @@ Three habits keep the main session's own cost down:
   `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`) overrides the agents' setting and
   `FORCE_PROMPT_CACHING_5M` overrides everything; the hour is ignored while a subscription draws
   on usage credits. A one-hour cache write costs twice the input price (a 5-minute one 1.25
-  times; a cache read 0.1 times), so it pays only for an agent idle 5 to 60 minutes and then
+  times; a cache read 0.1 times, on some models less: 0.05 on Opus 5.6; the pricing table names them), so it pays only for an agent idle 5 to 60 minutes and then
   resumed. No lifetime goes beyond one hour.
   Idle compaction (above: `idleCompaction`, `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`, default
   200,000 tokens) fires about 54 minutes after the main session's last request.

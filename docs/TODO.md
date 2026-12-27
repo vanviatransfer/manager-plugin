@@ -32,8 +32,12 @@
 - Checked in the 0.9.79 review, not an open defect: a code-map question coming before the gate's
   message cannot delay the note, because the code-map questions join the gate when it is asked
   (`skills/manager/references/code-map-check.md`, the "Its questions join the gate" sentence).
-- Trigger: another run whose notes say `told` without a note in the transcript. A paid eval case
-  needs the owner's approval.
+- 2026-12-27: the trigger was met once more: a run on 1.0.61 that continued a handoff, so no gate was
+  asked. No harm found, nothing built.
+- Candidate, at the next edit of that paragraph in `establish-state.md`: the notes say `owed` for
+  `over` until the note is sent, then `told`. Untested: it makes the line true, not the note certain.
+- Trigger: that edit, or an owner who missed the note and says it mattered. A paid eval case needs the
+  owner's approval.
 
 ### Skill-directory variable in SKILL.md, `--resume` session id (0.9.81) — on evidence only
 
@@ -164,7 +168,11 @@
 - Baseline at 200000, from the `usage` lines of run and session records (plugin 1.0.48 to 1.0.60, Opus
   5.6, each agent's last line, 134 reviewers): 77 compacted (57%, `compactions` of 1 or more). Input
   cost per reviewer, in thousands: `input + 1.25 x cache write 5m + 2 x cache write 1h + 0.1 x cache
-  read` (tokens weighted by price); median of all 374. Size is the line's `requests`:
+  read`; median of all 374. The weights are prices, except that Opus 5.6 reads its cache at 0.05 of
+  the input price, not 0.1
+  (https://platform.claude.com/docs/en/build-with-claude/prompt-caching, read on 2026-12-28): the
+  formula keeps 0.1 so that old and new values compare, and so overstates what cache reads cost.
+  Size is the line's `requests`:
 
   | requests | reviewers | compacted | median | mean |
   |---|---|---|---|---|
@@ -173,15 +181,36 @@
   | over 30 | 18 | 18 | 1318 | 1486 |
 
 - Compare records with records: the 126 of 235 comes from transcripts, so it is not the baseline.
-- Revert rule, computed the same way from the records on 1.0.61 or later, once they hold at least 40
-  reviewers on Opus 5.6: the reviewer's window goes back to 200000 if more than 35% of them compacted,
-  or if the median cost of the 15 to 30 band is above 618 (45% over 426). Fewer than 15 reviewers in
-  that band: the cost half waits for more. Leave out a reviewer whose session window was below
-  300000; `preTokens` in its transcript's `compact_boundary` shows where it compacted.
+- The first revert rule (1.0.61) sent the window back to 200000 if more than 35% of at least 40
+  reviewers compacted, or if the median cost of the 15 to 30 band was above 618. On 2026-12-27 it
+  fired on its compaction half: 26 of 55 reviewers with a real 300000 window compacted (47%); the
+  cost half had 14 of the 15 reviewers it needs.
+- Within projects compactions fell: 34 of 34 to 26 of 46 in the heavy project, 43 of 64 to 0 of 9 in
+  the other. The 34, counted by the real window: the baseline's 22 and 12 on 1.0.61 or later still at
+  200000; the cost value below uses only the 22. Cost per request in the heavy project rose 12%.
+- The owner chose to keep 300000 for one more round, as an exception to that rule, until the
+  reviewers' single short wait (1.0.66, entry 186) is measured.
+- Revert rule since 1.0.66, per project, from the records on 1.0.66 or later. Counted: reviewers on
+  Opus 5.6 whose session window was 300000, by the next point. A project with at least 15 counted
+  reviewers decides; one with fewer waits. The reviewer's window goes back to 200000 if in any
+  deciding project more than 60% of the counted reviewers compacted (`compactions` of 1 or more), or
+  if the cost per request (the formula above, reads at 0.1, summed over them, divided by their summed
+  `requests`) is above that project's value at 200000. Only two projects have such a value, from the
+  baseline's records: 28.8 thousand in the heavy project (22 reviewers), 23.1 thousand in the other
+  (64). Every other project is judged by compactions alone, also when an old value could be computed
+  from the records. No further exception without new evidence.
+- The session window: a reviewer counts as 300000, unless an agent of the same session whose own
+  `autoCompactWindow` is 300000 (itself included) compacted with `preTokens` below 200000
+  (`compactMetadata` of a `compact_boundary` record, in the transcripts in the session's `subagents`
+  folder); then every reviewer of that session is left out. A reviewer whose own transcript is gone
+  is left out too, and the retro says how many; another agent's missing transcript changes nothing.
+- Failure signal of the single short wait: in a project with 8 or more new reviewers, cache re-writes
+  after turns with two or more waits stay above 1 per reviewer (over 5 before).
 - A larger window can itself lower the number of requests, so the bands are an approximation. Another
   model is not comparable with this baseline: say so instead of deciding.
-- Model the agents' cache lifetime again once the 300000 reviewer window has records: each expiry got
-  dearer, since more context is written again.
+- Cache lifetime modelled again 2026-12-27: one hour for reviewers saves 32% and 11% of input cost in
+  two projects on new records, costs 17% more on old ones. Not taken. Trigger: the single short wait's
+  failure signal; model then with cache reads at 0.05.
 - Trigger: the next retro.
 - From the 1.0.43 prompt audit: `agents/researcher.md`, `reviewer.md` and `worker.md`
   say "State lives in git and the plan; after a compaction, re-derive it from them", but a
@@ -307,12 +336,12 @@
 - On the next failure, add exit code, stderr, `python-owed` and `hook-timing.log` to these tests'
   failure messages before re-running. No blind retry.
 
-### Blockers sorted by origin (1.0.49) — once more at the next retro
+### Blockers sorted by origin (1.0.49) — when a proposal needs it
 
-- Sorted by hand 2026-12-25: of 12 later-round rejections, 10 `missed earlier` (the code was already
-  there at an earlier review), 1 incomplete fix, 1 `unknown`. Under a third `unknown`: the idea stays.
-- Next retro: repeat by hand with a fourth class, `incomplete fix`. No script. Drop the idea if over
-  a third of the sorted blockers are `unknown`.
+- By hand 2026-12-25: 12 rejections, 10 `missed earlier`, 1 incomplete fix, 1 `unknown`. 2026-12-27:
+  31 blockers, 16 `missed earlier`, 10 new in the fix, 5 incomplete fix, 0 `unknown`. No change
+  followed.
+- Trigger: a proposal that needs the split. No script.
 
 ### Ideas waiting from the 1.0.49 consult — on evidence
 
@@ -347,7 +376,7 @@
   written way on.
 - Trigger: the next edit of `auto-train.md` or of Train step 7.
 
-### Parallel phases: batch landing (1.0.55) — on the first blocker in a stack
+### Parallel phases: batch landing (1.0.55) — owner decision
 
 - Each landing makes the other open phases stale; where landings need a linear history, each of
   those then needs a new full review. Idea: phases with a PASS wait for ones about to finish, 3 or
@@ -358,8 +387,14 @@
 - Already answered: GitHub marks a PR as merged once its head commits are reachable from the base
   branch; a squash changes the SHA, so only fast-forward projects qualify; `record_row.py` accepts
   the shared review's line on every PR.
-- Field result to 2026-12-25: 5 stacks (2, 6, 7, 4 and 4 phases), no blocker, no phase taken out;
-  joint reviews of four stacks took about 105 to 334 minutes. Conditions 2 and 6 stay open.
+- Field result to 2026-12-26: 9 stacks (2 to 7 phases, 36 in all). One blocker, in a correction commit
+  made after that phase's own review. Fixed on top, whole stack reviewed again by a new reviewer: 60
+  minutes from verdict to landing.
+- 1: the joint reviews of the last four stacks took 25 to 126 minutes each; a single review's median is
+  85. 3: phases with a PASS waited about 6 to 16 hours (one owner pause included), and one stack was
+  moved three times. 4: linear, reviewed SHAs landed. 5: defects after landing not measured.
+- If built: fix a blocker on top and review the whole stack again; name every correction made while
+  stacking to the joint reviewer.
 - A field result must show, on a larger stack:
   1. the joint review's minutes against the separate reviews it avoided;
   2. one real blocker: was the phase removed or fixed on top, and how much was reviewed again;
@@ -370,9 +405,8 @@
   6. a size limit: a large stack against 3 or 4 phases.
 - Build it only if 2, 4 and 5 are clean and 1 minus 3 saves time. Smallest form then: fast-forward
   projects only, the owner's yes per run, at most 4 phases with a PASS each, one fresh reviewer over
-  the whole range, exactly that SHA landed without force; a blocker or a moved default branch → land
-  one by one.
-- Trigger: the first real blocker in a stack.
+  the whole range, exactly that SHA landed without force; a moved default branch → land one by one.
+- Trigger: the owner decides; measure 3 and 5 first.
 
 ### Parallel phases: a shared file with an owning phase (1.0.55) — on the field result
 
@@ -398,7 +432,10 @@
 
 - Idea: treat a `lock held` return like **Memory low**: one agent fewer for the rest of the wave.
   Until then `docs/usage.md` tells the owner to count the heavy steps that run one at a time.
-- Trigger: one `lock held` return in a run on the 1.0.55 texts or later.
+- To 2026-12-27: no such return. One locked step of a reviewer printed `lock held` after 30 minutes;
+  the reviewer ran it again, got the lock and returned its verdict. In one project with its own lock
+  form, waits took up to 7,600 agent minutes, and its owner allowed fewer agents.
+- Trigger: such a return, or long lock waits in a second project.
 
 ### Parallel settings: ideas waiting (1.0.57) — on evidence
 
@@ -435,7 +472,7 @@
   of a day's calls. Then: a shell `case` path without child processes for plugin types with no `"name"`
   (the reviewer check stays), measured with `dev/bench_hooks.py`.
 
-### final-check: starts, findings and cost (1.0.62) — at the next retro
+### final-check: starts, findings and cost (1.0.62) — on five runs in projects
 
 - Count from the session records and transcripts: its runs; the open items found, and how many were
   true; runs that should have started and didn't; starts on small work; tokens per run (backtest:
@@ -459,7 +496,9 @@
   most runs. Then: typed-only, or removed.
 - The first real trial on 1.0.65: did it read the project's rules files, now allowed by its input
   line? That line was not run.
-- Trigger: the next retro.
+- 2026-12-27: no run in a project yet. Leave out the plugin's own release trials, which also write
+  `final-check` lines.
+- Trigger: the first retro with five runs in projects; with fewer, look only for missed starts.
 
 ### manager-retro starts when asked for (1.0.65) — on evidence
 
@@ -503,11 +542,13 @@
 - Trigger: the next `RULES_VERSION` bump, for a block change with its own reason: every project must
   then run `rules-hint` again.
 
-### Agent ids in the handed-over notes (1.0.61) — on evidence
+### A plan-only PR without its own row (1.0.66) — on evidence
 
-- No rule names a place for agent ids in the notes a handoff passes on, so a row written after it often
-  has none and needs `--no-agents`. Candidate: the notes' `Review <phase> r<k>:` line.
-- Trigger: the next retro finds rows after a handoff with `unknown` contexts on 1.0.61 or later.
+- A landed plan-only PR got no run-record row: the caller gave the id `plan`, not `plan-<n>`
+  (`run-record.md`), and `record_row.py` answered `already recorded` while the notes said that the row
+  was written. By reading: it looks up phase and outcome alone and accepts `plan`, so a second landed
+  row with that id counts as the first one. One case.
+- Trigger: a second such missing row, or the next edit of `record_row.py` or of that id rule.
 
 ## Done
 
@@ -6932,9 +6973,37 @@ Each item in its smallest form.
 - Docs: "It only reads and runs nothing"; where `MANAGER_RETRO` can be set; one reading of
   `hook-timing.log` (entry 127); three audit and review notes under Watching.
 - Tests: `Release1065Test`; the typed-only pin in `test_retro.py` and the moved pins follow the texts;
-  the 1.0.64 version pin is relaxed. Ceilings: `final-check/SKILL.md` 78 -> 79 lines (five lines cut
+  the 1.0.64 version pin is relaxed. Ceilings: `final-check/SKILL.md` 78 -> 79 lines (four lines cut
   nearby; the rest is the retro refusal and what changed after a trial); `manager-retro/SKILL.md`
   10828 -> 11315 characters (the start rule).
+
+### 186. Reviewers wait once per turn; window rule per project (1.0.66)
+
+- **One short wait per message.** A reviewer's cache lives 5 minutes, and its brief allowed waits of
+  540 s without saying how many go into one turn. The reviewer brief now gives the same marker loop
+  with `timeout 170` (Bash tool `timeout` 180000 ms), alone in its message, repeated in the next
+  message while the marker is missing. The polling hint's line for agents names the brief's own
+  marker wait, one per message, instead of `timeout 540`. Implementer and worker texts are unchanged:
+  their cache lives an hour, and no harm was found.
+- **Measured, before the change**: of 330 cache re-writes after a wait in new reviewers, 326 followed
+  a turn with several wait calls run one after another; none followed one wait over 270 s. Of 332
+  turns with one lone wait of 150 to 185 s, none lost the cache.
+- **A model, not measured**: that reviewers follow the new text and the re-writes fall with it. A
+  long wait now takes more requests, each a cheap cache read. Failure signal: **Reviewer
+  compactions**, under Watching.
+- **Window rule**: the first rule fired and the owner kept 300000 for one more round; the new rule
+  judges each project against its own values. The numbers and the rule stand in the same Watching
+  section, with the cache-read price of Opus 5.6 corrected (`docs/usage.md` too).
+- **Review notes on 1.0.65**: a retro named in a request with a final check runs as usual, only the
+  check is refused; `manager-retro` says once that the switch needs the owner's exact request; entry
+  185's count of cut lines. These come from reading.
+- **Watching brought up to date** after the retro: context notes, the agents' cache lifetime, blockers
+  by origin, batch landing, `lock held`, final-check; the entry on agent ids in handed-over notes is
+  closed; new: a plan-only PR without its own row.
+- Tests: `Release1066Test`; both briefs' real loops pass the polling hook; the pins of the old wait,
+  the old revert rule and the retro texts follow; the 1.0.65 version pin is relaxed. Ceilings: the
+  reviewer brief stays at 1623 words (cut: a doubled sentence on other review files, two filler
+  words); `final-check/SKILL.md` stays at 79 lines; `manager-retro/SKILL.md` 11315 -> 11229 characters.
 
 ## Rejected
 

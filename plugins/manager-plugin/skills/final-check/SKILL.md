@@ -36,9 +36,9 @@ Typed with these words (maybe none): `$ARGUMENTS`
   the result, also for a trial, and a trial of one part counts for that part only.
 - Work already checked: a new check is allowed, since the user asked, with a new trial only if the
   instructions changed after the last one (none ran yet: step 3 decides).
-- For a manager-retro, refuse: say in one line why (the owner's words must not reach a review
-  prompt; its change gets its own independent review) and stop, no critic, no trial. After other
-  work too, check only that work: nothing of the retro goes into the request file or a brief.
+- For a manager-retro, refuse the check, not the retro: say in one line why (the owner's words must
+  not reach a review prompt; its change gets its own independent review), no critic, no trial. After
+  other work too, check only that work: nothing of the retro goes into the request file or a brief.
 
 ## Procedure
 

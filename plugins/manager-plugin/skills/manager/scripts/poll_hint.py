@@ -24,8 +24,8 @@ Allowed (owner decision, 0.9.39; the 3 s: 1.0.60), in the foreground only (no
 `run_in_background`, no lone `&`):
 - a marker wait: exactly one poll loop, inside `timeout N` (`timeout [opts] N sh -c '<loop>'`)
   with N <= 600 s, every sleep >= 3 s, its test a marker or summary file (grep, test, `[ -s`,
-  `[ -f`, ls, cat, tail), e.g. the manager briefs' `timeout 540 sh -c 'until grep -qx <marker>
-  <log>; do sleep 15; done'`;
+  `[ -f`, ls, cat, tail), e.g. the implementer brief's `timeout 540 sh -c 'until grep -qx
+  <marker> <log>; do sleep 15; done'` (the reviewer brief's: `timeout 170`, since 1.0.66);
 - a service readiness wait: exactly one poll loop inside `timeout N` with N <= 300 s, every sleep
   <= 5 s, its test probing a service (curl, wget, nc, pg_isready, `redis-cli ping`, docker
   health or `docker inspect`).
@@ -62,8 +62,8 @@ OFF = ("off", "0", "false", "no")
 LINE = ("manager-plugin: a wait or poll loop: run the job itself in the foreground with the Bash "
         "tool's timeout set (max 10 min); for a longer job, detach it with a log ending in an "
         "end-marker line and hand back with the log path, or, as a manager implementer or "
-        "reviewer, wait with one foreground `timeout 540` marker wait per call; a held resource "
-        "means hand back naming the holder. Repeat the command to run it anyway.")
+        "reviewer, wait with your brief's own foreground marker wait, one per message; a held "
+        "resource means hand back naming the holder. Repeat the command to run it anyway.")
 # For the main session (no `agent_id` in the input): it has no one to hand back to. "Notified", not
 # "wakes": it holds within a manager run's one continuous turn too.
 MAIN_LINE = ("manager-plugin: a wait or poll loop: run the job itself in the background with the "

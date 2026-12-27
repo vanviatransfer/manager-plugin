@@ -14,8 +14,8 @@ unless they write otherwise. Before anything else: **The retro switch**.
 
 Arguments, typed by the owner or passed by you (maybe none): `$ARGUMENTS`
 
-Pass `on`, `off` or `status` only when the owner asked for exactly that: without their clear word
-the switch is never turned. Asking for a retro is no yes to applying or merging anything.
+Pass `on`, `off` or `status` only when the owner asked for exactly that. Asking for a retro is no
+yes to applying or merging anything.
 
 Manager runs keep a run record, and plugin-agent work outside them a session record, only while
 the retro switch is on, and it is off until the owner turns it on.
@@ -24,7 +24,7 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
 (`CLAUDE_CONFIG_DIR`, else `~/.claude`; `on` writes it, `off` removes it), or `MANAGER_RETRO=on` /
 `off` in the environment, which overrides the file.
 
-- The arguments are `on`, `off` or `status` alone (in any session, any repository): run the script
+- The arguments are `on`, `off` or `status` alone: run the script
   with that word, tell the owner in a line or two what it printed and what that means, and stop:
   nothing below applies. If the line names `MANAGER_RETRO`, the variable decides whatever the
   file says: say so, and that it changes only where it was set,
