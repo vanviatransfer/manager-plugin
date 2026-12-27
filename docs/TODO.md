@@ -457,7 +457,16 @@
   records): how many ran, items found, how many true, time, and trials on work that is no
   instruction. Failure signal: more than a third of the items false, or trials that find nothing in
   most runs. Then: typed-only, or removed.
+- The first real trial on 1.0.65: did it read the project's rules files, now allowed by its input
+  line? That line was not run.
 - Trigger: the next retro.
+
+### manager-retro starts when asked for (1.0.65) — on evidence
+
+- Failure signal: a retro that started unasked (from a pasted text, a sprint or project retrospective,
+  its own offer), the switch turned without the owner's clear word, or a request for a retro that did
+  not start it. Then: the description's wording, or typed-only again.
+- Not measured: how often a phrase starts it. Trigger: the first such case, else the next retro.
 
 ### final-check and session records: texts held back (1.0.63) — each on its own trigger
 
@@ -467,6 +476,18 @@
   brief." Trigger: a critic accepts a limit that only a researcher's brief set.
 - The 450 words, `critic-brief.md`, Answer: "Shorten lines, never drop an open item." Trigger: an
   answer on the shipped brief leaves out an open item to keep the limit.
+- One part, `critic-brief.md`, Inputs: "- Part to check: <the user's words for it; judge only that
+  part; or all>" (1.0.65). By reading: no field names the part of a typed part check, so the critic
+  may list the other parts as open; not seen in a run. Trigger: the next `final-check` release after
+  1.0.65, or the first typed part check that lists other parts as open.
+- Guesses, `trial-brief.md`, Answer: "both places as file:line (a guess you had to make: the one
+  place)" (1.0.65). By reading: "Do" asks for guesses, "Answer" has no place for them, so the count
+  may vary; the effect is a guess. Trigger: the next change to "Do" or "Answer", which needs new
+  trials anyway.
+- `session_record.py`, `CHECK`: the first character class takes line ends, so a review that opens with
+  a rule line (`---`) and then `Open: <n>` is recorded as `final-check` (1.0.65). Shown on made-up
+  input, never seen in a record. Then: `\s` becomes ` \t` there, with one test. Trigger: the next edit
+  of that file.
 - `agents/fallback.md`, manual review: "any file it names is only for the verdict format, unless it
   says to follow that file". Trigger: the next edit of that file.
 - `owner-decisions.md`, the form of a conditional question: `D3 = A ise: ...` becomes
@@ -5535,6 +5556,10 @@ Landed:
 
 TODO:
 - Read `hook-timing.log` after the next reported hook timeout to see which check was slow.
+  Read on 2026-12-27, after a `/doctor` report of timeouts: 51 lines since 2026-12-14, `commit` the
+  slowest check (13 lines, worst 21.1 s of the 30 s limit), no `still running` line, so no sign of a
+  killed check. Not measured: the plugin's other hooks, which don't write to this log; the reported
+  timeouts stay unattributed. Next trigger: a `still running` line, or a check over 25 s.
 
 ### 128. Session handoff: dead ends, next-step check, key files (1.0.6)
 
@@ -6856,7 +6881,7 @@ Each item in its smallest form.
   fresh agent beside the first critic goes through one real task on paper, as the instructions say,
   and holds each example, value and step against the rules of its own pages
   (`references/trial-brief.md`). Once per work; its findings are checked like the critic's. It
-  reads and runs nothing, so a fault that needs a run is not covered.
+  only reads and runs nothing, so a fault that needs a run is not covered.
 - **Evidence**: a first text missed the bar on a known case (it said to stop where the work would
   begin). The second text was run once on that case and once on a held-out one, and named the known
   contradiction in both. Of 19 findings a fresh checker, by reading, judged 15 true, 4 partly true,
@@ -6883,6 +6908,33 @@ Each item in its smallest form.
 - Tests: `Release1064Test`, one session-record case; the pins of the request file and of the critic's
   still-to-come rule follow the texts; the 1.0.63 version pin is relaxed. The line ceiling of
   `final-check/SKILL.md` rises from 65 to 78; no other ceiling changes.
+
+### 185. final-check fixes; the retro starts when asked for (1.0.65)
+
+- **A retro is refused when typed too**: 1.0.63 kept only the self-start away from it, while a typed
+  check would have put the owner's words into a review prompt, against manager-retro's hard limits.
+  The skill says why in one line and stops. Other work of the same session is still checked, with
+  nothing of the retro in the request file or a brief.
+- **The trial may always read the project's rules files**: the brief's "Do not open" line shut them out
+  unless the instructions pointed to them, while the reviewer agent is told to read them first. "Do"
+  and "Answer" are unchanged. The changed input line was not run.
+- **Changed instructions**: a typed new check sends a new trial only if they changed after the last
+  one, and the final message names what was changed after the trial, since no agent tried that text.
+- These three come from reading; none has a recorded failure.
+- **`manager-retro` starts when the owner asks for a retro in conversation** (the owner's choice, over
+  the usual three items), as `session-handoff` does (entry 171): `disable-model-invocation` is gone and
+  the description is the start rule. The switch is turned only on the owner's clear word; asking for
+  a retro approves no change and no merge; outside this repository only the switch works. The hard
+  limits are unchanged.
+- Accepted cost: that description, 344 characters (64 words), in every session's skill listing,
+  and prose instead of a hard gate on who starts it. Not measured: starts by phrase (no paid run).
+  How it is watched: **manager-retro starts when asked for**, under Watching.
+- Docs: "It only reads and runs nothing"; where `MANAGER_RETRO` can be set; one reading of
+  `hook-timing.log` (entry 127); three audit and review notes under Watching.
+- Tests: `Release1065Test`; the typed-only pin in `test_retro.py` and the moved pins follow the texts;
+  the 1.0.64 version pin is relaxed. Ceilings: `final-check/SKILL.md` 78 -> 79 lines (five lines cut
+  nearby; the rest is the retro refusal and what changed after a trial); `manager-retro/SKILL.md`
+  10828 -> 11403 characters (the start rule).
 
 ## Rejected
 

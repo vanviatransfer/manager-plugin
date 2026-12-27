@@ -15,12 +15,10 @@ the critic; using it for completeness is this plugin's own extension.
 
 ## When
 
-- By itself only outside a manager run, when the request had several parts or
-  its result rests on research, before the message that calls the work finished.
-- Once the work is complete and before the steps that are hard to take back: before the PR's
-  independent review when there is one (fixes change the SHA it reviews), else before the merge,
-  publish or send, else before the final message. It replaces neither that review nor any
-  validation the project requires.
+- By itself only outside a manager run, for a request of several parts or a result from research.
+- Once the work is complete, before steps hard to take back: before the PR's independent review when
+  there is one (fixes change the SHA it reviews), else before the merge, publish or send, else
+  before the final message. It replaces neither that review nor a required validation.
 - By itself never for a question or lookup, a one-step or small change, a manager run, phase or retro, a
   plan or consult answer, a turn that only waits, or a second time for the same work after its rounds.
 - It runs in the main session: this plugin's agents can start neither skills nor agents.
@@ -30,15 +28,17 @@ the critic; using it for completeness is this plugin's own extension.
 
 Typed with these words (maybe none): `$ARGUMENTS`
 
-- With a new request, or named anywhere in a request's message: do the work first, as usual; the
-  check runs at its normal moment near the end. Keep the user's words from the start. Never check
-  before there is a result.
-- Alone, after work: check the latest work of this conversation with several parts. Collect every
-  message that states, widens or narrows that request, or puts off or gives away a part of it,
-  yourself; the user repeats nothing. If it is unclear which work is meant, ask one short question.
+- With a new request, or named anywhere in a request's message: do the work first; the check runs at
+  its normal moment near the end, never before a result. Keep the user's words from the start.
+- Alone, after work: check the latest work of this conversation with several parts. Collect its
+  messages (step 1) yourself. If it is unclear which work is meant, ask one short question.
 - After work, with words that point at something ("the docs part"): check that part; it is then
   the result, also for a trial, and a trial of one part counts for that part only.
-- Work already checked: a new check is allowed, since the user asked.
+- Work already checked: a new check is allowed, since the user asked, with a new trial only if the
+  instructions changed after the last one (none ran yet: step 3 decides).
+- For a manager-retro, refuse: say in one line why (the owner's words must not reach a review
+  prompt; its change gets its own independent review) and stop, no critic, no trial. After other
+  work too, check only that work: nothing of the retro goes into the request file or a brief.
 
 ## Procedure
 
@@ -60,11 +60,11 @@ Typed with these words (maybe none): `$ARGUMENTS`
    **A trial.** Is the result something others follow (a skill, guide, recipe, example)? Beside the
    first critic, send a second fresh agent the same line, by the same types, with a filled copy of
    `references/trial-brief.md`; once per work, not in the second round, and not if a fresh agent
-   already tried it out that way. Fill in one real task from the user's own messages, verbatim
-   (secrets as in step 1), that the instructions are meant for (none: one plain example request you
-   make up, named as made up in step 6); the instructions where they are (commit, or the files); the
-   reports, reviews and earlier checks not to open. Never your suspicion. If all fail, say
-   `no trial: <reason>` in step 6 and go on with the critic's items; your own look is not a trial.
+   already tried it out that way (typed again: see above). Fill in one real task from the user's
+   messages, verbatim (secrets as in step 1), that the instructions are meant for (none: one plain
+   example you make up; step 6 says so); the instructions where they are (commit, or the files); the
+   reports, reviews and earlier checks not to open. Never your suspicion. If all fail, say `no
+   trial: <reason>` in step 6 and go on with the critic's items; your own look is not a trial.
 4. **The open items**, a trial's findings too, once every agent of the round has answered or failed
    (none reads while you change things). Check each one yourself before acting on it. Finish
    those inside the request without asking, under the same project rules and gates as before; an
@@ -75,4 +75,5 @@ Typed with these words (maybe none): `$ARGUMENTS`
    agents all fail, say `no second round: <reason>` in step 6.
 6. **The final message.** What is done; what is not done, and why, each part put off or still to
    come by name; what could not be checked: each `no ...: <reason>` above, the agents' `Can't tell`,
-   after a trial that it only read (a fault that needs a run is not covered); at most three ideas.
+   after a trial that it only read (a fault that needs a run is not covered), and what was changed
+   in the instructions after it, since no agent tried that text; at most three ideas.

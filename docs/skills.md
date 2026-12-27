@@ -213,17 +213,20 @@ A Claude Code plugin with twelve skills:
   the request had several parts or its result rests on research, or when you type
   `/manager-plugin:final-check` (after work: checks the latest work; with a new request: the work is
   done first and checked near its end); by itself never for questions, lookups, small or one-step
-  changes, plans, consults or a manager retro. It comes before the PR's review when there is one, else
-  before a merge, publish or send, and replaces neither that review nor a required validation. The
+  changes, plans, consults or a manager retro. A retro is refused when typed too, since your words
+  must not reach a review prompt (since 1.0.65). It comes before the PR's review when there is one,
+  else before a merge, publish or send, and replaces neither that review nor a required validation. The
   agent gets your messages verbatim, the reports as produced and a list of what is still to come
   (later steps, running ones, parts you put off or gave to another job), never the session's own
   summary; a part the session put off by itself counts as open. The session checks each open item,
   finishes the ones inside your request, and runs at most one more round. When the result is
   something others follow (a skill, guide, recipe or example), a second fresh agent beside the first
   one tries it out once on a real task from your messages, or on a made-up one the final message
-  names as such (since 1.0.64). It reads and runs nothing, so a fault that needs a run is not
+  names as such (since 1.0.64). It only reads and runs nothing, so a fault that needs a run is not
   covered. The final message names what is not done and what could not be checked, also a check or
-  trial that could not run. Cost: one fresh read-only subagent per round, one more for a trial.
+  trial that could not run, and what changed in the instructions after their trial. Typed again, it
+  tries them out again only if they changed. Cost: one fresh read-only subagent per round, one more
+  for a trial.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
   during a manager run); `living-plan` runs it first. It triages the request (a clear one stops
