@@ -6780,7 +6780,9 @@ Each item in its smallest form.
   typed-only, since nothing showed yet that it starts at the right moment.
 - **Backtest before building**: two cases, one run each, both passed a bar written first. How it is
   watched: **final-check**, under Watching.
-- Start trial: pending
+- Start trial (ten cases, two runs each, 2.67 USD): 8 of 10 positive runs loaded the skill, 0 of 10
+  negative runs did; the bar (at least 8, at most 1) was just met. Both misses are one case: several
+  parts without any research. Whether the critic finds what is missing was not part of this trial.
 - **Rules block `v10`** (268 -> 313 words without the markers): a message calling work finished names
   what is not done, and why; `final-check` before such a message; a brief carries the owner's request
   verbatim. Run `rules-hint` once in each project.
