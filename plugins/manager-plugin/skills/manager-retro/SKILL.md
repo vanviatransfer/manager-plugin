@@ -30,7 +30,7 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
   In a cloud session the flag file doesn't persist: there the owner sets `MANAGER_RETRO=on`
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
-  recording is off, so nothing is recorded, and that `/manager-plugin:manager-retro on`
+  recording is off, and that `/manager-plugin:manager-retro on`
   turns it on. Then look for dated run records, session records included
   (`ls ~/.claude/manager-runs/[0-9]*.md` through Bash): fewer than two → say so and stop,
   offering pasted run audits instead; two or more → say how many and continue below.
@@ -112,8 +112,8 @@ only.
 
 Session records apart, never in phase averages: tasks per role (one per agent id, its last
 `task` line; a consult agent's `consult` and `reconcile` lines count apart),
-`final-check` lines (open items), review verdicts, blockers per review, `outcome` lines, usage per
-role. The session's cost:
+`final-check` and `final-check-trial` lines apart (open items), review verdicts, blockers per
+review, `outcome` lines, usage per role. Session cost:
 `python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/usage.py" <session id> orchestrator` (the
 header's id) if present; a resume round costs the difference of one agent's
 consecutive `usage` lines.

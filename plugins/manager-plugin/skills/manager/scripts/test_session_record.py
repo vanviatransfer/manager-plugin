@@ -195,10 +195,10 @@ class SessionRecordTest(unittest.TestCase):
         self.assertEqual(self.lines()[-1], "task | a1b2c3 | reviewer | final-check | 2")
 
     def test_a_trial_beside_the_critic_is_told_apart(self):
-        """1.0.64: both answer `Open: <n>` in one round; the trial also lists its steps."""
+        """1.0.64: two agents of one round; the trial's first line is `Open (trial): <n>`."""
         session_record.hook(self.stop(message="Open: 2\n1. no notes page\n2. no test"))
-        session_record.hook(self.stop("b2c3d4", message="Open: 1\n1. a.md:3 against a.md:9\n\n"
-                                                        "**Steps gone through**: 1 to 4"))
+        session_record.hook(self.stop("b2c3d4", message="Open (trial): 1\n1. a.md:3 against a.md:9\n"
+                                                        "Steps gone through: 1 to 4"))
         self.assertEqual([line for line in self.lines() if line.startswith("task | ")][-2:],
                          ["task | a1b2c3 | reviewer | final-check | 2",
                           "task | b2c3d4 | reviewer | final-check-trial | 1"])
@@ -329,10 +329,22 @@ class SessionRecordTest(unittest.TestCase):
                  ("Open: 3\n1. x\n\nCan't tell: y", ("final-check", 3)),  # 1.0.62
                  ("\n**Open: 0**\nNothing is open.", ("final-check", 0)),
                  ("`Open: 2` items", ("final-check", 2)),
-                 ("Open: 0\nSteps gone through: all", ("final-check-trial", 0)),  # 1.0.64
-                 ("Open: 2\n1. the steps gone through", ("final-check", 2)),
-                 ("Steps gone through: 1", ("none", 0)),
-                 ("Open: 2\nSteps gone through: 1\nVERDICT: PASS", ("PASS", 0)),
+                 ("Open (trial): 0\nSteps gone through: all", ("final-check-trial", 0)),  # 1.0.64
+                 ("**Open (trial): 3**\n1. x", ("final-check-trial", 3)),
+                 ("**Open** (trial): 3", ("final-check-trial", 3)),
+                 ("**Open (trial)**: 3", ("final-check-trial", 3)),
+                 ("> `Open (trial): 3`", ("final-check-trial", 3)),
+                 ("> Open: 3", ("final-check", 3)),
+                 ("\r\nOpen (trial): 2\r\n1. x\r\n", ("final-check-trial", 2)),
+                 ("Open: 2\r\n1. x\r\n", ("final-check", 2)),
+                 ("Open: 1\n1. the brief lacks `Open (trial): <n>`\n> Open (trial): 4\n"
+                  "Open (trial): 4\nSteps gone through: 1", ("final-check", 1)),  # quotes
+                 ("Open: 1, the label `Open (trial): 4` is wrong", ("final-check", 1)),
+                 ("Open: 1\nSteps gone through: 1", ("final-check", 1)),  # a trial's old label
+                 ("Done.\nOpen (trial): 2", ("none", 0)),
+                 ("Open (trial): none", ("none", 0)),
+                 ("Open (trial): 2\n- Verdict: keep the job", ("final-check-trial", 2)),
+                 ("Open (trial): 2\nVERDICT: PASS", ("PASS", 0)),
                  ("Done.\nOpen: 2", ("none", 0)),  # not the first line
                  ("Open: none\nB1. x", ("none", 1)),
                  ("Open: 2\nVERDICT: PASS", ("PASS", 0)),  # a review's verdict wins

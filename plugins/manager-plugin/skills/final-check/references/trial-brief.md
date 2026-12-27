@@ -9,9 +9,11 @@ copies, change nothing, start no job. Never read session transcripts.
 ## Inputs
 
 - Request, as if it had just arrived: <one real task from the owner's messages, verbatim>
-- Follow: <the instructions: repository, commit, paths; and what they point to there>
-- Do not open or start: <reports, reviews, earlier trials and checks, anything outside that
-  repository; paths, jobs, services>
+- Follow: <the instructions: repository, commit or branch, paths; files, uncommitted ones named; PR;
+  or files outside any repository; and what they point to>
+- Do not open or start: <reports, reviews, earlier trials and checks, anything the instructions
+  don't point to; paths, jobs, services>. This line wins over Follow; what you miss by it is
+  `Can't tell`.
 
 This brief has no field for the session's view; do not add one.
 
@@ -33,7 +35,7 @@ list it; leave out style and ideas.
 
 ## Answer
 
-In your final message (no file): `Open: <n>` on the first line, then the findings, the one that would
-spoil the result most first, one or two lines each: what goes wrong, both places as file:line. Keep
-lines short, but never drop a finding to save space. Then `Steps gone through`, one line, and
-`Can't tell`.
+In your final message (no file): `Open (trial): <n>` on the first line, then the findings, the one
+that would spoil the result most first, one or two lines each: what goes wrong, both places as
+file:line. Keep lines short, but never drop a finding to save space. Then `Steps gone through`, one
+line, and `Can't tell`.

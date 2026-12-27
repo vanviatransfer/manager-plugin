@@ -52,23 +52,26 @@ Typed with these words (maybe none): `$ARGUMENTS`
    come (never a part you put off yourself: that is not done), and what must not be opened or
    started. Never your summary, defence or suspicion.
 3. **The critic.** Dispatch one line, "Manual review (a final check): read the brief at <path> and
-   follow it exactly.", to a fresh `manager-plugin:reviewer`; if that type is unavailable or fails,
-   to `manager-plugin:fallback` with `Role: reviewer`, else to `general-purpose` with
-   `[general-purpose: <reason>]` and that line. If none can run, go to step 6 and say
-   `no final check: <reason>`; your own look is not one.
+   follow it exactly.", to a fresh `manager-plugin:reviewer`; if that type is unavailable or fails
+   (no usable answer), to `manager-plugin:fallback` with `Role: reviewer`, else to `general-purpose`
+   with `[general-purpose: <reason>]` and that line. If all fail, say `no final check: <reason>` in
+   step 6 and go on with a trial's items, if any; your own look is not a check.
    **A trial.** Is the result something others follow (a skill, guide, recipe, example)? Beside the
-   first critic, send a second fresh agent of the same type the same line with a filled copy of
+   first critic, send a second fresh agent the same line, by the same types, with a filled copy of
    `references/trial-brief.md`; once per work, not in the second round, and not if a fresh agent
-   already tried it out that way. Fill in one real task from the user's own messages, verbatim, that
-   the instructions are meant for (none: one plain example request you make up, named as made up in
-   step 6); the instructions at their commit; the reports, reviews and earlier checks not to open.
-   Never your suspicion.
-4. **The open items**, a trial's findings too. Check each one yourself before acting on it. Finish
+   already tried it out that way. Fill in one real task from the user's own messages, verbatim
+   (secrets as in step 1), that the instructions are meant for (none: one plain example request you
+   make up, named as made up in step 6); the instructions where they are (commit, or the files); the
+   reports, reviews and earlier checks not to open. Never your suspicion. If all fail, say
+   `no trial: <reason>` in step 6 and go on with the critic's items; your own look is not a trial.
+4. **The open items**, a trial's findings too, once every agent of the round has answered or failed
+   (none reads while you change things). Check each one yourself before acting on it. Finish
    those inside the request without asking, under the same project rules and gates as before; an
    owner-reserved, costly or irreversible step still asks. A finding not yet tested never becomes a
    rule: label it untested or put it into a test. Ideas outside the request are only listed.
 5. **A second round**, with a new agent and the same inputs (the result brought up to date), only
-   when the first round's open items led to more than small fixes. Two rounds at most.
+   when the first round's open items led to more than small fixes. Two rounds at most. If its
+   agents all fail, say `no second round: <reason>` in step 6.
 6. **The final message.** What is done; what is not done, and why, each part put off or still to
-   come by name; what could not be checked (a trial only reads: a fault that needs a run is not
-   covered); at most three ideas.
+   come by name; what could not be checked: each `no ...: <reason>` above, the agents' `Can't tell`,
+   after a trial that it only read (a fault that needs a run is not covered); at most three ideas.

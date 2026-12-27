@@ -6867,17 +6867,24 @@ Each item in its smallest form.
   none false. The runs took about 4.5 and 6 minutes, with 213k and 224k tokens of context at return.
 - Both agents bent "run nothing": one ran a committed file in memory, one copied files to a scratch
   folder. That line is now stricter; the stricter line was not re-run.
-- **Session records**: a trial's `task` line reads `final-check-trial`, told by its line `Steps gone
-  through`, so the two answers of one round count apart.
+- **Session records**: a trial's `task` line reads `final-check-trial`, told by its first line,
+  `Open (trial): <n>`; a trial that writes `Open: <n>` anyway counts as `final-check`. That label is
+  the one change to the tested answer format, made after the runs and not re-run. `manager-retro`
+  counts the two apart.
+- **Where and when it fails**: the instructions may be at a commit, in uncommitted files or outside
+  any repository. A critic or a trial that fails goes through the same other agent types; if none
+  answers, the final message says `no final check` or `no trial`, and the other one's items still
+  count.
 - **The request file** also takes the messages that narrow the request or put off or give away a
-  part: the critic looks for the owner's words there. **Critic brief**: a ground the critic could not
+  part: the critic looks for the owner's words there. **Critic brief**: a part the session
+  itself put off or handed away is open, whatever job has it; otherwise a ground the critic could not
   look at is `can't tell`, not open.
 - The Watching entry "Trial agent for finished instructions" (1.0.63) is closed: its trigger was met.
   What the next retro counts: **final-check**, under Watching.
 - Not measured: automatic use, other kinds of instructions.
 - Tests: `Release1064Test`, one session-record case; the pins of the request file and of the critic's
   still-to-come rule follow the texts; the 1.0.63 version pin is relaxed. The line ceiling of
-  `final-check/SKILL.md` rises from 65 to 74; no other ceiling changes.
+  `final-check/SKILL.md` rises from 65 to 77; no other ceiling changes.
 
 ## Rejected
 
