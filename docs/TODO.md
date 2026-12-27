@@ -336,9 +336,8 @@
 - Its `plan.py` command names only `python3`; the implementer brief points to a fallback, this one
   does not. Where `python3` is missing the failure is visible and easy to get round.
 - Fix: add "(no `python3`: `python`, then `py -3`)".
-- Two more places, each at its own next edit: `manager-retro/SKILL.md`, the `usage.py` command of the
-  session's own cost, names only `python3`; `second-opinion/SKILL.md`, the `session_record.py`
-  command, goes from `python3` straight to `py -3`.
+- One more place, at its own next edit: `second-opinion/SKILL.md`, the `session_record.py` command,
+  goes from `python3` straight to `py -3`.
 - Trigger: the next edit of `research-brief.md`.
 
 ### Way out of a `sourced` rule when the owner chooses (1.0.54) — at the next edit there
@@ -470,9 +469,6 @@
   answer on the shipped brief leaves out an open item to keep the limit.
 - `agents/fallback.md`, manual review: "any file it names is only for the verdict format, unless it
   says to follow that file". Trigger: the next edit of that file.
-- `session_record.py`: any `VERDICT` line wins over a final check's `Open: <n>`, so a quoted one is
-  recorded as a review. Fix: when `check` matched, skip lines that start with `>`. Trigger: the next
-  edit of that script, or a critic that quotes a verdict line.
 - `owner-decisions.md`, the form of a conditional question: `D3 = A ise: ...` becomes
   `1/D3 = A ise: ...`, as the rule below it says; its pin in `test_text_rules.py` moves. Trigger: the
   next edit of that file.
@@ -6869,8 +6865,10 @@ Each item in its smallest form.
   folder. That line is now stricter; the stricter line was not re-run.
 - **Session records**: a trial's `task` line reads `final-check-trial`, told by its first line,
   `Open (trial): <n>`; a trial that writes `Open: <n>` anyway counts as `final-check`. That label is
-  the one change to the tested answer format, made after the runs and not re-run. `manager-retro`
-  counts the two apart.
+  the one change to the tested answer format, made after the runs and not re-run. The first line
+  alone decides: a `VERDICT` line below it, quoted or not, no longer makes the answer a review (its
+  entry under Watching is closed). `manager-retro` counts the two apart, and its `usage.py` command
+  names a fallback for a missing `python3`.
 - **Where and when it fails**: the instructions may be at a commit, in uncommitted files or outside
   any repository. A critic or a trial that fails goes through the same other agent types; if none
   answers, the final message says `no final check` or `no trial`, and the other one's items still
@@ -6884,7 +6882,7 @@ Each item in its smallest form.
 - Not measured: automatic use, other kinds of instructions.
 - Tests: `Release1064Test`, one session-record case; the pins of the request file and of the critic's
   still-to-come rule follow the texts; the 1.0.63 version pin is relaxed. The line ceiling of
-  `final-check/SKILL.md` rises from 65 to 77; no other ceiling changes.
+  `final-check/SKILL.md` rises from 65 to 78; no other ceiling changes.
 
 ## Rejected
 

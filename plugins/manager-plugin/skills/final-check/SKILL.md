@@ -36,7 +36,8 @@ Typed with these words (maybe none): `$ARGUMENTS`
 - Alone, after work: check the latest work of this conversation with several parts. Collect every
   message that states, widens or narrows that request, or puts off or gives away a part of it,
   yourself; the user repeats nothing. If it is unclear which work is meant, ask one short question.
-- After work, with words that point at something ("the docs part"): check that part.
+- After work, with words that point at something ("the docs part"): check that part; it is then
+  the result, also for a trial, and a trial of one part counts for that part only.
 - Work already checked: a new check is allowed, since the user asked.
 
 ## Procedure

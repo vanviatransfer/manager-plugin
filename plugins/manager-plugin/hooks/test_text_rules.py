@@ -6929,8 +6929,8 @@ class Release1062Test(unittest.TestCase):
                      "finished, before telling the user that it is done;", "Never for a question, a "
                      "lookup, a plan or consult answer, a small or one-step change, a manager run, "
                      "a waiting turn, or work already checked."), line)
-        # 1.0.64, raised by the lines it needs: the trial of finished instructions, 65 -> 77.
-        self.assertLessEqual(len(raw.splitlines()), 77)  # about 60, and the typed starts
+        # 1.0.64, raised by the lines it needs: the trial of finished instructions, 65 -> 78.
+        self.assertLessEqual(len(raw.splitlines()), 78)  # about 60, and the typed starts
 
     def test_the_skill(self):
         self.pinned((
@@ -7089,6 +7089,15 @@ class Release1064Test(unittest.TestCase):
             "anything the instructions don't point to; paths, jobs, services>. This line wins over "
             "Follow; what you miss by it is `Can't tell`."),
             self.read(SKILLS, "final-check", "references", "trial-brief.md"))
+
+    def test_a_typed_check_of_one_part(self):
+        self.pinned(('("the docs part"): check that part; it is then the result, also for a trial, '
+                     "and a trial of one part counts for that part only.",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_the_retro_names_a_python_fallback(self):
+        self.pinned(("Session cost (no `python3`: `python`, then `py -3`): `python3 \"",),
+                    self.read(SKILLS, "manager-retro", "SKILL.md"))
 
     def test_the_request_file_holds_what_narrows_it(self):
         self.pinned(("Write every message of the user that states, widens or narrows the request, "

@@ -25,8 +25,8 @@ what decided it: the flag file `manager-plugin/retro` in the Claude config folde
 - The arguments are `on`, `off` or `status` alone (in any session, any repository): run the script
   with that word, tell the owner in a line or two what it printed and what that means, and stop:
   nothing below applies. If the line names `MANAGER_RETRO`, the variable decides whatever the
-  file says: say so, and that it changes only where it was set
-  (environment, shell profile, settings file), which the owner does, never you.
+  file says: say so, and that it changes only where it was set,
+  which the owner does, never you.
   In a cloud session the flag file doesn't persist: there the owner sets `MANAGER_RETRO=on`
   among the environment's variables.
 - Anything else, or no arguments: run it with `status`. `on` → continue below. `off` → say that
@@ -113,7 +113,8 @@ only.
 Session records apart, never in phase averages: tasks per role (one per agent id, its last
 `task` line; a consult agent's `consult` and `reconcile` lines count apart),
 `final-check` and `final-check-trial` lines apart (open items), review verdicts, blockers per
-review, `outcome` lines, usage per role. Session cost:
+review, `outcome` lines, usage per role. Session cost
+(no `python3`: `python`, then `py -3`):
 `python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/usage.py" <session id> orchestrator` (the
 header's id) if present; a resume round costs the difference of one agent's
 consecutive `usage` lines.

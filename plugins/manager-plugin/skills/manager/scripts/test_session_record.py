@@ -344,10 +344,29 @@ class SessionRecordTest(unittest.TestCase):
                  ("Done.\nOpen (trial): 2", ("none", 0)),
                  ("Open (trial): none", ("none", 0)),
                  ("Open (trial): 2\n- Verdict: keep the job", ("final-check-trial", 2)),
-                 ("Open (trial): 2\nVERDICT: PASS", ("PASS", 0)),
+                 ("Open (trial): 2\nVERDICT: PASS", ("final-check-trial", 2)),  # line 1 decides
+                 ("Open (trial): 2\n1. a.md:3 asks for\n> VERDICT: PASS\nbut b.md:9 forbids it",
+                  ("final-check-trial", 2)),
+                 ("Open: 3\n1. the page shows\n> **VERDICT: CHANGES REQUIRED**\n2. x",
+                  ("final-check", 3)),
+                 ("Open: 2\n- VERDICT: PASS WITH NOTES", ("final-check", 2)),
+                 ("Open (trial): 1\n`VERDICT: PASS`", ("final-check-trial", 1)),
+                 ("Open: 1\nB1. x\nB2. y", ("final-check", 1)),
+                 ("Open (trial): 0\nB1. x", ("final-check-trial", 0)),
+                 ("Open(trial): 2", ("final-check-trial", 2)),
+                 ("Open (Trial): 2", ("final-check-trial", 2)),
+                 ("Open (TRIAL): 2", ("final-check-trial", 2)),
+                 ("Open  (trial): 2", ("final-check-trial", 2)),
+                 ("_Open (trial): 2_\n1. x", ("final-check-trial", 2)),
+                 ("_Open: 2_", ("final-check", 2)),
+                 ("**Open** `(trial)`: 2", ("final-check-trial", 2)),
+                 ("Open (*trial*): 2", ("final-check-trial", 2)),
+                 ("Open (review): 2\nVERDICT: PASS", ("PASS", 0)),  # not the label
+                 ("Open: 2nd round\nVERDICT: PASS", ("PASS", 0)),
+                 ("Open:\n2. x\nVERDICT: PASS", ("PASS", 0)),  # no number on that line
                  ("Done.\nOpen: 2", ("none", 0)),  # not the first line
                  ("Open: none\nB1. x", ("none", 1)),
-                 ("Open: 2\nVERDICT: PASS", ("PASS", 0)),  # a review's verdict wins
+                 ("Open: 2\nVERDICT: PASS", ("final-check", 2)),
                  ("Open: 2\n1. x\n- Verdict: keep the job", ("final-check", 2)),  # a quote
                  ("Open: 1\n> **Verdict: PASS**", ("final-check", 1)),
                  ("Open: 1\nReconcile verdict: unchanged", ("final-check", 1)),
