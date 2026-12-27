@@ -4,13 +4,15 @@ Back to the [README](../README.md). Moved from the README; the text is unchanged
 apart from link paths, the repository name and headings moved up one level.
 
 The run record is optional and **off by default**. Type `/manager-plugin:manager-retro on` once to
-turn it on (`off` turns it off again, `status` says which it is; all three work in any session).
-That writes a flag file, `manager-plugin/retro` in the Claude config folder (`CLAUDE_CONFIG_DIR`,
-else `~/.claude`), outside every repository. In a cloud environment, where that file doesn't
-persist, set `MANAGER_RETRO=on` among the environment's variables instead; the variable (`on` or
-`off`) overrides the file. While it is off a run writes no record and doesn't run `usage.py`
-(one small shell command at the start of a run reads the switch). Turning it off deletes nothing:
-records already written stay.
+turn it on (`off` turns it off again, `status` says which it is; all three work in any session, and
+since 1.0.65 also when you ask for exactly that in words). That writes a flag file,
+`manager-plugin/retro` in the Claude config folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), outside
+every repository. In a cloud environment, where that file doesn't persist, set `MANAGER_RETRO=on`
+among the environment's variables instead. On your own machine the variable can also come from a
+shell profile or from `env` in a Claude Code settings file: look there when `on` or `off` has no
+effect, since the variable (`on` or `off`) overrides the file. While it is off a run writes no
+record and doesn't run `usage.py` (one small shell command at the start of a run reads the switch).
+Turning it off deletes nothing: records already written stay.
 
 While it is on, each manager run appends a compact record (header: repository name, plugin
 version, model strategy, and since 1.0.29 a cloud session's id; then per phase: risk, models,
@@ -553,9 +555,9 @@ Two things learn from the record:
   as an owner decision (asked with the run's other decisions); once you decide, it becomes a binding
   decision in the plan that later phases and runs follow.
 - **Across projects:** run `manager-retro` in a session on this repository (on the same machine):
-  type `/manager-plugin:manager-retro` (it starts only that way, never from a phrase, so it isn't
-  listed to the model in other sessions; while the record is off it says so and how to turn it
-  on, then goes on with the records already written, or stops when there are none). It measures
-  the records, proposes changes after a blind second opinion on them (since 1.0.48), and
+  ask for a retro ("retro yap", since 1.0.65) or type `/manager-plugin:manager-retro` (it never
+  starts unasked, and asking for it approves no change; while the record is off it says so and how
+  to turn it on, then goes on with the records already written, or stops when there are none). It
+  measures the records, proposes changes after a blind second opinion on them (since 1.0.48), and
   opens a reviewed PR only for the ones you pick. It never weakens the review, owner-authority or
   Git-safety rules, and never puts project details into this public repository.

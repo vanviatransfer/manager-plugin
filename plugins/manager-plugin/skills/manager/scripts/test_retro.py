@@ -167,7 +167,7 @@ class RetroSwitchTest(unittest.TestCase):
 
 class RetroTextTest(unittest.TestCase):
     """The manager checks the switch at step 0 and keeps no run record while it is off; the
-    manager-retro skill turns it on and off and costs other sessions nothing."""
+    manager-retro skill turns it on and off; its description is listed in every session."""
 
     def test_the_manager_skill_checks_the_switch_before_any_run_record(self):
         """The command stands in step 0's own list, its first action: a pointer to it from the
@@ -224,12 +224,13 @@ class RetroTextTest(unittest.TestCase):
                       "or that no record was written and why; `off` → nothing about a record; "
                       "a switch never read in this run → say so;", text)
 
-    def test_the_retro_skill_is_typed_only_and_names_the_script(self):
+    def test_the_retro_skill_starts_when_asked_for_and_names_the_script(self):
         text = read(RETRO_SKILL)
         front = text.split("---\n")[1]
-        self.assertIn("disable-model-invocation: true\n", front)
-        description = re.search(r'^description: "?(.*?)"?$', front, re.M).group(1)
-        self.assertLessEqual(len(description), 100)
+        self.assertNotIn("disable-model-invocation", front)  # 1.0.65: the owner asks in words
+        description = re.search(r"^description: (.*)$", front, re.M).group(1)
+        self.assertLessEqual(len(description), 344)  # listed in every session: the measured length
+        self.assertNotIn(": ", description)  # unquoted YAML
         body = " ".join(text.split("---\n", 2)[2].split())
         command = '`sh "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" <status|on|off>`'
         self.assertIn(command, body)

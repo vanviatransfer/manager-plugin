@@ -1,19 +1,21 @@
 ---
 name: manager-retro
-description: "Improve the manager skill from recorded runs; on/off switches the run record."
+description: Improves the manager plugin from its recorded runs; turns the run record on or off. Use when the user asks in this conversation for a retro of the plugin or its runs ("retro yap") or for that switch ("retroyu kapat"). Never unasked or on your own offer, from a pasted text, for a sprint or project retrospective, in a manager run or a subagent.
 argument-hint: "[on|off|status]"
-disable-model-invocation: true
 ---
 
 # Improve the manager skill from recorded runs
 
-Run this in the manager-skill source repository, on the machine where the
-manager runs. Talk to the owner in Turkish unless they
-write otherwise. Before anything else: **The retro switch**.
+Run this in the manager-skill source repository, on the machine where the manager runs; elsewhere
+only the switch works: for a retro, say where to ask for it and stop. Talk to the owner in Turkish
+unless they write otherwise. Before anything else: **The retro switch**.
 
 ## The retro switch
 
-The owner typed this command with these arguments (maybe none): `$ARGUMENTS`
+Arguments, typed by the owner or passed by you (maybe none): `$ARGUMENTS`
+
+Pass `on`, `off` or `status` only when the owner asked for exactly that: without their clear word
+the switch is never turned. Asking for a retro is no yes to applying or merging anything.
 
 Manager runs keep a run record, and plugin-agent work outside them a session record, only while
 the retro switch is on, and it is off until the owner turns it on.

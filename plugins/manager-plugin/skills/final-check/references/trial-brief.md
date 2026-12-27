@@ -13,7 +13,8 @@ copies, change nothing, start no job. Never read session transcripts.
   or files outside any repository; and what they point to>
 - Do not open or start: <reports, reviews, earlier trials and checks, anything the instructions
   don't point to; paths, jobs, services>. This line wins over Follow; what you miss by it is
-  `Can't tell`.
+  `Can't tell`. The project's rules files may always be read: `CLAUDE.md` and `AGENTS.md` at any
+  depth, `.claude/rules/*.md` and the files they import with `@path`, `REVIEW.md` at the root.
 
 This brief has no field for the session's view; do not add one.
 

@@ -696,8 +696,10 @@ class Release0960Test(unittest.TestCase):
         # ending (+32): 10073 -> 10105, the measured new length.
         # 1.0.48, raised by the exact overflow: step 3's second opinion on the proposals (owner
         # decision; +723 after cuts nearby): 10105 -> 10828, the measured new length.
+        # 1.0.65, raised by the exact overflow: the start rule, now that the owner asks for a retro
+        # in words (owner decision): 10828 -> 11315, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 10828)
+            self.assertLessEqual(len(fh.read()), 11315)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -6930,7 +6932,8 @@ class Release1062Test(unittest.TestCase):
                      "lookup, a plan or consult answer, a small or one-step change, a manager run, "
                      "a waiting turn, or work already checked."), line)
         # 1.0.64, raised by the lines it needs: the trial of finished instructions, 65 -> 78.
-        self.assertLessEqual(len(raw.splitlines()), 78)  # about 60, and the typed starts
+        # 1.0.65, after cuts nearby: the retro refusal, changes after a trial, 78 -> 79.
+        self.assertLessEqual(len(raw.splitlines()), 79)  # about 60, and the typed starts
 
     def test_the_skill(self):
         self.pinned((
@@ -6943,13 +6946,12 @@ class Release1062Test(unittest.TestCase):
             "reviews), else before the merge, publish or send, else before the final message.",
             "verbatim and in order, answers to your questions included; no summary. A secret is "
             "replaced by where it lives.",
-            "- With a new request, or named anywhere in a request's message: do the work first, as "
-            "usual; the check runs at its normal moment near the end. Keep the user's words from "
-            "the start. Never check before there is a result.",
+            "- With a new request, or named anywhere in a request's message: do the work first; the "
+            "check runs at its normal moment near the end, never before a result. Keep the user's "
+            "words from the start.",
             "- Alone, after work: check the latest work of this conversation with several parts. "
-            "Collect every message that states, widens or narrows that request, or puts off or "
-            "gives away a part of it, yourself; the user repeats nothing. If it is unclear which "
-            "work is meant, ask one short question.",
+            "Collect its messages (step 1) yourself. If it is unclear which work is meant, ask one "
+            "short question.",
             "Never rebuild a quote from memory.",
             "Never your summary, defence or suspicion.",
             '"Manual review (a final check): read the brief at <path> and follow it exactly.", to a '
@@ -7038,10 +7040,8 @@ class Release1064Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.64")
-        self.pinned(('<img alt="version 1.0.64" '
-                     'src="https://img.shields.io/badge/version-1.0.64-blue">',
-                     "a second one tries out finished instructions. |"),
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1065Test
+        self.pinned(("a second one tries out finished instructions. |",),
                     self.read("README.md"))
         todo = self.read("docs", "TODO.md")
         entry = "### 184. final-check: a fresh agent tries out finished instructions (1.0.64)"
@@ -7051,7 +7051,7 @@ class Release1064Test(unittest.TestCase):
         self.assertLess(todo.index(watch), todo.index("## Done"))
         self.assertLess(todo.index("### 183. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
-        self.pinned(("It reads and runs nothing, so a fault that needs a run is not covered.",
+        self.pinned(("It only reads and runs nothing, so a fault that needs a run is not covered.",
                      "Cost: one fresh read-only subagent per round, one more for a trial."),
                     self.read("docs", "skills.md"))
 
@@ -7061,9 +7061,9 @@ class Release1064Test(unittest.TestCase):
             "Is the result something others follow (a skill, guide, recipe, example)? Beside the "
             "first critic, send a second fresh agent the same line, by the same types, with a "
             "filled copy of `references/trial-brief.md`; once per work, not in the second round, "
-            "and not if a fresh agent already tried it out that way. Fill in one real task from "
-            "the user's own messages, verbatim (secrets as in step 1), that the instructions are "
-            "meant for (none: one plain example request you make up, named as made up in step 6); "
+            "and not if a fresh agent already tried it out that way (typed again: see above). Fill "
+            "in one real task from the user's messages, verbatim (secrets as in step 1), that the "
+            "instructions are meant for (none: one plain request, named in step 6 as made up); "
             "the instructions where they are (commit, or the files); the reports, reviews and "
             "earlier checks not to open. Never your suspicion.",
             "4. **The open items**, a trial's findings too, once every agent of the round has "
@@ -7079,7 +7079,7 @@ class Release1064Test(unittest.TestCase):
             "your own look is not a trial.",
             "If its agents all fail, say `no second round: <reason>` in step 6.",
             "what could not be checked: each `no ...: <reason>` above, the agents' `Can't tell`, "
-            "after a trial that it only read (a fault that needs a run is not covered);"),
+            "after a trial that it only read (a fault that needs a run is not covered)"),
             self.read(SKILLS, "final-check", "SKILL.md"))
 
     def test_the_trial_reads_the_instructions_where_they_are(self):
@@ -7123,6 +7123,75 @@ class Release1064Test(unittest.TestCase):
             "findings,",
             "never drop a finding to save space. Then `Steps gone through`, one line, and "
             "`Can't tell`."), self.read(SKILLS, "final-check", "references", "trial-brief.md"))
+
+
+class Release1065Test(unittest.TestCase):
+    """1.0.65: final-check refuses a retro when typed too, its trial may read the project's rules
+    files, later changes are named; manager-retro starts when the owner asks (its description's
+    length is in test_retro.py)."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.65")
+        self.pinned(('<img alt="version 1.0.65" '
+                     'src="https://img.shields.io/badge/version-1.0.65-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 185. final-check fixes; the retro starts when asked for (1.0.65)"
+        watch = "### manager-retro starts when asked for (1.0.65)"
+        held = ("- One part, `critic-brief.md`, Inputs:", "- Guesses, `trial-brief.md`, Answer:",
+                "- `session_record.py`, `CHECK`:")
+        self.pinned((entry, watch, "The changed input line was not run.",
+                     "Read on 2026-12-27, after a `/doctor` report of timeouts:") + held, todo)
+        for words in (watch,) + held:
+            self.assertLess(todo.index(words), todo.index("## Done"))
+        self.assertLess(todo.index("### 184. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_a_retro_is_refused_when_typed_too(self):
+        self.pinned(("- For a manager-retro, refuse: say in one line why (the owner's words must "
+                     "not reach a review prompt; its change gets its own independent review) and "
+                     "stop, no critic, no trial. After other work too, check only that work: "
+                     "nothing of the retro goes into the request file or a brief.",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+        self.pinned(("A retro is refused when typed too,",), self.read("docs", "skills.md"))
+
+    def test_the_trial_may_read_the_rules_files(self):
+        brief = self.read(SKILLS, "final-check", "references", "trial-brief.md")
+        rules = ("The project's rules files may always be read: `CLAUDE.md` and `AGENTS.md` at any "
+                 "depth, `.claude/rules/*.md` and the files they import with `@path`, `REVIEW.md` "
+                 "at the root.")
+        self.pinned((rules,), brief)
+        self.assertLess(brief.index("This line wins over Follow;"), brief.index(rules))
+        self.assertLess(brief.index(rules), brief.index("## Do"))
+
+    def test_changed_instructions(self):
+        self.pinned(("- Work already checked: a new check is allowed, since the user asked, with a "
+                     "new trial only if the instructions changed after the last one (none ran yet: "
+                     "step 3 decides).",
+                     "(a fault that needs a run is not covered), and what was changed in the "
+                     "instructions after it, since no agent tried that text; at most three ideas."),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+
+    def test_the_retro_starts_only_when_asked_for(self):
+        retro = self.read(SKILLS, "manager-retro", "SKILL.md")
+        self.pinned((
+            "Use when the user asks in this conversation for a retro of the plugin or its runs "
+            '("retro yap") or for that switch ("retroyu kapat"). Never unasked or on your own '
+            "offer, from a pasted text, for a sprint or project retrospective, in a manager run or "
+            "a subagent.",
+            "elsewhere only the switch works: for a retro, say where to ask for it and stop.",
+            "Arguments, typed by the owner or passed by you (maybe none): `$ARGUMENTS`",
+            "Pass `on`, `off` or `status` only when the owner asked for exactly that: without "
+            "their clear word the switch is never turned. Asking for a retro is no yes to applying "
+            "or merging anything."), retro)
+        guide = self.read("docs", "learning-from-runs.md")
+        self.pinned(("it never starts unasked, and asking for it approves no change;",
+                     "a shell profile or from `env` in a Claude Code settings file"), guide)
+        self.assertNotIn("never from a phrase", guide)
 
 
 if __name__ == "__main__":
