@@ -6850,17 +6850,18 @@ Each item in its smallest form.
 
 ### 183. final-check: work still to come, retro excluded (1.0.63)
 
-- **Still to come**: the critic brief has a field for later steps, steps running now and parts that
-  wait or belong to another job, each with where that is recorded. Such a part is open only if
-  nothing records it or the result says otherwise. Before, by the brief's own rule, a merge that was
-  still due counted as open. In the first real use, with a forerunner of the brief, 4 of 84 open items
-  were only pending.
+- **Still to come**: the critic brief has a field for later steps, steps running now and parts the
+  owner put off or gave to another job, each with what it rests on. The critic must find that, else
+  the part is open; one that has happened since is done; the answer names the rest, not counted as
+  open. A part the session put off by itself is open, whatever note or TODO line it wrote. Before,
+  by the brief's own rule, a merge that was still due counted as open. In the first real use, with a
+  forerunner of the brief, 4 of 84 open items were only pending.
 - **Retro**: `final-check` never starts by itself for a manager retro. The description is unchanged,
   since the start trial was run on it.
 - **Not built**: a trial agent for finished instructions; its one replay missed the bar written before
   it. That and the other ideas held back are under Watching.
 - Not measured: the shipped brief in real use, and whether "still to come" ever excuses undone work;
-  "where that is recorded" is meant to limit that.
+  naming each such part in the answer is meant to show it.
 - Tests: `Release1063Test`; the 1.0.62 version pin is relaxed. No ceiling changes.
 
 ## Rejected

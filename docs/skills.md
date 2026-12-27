@@ -213,9 +213,11 @@ A Claude Code plugin with twelve skills:
   the request had several parts or its result rests on research, or when you type
   `/manager-plugin:final-check` (after work: checks the latest work; with a new request: the work is
   done first and checked near its end); by itself never for questions, lookups, small or one-step
-  changes, plans or consults. It comes before the PR's review when there is one, else before a merge, publish or send,
-  and replaces neither that review nor a required validation. The agent gets your messages verbatim
-  and the reports as produced, never the session's own summary. The session checks each open item,
+  changes, plans, consults or a manager retro. It comes before the PR's review when there is one, else
+  before a merge, publish or send, and replaces neither that review nor a required validation. The
+  agent gets your messages verbatim, the reports as produced and a list of what is still to come
+  (later steps, running ones, parts you put off or gave to another job), never the session's own
+  summary; a part the session put off by itself counts as open. The session checks each open item,
   finishes the ones inside your request, and runs at most one more round. The final message names what
   is not done and what could not be checked. Cost: one fresh read-only subagent per round.
 - **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The

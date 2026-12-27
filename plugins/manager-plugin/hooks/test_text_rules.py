@@ -7003,18 +7003,30 @@ class Release1063Test(unittest.TestCase):
 
     def test_what_is_still_to_come(self):
         self.pinned((
-            "- Still to come: <later steps (review, merge, publish, send), steps running now, parts "
-            "that wait or belong to another job, each with where that is recorded; or none>",
-            "/ not done / still to come (named above; open only if nothing records it or the result "
-            "says otherwise) / can't tell (why)."),
+            "- Still to come, never a part the session itself put off: <later steps (review, merge, "
+            "publish, send); steps running now, each with its job; parts the owner put off or gave "
+            "to another job, each with the owner's words or that job's own record; or none>",
+            "/ not done / still to come / can't tell (why). A part named above as still to come: if "
+            "it has happened since, it is done. It is still to come only if you found what it rests "
+            "on: the result shows that the later step is still ahead, the job is running, the "
+            "request has the owner's words that put it off or gave it away, or the other job's own "
+            "record has it. Otherwise it is open. A part put off without the owner's word is open; a note or a TODO line "
+            "does not change that.",
+            "then `Still to come`, one short line for each such part (not counted in `Open`); then "
+            "`Can't tell`, then `Ideas`."),
             self.read(SKILLS, "final-check", "references", "critic-brief.md"))
-        self.pinned(("the result, what is still to come, and what must not be opened or started.",),
+        self.pinned(("the result, what is still to come (never a part you put off yourself: that is "
+                     "not done), and what must not be opened or started.",
+                     "what is not done, and why, each part put off or still to come by name;"),
                     self.read(SKILLS, "final-check", "SKILL.md"))
 
     def test_never_by_itself_for_a_retro(self):
         self.pinned(("- By itself never for a question or lookup, a one-step or small change, a "
                      "manager run, phase or retro, a plan or consult answer,",),
                     self.read(SKILLS, "final-check", "SKILL.md"))
+        self.pinned(("plans, consults or a manager retro.",
+                     "a part the session put off by itself counts as open."),
+                    self.read("docs", "skills.md"))
 
 
 if __name__ == "__main__":

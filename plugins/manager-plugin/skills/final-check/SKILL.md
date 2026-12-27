@@ -21,9 +21,8 @@ the critic; using it for completeness is this plugin's own extension.
   independent review when there is one (fixes change the SHA it reviews), else before the merge,
   publish or send, else before the final message. It replaces neither that review nor any
   validation the project requires.
-- By itself never for a question or lookup, a one-step or small change, a manager run, phase or
-  retro, a plan or consult answer, a turn that only waits, or a second time for the
-  same work after its rounds.
+- By itself never for a question or lookup, a one-step or small change, a manager run, phase or retro, a
+  plan or consult answer, a turn that only waits, or a second time for the same work after its rounds.
 - It runs in the main session: this plugin's agents can start neither skills nor agents.
 - Cost: one fresh read-only subagent per round.
 
@@ -49,7 +48,8 @@ Typed with these words (maybe none): `$ARGUMENTS`
    not found, say so and ask, or name it in step 6. Never rebuild a quote from memory.
 2. **The brief.** Copy `references/critic-brief.md` (next to this file) to a file beside it and fill
    its fields: the request file, the reports as produced (paths), the result, what is still to
-   come, and what must not be opened or started. Never your summary, defence or suspicion.
+   come (never a part you put off yourself: that is not done), and what must not be opened or
+   started. Never your summary, defence or suspicion.
 3. **The critic.** Dispatch one line, "Manual review (a final check): read the brief at <path> and
    follow it exactly.", to a fresh `manager-plugin:reviewer`; if that type is unavailable or fails,
    to `manager-plugin:fallback` with `Role: reviewer`, else to `general-purpose` with
@@ -61,5 +61,5 @@ Typed with these words (maybe none): `$ARGUMENTS`
    put it into a test. Ideas outside the request are only listed.
 5. **A second round**, with a new agent and the same inputs (the result brought up to date), only
    when the first one's open items led to more than small fixes. Two rounds at most.
-6. **The final message.** What is done; what is not done, and why; what could not be checked; at
-   most three ideas.
+6. **The final message.** What is done; what is not done, and why, each part put off or still to
+   come by name; what could not be checked; at most three ideas.
