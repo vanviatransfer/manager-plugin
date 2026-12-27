@@ -7229,10 +7229,11 @@ class Release1066Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         rule = ("for each project with at least 15 reviewers on Opus 5.6 whose session window was at "
                 "least 300000: the reviewer's window goes back to 200000 if in any of them more than "
-                "60% compacted, or if the mean cost per request (the formula above, reads at 0.1) is "
-                "above that project's value at 200000: 28.8 thousand in the heavy project, 23.1 "
-                "thousand in the other. A project without a value at 200000 is judged by compactions "
-                "alone. No further exception without new evidence.")
+                "60% compacted, or if the cost per request (the formula above, reads at 0.1, summed "
+                "over the project's reviewers, divided by their summed `requests`) is above that "
+                "project's value at 200000, from the baseline's records: 28.8 thousand in the heavy "
+                "project (22 reviewers), 23.1 thousand in the other (64). A project without a value "
+                "at 200000 is judged by compactions alone. No further exception without new evidence.")
         self.pinned((rule, "26 of 55 reviewers with a real 300000 window compacted (47%)",
                      "Opus 5.6 reads its cache at 0.05 of the input price, not 0.1",
                      "in a project with 8 or more new reviewers, cache re-writes after turns with "
