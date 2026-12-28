@@ -79,11 +79,12 @@ role's own `usage` line's id, without a `!=` ending, never guessed from the row'
 per phase for implementer and reviewer (`impl context` / `review context per round`, before plugin
 0.8.3 `impl tokens` / `review tokens`: an agent's context size at its last request); review rounds
 per phase and the share needing a second round; per project, phases with 4 or more reviews and their
-reviews that followed a PASS (integrations apart); blocker classes with counts (`unclassified` apart)
-and in how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows
-(verdict `PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
-reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
-is one row covering N plan phases; the run-end audit's usage-only line has no phase.
+reviews that followed a PASS (per the PR ledger: one after an `INTEGRATE` line apart; no ledger:
+`cause unknown`); blocker classes with counts (`unclassified` apart) and in how many projects;
+skipped `when:` commands; fallback dispatches; compactions. Light rows (verdict `PASS (light
+check)`, rounds `0`) count apart from reviewed phases: leave them out of the reviewer-context and
+round averages and give their number on its own; a batched `<a>+<b>+<c>` row is one row covering N
+plan phases; the run-end audit's usage-only line has no phase.
 Watch item (add it to the skill only on evidence): a replacement implementer
 repeating an approach an earlier round tried and failed with. Proxy: a phase with two or
 more CHANGES REQUIRED verdicts that share a blocker class (rounds that only waited on the owner or
@@ -124,19 +125,20 @@ consecutive `usage` lines.
 
 ## 3. Propose (zero to three)
 
-Zero when the evidence supports none: say so and log it per step 4.4 with `no change`. For each: the
-evidence (numbers, runs, phases), the smallest change (file, section), the
-expected effect, its risk, and what in later records would show it failed. Prefer changes that cut
-fixed cost or repeated rework; never ones that remove a check. A one-project pattern usually belongs
-in that project's rules: say so instead, first in the report, with its rounds and a rule text ready
-for that project.
+Zero when the evidence supports none: say so; still zero after the consult below: log it per step
+4.4 with `no change` and its verdict. For each: the evidence (numbers, runs, phases), the smallest
+change (file, section), the expected effect, its risk, and what in later records would show it
+failed. Prefer changes that cut fixed cost or repeated rework; never ones that remove a check. A
+one-project pattern usually belongs in that project's rules: say so instead, first in the report,
+with its rounds and a rule text ready for that project.
 
 Before showing the result, with zero proposals too, run **second-opinion**'s Procedure 1-4 once,
 without an offer. Its inputs, outside the repository and naming no project: step 2's figures, the
 findings, the retro log's open rechecks and the proposals, dropped ones too, without your
 recommendation or ranking (that is the sealed view). It judges the proposals and names what the
 records show that the result leaves out or the owner must hear. The brief names the records only as
-`~/.claude/manager-runs/[0-9]*.md`, no project details. The hard limits bind it too.
+`~/.claude/manager-runs/[0-9]*.md`, no project details. The hard limits bind it and that rule
+text too.
 If the consult can't run, with step 4.2's fallback types either, first say
 `no second opinion: <reason>`. Then present the reconciled result, its proposals (at most three)
 numbered, with your recommendation, each disagreement with both positions, and end the turn.

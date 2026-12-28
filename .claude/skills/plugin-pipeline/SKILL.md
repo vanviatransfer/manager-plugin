@@ -96,7 +96,8 @@ verdict lines, the details stay in their files.
   `plugins/manager-plugin/skills/manager/references/approach-check.md` before the next fix round;
   the fix-round message asks the worker to fix the class, as `implementer-brief.md`'s **Fix round**
   does. The 3rd round is the last: blockers left after it, stop and report. The manager's
-  same-blockers brake (**Brakes** in the manager SKILL.md) also applies as written there.
+  same-blockers brake (**Brakes** in the manager SKILL.md) also applies as written there, but a
+  brake that stops the release goes to **Stop and report**, with no **A braked phase** consult.
 
 ## Stage 4: New items
 

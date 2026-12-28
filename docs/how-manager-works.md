@@ -138,8 +138,9 @@ against run records, not measurements):
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
 - **Already answered? (1.0.67):** before a question to the owner is recorded or asked, the manager
   searches its notes and the whole plan on the default branch for your earlier answer and keeps one
-  `Searched` notes line. A dated, uncontradicted answer found there is applied, not asked again; one
-  with no date, contradicted, or covering only a part is quoted in the question.
+  `Searched` notes line. A dated, uncontradicted answer found there is applied, not asked again
+  (also a later one that says it replaces an earlier one); one with no date, contradicted, or
+  covering only a part is quoted in the question.
 - **One-line waits (0.9.56; 0.9.55's silent runs before):** no per-phase or progress reports to
   the owner during a run; one report at the end (the final report or the decision batch), which
   since 0.9.68 opens with four lines: awaiting you, goal, how, went wrong. A turn
@@ -149,8 +150,8 @@ against run records, not measurements):
   starting an environment agents may not start), and answers the owner's questions (an
   interrupted turn counts as one) at once; the owner can ask for one line per landed phase. A
   message never ends the turn: only the stop conditions do. Since 1.0.68, from a phase's fourth
-  review on, that line also says the review's number, the limit and what the last review found, in
-  plain words; it is no question and the run does not wait.
+  review on, that line also says the review's number, how much of the limit is used and what the
+  last review found, in plain words; it is no question and the run does not wait.
 - **Shared-service safety (0.9.53):** implementers, reviewers and workers never write to, migrate,
   seed, reset or drop a database, cache or service they did not create (local development
   databases included), except through the project's documented validation and test commands

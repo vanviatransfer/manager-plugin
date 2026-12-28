@@ -38,8 +38,10 @@ Keep one notes line: `Searched <question>: <words> → none | <where>`.
 
 - **Decided** or **Answered, not yet persisted** (**States**; the latter also as your notes line quotes
   the owner's words from this conversation) → don't ask: send the words as a Ruling, treat a
-  document, code or agent that says otherwise as a fix, and delete the question from the notes. An
-  approval covers only the SHA, target or spend it names.
+  document, code or agent that says otherwise as a fix within the phase's scope (outside it: a line
+  in the final report; a project rules file: ask once which holds, quoting both, unless the owner's
+  words name that rule), and delete the question from the notes. An approval covers only the SHA,
+  target or spend it names.
 - Anything less (**unresolved**, below: no date, a paraphrase, two answers), or similar but not
   covered → ask, and quote what you found: `Daha önce: "<words>" (<date | tarihsiz>). Yeni olan:
   <what is new, missing or contradictory>`.
@@ -78,12 +80,18 @@ When the owner answers, the next landing PR moves the entry from "Open owner dec
 quoted words and a date. A **settled quote** = the owner's quoted words and a date elsewhere in that
 plan, contradicted by no other entry or quote there and no later answer, its question not also under
 Open: it counts as a valid Decided entry does, and gets its own (a new `D<n>` if it has none) with
-the next `Plan records`. Anything else — missing quote or date, the same D under both lists, two
-different answers — is **unresolved**: don't act on either version; put it in the final batch and
-show the conflict in one line. It goes in with a recommendation, unless hard to reverse, so a bare
-`evet` covers it too. A quote marked (paraphrased) is not the owner's words: recover it with the
-`recall.py` command the session-start line gives after a compaction (none given → ask again);
-never record it as Decided. A valid Decided entry or a settled quote is never asked again.
+the next `Plan records`. Exception to both: an owner quote there with a later date answers the same
+question differently (in doubt whether it is the same: yes). Its own words say that it replaces the
+older answer, or the plan marks the older one `replaced` → the later one is the settled quote.
+Otherwise → **unresolved**: ask once, quoting both. Either way the next `Plan records` marks each
+answer that no longer holds `replaced` (at the end of that entry or quote, its words unchanged; an
+answer so marked settles nothing and contradicts nothing). A quote clearly on another subject, or
+undated, leaves a valid entry valid. Anything else — missing quote or date, the same D under both
+lists, two different answers — is **unresolved**: don't act on either version; put it in the final
+batch and show the conflict in one line. It goes in with a recommendation, unless hard to reverse,
+so a bare `evet` covers it too. A quote marked (paraphrased) is not the owner's words: recover it
+with the `recall.py` command the session-start line gives after a compaction (none given → ask
+again); never record it as Decided. A valid Decided entry or a settled quote is never asked again.
 
 A decision that unblocks a phase a brake had blocked: **Brakes** says how that phase's counts
 restart.
@@ -97,10 +105,10 @@ New open decisions, Decided moves (owner's exact words, date), new binding
 decisions from them, invariant changes (owner-ruled only), status corrections and the
 model-strategy record ride the next PR that lands, as the implementer's `Plan records` field,
 written by you verbatim; the reviewer gets the same field and blocks any plan record in the diff
-that doesn't match it. When a dispatch's `Rulings` quote an owner answer to an open decision, put
-its Decided move in that dispatch's `Plan records`: the implementer quotes `Rulings` only in its
-own phase's row. Before the final report, if anything is still unpersisted, land one plan-only
-bookkeeping PR. If no branch or checkout is free for it (a
+that doesn't match it. A `replaced` mark (**Valid**) rides the same way. When a dispatch's `Rulings`
+quote an owner answer to an open decision, put its Decided move in that dispatch's `Plan records`:
+the implementer quotes `Rulings` only in its own phase's row. Before the final report, if anything
+is still unpersisted, land one plan-only bookkeeping PR. If no branch or checkout is free for it (a
 designated branch holding a blocked phase's work, or a shared checkout holding uncommitted or
 unpushed work), the final report is the record instead; say so.
 

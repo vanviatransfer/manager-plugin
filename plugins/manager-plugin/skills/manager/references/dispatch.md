@@ -54,7 +54,8 @@ column (if the plan has one). `Report file`: a new path per phase, outside every
 The reviewer's `Review file`: a new absolute path per round,
 `~/.claude/manager-runs/notes/<run-id>-<phase>-r<k>-<sha7>-review.md` (`<k>`: the ledger round it
 will post, `<sha7>`: the candidate's first 7 characters); keep `Review <phase> r<k>: <path>` as a
-working-notes line. Never give it, or its text, to a later reviewer (blockers by title only).
+working-notes line. Never give it, or its text, to a later reviewer (blockers by title only). A
+braked phase's consult does get them (`approach-check.md`).
 
 **Ignored-data guard.** Before each dispatch, note one line for the shared checkout from the
 repo root: the number of top-level git-ignored entries, the KiB of the files among them and the

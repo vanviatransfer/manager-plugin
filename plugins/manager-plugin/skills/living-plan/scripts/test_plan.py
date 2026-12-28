@@ -186,6 +186,17 @@ class TemplateShapeTest(unittest.TestCase):
             self.assertEqual(run("phase", name, text=self.plan), (1, rest, NO_SECTION % name))
         self.assertEqual(run("phase", "P1", text=""), (1, "", NO_SECTION % "P1"))
 
+    def test_a_decided_entry_marked_replaced_changes_nothing(self):
+        """The manager's mark on an owner answer that no longer holds (`owner-decisions.md`)."""
+        entries = ("## Decided\n- D7. Which colour? → blue — owner: \"blue\" (2026-01-02, in the "
+                   "session\n  conversation). Unblocks: P1. `replaced`\n- D8. Which colour? → green — "
+                   "owner: \"not blue any more, green\" (2026-02-03, in\n  the session "
+                   "conversation). Unblocks: none.\n")
+        marked = self.plan.replace("## Decided\n", entries)
+        self.assertNotEqual(marked, self.plan)
+        self.assertEqual(run("check", text=marked), (0, "ok: 3 phases\n", ""))
+        self.assertEqual(run("phase", "P1", text=marked), run("phase", "P1", text=self.plan))
+
 
 class OwnPlanTest(unittest.TestCase):
     """The plan this repository is driven from; an installed copy of the plugin has none."""

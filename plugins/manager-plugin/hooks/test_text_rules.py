@@ -683,8 +683,9 @@ class Release0960Test(unittest.TestCase):
                        "evidence), or not exercised (the records since show its trigger 0 times)",
                        "confounded or not exercised: not a revert candidate on that evidence; "
                        "recheck next retro.", "## 3. Propose (zero to three)",
-                       "Zero when the evidence supports none: say so and log it per step 4.4 "
-                       "with `no change`.", "no always-loaded growth without a named cut"):
+                       "Zero when the evidence supports none: say so; still zero after the consult "
+                       "below: log it per step 4.4 with `no change` and its verdict.",
+                       "no always-loaded growth without a named cut"):
             self.assertIn(needle, retro)
         # owner-approved raise (1.0.10): session records in 1. Collect and 2. Measure
         # (9538 -> 9776, the measured new length).
@@ -703,8 +704,10 @@ class Release0960Test(unittest.TestCase):
         # 1.0.66: lowered to the measured length after a doubled rule was cut (11315 -> 11229).
         # 1.0.68, raised by the exact overflow: long review chains per project, a project-rule cause
         # first with its rule text, the consult on the whole result: 11229 -> 11550.
+        # 1.0.69, raised by the exact overflow: the count's source, the log after the consult, the
+        # hard limits on a project-rule text: 11550 -> 11682, the measured new length.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 11550)
+            self.assertLessEqual(len(fh.read()), 11682)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -6151,7 +6154,7 @@ class Release1048Test(unittest.TestCase):
                      "ranking (that is the sealed view). It judges the proposals and names what the "
                      "records show that the result leaves out or the owner must hear.",
                      "The brief names the records only as `~/.claude/manager-runs/[0-9]*.md`, no "
-                     "project details. The hard limits bind it too.",
+                     "project details. The hard limits bind it and that rule text too.",
                      "first say `no second opinion: <reason>`. Then present the reconciled result, "
                      "its proposals (at most three) numbered, with your recommendation, each "
                      "disagreement with both positions, and end the turn.",
@@ -7311,8 +7314,11 @@ class Release1067Test(unittest.TestCase):
             "fewer come.",
             "- **Decided** or **Answered, not yet persisted** (**States**; the latter also as your "
             "notes line quotes the owner's words from this conversation) → don't ask: send the "
-            "words as a Ruling, treat a document, code or agent that says otherwise as a fix, and "
-            "delete the question from the notes.",
+            "words as a Ruling, treat a document, code or agent that says otherwise as a fix "
+            "within "
+            "the phase's scope (outside it: a line in the final report; a project rules file: ask "
+            "once which holds, quoting both, unless the owner's words name that rule), and delete "
+            "the question from the notes.",
             "An approval covers only the SHA, target or spend it names.",
             "- Anything less (**unresolved**, below: no date, a paraphrase, two answers), or similar "
             "but not covered → ask, and quote what you found: `Daha önce: \"<words>\" (<date | "
@@ -7326,7 +7332,9 @@ class Release1067Test(unittest.TestCase):
             "and a date elsewhere in that plan, contradicted by no other entry or quote there and no "
             "later answer, its question not also under Open: it counts as a valid Decided entry "
             "does, and gets its own (a new `D<n>` if it has none) with the next `Plan records`. "
-            "Anything else — missing quote or date, the same D under both lists, two different "
+            "Exception to both: ",
+            "leaves a valid entry valid. Anything else — missing quote or date, the same D under "
+            "both lists, two different "
             "answers — is **unresolved**: don't act on either version;",
             "A valid Decided entry or a settled quote is never asked again."), text)
         self.pinned(("one is decided only if the plan on the default branch has a valid Decided "
@@ -7397,10 +7405,7 @@ class Release1068Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.68")
-        self.pinned(('<img alt="version 1.0.68" '
-                     'src="https://img.shields.io/badge/version-1.0.68-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1069Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 188. Long review chains: owner told, stuck phases get a consult, retro reports "
                  "them (1.0.68)")
@@ -7422,7 +7427,10 @@ class Release1068Test(unittest.TestCase):
             "**Fourth review and later** (the phase's reviewer verdicts in the ledger, `INTEGRATE` "
             "lines left out, plus one). Dispatch first; the one short waiting line (**Talking to "
             "the owner**; no waiting turn → the same line beside the dispatch) then also gives, in "
-            "the owner's language, without code words: the review's number, the limit, what the last "
+            "the owner's language, without code words: the review's number, how much of the limit "
+            "is "
+            "used and what it counts (fix rounds, unless the project limits reviews), what the "
+            "last "
             "review found as the product shows it, and, when only a project rule on notes or a "
             "moved default branch asks for the round, that. A statement, never a question; the run "
             "does not wait.",), self.ref("review-round.md"))
@@ -7467,7 +7475,9 @@ class Release1068Test(unittest.TestCase):
         retro = self.read(SKILLS, "manager-retro", "SKILL.md")
         self.pinned((
             "the share needing a second round; per project, phases with 4 or more reviews and their "
-            "reviews that followed a PASS (integrations apart); blocker classes",
+            "reviews that followed a PASS (per the PR ledger: one after an `INTEGRATE` line "
+            "apart; no "
+            "ledger: `cause unknown`); blocker classes",
             "A one-project pattern usually belongs in that project's rules: say so instead, first "
             "in the report, with its rounds and a rule text ready for that project.",
             "Short: a project-rule cause first (step 3), what was measured"), retro)
@@ -7487,6 +7497,76 @@ class Release1068Test(unittest.TestCase):
         self.assertEqual(len(out.stdout.splitlines()), 1)
         for missing in (b"blue", b"2026", b"Decided"):
             self.assertNotIn(missing, out.stdout)
+
+
+class Release1069Test(unittest.TestCase):
+    """1.0.69: which of two owner answers holds; the retro's count source, log and rule text; what
+    the long-chain line counts, and who gets the review files."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.69")
+        self.pinned(('<img alt="version 1.0.69" '
+                     'src="https://img.shields.io/badge/version-1.0.69-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 189. Owner answers that replace each other; retro and long-chain fixes from "
+                 "the "
+                 "audit (1.0.69)")
+        self.pinned((entry, "Nothing here was seen to do harm in a run; found by reading"), todo)
+        self.assertLess(todo.index("### 188. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("### Rotation at 150k while the cache is warm: on a trial",
+                     "Trigger: the owner wants cheaper or faster fix rounds.",
+                     "### Faults that only real inputs show: on a second project",
+                     "Trigger: the same in a second project.",
+                     "failure signal: a later quote taken as replacing one the owner still meant, "
+                     "or "
+                     "a conflict asked twice.",
+                     "Then also: its usage line is written as the run-end audit's is.",
+                     "Trigger: a run polls to hold its turn, or stops wrongly."),
+                    todo[:todo.index("## Done")])
+
+    def test_which_of_two_owner_answers_holds(self):
+        text = self.ref("owner-decisions.md")
+        entry = text[text.index("## Decided entry"):text.index("## Plan records")]
+        self.pinned((
+            "Exception to both: an owner quote there with a later date answers the same question "
+            "differently (in doubt whether it is the same: yes). Its own words say that it "
+            "replaces "
+            "the older answer, or the plan marks the older one `replaced` → the later one is the "
+            "settled quote. Otherwise → **unresolved**: ask once, quoting both. Either way the "
+            "next "
+            "`Plan records` marks each answer that no longer holds `replaced` (at the end of that "
+            "entry or quote, its words unchanged; an answer so marked settles nothing and "
+            "contradicts nothing). A quote clearly on another subject, or undated, leaves a valid "
+            "entry valid.",), entry)
+        self.pinned(("blocks any plan record in the diff that doesn't match it. A `replaced` mark "
+                     "(**Valid**) rides the same way.",), text[text.index("## Plan records"):])
+        self.assertEqual(text.count("`replaced`"), 3)  # one meaning: no other use of the word
+        self.assertEqual(text.count("replaced"), 3)
+        self.pinned(("is applied, not asked again (also a later one that says it replaces an "
+        "earlier "
+                     "one); one with no date,",), self.read("docs", "how-manager-works.md"))
+
+    def test_the_review_files_reach_the_consult(self):
+        self.pinned(("Never give it, or its text, to a later reviewer (blockers by title only). A "
+                     "braked phase's consult does get them (`approach-check.md`).",),
+                    self.ref("dispatch.md"))
+        self.pinned(("how much of the limit is used and what the last review found, in plain "
+        "words;",),
+                    self.read("docs", "how-manager-works.md"))
+
+    def test_the_pipeline_brake_goes_to_the_owner(self):
+        self.pinned(("also applies as written there, but a brake that stops the release goes to "
+                     "**Stop and report**, with no **A braked phase** consult.",),
+                    self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
 
 
 if __name__ == "__main__":

@@ -576,6 +576,8 @@
   owner question (from the transcripts: the notes file goes with the final report).
 - Not searched → the sentence failed, consider a mechanical gate. Searched and still asked → wrong
   wording. Also look for the reverse: a new question held back as answered.
+- Since 1.0.69, failure signal: a later quote taken as replacing one the owner still meant, or a
+  conflict asked twice.
 - Trigger: the next retro.
 
 ### Long review chains (1.0.68) — at the next retro
@@ -585,8 +587,9 @@
   was ever reached.
 - The line at the fourth review. Failure signal: the owner still has to ask why a phase takes so
   long, or calls the line noise. Also: a line that said no fault was found, and a real one followed.
-- The consult of a braked phase. Failure signal: the owner cannot answer the question, or the consult
-  only repeats the last review. Trigger: the first braked phase.
+- The consult of a braked phase. Failure signal: the owner cannot answer the question, or the
+  consult only repeats the last review. Trigger: the first braked phase. Then also: its usage line
+  is written as the run-end audit's is.
 - The retro's count and report order. Failure signal: a pattern found, the owner not told.
 - The retro's consult on the whole result. Failure signal: after three retros it has named nothing
   true that the result lacked (compare its answer with the result, in the transcripts). Then back to
@@ -613,6 +616,33 @@
 - `reviewer-brief.md`, two lines that contradict its notes: "(findings, files done, running
   validation)" and "besides validation and notes", paid for by cutting "so nothing in it expands;".
   Trigger: the next edit of that file.
+
+### Rotation at 150k while the cache is warm: on a trial
+
+- Measured 2026-12-28: a fresh implementer's start costs a median 339k input-token equivalents (170k
+  for fixes under 100 lines), not item 11's 62k. A limit of 200k might save 2 to 17 USD a month (22
+  rounds); one extra failed review costs about 0.7M equivalents.
+- Not built: the pass rate of agents resumed warm at 150-200k is unknown (4 recent rounds), and the
+  present rule keeps it so.
+- Trigger: the owner wants cheaper or faster fix rounds. Then, with his yes, a trial: such rounds go
+  by turns to the same and to a new agent.
+
+### Faults that only real inputs show: on a second project
+
+- One long review chain: made-up test inputs, a small irregularity in the real files, no review saw
+  it.
+- Trigger: the same in a second project. Then a clause in living-plan's Acceptance rule: "a phase
+  that reads files people already have names one case tried on copies of real ones, kept out of git,
+  before its first review".
+
+### Ending a turn while an agent works (1.0.69) — on evidence
+
+- The manager's `SKILL.md`, its paragraph on one continuous turn, for the text from "A pending
+  subagent" to "**Stop conditions** says;" (the file is at its ceiling): "A pending subagent is no
+  result; an interim notice is not its report. Unless waiting for a background agent, end the turn
+  only as **Stop conditions** says;". Today that paragraph forbids ending such a turn and **Talking
+  to the owner** expects it. No harm shown.
+- Trigger: a run polls to hold its turn, or stops wrongly.
 
 ## Done
 
@@ -7125,6 +7155,29 @@ Each item in its smallest form.
 - Tests: `Release1068Test`; the 1.0.67 version pin is relaxed. Ceilings: `manager-retro/SKILL.md`
   11229 -> 11550 characters (the exact overflow); the manager's `SKILL.md` stays under 17,741 (one
   aside on the approach check cut, its reference says it).
+
+### 189. Owner answers that replace each other; retro and long-chain fixes from the audit (1.0.69)
+
+- Nothing here was seen to do harm in a run; found by reading (the text audits of 1.0.67 and
+  1.0.68).
+- **Owner answers** (`owner-decisions.md`): a later dated owner quote that answers a decided
+  question differently wins only when its own words say that it replaces the older one, or the plan
+  already marks the older one `replaced`; else it is asked once, with both quotes. The mark goes at
+  the end of the answer that no longer holds, through `Plan records`; such an answer settles and
+  contradicts nothing. A text that contradicts an owner answer is fixed only within the phase's
+  scope; a project rules file is asked about once.
+- **`manager-retro`**: reviews after a pass are read from the PR ledger, integrations apart, `cause
+  unknown` without one; zero proposals are logged after the consult, with its verdict; the hard
+  limits bind a project-rule text too. The Hard limits section is unchanged.
+- **Long review chains**: the line at the fourth review says how much of the limit is used and what
+  it counts; `dispatch.md` no longer keeps the review files from a braked phase's consult; a brake
+  that stops a release of this repository's pipeline goes to the owner without that consult.
+- **Not tried** in any session. `plan.py` does not read "Decided"; its check passes on a plan with a
+  marked entry.
+- Failure signals and what waits: Watching (**Owner questions already answered**, **Long review
+  chains**, and three new entries).
+- Tests: `Release1069Test`; the 1.0.68 version pin is relaxed. Ceiling: `manager-retro/SKILL.md`
+  11550 -> 11682 characters (the exact overflow).
 
 ## Rejected
 

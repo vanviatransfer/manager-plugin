@@ -104,9 +104,10 @@ of a phase, even if not the same blockers → `approach-check.md` before the nex
 **Fourth review and later** (the phase's reviewer verdicts in the ledger, `INTEGRATE` lines left
 out, plus one). Dispatch first; the one short waiting line (**Talking to the owner**; no waiting
 turn → the same line beside the dispatch) then also gives, in the owner's language, without code
-words: the review's number, the limit, what the last review found as the product shows it, and, when
-only a project rule on notes or a moved default branch asks for the round, that. A statement, never
-a question; the run does not wait.
+words: the review's number, how much of the limit is used and what it counts (fix rounds, unless the
+project limits reviews), what the last review found as the product shows it, and, when only a
+project rule on notes or a moved default branch asks for the round, that. A statement, never a
+question; the run does not wait.
 
 `Not checked` never blocks by itself; anything listed there goes into the final report's unresolved
 risks, except a person's action, which goes among its acceptance cases not observed (once).
