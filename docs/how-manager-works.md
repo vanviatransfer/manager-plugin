@@ -136,8 +136,8 @@ against run records, not measurements):
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
 - **Already answered? (1.0.67):** before a question to the owner is recorded or asked, the manager
   searches its notes and the whole plan on the default branch for your earlier answer and keeps one
-  `Searched` notes line. An answer found there is applied, not asked again; a question it covers only
-  in part is asked with the earlier words quoted.
+  `Searched` notes line. A dated, uncontradicted answer found there is applied, not asked again; one
+  with no date, contradicted, or covering only a part is quoted in the question.
 - **One-line waits (0.9.56; 0.9.55's silent runs before):** no per-phase or progress reports to
   the owner during a run; one report at the end (the final report or the decision batch), which
   since 0.9.68 opens with four lines: awaiting you, goal, how, went wrong. A turn

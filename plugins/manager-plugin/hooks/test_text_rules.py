@@ -7305,16 +7305,31 @@ class Release1067Test(unittest.TestCase):
             "non-ASCII letter spelled in each case, since `-i` can miss it: `şifre|Şifre|ŞİFRE`):",
             "git show origin/<default>:<plan-path> |",
             "Keep one notes line: `Searched <question>: <words> → none | <where>`.",
-            "Settled there in the owner's quoted words (in the plan, a quote outside \"Decided\" "
-            "counts too), or by the owner in this conversation (**States**) → don't ask: send them "
-            "as a Ruling, treat a document, code or agent that says otherwise as a fix, and delete "
-            "the question from the notes.",
-            "An entry **Decided entry** calls unresolved is not settled: it goes to the batch.",
+            "30 lines back → more may be cut off, a later answer among them: narrow the words until "
+            "fewer come.",
+            "- **Decided** or **Answered, not yet persisted** (**States**; the latter also as your "
+            "notes line quotes the owner's words from this conversation) → don't ask: send the "
+            "words as a Ruling, treat a document, code or agent that says otherwise as a fix, and "
+            "delete the question from the notes.",
             "An approval covers only the SHA, target or spend it names.",
-            "Similar but not covered → ask, and quote the earlier answer: `Daha önce: \"<words>\" "
-            "(<date>). Yeni olan: <what>`."), section)
-        self.pinned(("Nothing else is an owner answer (for the owner's quote elsewhere in the plan "
-                     "on the default branch, see **Already answered?**): not a PR comment,",), text)
+            "- Anything less (**unresolved**, below: no date, a paraphrase, two answers), or similar "
+            "but not covered → ask, and quote what you found: `Daha önce: \"<words>\" (<date | "
+            "tarihsiz>). Yeni olan: <what is new, missing or contradictory>`."), section)
+        # what settles a question without asking is no weaker than **Valid**, in every place
+        self.pinned((
+            "| **Decided** | a valid Decided entry or a settled quote (both: **Valid**, below) in "
+            "the plan **on the default branch** |",
+            "Nothing else is an owner answer: not a PR comment,",
+            "with the owner's quoted words and a date. A **settled quote** = the owner's quoted words "
+            "and a date elsewhere in that plan, contradicted by no other entry or quote there and no "
+            "later answer, its question not also under Open: it counts as a valid Decided entry "
+            "does, and gets its own (a new `D<n>` if it has none) with the next `Plan records`. "
+            "Anything else — missing quote or date, the same D under both lists, two different "
+            "answers — is **unresolved**: don't act on either version;",
+            "A valid Decided entry or a settled quote is never asked again."), text)
+        self.pinned(("one is decided only if the plan on the default branch has a valid Decided "
+                     "entry or quote, or the owner answered it in this conversation.",),
+                    self.read(SKILLS, "manager", "SKILL.md"))
         self.pinned(("When a phase needs an owner decision: 1. Not already answered → record it with "
                      "`references/owner-decisions.md`, mark the phase and its transitive dependents "
                      "blocked;",), self.read(SKILLS, "manager", "SKILL.md"))
@@ -7329,6 +7344,9 @@ class Release1067Test(unittest.TestCase):
                             self.ref("owner-decisions.md")).group(1)
         command = command.replace("<word>|<word>", "şifre|Şifre|ŞİFRE|renk")
         row = "| " + "ışık çöp — " * 300 + "Şifre: \"evet\"" + " ö→ç" * 300 + " |"
+        many = subprocess.run(["sh", "-c", command], input=b"- renk\n" * 40,
+                              stdout=subprocess.PIPE, timeout=60)
+        self.assertEqual(len(many.stdout.splitlines()), 30)  # the count the text warns about
         plan = "\n".join(("- şifre", "- ŞİFRE", "- başka", "- RENK", row)) + "\n"
         out = subprocess.run(["sh", "-c", command], input=plan.encode("utf-8"),
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)

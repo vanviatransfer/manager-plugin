@@ -7065,8 +7065,9 @@ Each item in its smallest form.
   every new session once, until it syncs.
 - **Already answered?** `owner-decisions.md` has the manager search its notes and the whole plan on
   the default branch before it records or asks an owner question, with a ready `grep`, and keep one
-  `Searched` notes line. The owner's quoted words count wherever they stand in that plan; an
-  unresolved entry still goes to the batch, and an approval covers only what it names. `SKILL.md` and
+  `Searched` notes line. A quote of the owner outside "Decided" counts only with a date,
+  uncontradicted and not also open, and then gets its Decided entry; anything less is asked, with what
+  was found quoted. An approval covers only what it names. `SKILL.md` and
   `final-report.md` point to it.
 - **Measured**: of 12 suspected repeats in one month 6 were real, all 6 already answered in writing.
   The `grep` was run in Git Bash on made-up Turkish lines, one of about 8,000 characters, and on real

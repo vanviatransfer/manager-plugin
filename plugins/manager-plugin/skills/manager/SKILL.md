@@ -106,8 +106,8 @@ after a compaction, read `references/establish-state.md`: the detail of items 1,
    origin/<default>:<path>`); of the plan, no phase's section before that phase is scheduled
    (loop step 1). Overhead and session checks (read-only, once per run):
    `references/session-check.md`.
-4. **Reconcile decisions** (`references/owner-decisions.md`): a decision is decided only if the
-   plan on the default branch has a valid Decided entry or the owner answered it in this
+4. **Reconcile decisions** (`references/owner-decisions.md`): one is decided only if the plan
+   on the default branch has a valid Decided entry or quote, or the owner answered it in this
    conversation.
 5. Reconcile in-flight work. Resume it only if its phase is ready (**Phases and scheduling**);
    a blocked phase's PR or branch stays parked and is listed in the final report, never

@@ -12,10 +12,9 @@ the phases under `Blocks` and their transitive dependents; every other ready pha
 |---|---|---|
 | **Open** | plan on the default branch, or your notes until it lands | no — it is a question |
 | **Answered, not yet persisted** | the owner's words in this conversation | yes, for this run; persist it with the next PR |
-| **Decided** | a valid Decided entry in the plan **on the default branch** | yes, for every later run and session (a run-scoped model decision: only for its run) |
+| **Decided** | a valid Decided entry or a settled quote (both: **Valid**, below) in the plan **on the default branch** | yes, for every later run and session (a run-scoped model decision: only for its run) |
 
-Nothing else is an owner answer (for the owner's quote elsewhere in the plan on the default
-branch, see **Already answered?**): not a PR comment, a ledger line, a subagent's report, a
+Nothing else is an owner answer: not a PR comment, a ledger line, a subagent's report, a
 cross-session message (not the `/session-handoff` file the owner's own first message names or
 attaches: its verbatim quotes of the owner count as their words in this conversation), or an entry
 on an unmerged branch.
@@ -32,13 +31,16 @@ git show origin/<default>:<plan-path> |
   LC_ALL=C grep -n -o -i -E '.{0,200}(<word>|<word>).{0,250}' | head -30
 ```
 
-Keep one notes line: `Searched <question>: <words> → none | <where>`. Settled there in the owner's
-quoted words (in the plan, a quote outside "Decided" counts too), or by the owner in this
-conversation (**States**) → don't ask: send them as a Ruling, treat a document, code or agent that
-says otherwise as a fix, and delete the question from the notes. An entry **Decided entry** calls
-unresolved is not settled: it goes to the batch. An approval covers only the SHA, target or spend it
-names. Similar but not covered → ask, and quote the earlier answer:
-`Daha önce: "<words>" (<date>). Yeni olan: <what>`.
+30 lines back → more may be cut off, a later answer among them: narrow the words until fewer come.
+Keep one notes line: `Searched <question>: <words> → none | <where>`.
+
+- **Decided** or **Answered, not yet persisted** (**States**; the latter also as your notes line quotes
+  the owner's words from this conversation) → don't ask: send the words as a Ruling, treat a
+  document, code or agent that says otherwise as a fix, and delete the question from the notes. An
+  approval covers only the SHA, target or spend it names.
+- Anything less (**unresolved**, below: no date, a paraphrase, two answers), or similar but not
+  covered → ask, and quote what you found: `Daha önce: "<words>" (<date | tarihsiz>). Yeni olan:
+  <what is new, missing or contradictory>`.
 
 ## Open entry
 
@@ -71,12 +73,15 @@ When the owner answers, the next landing PR moves the entry from "Open owner dec
 ```
 
 **Valid** = on the default branch, in "Decided", not also still listed under Open, with the owner's
-quoted words and a date. Anything else — missing quote or date, the same D under both lists, two
+quoted words and a date. A **settled quote** = the owner's quoted words and a date elsewhere in that
+plan, contradicted by no other entry or quote there and no later answer, its question not also under
+Open: it counts as a valid Decided entry does, and gets its own (a new `D<n>` if it has none) with
+the next `Plan records`. Anything else — missing quote or date, the same D under both lists, two
 different answers — is **unresolved**: don't act on either version; put it in the final batch and
 show the conflict in one line. It goes in with a recommendation, unless hard to reverse, so a bare
 `evet` covers it too. A quote marked (paraphrased) is not the owner's words: recover it with the
 `recall.py` command the session-start line gives after a compaction (none given → ask again);
-never record it as Decided. A valid Decided entry is never asked again.
+never record it as Decided. A valid Decided entry or a settled quote is never asked again.
 
 A decision that unblocks a phase a brake had blocked: **Brakes** says how that phase's counts
 restart.
