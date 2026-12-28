@@ -85,7 +85,8 @@ among the acceptance cases not observed is not listed again); decisions answered
 not yet persisted, if any; non-blocking notes carried forward; the default branch's final head
 SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
-decisions (with any dispatch held by `references/dispatch.md` **Dispatch fit check**, and every
+decisions (each searched first: `references/owner-decisions.md`, **Already answered?**) (with any
+dispatch held by `references/dispatch.md` **Dispatch fit check**, and every
 `Assumed` working-notes line not yet answered, as `references/owner-decisions.md` **Owner
 questions batched** says). Unless the owner asked for per-phase lines, the run sent at most one
 short line per waiting turn before this report or the decision batch (SKILL.md **Talking to the

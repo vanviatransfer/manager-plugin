@@ -42,8 +42,7 @@ skill's plugin from no listed marketplace, a marketplace added from a local fold
 `metadata.pluginRoot`), or no marketplace copy → say the version can't be compared and go on. Loaded
 one older → after step 1, tell the owner to quit the Claude app completely, reopen it and type
 `devam` in this same session; end the turn. On `devam` check again; still older → say so and go
-on. A version unreadable → say so and go on. Without that restart this session stays on its old
-copy; a new session loads the update either way.
+on. A version unreadable → say so and go on.
 
 ## 1. Safe point
 
@@ -97,14 +96,23 @@ No secrets, tokens or passwords. Write it in English, quoting the owner's words 
 No prompt file: the prompt goes only into the reply (step 4). A cloud session is one where
 `CLAUDE_CODE_REMOTE` is `true`; any other is local. Local → the prompt names the handoff file by
 its full path; cloud → it refers to the attached handoff file, with no path.
-Turkish, exactly, with `<FILE>` replaced: local → `Handoff dosyasını (<path>)`; cloud → `Ekteki
-handoff dosyasını`.
+Turkish, exactly, with `<FILE>` and `<X>` replaced: local → `Handoff dosyasını (<path>)`; cloud →
+`Ekteki handoff dosyasını`.
 
-"Bu oturum boyunca benimle Türkçe iletişim kur. <FILE> baştan sona oku ve işe oradan devam et.
+"Bu oturum boyunca benimle Türkçe iletişim kur. Önce yüklü manager-plugin sürümünü tek satırla
+söyle: oturum başındaki manager-plugin satırında geçen betik yolunda `skills` klasörünün yanındaki
+`.claude-plugin/plugin.json`; satır yoksa `manager-plugin:second-opinion` skill'ini yalnızca
+klasörünü öğrenmek için yükle, uygulama. `claude plugin list` ve depodaki sürüm sayılmaz.
+Okuyamazsan söyle ve devam et. Sürüm <X> sürümünden eskiyse (sayı sayı karşılaştır) dur ve `devam`
+dememi bekle. <FILE> baştan sona oku ve işe oradan devam et.
 Handoff git, dosyalar ya da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla
 söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. Dead ends'teki yaklaşımları
 yeni kanıt olmadan yeniden deneme. Bir manager run'ı varsa manager skill'inin 0. adımını (Establish
 state) yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."
+
+`<X>` = the newest version step 0 read (synced copy: the CLI install's, else the marketplace
+copy's); step 0 skipped or nothing to compare → leave out the prompt's sentence with `<X>`. Never
+put this session's plugin path in the prompt.
 
 ## 4. Hand over
 

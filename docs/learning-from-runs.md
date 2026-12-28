@@ -5,7 +5,7 @@ apart from link paths, the repository name and headings moved up one level.
 
 The run record is optional and **off by default**. Type `/manager-plugin:manager-retro on` once to
 turn it on (`off` turns it off again, `status` says which it is; all three work in any session, and
-since 1.0.65 also when you ask for exactly that in words). That writes a flag file,
+since 1.0.65 also when you ask for exactly that in words, outside a manager run). That writes a flag file,
 `manager-plugin/retro` in the Claude config folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), outside
 every repository. In a cloud environment, where that file doesn't persist, set `MANAGER_RETRO=on`
 among the environment's variables instead. On your own machine the variable can also come from a
@@ -86,7 +86,7 @@ poll-hint hook judges them), background jobs that only wait, and on the orchestr
 resume nudge's blocks, the resends within 60 seconds and the switches to a fresh agent within 10
 minutes after one (a wake that dispatches or sends a message acts; it is no wake-only request).
 Since 1.0.60 a marker wait may sleep 3 s (10 s before), so don't compare the poll and marker counts
-with an older version's.
+with an older version's. Since 1.0.66 a reviewer's wait is 170 s, not 540 s: its count rises.
 `--after-green` no longer counts a write outside the repository (a report, the scratchpad) as an
 edit, never counts a `run_in_background` launch as green, counts a command where any test run is
 piped into `tail`/`head` or followed by `;` only when its shown output has a pass summary, never
@@ -557,7 +557,7 @@ Two things learn from the record:
 - **Across projects:** run `manager-retro` in a session on this repository (on the same machine):
   ask for a retro ("retro yap", since 1.0.65) or type `/manager-plugin:manager-retro` (it never
   starts unasked, and asking for it approves no change; while the record is off it says so and how
-  to turn it on, then goes on with the records already written, or stops when there are none). It
+  to turn it on, then goes on with the records already written, or stops when there are fewer than two). It
   measures the records, proposes changes after a blind second opinion on them (since 1.0.48), and
   opens a reviewed PR only for the ones you pick. It never weakens the review, owner-authority or
   Git-safety rules, and never puts project details into this public repository.

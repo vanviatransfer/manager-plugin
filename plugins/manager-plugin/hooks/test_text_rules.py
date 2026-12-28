@@ -9,7 +9,9 @@ python3 -m unittest discover -s <this folder>"""
 import json
 import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -227,7 +229,7 @@ class DispatchFitTest(unittest.TestCase):
                        "without a `D<n>` number, A = your recommendation, B = send as asked."):
             self.assertIn(needle, text)
         self.assertIn("**Stop conditions**", texts["SKILL.md"])
-        self.assertIn("unresolved owner decisions (with any dispatch held by "
+        self.assertIn("**Already answered?**) (with any dispatch held by "
                       "`references/dispatch.md` **Dispatch fit check**, and every `Assumed` "
                       "working-notes line not yet answered", texts["final-report.md"])
         corpus = " ".join(texts.values())
@@ -1101,7 +1103,9 @@ class Release0966Test(unittest.TestCase):
         # measured new length).
         # lowered (1.0.54): open questions and the quote lookup, paid for by cuts in the same file
         # (8357 -> 8355, the measured new length).
-        self.assertLessEqual(len(self.raw), 8355)
+        # owner-approved raise (1.0.67): the prompt's version check and its `<X>` rule, after the
+        # sentence on a skipped restart was cut (8355 -> 8945, the measured new length).
+        self.assertLessEqual(len(self.raw), 8945)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1126,8 +1130,6 @@ class Release0966Test(unittest.TestCase):
                        "a local folder (no folder under `marketplaces/`), a `source` that is not "
                        "a relative path (a git or URL object, or `metadata.pluginRoot`), or no "
                        "marketplace copy → say the version can't be compared and go on.",
-                       "Without that restart this session stays on its old copy; a new session "
-                       "loads the update either way.",
                        "Loaded one older → after step 1, tell the owner to quit the Claude app "
                        "completely, reopen it and type `devam` in this same session; end the "
                        "turn.",
@@ -1135,6 +1137,7 @@ class Release0966Test(unittest.TestCase):
                        "A version unreadable → say so and go on."):
             self.assertIn(needle, self.text)
         self.assertNotIn("this one keeps its old copy", self.text)
+        self.assertNotIn("Without that restart", self.text)
 
     def test_safe_point(self):
         self.assertIn("Start nothing new, merge nothing. A subagent running → wait for its "
@@ -1168,7 +1171,7 @@ class Release0966Test(unittest.TestCase):
     def test_no_prompt_file(self):
         self.assertIn("No prompt file: the prompt goes only into the reply (step 4)", self.text)
         self.assertNotIn("-prompt.md", self.text)
-        self.assertIn('"Bu oturum boyunca benimle Türkçe iletişim kur. <FILE> baştan sona '
+        self.assertIn('dememi bekle. <FILE> baştan sona '
                       "oku ve işe oradan devam et. Handoff git, dosyalar ya "
                       "da PR'larla çelişirse onlar geçerlidir; her çelişkiyi bana tek satırla "
                       "söyle. ONLY HERE ile işaretli maddeler benim girdimdir: yeniden sorma. "
@@ -1176,7 +1179,7 @@ class Release0966Test(unittest.TestCase):
                       "Bir manager run'ı varsa manager skill'inin 0. adımını (Establish state) "
                       'yürüt, sonra devam et; yoksa sıradaki adımı bana söyle ve onayımı bekle."',
                       self.text)
-        self.assertIn("Turkish, exactly, with `<FILE>` replaced: local → `Handoff dosyasını "
+        self.assertIn("Turkish, exactly, with `<FILE>` and `<X>` replaced: local → `Handoff dosyasını "
                       "(<path>)`; cloud → `Ekteki handoff dosyasını`.", self.text)
         self.assertNotIn("Handoff dosyasını (<path>) baştan", self.text)
 
@@ -1217,8 +1220,13 @@ class Release0966Test(unittest.TestCase):
             market = json.load(fh)
         names = [market["name"], market["owner"]["name"]]
         names += [plugin["name"] for plugin in market["plugins"]]
+        # 1.0.67: the new-session prompt, and only it, names the plugin (its version check)
+        head, rest = self.raw.split('"Bu oturum boyunca', 1)
+        prompt, tail = rest.split('onayımı bekle."', 1)
         for name in names:
-            self.assertNotIn(name.lower(), self.raw.lower())
+            self.assertNotIn(name.lower(), (head + tail).lower())
+        for name in names[:2]:
+            self.assertNotIn(name.lower(), prompt.lower())
         self.assertNotRegex(self.raw, r"github\.com|[\w-]+/[\w-]+\.git\b")
 
 
@@ -7201,10 +7209,7 @@ class Release1066Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.66")
-        self.pinned(('<img alt="version 1.0.66" '
-                     'src="https://img.shields.io/badge/version-1.0.66-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1067Test
         todo = self.read("docs", "TODO.md")
         entry = "### 186. Reviewers wait once per turn; window rule per project (1.0.66)"
         self.pinned((entry, "of 330 cache re-writes after a wait in new reviewers, 326 followed a "
@@ -7248,6 +7253,134 @@ class Release1066Test(unittest.TestCase):
         self.assertLess(todo.index("### Reviewer compactions"), todo.index(rule))
         self.assertLess(todo.index(rule), todo.index("## Done"))
         self.pinned(("a cache read 0.1 times, on some models less: 0.05 on Opus 5.6;",), self.read("docs", "usage.md"))
+
+
+class Release1067Test(unittest.TestCase):
+    """1.0.67: the new-session prompt checks the plugin version; an owner question is searched
+    before it is recorded or asked."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.67")
+        self.pinned(('<img alt="version 1.0.67" '
+                     'src="https://img.shields.io/badge/version-1.0.67-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 187. Handoff prompt checks the version; owner questions searched first (1.0.67)"
+        self.pinned((entry, "Not tried in any session: by the docs and by reading only.",
+                     "nothing enforces this one."), todo)
+        self.assertLess(todo.index("### 186. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_prompt_checks_the_version_first(self):
+        text = self.read(SKILLS, "session-handoff", "SKILL.md")
+        self.pinned((
+            '"Bu oturum boyunca benimle Türkçe iletişim kur. Önce yüklü manager-plugin sürümünü tek '
+            "satırla söyle: oturum başındaki manager-plugin satırında geçen betik yolunda `skills` "
+            "klasörünün yanındaki `.claude-plugin/plugin.json`; satır yoksa "
+            "`manager-plugin:second-opinion` skill'ini yalnızca klasörünü öğrenmek için yükle, "
+            "uygulama. `claude plugin list` ve depodaki sürüm sayılmaz. Okuyamazsan söyle ve devam "
+            "et. Sürüm <X> sürümünden eskiyse (sayı sayı karşılaştır) dur ve `devam` dememi bekle. "
+            "<FILE> baştan sona oku",
+            "`<X>` = the newest version step 0 read (synced copy: the CLI install's, else the "
+            "marketplace copy's); step 0 skipped or nothing to compare → leave out the prompt's "
+            "sentence with `<X>`. Never put this session's plugin path in the prompt."),
+            text[text.index("## 3. "):text.index("## 4. ")])
+        self.assertTrue(os.path.isfile(os.path.join(SKILLS, "second-opinion", "SKILL.md")))
+
+    def test_an_owner_question_is_searched_first(self):
+        text = self.ref("owner-decisions.md")
+        section = text[text.index("## Already answered?"):text.index("## Open entry")]
+        self.assertLess(text.index("## States"), text.index("## Already answered?"))
+        self.pinned((
+            "Before recording or asking any owner question (yours, from the notes or from an agent), "
+            "search the notes file and the whole plan on the default branch for its key words "
+            "(names, not `D` ids; the plan's language and the owner's; a word with i, ı or a "
+            "non-ASCII letter spelled in each case, since `-i` can miss it: `şifre|Şifre|ŞİFRE`):",
+            "git show origin/<default>:<plan-path> |",
+            "Keep one notes line: `Searched <question>: <words> → none | <where>`.",
+            "30 lines back → more may be cut off, a later answer among them: narrow the words until "
+            "fewer come.",
+            "- **Decided** or **Answered, not yet persisted** (**States**; the latter also as your "
+            "notes line quotes the owner's words from this conversation) → don't ask: send the "
+            "words as a Ruling, treat a document, code or agent that says otherwise as a fix, and "
+            "delete the question from the notes.",
+            "An approval covers only the SHA, target or spend it names.",
+            "- Anything less (**unresolved**, below: no date, a paraphrase, two answers), or similar "
+            "but not covered → ask, and quote what you found: `Daha önce: \"<words>\" (<date | "
+            "tarihsiz>). Yeni olan: <what is new, missing or contradictory>`."), section)
+        # what settles a question without asking is no weaker than **Valid**, in every place
+        self.pinned((
+            "| **Decided** | a valid Decided entry or a settled quote (both: **Valid**, below) in "
+            "the plan **on the default branch** |",
+            "Nothing else is an owner answer: not a PR comment,",
+            "with the owner's quoted words and a date. A **settled quote** = the owner's quoted words "
+            "and a date elsewhere in that plan, contradicted by no other entry or quote there and no "
+            "later answer, its question not also under Open: it counts as a valid Decided entry "
+            "does, and gets its own (a new `D<n>` if it has none) with the next `Plan records`. "
+            "Anything else — missing quote or date, the same D under both lists, two different "
+            "answers — is **unresolved**: don't act on either version;",
+            "A valid Decided entry or a settled quote is never asked again."), text)
+        self.pinned(("one is decided only if the plan on the default branch has a valid Decided "
+                     "entry or quote, or the owner answered it in this conversation.",),
+                    self.read(SKILLS, "manager", "SKILL.md"))
+        self.pinned(("When a phase needs an owner decision: 1. Not already answered → record it with "
+                     "`references/owner-decisions.md`, mark the phase and its transitive dependents "
+                     "blocked;",), self.read(SKILLS, "manager", "SKILL.md"))
+        self.pinned(("unresolved owner decisions (each searched first: "
+                     "`references/owner-decisions.md`, **Already answered?**) (with any dispatch",),
+                    self.ref("final-report.md"))
+
+    @unittest.skipUnless(shutil.which("sh"), "no sh")
+    def test_the_search_command_finds_turkish_words(self):
+        """The `grep` as written, in every case of a word, also deep in one long table row."""
+        command = re.search(r"\| (LC_ALL=C grep .*? \| head -30) ```",
+                            self.ref("owner-decisions.md")).group(1)
+        command = command.replace("<word>|<word>", "şifre|Şifre|ŞİFRE|renk")
+        row = "| " + "ışık çöp — " * 300 + "Şifre: \"evet\"" + " ö→ç" * 300 + " |"
+        many = subprocess.run(["sh", "-c", command], input=b"- renk\n" * 40,
+                              stdout=subprocess.PIPE, timeout=60)
+        self.assertEqual(len(many.stdout.splitlines()), 30)  # the count the text warns about
+        plan = "\n".join(("- şifre", "- ŞİFRE", "- başka", "- RENK", row)) + "\n"
+        out = subprocess.run(["sh", "-c", command], input=plan.encode("utf-8"),
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(out.stderr, b"")
+        lines = out.stdout.splitlines()
+        self.assertEqual([line.split(b":")[0] for line in lines], [b"1", b"2", b"4", b"5"])
+        self.assertIn("Şifre: \"evet\"".encode("utf-8"), lines[3])
+        self.assertLess(len(lines[3]), 500)
+        self.assertLessEqual(max(int(n) for n in re.findall(r"\{0,(\d+)\}", command)), 255)
+
+    def test_watching_and_docs(self):
+        todo = self.read("docs", "TODO.md")
+        watching = todo[:todo.index("## Done")]
+        self.pinned((
+            "so a value below the limit is no evidence for 300000.",
+            "This figure informs the owner; it does not trigger the rule.",
+            "| 0.1 (the rule's) | 18.1 | 22.5 | +25% | | 0.05 (the real price) | 14.1 | 15.8 | +12% |",
+            "### Owner questions already answered (1.0.67) — at the next retro",
+            "Not searched → the sentence failed, consider a mechanical gate. Searched and still "
+            "asked → wrong wording.",
+            "### `tool-checks.sh` timeouts (1.0.66) — on evidence",
+            "Trigger: the timeouts recur while other hooks don't time out.",
+            "### Reviewer waits: texts held back (1.0.66) — each on its own trigger",
+            "Trigger: no verdict after a reviewer's script died.",
+            "Trigger: no verdict from a manual reviewer after that hint."), watching)
+        self.assertNotIn("leaves the stack and the rest is reviewed again", todo)
+        self.pinned(("in words, outside a manager run)", "or stops when there are fewer than two)",
+                     "Since 1.0.66 a reviewer's wait is 170 s, not 540 s: its count rises."),
+                    self.read("docs", "learning-from-runs.md"))
+        self.pinned(("since 1.0.66 a reviewer's wait is 170 s, not 540 s: its count rises",),
+                    self.read(SKILLS, "manager", "scripts", "usage.py"))
+        self.pinned(("Since 1.0.67 that prompt first has the new session name the plugin version it "
+                     "runs,",), self.read("docs", "skills.md"))
+        self.pinned(("- **Already answered? (1.0.67):**",), self.read("docs", "how-manager-works.md"))
 
 
 if __name__ == "__main__":

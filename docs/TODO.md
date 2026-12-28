@@ -199,6 +199,23 @@
   baseline's records: 28.8 thousand in the heavy project (22 reviewers), 23.1 thousand in the other
   (64). Every other project is judged by compactions alone, also when an old value could be computed
   from the records. No further exception without new evidence.
+- What that cost value can't show: the single short wait lowers cost per request by itself, so a
+  value below the limit is no evidence for 300000. The next retro also computes work cost per request,
+  from the transcripts and for both windows again: leave out requests whose every tool call is a
+  foreground sleep loop (told by `poll_hint.classify`), and price the cache writes of a request sent
+  300 s or more after the previous one as reads. This figure informs the owner; it does not trigger
+  the rule.
+- That method on reviewers before 1.0.66, in thousands, reads at 0.1: heavy project 18.1 at 200000 (22
+  reviewers) and 21.9 at 300000 (48); the other 21.4 and 22.0 (9 at 300000). Matched by size (work
+  requests, in five bands of 3 to 12 reviewers each) in the heavy project:
+
+  | cache reads at | 200000 | 300000 | difference |
+  |---|---|---|---|
+  | 0.1 (the rule's) | 18.1 | 22.5 | +25% |
+  | 0.05 (the real price) | 14.1 | 15.8 | +12% |
+
+  The other project, matched: +5% at 0.1 and -9% at 0.05. The two windows' reviews come from
+  different days and phases, and diff size was not compared, so the difference may be the work.
 - The session window: a reviewer counts as 300000, unless an agent of the same session whose own
   `autoCompactWindow` is 300000 (itself included) compacted with `preTokens` below 200000
   (`compactMetadata` of a `compact_boundary` record, in the transcripts in the session's `subagents`
@@ -358,7 +375,8 @@
 - Candidate: `(?:[A-Za-z]:|(?<![\w.~-]))[\w.~-]*[/\\][^\s:,;()\[\]]*`, about 0.001 s on the
   same input and the same output on 400,000 random short strings. Tried only on the pattern alone,
   not in `usage.py`.
-- Trigger: the next edit of `usage.py`, or a `--streaks` run that takes over a minute.
+- 1.0.67 changed only the help text there, not this.
+- Trigger: the next code edit of `usage.py`, or a `--streaks` run that takes over a minute.
 
 ### Python fallback in the research brief (1.0.54) — at the next edit of `research-brief.md`
 
@@ -382,7 +400,7 @@
   those then needs a new full review. Idea: phases with a PASS wait for ones about to finish, 3 or
   4 are rebased into one linear stack, one new independent review covers every phase's acceptance
   at the stack's last SHA, then one fast-forward lands them. A phase others wait for is not held
-  back; a phase with a problem leaves the stack and the rest is reviewed again.
+  back.
 - It breaks today's step 4a (each PR's head is its reviewed SHA), so it needs its own rule.
 - Already answered: GitHub marks a PR as merged once its head commits are reachable from the base
   branch; a squash changes the SHA, so only fast-forward projects qualify; `record_row.py` accepts
@@ -530,8 +548,8 @@
 - `agents/fallback.md`, manual review: "any file it names is only for the verdict format, unless it
   says to follow that file". Trigger: the next edit of that file.
 - `owner-decisions.md`, the form of a conditional question: `D3 = A ise: ...` becomes
-  `1/D3 = A ise: ...`, as the rule below it says; its pin in `test_text_rules.py` moves. Trigger: the
-  next edit of that file.
+  `1/D3 = A ise: ...`, as the rule below it says; its pin in `test_text_rules.py` moves. 1.0.67 added a
+  section to that file, not this. Trigger: the next edit of its **Asking the batch**.
 
 ### Rules block: two wordings (1.0.63) — at the next `RULES_VERSION` bump
 
@@ -549,6 +567,37 @@
   was written. By reading: it looks up phase and outcome alone and accepts `plan`, so a second landed
   row with that id counts as the first one. One case.
 - Trigger: a second such missing row, or the next edit of `record_row.py` or of that id rule.
+
+### Owner questions already answered (1.0.67) — at the next retro
+
+- Before 1.0.67, in one month: of 12 suspected repeats 6 were real, and in all 6 the answer was already
+  written down. By reading, the new search step clearly fits 2 of the 6.
+- Count in runs on 1.0.67 or later: questions the owner calls repeated, and `Searched` notes lines per
+  owner question (from the transcripts: the notes file goes with the final report).
+- Not searched → the sentence failed, consider a mechanical gate. Searched and still asked → wrong
+  wording. Also look for the reverse: a new question held back as answered.
+- Trigger: the next retro.
+
+### `tool-checks.sh` timeouts (1.0.66) — on evidence
+
+- It hit its 30 s limit 102 times between 2026-12-23 and 2026-12-28, most on the 27th; `/doctor`
+  showed 11. `hook-timing.log` has no `still running` line for them. An unrelated hook outside this
+  plugin timed out 189 times, so probably machine load (inference).
+- A timed-out PreToolUse hook doesn't block its call, so the scan guard does not protect that one.
+  `onFailure: "block"` is no way out: it would stop ordinary commands on a loaded machine.
+- Trigger: the timeouts recur while other hooks don't time out.
+
+### Reviewer waits: texts held back (1.0.66) — each on its own trigger
+
+- `reviewer-brief.md`, after "repeat next message": "; script dead (`kill -0 <pid>` fails): `not run:
+  script killed` for what is missing". Never seen; it adds about 14 words to a brief at its ceiling.
+  Trigger: no verdict after a reviewer's script died.
+- `agents/reviewer.md`, manual review: "a long command: in the background, then one `timeout 170 sh -c
+  'until grep -qx <marker> <log>; do sleep 15; done'` per message"; the polling hint names a brief's
+  wait it doesn't have. Trigger: no verdict from a manual reviewer after that hint.
+- `reviewer-brief.md`, two lines that contradict its notes: "(findings, files done, running
+  validation)" and "besides validation and notes", paid for by cutting "so nothing in it expands;".
+  Trigger: the next edit of that file.
 
 ## Done
 
@@ -7004,6 +7053,38 @@ Each item in its smallest form.
   the old revert rule and the retro texts follow; the 1.0.65 version pin is relaxed. Ceilings: the
   reviewer brief stays at 1623 words (cut: a doubled sentence on other review files, two filler
   words); `final-check/SKILL.md` stays at 79 lines; `manager-retro/SKILL.md` 11315 -> 11229 characters.
+
+### 187. Handoff prompt checks the version; owner questions searched first (1.0.67)
+
+- **Version check in the new-session prompt.** `session-handoff`'s prompt first has the new session
+  name the plugin version it runs, read from its own copy's `plugin.json` (found through the start
+  line, else through the folder a loaded skill prints), and stop for the owner's `devam` when that is
+  older than the newest version step 0 read. Step 0 skipped or nothing to compare → the prompt has no
+  stop sentence.
+- Not tried in any session: by the docs and by reading only. A claude.ai-synced copy that lags stops
+  every new session once, until it syncs.
+- **Already answered?** `owner-decisions.md` has the manager search its notes and the whole plan on
+  the default branch before it records or asks an owner question, with a ready `grep`, and keep one
+  `Searched` notes line. A quote of the owner outside "Decided" counts only with a date,
+  uncontradicted and not also open, and then gets its Decided entry; anything less is asked, with what
+  was found quoted. An approval covers only what it names. `SKILL.md` and
+  `final-report.md` point to it.
+- **Measured**: of 12 suspected repeats in one month 6 were real, all 6 already answered in writing.
+  The `grep` was run in Git Bash on made-up Turkish lines, one of about 8,000 characters, and on real
+  files: `-i` alone missed `Şifre` for `şifre`, so the words are spelled in each case; a UTF-8 locale
+  took over 10 s on the long line, `LC_ALL=C` about 1 s; the window after the word is 250, since POSIX
+  promises repeat counts only up to 255.
+- **Not measured**: that a manager runs the search, or that repeats fall. An earlier rule against
+  re-asking was loaded and failed; nothing enforces this one. What the next retro counts: **Owner
+  questions already answered**, under Watching.
+- **Docs**: the window rule's blind spot with a second figure that informs the owner, the rule itself
+  unchanged; three corrections in `learning-from-runs.md`, one also in the help text of `usage.py`; one
+  of two rules in batch landing removed; new under Watching: `tool-checks.sh` timeouts and three
+  reviewer texts held back.
+- Tests: `Release1067Test`, which also runs the `grep` as written; the plugin's name is allowed in the
+  new-session prompt only; the 1.0.66 version pin is relaxed. Ceilings: `session-handoff/SKILL.md`
+  8355 -> 8945 characters (one sentence on the restart cut); the manager's `SKILL.md` stays under
+  17,741.
 
 ## Rejected
 

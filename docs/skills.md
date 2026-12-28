@@ -195,7 +195,8 @@ A Claude Code plugin with twelve skills:
   new-session prompt in a fence: in a local session the prompt names the file's path and you need
   not attach it; in a cloud session it refers to the attached file and you attach it to the new
   session's first message (without a file-sending tool, the reply also holds its contents to save
-  and attach).
+  and attach). Since 1.0.67 that prompt first has the new session name the plugin version it runs,
+  and wait for your `devam` when it is older than the newest one the handoff saw.
 - **`second-opinion`** — a blind consult, offered or run as a step of another skill, before a
   costly or hard-to-reverse decision. The session offers it in one line (at most once per decision;
   never for lookups, reversible or cosmetic choices, a settled decision, a repeat consult, every

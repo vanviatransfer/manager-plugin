@@ -196,7 +196,8 @@ new in 0.9.30, a trailing field: the fields before it are unchanged. The `waits`
   PowerShell loop with a sleep); foreground marker waits, apart and in no poll count, the form the
   implementer and reviewer briefs prescribe (exactly one loop, in the foreground, inside `timeout
   N` with N <= 600, every sleep >= 3 s, testing a marker or summary file; the minimum was 10 s
-  before 1.0.60, so don't compare the poll and marker counts with an older version's); background
+  before 1.0.60, so don't compare the poll and marker counts with an older version's; since 1.0.66 a
+  reviewer's wait is 170 s, not 540 s: its count rises); background
   poll-loop commands, the `run_in_background` calls that only wait. A service readiness wait (the
   hook's other allowed form) counts in none, one that also fits the marker form as a marker wait.
   The last three count on the sender's line (the agent whose transcript holds the SendMessage
