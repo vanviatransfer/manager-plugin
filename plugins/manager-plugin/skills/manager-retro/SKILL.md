@@ -78,7 +78,8 @@ role's own `usage` line's id, without a `!=` ending, never guessed from the row'
 "model id unknown"): phases; context sizes
 per phase for implementer and reviewer (`impl context` / `review context per round`, before plugin
 0.8.3 `impl tokens` / `review tokens`: an agent's context size at its last request); review rounds
-per phase and the share needing a second round; blocker classes with counts (`unclassified` apart)
+per phase and the share needing a second round; per project, phases with 4 or more reviews and their
+reviews that followed a PASS (integrations apart); blocker classes with counts (`unclassified` apart)
 and in how many projects; skipped `when:` commands; fallback dispatches; compactions. Light rows
 (verdict `PASS (light check)`, rounds `0`) count apart from reviewed phases: leave them out of the
 reviewer-context and round averages and give their number on its own; a batched `<a>+<b>+<c>` row
@@ -127,17 +128,19 @@ Zero when the evidence supports none: say so and log it per step 4.4 with `no ch
 evidence (numbers, runs, phases), the smallest change (file, section), the
 expected effect, its risk, and what in later records would show it failed. Prefer changes that cut
 fixed cost or repeated rework; never ones that remove a check. A one-project pattern usually belongs
-in that project's rules: say so instead.
+in that project's rules: say so instead, first in the report, with its rounds and a rule text ready
+for that project.
 
-With one or more proposals, before showing them, run **second-opinion**'s Procedure 1-4 once for
-all of them together, without an offer; with zero proposals, no consult. Its inputs, outside the
-repository: step 2's figures and the proposals, considered and dropped ones too, without your
-recommendation or ranking (that is the sealed view). The brief names the records only as
-`~/.claude/manager-runs/[0-9]*.md`, no project details. The hard limits bind its suggestions too.
+Before showing the result, with zero proposals too, run **second-opinion**'s Procedure 1-4 once,
+without an offer. Its inputs, outside the repository and naming no project: step 2's figures, the
+findings, the retro log's open rechecks and the proposals, dropped ones too, without your
+recommendation or ranking (that is the sealed view). It judges the proposals and names what the
+records show that the result leaves out or the owner must hear. The brief names the records only as
+`~/.claude/manager-runs/[0-9]*.md`, no project details. The hard limits bind it too.
 If the consult can't run, with step 4.2's fallback types either, first say
-`no second opinion: <reason>`. Then present the reconciled proposals (at most three) numbered,
-with your recommendation, each disagreement with both positions, and end the turn. Agreement is
-never the owner's choice; after that choice, record the outcome as second-opinion's step 5 says.
+`no second opinion: <reason>`. Then present the reconciled result, its proposals (at most three)
+numbered, with your recommendation, each disagreement with both positions, and end the turn.
+Agreement is never the owner's choice; after that choice, record the outcome as second-opinion's step 5 says.
 
 ## 4. Apply what the owner chose
 
@@ -162,5 +165,5 @@ never the owner's choice; after that choice, record the outcome as second-opinio
 
 ## Report
 
-Short: what was measured (runs, phases), changes made, PR and version, and how
-their effect will show (updated plugin, new session, next records).
+Short: a project-rule cause first (step 3), what was measured (runs, phases), changes made,
+PR and version, and how their effect will show (updated plugin, new session, next records).

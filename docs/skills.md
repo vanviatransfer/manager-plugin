@@ -206,7 +206,8 @@ A Claude Code plugin with twelve skills:
   the sealed view to the same agent once, which changes its verdict only with evidence.
   Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
   resume. Skill training runs it without an offer, unless you choose the changes yourself (above);
-  since 1.0.48 so does `manager-retro` on its proposals, and there the choice stays yours.
+  since 1.0.48 so does `manager-retro` (since 1.0.68 on its whole result, with no proposal too), and
+  there the choice stays yours.
   With the retro switch on and no manager run, the outcome (agreement, reconcile, your
   choice; research ideas adopted) goes into the session record for `manager-retro`.
 - **`final-check`** — a fresh agent compares your request and the reports with what exists, before

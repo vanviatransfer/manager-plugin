@@ -24,11 +24,13 @@ against run records, not measurements):
   comparison: the re-reviewer, given the previous blockers by number, marks each one `still present
   as B<k>` (its own blocker for that defect), and the brake trips when all are still present and
   they cover all of its blockers. An owner decision that unblocks a phase a brake had stopped
-  restarts that phase's counts.
+  restarts that phase's counts. Since 1.0.68 a phase that such a brake stops first gets one
+  read-only consult from a reviewer new to it (why it did not pass, which way out is best), then one
+  question to you in plain words; landing with an open blocker is never an option.
 - **Integration rounds** (bringing a candidate up to a default branch that moved): at most 5 per
   phase, counted separately (a plan's or project's limit on review attempts wins); a 6th needed
-  blocks the phase as "default branch moving faster than the phase can land". The review-ledger
-  marks these rounds `INTEGRATE`, so the two counts stay apart.
+  blocks the phase as "default branch moving faster than the phase can land", with no consult. The
+  review-ledger marks these rounds `INTEGRATE`, so the two counts stay apart.
 - **Short reviewer return (0.9.56):** the reviewer writes its full review to a file under
   `~/.claude/manager-runs/notes/` named by run, phase, round and SHA (the manager keeps the path in
   its notes) and returns only the verdict, both SHAs, each validation command with its exit code,
@@ -146,7 +148,9 @@ against run records, not measurements):
   end only for a blocker that needs the owner now or an approval a rule requires (such as
   starting an environment agents may not start), and answers the owner's questions (an
   interrupted turn counts as one) at once; the owner can ask for one line per landed phase. A
-  message never ends the turn: only the stop conditions do.
+  message never ends the turn: only the stop conditions do. Since 1.0.68, from a phase's fourth
+  review on, that line also says the review's number, the limit and what the last review found, in
+  plain words; it is no question and the run does not wait.
 - **Shared-service safety (0.9.53):** implementers, reviewers and workers never write to, migrate,
   seed, reset or drop a database, cache or service they did not create (local development
   databases included), except through the project's documented validation and test commands

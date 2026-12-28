@@ -58,8 +58,8 @@ manager-plugin:implementer` / `manager-plugin:reviewer`. The role instructions l
 files; you send only the **dispatch fields** listed at the top of each file, prefixed with one line:
 `Read and follow <the role's resolved brief path>.`
 
-One implementer and one reviewer per round; no extra advisors or audits but the run-end ones and the
-owner-chosen research step (`references/research-step.md`).
+One implementer and one reviewer per round; no extra advisors or audits but the run-end ones, a
+braked phase's consult and the owner-chosen research step (`references/research-step.md`).
 
 Before the run's first dispatch, and again after a compaction, read `references/dispatch.md`
 (the whole file).
@@ -226,9 +226,8 @@ independently first, previous blockers by title only. At a round boundary: **Rot
   Only an owner decision unblocking a braked phase resets either count: count the ledger lines
   after its `blocked:` line.
 - **Same blockers twice** in a row (any round) → while fix rounds are left, first
-  `references/approach-check.md` (the **approach**, not the last attempt); else stop fixing
-  that phase.
-- At the third fix round → `references/approach-check.md` too.
+  `references/approach-check.md`; else stop fixing that phase.
+- At the third fix round or a brake's block → `references/approach-check.md` too.
 
 ### 5. Close the phase
 The implementer's PR marks the phase done in the plan (parallel phases: the

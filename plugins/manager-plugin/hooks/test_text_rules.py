@@ -701,8 +701,10 @@ class Release0960Test(unittest.TestCase):
         # 1.0.65, raised by the exact overflow: the start rule, now that the owner asks for a retro
         # in words (owner decision): 10828 -> 11315, the measured new length.
         # 1.0.66: lowered to the measured length after a doubled rule was cut (11315 -> 11229).
+        # 1.0.68, raised by the exact overflow: long review chains per project, a project-rule cause
+        # first with its rule text, the consult on the whole result: 11229 -> 11550.
         with open(os.path.join(SKILLS, "manager-retro", "SKILL.md"), encoding="utf-8") as fh:
-            self.assertLessEqual(len(fh.read()), 11229)
+            self.assertLessEqual(len(fh.read()), 11550)
         self.assertIn("- **Not exercised.** An entry whose trigger never occurred",
                       self.read("self-training-skills", "references", "evidence-rules.md"))
         self.assertIn("add the tag `check-fail`; a passing check gets no tag",
@@ -1601,9 +1603,9 @@ class Release0972Test(unittest.TestCase):
     def test_the_brakes_order(self):
         skill = self.texts["SKILL.md"]
         self.assertIn("**Same blockers twice** in a row (any round) → while fix rounds are "
-                      "left, first `references/approach-check.md` (the **approach**, not the "
-                      "last attempt); else stop fixing that phase. - At the third fix round → "
-                      "`references/approach-check.md` too.", skill)
+                      "left, first `references/approach-check.md`; else stop fixing that phase. - At "
+                      "the third fix round or a brake's block → `references/approach-check.md` "
+                      "too.", skill)
         self.assertIn("at a phase's third fix round, and when the same-blockers brake trips "
                       "with fix rounds left", self.texts["approach-check.md"])
 
@@ -1751,7 +1753,7 @@ class Release0977Test(unittest.TestCase):
 
     def test_retro_one_project_pattern(self):
         self.assertIn("A one-project pattern usually belongs in that project's rules: say so "
-                      "instead.", self.read("manager-retro", "SKILL.md"))
+                      "instead, first in the report,", self.read("manager-retro", "SKILL.md"))
 
     def test_the_hook_line_is_a_statement(self):
         saved = sys.path[:]
@@ -2230,7 +2232,7 @@ class Release0987Test(unittest.TestCase):
         manager = manager_texts()["SKILL.md"]
         self.assertNotIn("second-opinion", manager)
         self.assertIn("One implementer and one reviewer per round; no extra advisors or audits "
-                      "but the run-end ones and the owner-chosen research step "
+                      "but the run-end ones, a braked phase's consult and the owner-chosen research step "
                       "(`references/research-step.md`).", " ".join(manager.split()))
 
     def test_recall_never_sends_to_grep(self):
@@ -6142,15 +6144,16 @@ class Release1048Test(unittest.TestCase):
     def test_second_opinion_on_retro_proposals(self):
         retro = self.read(SKILLS, "manager-retro", "SKILL.md")
         step = retro[retro.index("## 3. Propose"):retro.index("## 4. Apply")]
-        self.pinned(("With one or more proposals, before showing them, run **second-opinion**'s "
-                     "Procedure 1-4 once for all of them together, without an offer; with zero "
-                     "proposals, no consult.",
-                     "considered and dropped ones too, without your recommendation or ranking "
-                     "(that is the sealed view).",
+        self.pinned(("Before showing the result, with zero proposals too, run **second-opinion**'s "
+                     "Procedure 1-4 once, without an offer. Its inputs, outside the repository and "
+                     "naming no project: step 2's figures, the findings, the retro log's open "
+                     "rechecks and the proposals, dropped ones too, without your recommendation or "
+                     "ranking (that is the sealed view). It judges the proposals and names what the "
+                     "records show that the result leaves out or the owner must hear.",
                      "The brief names the records only as `~/.claude/manager-runs/[0-9]*.md`, no "
-                     "project details. The hard limits bind its suggestions too.",
-                     "first say `no second opinion: <reason>`. Then present the reconciled "
-                     "proposals (at most three) numbered, with your recommendation, each "
+                     "project details. The hard limits bind it too.",
+                     "first say `no second opinion: <reason>`. Then present the reconciled result, "
+                     "its proposals (at most three) numbered, with your recommendation, each "
                      "disagreement with both positions, and end the turn.",
                      "Agreement is never the owner's choice; after that choice, record the "
                      "outcome as second-opinion's step 5 says."), step)
@@ -6159,12 +6162,14 @@ class Release1048Test(unittest.TestCase):
                      "Merge only as the hard limits say, pinned to the reviewed SHA."), retro)
 
     def test_the_other_texts_name_it(self):
-        self.pinned(("manager-retro runs Procedure 1-4 on its proposals as a step, without an "
-                     "offer; its step 3 says how to present them.",),
+        self.pinned(("manager-retro runs Procedure 1-4 on its whole result as a step, without an "
+                     "offer; its step 3 says how to present it.",),
                     self.read(SKILLS, "second-opinion", "SKILL.md"))
-        self.pinned(("since 1.0.48 so does `manager-retro` on its proposals, and there the choice "
-                     "stays yours.",), self.read("docs", "skills.md"))
-        self.pinned(("proposes changes after a blind second opinion on them (since 1.0.48),",),
+        self.pinned(("since 1.0.48 so does `manager-retro` (since 1.0.68 on its whole result, with "
+                     "no proposal too), and there the choice stays yours.",), self.read("docs", "skills.md"))
+        self.pinned(("proposes changes after a blind second opinion (since 1.0.48; since 1.0.68 on "
+                     "the whole result, with no proposal too), names first a cause that lies in one "
+                     "project's own rules, with a rule text ready for it,",),
                     self.read("docs", "learning-from-runs.md"))
         self.pinned(("skips Stages 1 and 2, a disputed one included; everything else goes "
                      "through both.",), self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
@@ -7267,10 +7272,7 @@ class Release1067Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.67")
-        self.pinned(('<img alt="version 1.0.67" '
-                     'src="https://img.shields.io/badge/version-1.0.67-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1068Test
         todo = self.read("docs", "TODO.md")
         entry = "### 187. Handoff prompt checks the version; owner questions searched first (1.0.67)"
         self.pinned((entry, "Not tried in any session: by the docs and by reading only.",
@@ -7381,6 +7383,110 @@ class Release1067Test(unittest.TestCase):
         self.pinned(("Since 1.0.67 that prompt first has the new session name the plugin version it "
                      "runs,",), self.read("docs", "skills.md"))
         self.pinned(("- **Already answered? (1.0.67):**",), self.read("docs", "how-manager-works.md"))
+
+
+class Release1068Test(unittest.TestCase):
+    """1.0.68: the owner hears of a phase's fourth review, a braked phase gets one consult and one
+    plain question, the retro reports long review chains and has its whole result judged."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.68")
+        self.pinned(('<img alt="version 1.0.68" '
+                     'src="https://img.shields.io/badge/version-1.0.68-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 188. Long review chains: owner told, stuck phases get a consult, retro reports "
+                 "them (1.0.68)")
+        self.pinned((entry, "**Judgement, untested**: that the line helps the owner,"), todo)
+        self.assertLess(todo.index("### 187. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("### Long review chains (1.0.68) — at the next retro",
+                     "Failure signal: the owner still has to ask why a phase takes so long, or calls "
+                     "the line noise.",
+                     "Failure signal: the owner cannot answer the question, or the consult only "
+                     "repeats the last review.",
+                     "Failure signal: a pattern found, the owner not told.",
+                     "Failure signal: after three retros it has named nothing true that the result "
+                     "lacked"), todo[:todo.index("## Done")])
+        self.pinned(("- A stop after two clean reviews,",), todo[todo.index("## Rejected"):])
+
+    def test_the_fourth_review_is_told(self):
+        self.pinned((
+            "**Fourth review and later** (the phase's reviewer verdicts in the ledger, `INTEGRATE` "
+            "lines left out, plus one). Dispatch first; the one short waiting line (**Talking to "
+            "the owner**; no waiting turn → the same line beside the dispatch) then also gives, in "
+            "the owner's language, without code words: the review's number, the limit, what the last "
+            "review found as the product shows it, and, when only a project rule on notes or a "
+            "moved default branch asks for the round, that. A statement, never a question; the run "
+            "does not wait.",), self.ref("review-round.md"))
+        self.pinned(("from a phase's fourth review on, that line also says the review's number,",),
+                    self.read("docs", "how-manager-works.md"))
+
+    def test_a_braked_phase_gets_one_consult(self):
+        text = self.ref("approach-check.md")
+        self.pinned(("A brake blocked the phase → **A braked phase**, below.",), text)
+        section = text[text.index("## A braked phase"):]
+        self.pinned((
+            "For a phase stopped by its fix-round (or review) limit or by the same blockers. One "
+            "stopped by its integration rounds needs no consult: record its Open decision at once.",
+            "Other ready phases go on, where **Sequential phases** lets them. Once per phase, "
+            "before asking the owner, send a fresh `manager-plugin:reviewer` that reviewed no round "
+            "of it (the phase's reviewer model and effort) a read-only consult: why did it not "
+            "pass, and which is best: same way, another way inside the design, a smaller phase, a "
+            "design change?",
+            "This is a step of the run, not the `second-opinion` skill, whose limits are for its "
+            "offers: take only "
+            "`${CLAUDE_SKILL_DIR}/../second-opinion/references/consult-template.md`, with no offer "
+            "and no reconcile.",
+            "Fill it with the plan section, candidate SHA and review files, never your view; "
+            "save it outside the repository and dispatch `Manual review (a consult): read the brief at <path> and follow it exactly.`",
+            "It lands nothing, grants no round and gets no ledger line; keep one notes line, "
+            "`Consult <phase>: <its answer's path>`. No answer → ask without it.",
+            "Then record one Open decision (`owner-decisions.md`: **Already answered?** first, then "
+            "its form; a hard-to-reverse one gets its recommendation after the owner's own view), "
+            "without file, test, class or round names: what works, what still goes wrong for the "
+            "user, two or three options with gain, loss and likely time, a recommendation. Never "
+            "offer landing with an open blocker."), section)
+        self.assertTrue(os.path.isfile(os.path.join(SKILLS, "second-opinion", "references",
+                                                    "consult-template.md")))
+        self.pinned(("no extra advisors or audits but the run-end ones, a braked phase's consult and "
+                     "the owner-chosen research step",), self.read(SKILLS, "manager", "SKILL.md"))
+        self.pinned(("a phase that such a brake stops first gets one read-only consult",
+                     "landing with an open blocker is never an option.",
+                     "faster than the phase can land\", with no consult."),
+                    self.read("docs", "how-manager-works.md"))
+
+    def test_the_retro_reports_long_chains(self):
+        retro = self.read(SKILLS, "manager-retro", "SKILL.md")
+        self.pinned((
+            "the share needing a second round; per project, phases with 4 or more reviews and their "
+            "reviews that followed a PASS (integrations apart); blocker classes",
+            "A one-project pattern usually belongs in that project's rules: say so instead, first "
+            "in the report, with its rounds and a rule text ready for that project.",
+            "Short: a project-rule cause first (step 3), what was measured"), retro)
+
+    @unittest.skipUnless(shutil.which("sh"), "no sh")
+    def test_a_hit_is_not_the_whole_entry(self):
+        """On a wrapped Decided entry the `grep` shows neither the owner's words nor the date."""
+        text = self.ref("owner-decisions.md")
+        self.pinned(("A hit is one line and may lack the entry's date, quote or section: open the "
+                     "whole entry, with its section heading, before judging it.",),
+                    text[text.index("## Already answered?"):text.index("## Open entry")])
+        command = re.search(r"\| (LC_ALL=C grep .*? \| head -30) ```", text).group(1)
+        entry = ("## Decided\n\n- D4. Which colour for the export button? → A\n"
+                 "  — owner: \"blue, please\"\n  (2026-01-02, in the session conversation).\n")
+        out = subprocess.run(["sh", "-c", command.replace("<word>|<word>", "export|button")],
+                             input=entry.encode("utf-8"), stdout=subprocess.PIPE, timeout=60)
+        self.assertEqual(len(out.stdout.splitlines()), 1)
+        for missing in (b"blue", b"2026", b"Decided"):
+            self.assertNotIn(missing, out.stdout)
 
 
 if __name__ == "__main__":

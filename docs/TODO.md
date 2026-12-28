@@ -578,6 +578,21 @@
   wording. Also look for the reverse: a new question held back as answered.
 - Trigger: the next retro.
 
+### Long review chains (1.0.68) — at the next retro
+
+- Before it: of 825 landed phases in ten projects 50 took four or more reviews. In the project with
+  most of them the extra rounds mostly followed a pass with notes, from a rule of its own. No brake
+  was ever reached.
+- The line at the fourth review. Failure signal: the owner still has to ask why a phase takes so
+  long, or calls the line noise. Also: a line that said no fault was found, and a real one followed.
+- The consult of a braked phase. Failure signal: the owner cannot answer the question, or the consult
+  only repeats the last review. Trigger: the first braked phase.
+- The retro's count and report order. Failure signal: a pattern found, the owner not told.
+- The retro's consult on the whole result. Failure signal: after three retros it has named nothing
+  true that the result lacked (compare its answer with the result, in the transcripts). Then back to
+  proposals only.
+- The records hold neither the limit in force nor why a round was run; hours come from the ledger.
+
 ### `tool-checks.sh` timeouts (1.0.66) — on evidence
 
 - It hit its 30 s limit 102 times between 2026-12-23 and 2026-12-28, most on the 27th; `/doctor`
@@ -7086,6 +7101,31 @@ Each item in its smallest form.
   8355 -> 8945 characters (one sentence on the restart cut); the manager's `SKILL.md` stays under
   17,741.
 
+### 188. Long review chains: owner told, stuck phases get a consult, retro reports them (1.0.68)
+
+- **Fourth review and later** (`review-round.md`): the waiting line beside that dispatch also says the
+  review's number, the limit, what the last review found and, when no blocker asks for the round, what
+  does. A statement; the run does not wait.
+- **A braked phase** (`approach-check.md`): once per phase a reviewer new to it answers a read-only
+  consult (why it did not pass, which way is best), then the owner gets one Open decision in plain
+  words, never with landing on an open blocker. A phase stopped by its integration rounds gets no
+  consult. It is a step of the run, so `second-opinion`'s "never inside a manager phase" stands.
+- **`manager-retro`**: counts, per project, phases with four or more reviews and their reviews after a
+  pass; a cause in a project's own rules comes first in the report, with a rule text ready; its one
+  consult judges the whole result, with zero proposals too. The Hard limits are unchanged.
+- **Rides along**, `owner-decisions.md`: a search hit is one line, so the whole entry is opened
+  before it is judged. Tried on a made-up Decided entry wrapped over three lines: the hit shows
+  neither the owner's words nor the date.
+- **Counted**: of 825 landed phases in ten projects 50 took four or more reviews. In the project with
+  most of them the extra rounds mostly followed a pass with notes, from a rule of its own. No brake was
+  ever reached.
+- **Judgement, untested**: that the line helps the owner, that a consult finds the way out of a stuck
+  phase (no case yet), and that a consult finds what a retro overlooks. None of it ran in a session.
+- Failure signals: **Long review chains**, under Watching.
+- Tests: `Release1068Test`; the 1.0.67 version pin is relaxed. Ceilings: `manager-retro/SKILL.md`
+  11229 -> 11550 characters (the exact overflow); the manager's `SKILL.md` stays under 17,741 (one
+  aside on the approach check cut, its reference says it).
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -7140,3 +7180,5 @@ under Done; this section stays last.
   on its users.
 - Advisor model in the model strategy: Claude Code's advisor is deprecated and turns off from
   2027-01-05; its docs recommend one strong model (code.claude.com/docs/en/advisor, 2026-12-25).
+- A stop after two clean reviews, and a light check after a rejection (1.0.68): in a sample of long
+  chains, real faults were found after two passes in two phases.

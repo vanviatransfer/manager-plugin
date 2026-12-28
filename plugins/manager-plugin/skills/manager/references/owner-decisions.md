@@ -32,6 +32,8 @@ git show origin/<default>:<plan-path> |
 ```
 
 30 lines back → more may be cut off, a later answer among them: narrow the words until fewer come.
+A hit is one line and may lack the entry's date, quote or section: open the whole entry, with its
+section heading, before judging it.
 Keep one notes line: `Searched <question>: <words> → none | <where>`.
 
 - **Decided** or **Answered, not yet persisted** (**States**; the latter also as your notes line quotes
