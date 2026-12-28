@@ -1188,7 +1188,8 @@ class LightReviewTierTest(unittest.TestCase):
         self.assertIn("Light-checked changes with no full review after them → first the run-end "
                       "audit (`references/review-round.md`, **Run-end audit**)",
                       self.texts["final-report.md"])
-        self.assertIn("no extra advisors or audits but the run-end ones and the owner-chosen "
+        self.assertIn("no extra advisors or audits but the run-end ones, a braked phase's "
+                      "consult and the owner-chosen "
                       "research step (`references/research-step.md`).", self.skill)
 
     def test_the_run_record(self):

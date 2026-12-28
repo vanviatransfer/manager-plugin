@@ -18,8 +18,8 @@ except as **When** says for Train.
   Procedure as a step and asks for its cost itself: no offer there. Unless it asks
   the user instead, self-training-skills' Train runs Procedure 1-4 as a step: the user's request to
   train is the yes to the cost and to applying what both sides agree on; its auto-train reference
-  replaces step 5. manager-retro runs Procedure 1-4 on its proposals as a step, without an offer;
-  its step 3 says how to present them.
+  replaces step 5. manager-retro runs Procedure 1-4 on its whole result as a step, without an
+  offer; its step 3 says how to present it.
 - Never for lookups, reversible or cosmetic choices, a decision already made, a second consult on
   the same question, every question round, or inside a manager phase (a manager run offers it
   only in its owner batch: the manager skill's owner-decisions reference, **Asking the batch**).

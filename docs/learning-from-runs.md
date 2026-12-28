@@ -558,6 +558,8 @@ Two things learn from the record:
   ask for a retro ("retro yap", since 1.0.65) or type `/manager-plugin:manager-retro` (it never
   starts unasked, and asking for it approves no change; while the record is off it says so and how
   to turn it on, then goes on with the records already written, or stops when there are fewer than two). It
-  measures the records, proposes changes after a blind second opinion on them (since 1.0.48), and
-  opens a reviewed PR only for the ones you pick. It never weakens the review, owner-authority or
-  Git-safety rules, and never puts project details into this public repository.
+  measures the records, proposes changes after a blind second opinion (since 1.0.48; since 1.0.68 on
+  the whole result, with no proposal too), names first a cause that lies in one project's own rules,
+  with a rule text ready for it, and opens a reviewed PR only for the ones you pick. It never
+  weakens the review, owner-authority or Git-safety rules, and never puts project details into
+  this public repository.
