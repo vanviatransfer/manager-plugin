@@ -607,7 +607,8 @@
   hook did. The same check took about 4 s afterwards. Probable cause: slow first reads of the files on
   a busy machine; not proven.
 - 1.0.70 reads the files on 8 threads and skips a loop for lines without quotes or comments (entry
-  190). Under load a first check still took 21 to 24 s in its worst runs, against the 30 s limit.
+  190). Under load the one measured first check took 21.0 s; other first checks on 8 threads took
+  10.9 to 23.8 s, against the 30 s limit.
 - When it times out, the model is told nothing; only the user sees a notice.
 - Trigger: another `commit still running` line in `hook-timing.log`. Then first: a deadline of the
   check's own below 30 s, with a line that reaches the model.
@@ -668,11 +669,25 @@ says it was not the first time. A yes there approves a text the owner has not se
   before the tool is called, could still fail.
 - Done in 1.0.70 instead: the four parts in full, not a summary, and the question at the end of that
   same message as numbered text, never through the question tool.
-- Shown to fail if, after the fix, a run still asks step 7's question without the four parts in chat.
+- Since 1.0.71 there are five parts, with Not in scope (what the user ruled out), and a brief check's
+  answers go into the brief before step 7 runs again. Found by reading, not in a run.
+- Shown to fail if, after the fix, a run still asks step 7's question without the five parts in chat.
 - living-plan step 4 (the plan's summary, then the approval) and second-opinion step 5 (the
   positions, then the choice) have the same gap only when the session asks through the question
   tool; their texts don't name it there. Trigger: one of them asks through the tool and the text
   before it is not seen.
+
+### The changed-answer rule in `owner-decisions.md` (1.0.71) — on evidence only
+
+- Reading **Valid**'s exception found possible gaps: a phase that rests on the replaced answer
+  without citing it; a conflict that names no waiting phases; an earlier quote in a handoff; a partly
+  changed answer; a second replacement. A rewrite was drafted.
+- Tried blind on ten made-up cases whose author saw neither text, two fresh agents per text, scored
+  blind: the present text got 30 and 31 of 31 required points (the 30 has one unclear, none failed),
+  the rewrite 31 and 31. No difference, so it was not taken.
+- Limits: few runs, made-up cases, answers written and not carried out, a key that hardly separates.
+- Trigger: a run in which work goes on under a replaced answer, or the owner is asked a settled
+  question again. No further correction of that paragraph by reading alone.
 
 ### Creating a worker skill: one finished case first, then one batch of questions (1.0.69) — at the next edit of `self-training-skills` Create step 1
 
@@ -7240,13 +7255,28 @@ Each item in its smallest form.
   one by one when no thread can start; `code_part` returns at once for a line it cannot change. The
   map is byte-identical.
 - **Measured**, on one Windows machine and one large repository: a first check in a fresh clone 30 to
-  36 s before, 11 to 12 s after; a repeat 2.7 to 2.8 s before (one 24.1 s), 1.9 to 2.0 s after; under
-  load on 4 processors, one run each, 53.4 s before, 21.0 s after.
+  36 s before, 11 to 12 s after (three later ones: 14.8 to 23.8 s); a repeat 2.7 to 2.8 s before (one
+  24.1 s), 1.9 to 2.0 s after; under load on 4 processors, one run each, 53.4 s before, 21.0 s after.
 - **Not measured**: other systems, other machines, a very large repository (all its texts are now in
   memory at once). That slow first reads caused the reported timeout is only probable.
 - **Not tried** in any session: the two texts. `plan.py` reads neither "Decided" nor the text of a
   binding decision; its check passes with a withdrawn one.
 - Tests: `Release1070Test`, `ReadTextsTest`, `CodePartOracleTest`; the 1.0.69 version pin is relaxed.
+
+### 191. Plan review accepts changed decisions; think-first keeps the last answers (1.0.71)
+
+- Found by reading (the text audit of 1.0.69 and 1.0.70); no harm seen in a run.
+- **Changed owner answers**, the places around the rule: a plan-only review no longer counts a binding
+  decision that the Plan change rewrites or withdraws on a quoted owner answer as a contradiction
+  (`brief-plan-only.md`); the implementer's `Plan records` field names changed binding decisions too;
+  `living-plan`, updating a plan in place, points to the rule and says that its update makes the
+  records the rule asks for. The rule itself is unchanged: a rewrite showed no difference in a blind
+  trial (Watching).
+- **`think-first`**: step 8 puts the answers to a brief check's gaps into the brief, then runs step 7
+  again; step 7 also shows Not in scope.
+- **Docs**: two figures of the commit check's time corrected, here and under Watching.
+- **Not tried** in any session.
+- Tests: `Release1071Test`; the 1.0.70 version pin is relaxed. No ceiling changed.
 
 ## Rejected
 

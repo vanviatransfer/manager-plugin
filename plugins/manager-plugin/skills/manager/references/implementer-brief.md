@@ -14,8 +14,8 @@ GitHub backend: <gh | GitHub MCP>
 Integration method: <merge | rebase | none allowed>
 Notes carried forward: <non-blocking review notes | none>
 Rulings: <orchestrator rulings / quoted owner words | none>
-Plan records: <exact entries: open decisions, Decided moves, new binding decisions, invariant
-  changes (owner-ruled only), status corrections, model-strategy record | none>
+Plan records: <exact entries: open decisions, Decided moves, new/changed binding decisions,
+  invariant changes (owner-ruled only), status corrections, model-strategy record | none>
 Plan change: <exact plan text, or a specification file path; plan-only PR only>
 Setup: <code map | code map + commit check; setup PR only>
 Fix round: <PR #<n> at <sha>; review file (or blockers); earlier: <round k: blocker title →
