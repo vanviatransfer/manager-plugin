@@ -156,7 +156,9 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
 
 Use `references/plan-template.md`. Default path: `docs/LIVING_PLAN.md`, unless the project already
 has a plan location or the owner names one. If a plan already exists, update it in place: keep
-completed phases and decided items, re-plan only what remains, and say what changed.
+completed phases and decided items (an answer the owner now changes:
+`../manager/references/owner-decisions.md`, **Valid**; this update is the `Plan records` it names),
+re-plan only what remains, and say what changed.
 
 Then check it, before the owner review and before the plan's PR:
 `<python> "${CLAUDE_SKILL_DIR}/scripts/plan.py" check < <plan path>` (`<python>`: the first of

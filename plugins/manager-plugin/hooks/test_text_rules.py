@@ -3888,7 +3888,7 @@ class Release1014Test(unittest.TestCase):
         for words in ("Look too, read-only and starting nothing, at what the task needs to run "
                       "(services, data, logins).", "and what is unchecked or the user must "
                       "provide or do.", "Show in chat the brief's path, the goals with their "
-                      "done checks, Decided and Open;", "Check it first: step 8.",
+                      "done checks, Decided, Not in scope and Open;", "Check it first: step 8.",
                       "What step 7's \"check it first\" runs:"):
             self.assertIn(words, think)
         self.assertNotIn("For a large brief, offer once", think)
@@ -4988,7 +4988,7 @@ class Release1029Test(unittest.TestCase):
                       "corrections and the model-strategy record ride the next PR that lands,",
                       self.ref("owner-decisions.md"))
         implementer = self.ref("implementer-brief.md")
-        self.assertIn("Plan records: <exact entries: open decisions, Decided moves, new binding "
+        self.assertIn("Plan records: <exact entries: open decisions, Decided moves, new/changed binding "
                       "decisions, invariant changes (owner-ruled only), status corrections, "
                       "model-strategy record | none>", implementer)
         self.assertIn("write the Plan records exactly (no other decision, invariant, status or "
@@ -7570,10 +7570,7 @@ class Release1070Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.70")
-        self.pinned(('<img alt="version 1.0.70" '
-                     'src="https://img.shields.io/badge/version-1.0.70-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1071Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 190. Changed owner answers, the think-first brief in chat, a faster commit "
                  "check (1.0.70)")
@@ -7581,7 +7578,7 @@ class Release1070Test(unittest.TestCase):
         self.assertLess(todo.index("### 189. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         self.pinned(("Shown to fail if, after the fix, a run still asks step 7's question without "
-                     "the four parts in chat.",
+                     "the five parts in chat.",
                      "Trigger: another `commit still running` line in `hook-timing.log`."),
                     todo[:todo.index("## Done")])
 
@@ -7611,12 +7608,60 @@ class Release1070Test(unittest.TestCase):
     def test_think_first_shows_the_brief_with_its_question(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")
         self.pinned((
-            "Show in chat the brief's path, the goals with their done checks, Decided and Open; in "
-            "full, not a summary (on a phone the file can't be opened). End that same message with "
+            "Show in chat the brief's path, the goals with their done checks, Decided, Not in scope "
+            "and Open; in full, not a summary (on a phone the file can't be opened). End that same message with "
             "one last question, as numbered text (a bare yes means the first), never through "
             "`AskUserQuestion` (it can hide the text before it): commit and start / check it first "
             "/ change something / add context;",),
             think[think.index("## 7. Commit"):think.index("## 8. ")])
+
+
+class Release1071Test(unittest.TestCase):
+    """1.0.71: the places around a changed owner answer (the plan-only review, the implementer's
+    `Plan records` field, living-plan's update in place); think-first's step 8 updates the brief."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.71")
+        self.pinned(('<img alt="version 1.0.71" '
+                     'src="https://img.shields.io/badge/version-1.0.71-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 191. Plan review accepts changed decisions; think-first keeps the last "
+                 "answers (1.0.71)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 190. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("### The changed-answer rule in `owner-decisions.md` (1.0.71) — on evidence "
+                     "only", "Trigger: a run in which work goes on under a replaced answer, or the "
+                     "owner is asked a settled question again. No further correction of that "
+                     "paragraph by reading alone."), todo[:todo.index("## Done")])
+
+    def test_the_places_around_a_changed_owner_answer(self):
+        plan_only = self.read(SKILLS, "manager", "references", "brief-plan-only.md")
+        self.pinned(("or contradicts the plan's goal, scope or binding decisions (one the Plan "
+                     "change rewrites or withdraws on a quoted owner answer is no contradiction).",),
+                    plan_only[plan_only.index("**Reviewer**"):])
+        self.pinned(("Plan records: <exact entries: open decisions, Decided moves, new/changed "
+                     "binding decisions, invariant changes (owner-ruled only),",),
+                    self.read(SKILLS, "manager", "references", "implementer-brief.md"))
+        plan = self.read(SKILLS, "living-plan", "SKILL.md")
+        pointer = "../manager/references/owner-decisions.md"
+        self.pinned(("update it in place: keep completed phases and decided items (an answer the "
+                     "owner now changes: `" + pointer + "`, **Valid**; this update is the `Plan "
+                     "records` it names), re-plan only what remains,",),
+                    plan[plan.index("## 3. Write it"):plan.index("## 4. ")])
+        with open(os.path.join(SKILLS, "living-plan", *pointer.split("/")),
+                  encoding="utf-8") as fh:
+            self.assertIn("**Valid** = ", fh.read())
+
+    def test_a_brief_check_updates_the_brief(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        self.pinned(("show its gaps, ask only about those, update the brief, then step 7 again.",),
+                    think[think.index("## 8. "):think.index("## Limits")])
 
 
 if __name__ == "__main__":

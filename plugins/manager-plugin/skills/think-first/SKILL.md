@@ -82,10 +82,10 @@ Write the brief to a file outside the repository (the session scratchpad, else
 
 ## 7. Commit
 
-Show in chat the brief's path, the goals with their done checks, Decided and Open; in full, not a
-summary (on a phone the file can't be opened). End that same message with one last question, as
-numbered text (a bare yes means the first), never through `AskUserQuestion` (it can hide the text
-before it): commit and start / check it first / change something / add context; a quote
+Show in chat the brief's path, the goals with their done checks, Decided, Not in scope and Open;
+in full, not a summary (on a phone the file can't be opened). End that same message with one
+last question, as numbered text (a bare yes means the first), never through `AskUserQuestion` (it
+can hide the text before it): commit and start / check it first / change something / add context; a quote
 shown in chat is whole or labelled with what it is, never cut to its first words. Commit
 and start: the brief is the task's input; the session (or living-plan) goes on from it. Start the
 task only on that option. Check it first: step 8. Change or context: update the brief, fixing the
@@ -95,7 +95,7 @@ field at fault, not adding a note under it; show that field and ask again.
 
 What step 7's "check it first" runs: a fresh read-only agent (`manager-plugin:researcher`) reads
 the brief and the files it names and lists the gaps where a wrong guess would matter. Run it only
-on the user's yes; show its gaps, ask only about those, then step 7's question again.
+on the user's yes; show its gaps, ask only about those, update the brief, then step 7 again.
 
 ## Limits
 

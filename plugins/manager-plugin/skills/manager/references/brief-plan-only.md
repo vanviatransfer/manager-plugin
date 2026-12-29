@@ -14,4 +14,5 @@ owner's words); don't translate unchanged text unless the Plan change says so.
 specification: the draft doesn't realize it, adds scope, decisions or acceptance beyond it, lacks
 a phase's objective, scope, `Depends on`, risk, acceptance or validation, or the specification
 holds content with no source in the plan or the owner's words), touches anything else, or
-contradicts the plan's goal, scope or binding decisions. No `<code map> check`.
+contradicts the plan's goal, scope or binding decisions (one the Plan change rewrites or withdraws
+on a quoted owner answer is no contradiction). No `<code map> check`.
