@@ -197,6 +197,16 @@ class TemplateShapeTest(unittest.TestCase):
         self.assertEqual(run("check", text=marked), (0, "ok: 3 phases\n", ""))
         self.assertEqual(run("phase", "P1", text=marked), run("phase", "P1", text=self.plan))
 
+    def test_a_withdrawn_binding_decision_passes(self):
+        """The text a B line gets when its owner answer is replaced by one that sets no rule."""
+        head = "## Binding decisions\n"
+        self.assertIn(head, self.plan)
+        marked = self.plan.replace(head, head + "- B9. withdrawn (D8)\n")
+        self.assertEqual(run("check", text=marked), (0, "ok: 3 phases\n", ""))
+        code, out, err = run("phase", "P1", text=marked)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("- B9. withdrawn (D8)\n", out)
+
 
 class OwnPlanTest(unittest.TestCase):
     """The plan this repository is driven from; an installed copy of the plugin has none."""

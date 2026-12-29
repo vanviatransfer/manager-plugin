@@ -603,7 +603,18 @@
   plugin timed out 189 times, so probably machine load (inference).
 - A timed-out PreToolUse hook doesn't block its call, so the scan guard does not protect that one.
   `onFailure: "block"` is no way out: it would stop ordinary commands on a loaded machine.
-- Trigger: the timeouts recur while other hooks don't time out.
+- 2026-12-29: the commit check alone hit the limit once, with a `commit still running` line; no other
+  hook did. The same check took about 4 s afterwards. Probable cause: slow first reads of the files on
+  a busy machine; not proven.
+- 1.0.70 reads the files on 8 threads and skips a loop for lines without quotes or comments (entry
+  190). Under load a first check still took 21 to 24 s in its worst runs, against the 30 s limit.
+- When it times out, the model is told nothing; only the user sees a notice.
+- Trigger: another `commit still running` line in `hook-timing.log`. Then first: a deadline of the
+  check's own below 30 s, with a line that reaches the model.
+- Not taken: skipping files by size and modification time (a changed file can keep both; the commit's
+  own paths alone miss importers); logging the stages (the slow one, the reads, was reproduced); a
+  check after each commit (the opt-in git pre-commit hook runs at commit time and covers an edit
+  chained with its commit).
 
 ### Reviewer waits: texts held back (1.0.66) — each on its own trigger
 
@@ -643,6 +654,40 @@
   only as **Stop conditions** says;". Today that paragraph forbids ending such a turn and **Talking
   to the owner** expects it. No harm shown.
 - Trigger: a run polls to hold its turn, or stops wrongly.
+
+### think-first's brief shown in chat before the start (1.0.70) — on the field result
+
+Step 7 already said to show in chat the brief's path, the goals with their done checks, Decided
+and Open before the last question. In a field run (2026-12-28) the session wrote the brief to the
+scratchpad and asked "commit and start" at once: the chat held no path, goals, done checks,
+Decided or Open, only a short summary in a message and one line inside the question. The owner
+says it was not the first time. A yes there approves a text the owner has not seen.
+
+- Cause not proven. Text written before a question tool call can stay hidden (reported for Claude
+  Code, closed without a named fix), so the first candidate, the four parts in a message of their own
+  before the tool is called, could still fail.
+- Done in 1.0.70 instead: the four parts in full, not a summary, and the question at the end of that
+  same message as numbered text, never through the question tool.
+- Shown to fail if, after the fix, a run still asks step 7's question without the four parts in chat.
+- living-plan step 4 (the plan's summary, then the approval) and second-opinion step 5 (the
+  positions, then the choice) have the same gap only when the session asks through the question
+  tool; their texts don't name it there. Trigger: one of them asks through the tool and the text
+  before it is not seen.
+
+### Creating a worker skill: one finished case first, then one batch of questions (1.0.69) — at the next edit of `self-training-skills` Create step 1
+
+Create takes the steps from the project's rules, plan and vault only; it never asks the owner about
+the work itself.
+
+- Candidate, one or two sentences: where a finished case of the job exists, build the steps from it;
+  then ask the owner once, in one batch, only what the case, the rules, the plan and the history
+  leave open: what a good result looks like, what they refuse, what they already know goes wrong,
+  whether an approved result exists and what has changed since. Pay for the words with a cut.
+- No failure seen: the existing worker skills got their checks and examples without it. A second
+  opinion agreed on a note only, no release of its own.
+- Not taken: a template section for approved examples (`## Knowledge` can route any path). Reopen
+  if a new skill leaves out an approved example.
+- Drop the entry if new skills keep coming out right without it.
 
 ## Done
 
@@ -7179,6 +7224,30 @@ Each item in its smallest form.
 - Tests: `Release1069Test`; the 1.0.68 version pin is relaxed. Ceiling: `manager-retro/SKILL.md`
   11550 -> 11682 characters (the exact overflow).
 
+### 190. Changed owner answers, the think-first brief in chat, a faster commit check (1.0.70)
+
+- **Owner answers** (`owner-decisions.md`): the rule on a later, different answer now covers the
+  owner's words in the conversation too. The later one holds when it says so, when it answers that
+  very question (asked in this conversation, or with the older answer quoted), or when the plan marks
+  the older one `replaced`; else it is asked once. A binding decision that the older answer added is
+  rewritten under its id or marked `withdrawn (D<m>)`; unfinished phases get the later answer in
+  `Rulings`; landed work is named to the owner. A question also under Open stays open until answered
+  in the conversation. Found by reading: agents are given every binding decision, not "Decided".
+- **`think-first` step 7**: the brief's four parts in full and the last question in one message, as
+  numbered text, never through the question tool. Seen in a field run; why and what would show it
+  failing: Watching.
+- **Commit check** (`codemap.py`): `read_texts` reads the sources and the vault pages on 8 threads,
+  one by one when no thread can start; `code_part` returns at once for a line it cannot change. The
+  map is byte-identical.
+- **Measured**, on one Windows machine and one large repository: a first check in a fresh clone 30 to
+  36 s before, 11 to 12 s after; a repeat 2.7 to 2.8 s before (one 24.1 s), 1.9 to 2.0 s after; under
+  load on 4 processors, one run each, 53.4 s before, 21.0 s after.
+- **Not measured**: other systems, other machines, a very large repository (all its texts are now in
+  memory at once). That slow first reads caused the reported timeout is only probable.
+- **Not tried** in any session: the two texts. `plan.py` reads neither "Decided" nor the text of a
+  binding decision; its check passes with a withdrawn one.
+- Tests: `Release1070Test`, `ReadTextsTest`, `CodePartOracleTest`; the 1.0.69 version pin is relaxed.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -7235,3 +7304,10 @@ under Done; this section stays last.
   2027-01-05; its docs recommend one strong model (code.claude.com/docs/en/advisor, 2026-12-25).
 - A stop after two clean reviews, and a light check after a rejection (1.0.68): in a sample of long
   chains, real faults were found after two passes in two phases.
+- A re-review of the fix's diff only (2026-12-28): of 121 failed follow-up reviews 40 cited faults
+  that were there before and unseen; a diff-only round would tend to miss those.
+- More risk tiers (2026-12-28): `Risk` and the light gate already split the phases; no case showed a
+  need for another step between them.
+- A separate review of old code, and further eval cases from missed faults (2026-12-28): an old fault
+  a review meets already gets a fix phase, and no number supports a round of its own; the calibration
+  cases built from real misses (entry 150) are all found, without false alarms.
