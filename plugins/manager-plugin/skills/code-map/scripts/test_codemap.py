@@ -1,13 +1,17 @@
 """Tests for codemap.py: python3 -m unittest discover -s <this folder>"""
 import contextlib
 import io
+import itertools
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -1941,6 +1945,113 @@ D web/lib.ts
         odd = self.commit("odd")
         self.assertEqual(self.changed(self.head, odd),
                          "changed: 1 file\nA app/two?lines.py\n  definitions: f\n")
+
+
+class ReadTextsTest(unittest.TestCase):
+    """`read_texts`: the texts in path order from threads, the same without them."""
+
+    def setUp(self):
+        self.tmp = portability.temp_dir()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = self.tmp.name
+        self.paths = ["f%02d.py" % n for n in range(40)]
+        for path in self.paths[:-1]:  # the last one is missing: None
+            with open(os.path.join(self.root, path), "w", encoding="utf-8") as fh:
+                fh.write("text of " + path)
+        self.texts = ["text of " + path for path in self.paths[:-1]] + [None]
+
+    def test_order_and_empty_list(self):
+        real = codemap.read_text
+
+        def uneven(root, path):  # the earlier path of each pair comes back last
+            time.sleep(0.02 if int(path[1:3]) % 2 == 0 else 0)
+            return real(root, path)
+
+        with mock.patch.object(codemap, "read_text", uneven):
+            self.assertEqual(codemap.read_texts(self.root, self.paths), self.texts)
+        self.assertEqual(codemap.read_texts(self.root, []), [])
+
+    def test_no_thread_can_start(self):
+        real = threading.Thread.start
+        for allowed in (0, 2):
+            calls = []
+
+            def start(thread):
+                calls.append(thread)
+                if len(calls) > allowed:
+                    raise RuntimeError("can't start new thread")
+                real(thread)
+
+            with self.subTest(allowed=allowed), \
+                    mock.patch.object(threading.Thread, "start", start):
+                self.assertEqual(codemap.read_texts(self.root, self.paths), self.texts)
+                self.assertEqual(len(calls), allowed + 1)
+
+    def test_the_first_bad_path_gives_the_error(self):
+        def bad(root, path):
+            if path == "f03.py":
+                time.sleep(0.05)  # the later bad path fails earlier
+                raise ValueError("first")
+            if path == "f05.py":
+                raise ValueError("second")
+            return path
+
+        with mock.patch.object(codemap, "read_text", bad):
+            with self.assertRaisesRegex(ValueError, "^first$"):
+                codemap.read_texts(self.root, self.paths)
+
+    def test_sources_and_vault_pages_are_read_through_it(self):
+        with open(os.path.join(self.root, "page.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Page\n")
+        files = self.paths[:3] + ["page.md"]
+        with mock.patch.object(codemap, "read_texts", wraps=codemap.read_texts) as reader:
+            codemap.scan(self.root, "docs/code-map.md", files)
+            codemap.scan_vault(self.root, ".", files, ())
+        self.assertEqual([call.args[1] for call in reader.call_args_list],
+                         [self.paths[:3], ["page.md"]])
+
+
+def slow_code_part(line, state):
+    """`code_part` before 1.0.70, without its two early returns."""
+    out, i, n = [], 0, len(line)
+    while i < n:
+        if state:
+            end = line.find(state, i)
+            while end > 0 and (len(line[:end]) - len(line[:end].rstrip("\\"))) % 2 == 1:
+                end = line.find(state, end + 1)
+            if end < 0:
+                return "".join(out), state
+            i, state = end + 3, None
+            out.append(" ")
+            continue
+        c = line[i]
+        if c == "#":
+            break
+        if line.startswith('"""', i) or line.startswith("'''", i):
+            state = line[i:i + 3]
+            i += 3
+            continue
+        if c in "'\"":
+            j = i + 1
+            while j < n and line[j] != c:
+                j += 2 if line[j] == "\\" else 1
+            out.append('""')
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out), state
+
+
+class CodePartOracleTest(unittest.TestCase):
+    def test_same_as_the_loop_alone(self):
+        for size in range(7):
+            for chars in itertools.product("a#'\"\\ ", repeat=size):
+                line = "".join(chars)
+                for state in (None, '"""', "'''"):
+                    got = codemap.code_part(line, state)
+                    if got != slow_code_part(line, state):
+                        self.fail("%r in state %r: %r" % (line, state, got))
 
 
 if __name__ == "__main__":

@@ -256,6 +256,17 @@ def read_text(root, path):
     return data.decode("utf-8", "replace")
 
 
+def read_texts(root, paths):
+    """`read_text` of each path, in order, on 8 threads (a first read can be slow); one by one
+    when no thread can start."""
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        with ThreadPoolExecutor(8) as pool:
+            return list(pool.map(lambda path: read_text(root, path), paths))
+    except RuntimeError:
+        return [read_text(root, path) for path in paths]
+
+
 PY_DEF = re.compile(r"^(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)")
 PY_IMPORT = re.compile(r"^import\s+(.+)")
 PY_FROM = re.compile(r"^from\s+(\.*)([\w.]*)\s+import\s+(.+)")
@@ -266,6 +277,11 @@ def code_part(line, state):
 
     state is None or the open triple quote. Single-line strings and comments are blanked.
     """
+    if state is None:
+        if "#" not in line and "'" not in line and '"' not in line:
+            return line, None
+    elif state not in line:
+        return "", state
     out, i, n = [], 0, len(line)
     while i < n:
         if state:
@@ -1587,11 +1603,9 @@ def scan(root, out_rel, tracked, gone=()):
         return {resolve_js(path, spec, among) for _, spec in raw} if ext in JS_EXT else set()
 
     info, cfiles = {}, {}
-    for path in files:
+    sources = [f for f in files if posixpath.splitext(f)[1].lower() in LANG]
+    for path, text in zip(sources, read_texts(root, sources)):
         ext = posixpath.splitext(path)[1].lower()
-        if ext not in LANG:
-            continue
-        text = read_text(root, path)
         if text is None:
             continue
         if ext == ".py":
@@ -1917,8 +1931,8 @@ def scan_vault(root, vault, files, generated):
         if in_vault(f, vault):
             by_name.setdefault(nfc(posixpath.basename(f)).lower(), []).append(f)
     links, broken, mentions, meta, cited = {p: set() for p in pages}, [], {}, {}, []
-    for page in pages:
-        text = read_text(root, page) or ""
+    for page, text in zip(pages, read_texts(root, pages)):
+        text = text or ""
         meta[page] = (page_title(text, page).replace("|", "/")[:60], len(text.split()))
         for lineno, full_line in prose_lines(text):
             line = CODE_SPAN.sub(" ", full_line)

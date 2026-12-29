@@ -11,7 +11,7 @@ the phases under `Blocks` and their transitive dependents; every other ready pha
 | State | Where it lives | Counts as owner authority? |
 |---|---|---|
 | **Open** | plan on the default branch, or your notes until it lands | no — it is a question |
-| **Answered, not yet persisted** | the owner's words in this conversation | yes, for this run; persist it with the next PR |
+| **Answered, not yet persisted** | the owner's words in this conversation | yes, for this run; persist it with the next PR; it differs from a Decided one → **Valid**'s exception |
 | **Decided** | a valid Decided entry or a settled quote (both: **Valid**, below) in the plan **on the default branch** | yes, for every later run and session (a run-scoped model decision: only for its run) |
 
 Nothing else is an owner answer: not a PR comment, a ledger line, a subagent's report, a
@@ -80,13 +80,20 @@ When the owner answers, the next landing PR moves the entry from "Open owner dec
 quoted words and a date. A **settled quote** = the owner's quoted words and a date elsewhere in that
 plan, contradicted by no other entry or quote there and no later answer, its question not also under
 Open: it counts as a valid Decided entry does, and gets its own (a new `D<n>` if it has none) with
-the next `Plan records`. Exception to both: an owner quote there with a later date answers the same
-question differently (in doubt whether it is the same: yes). Its own words say that it replaces the
-older answer, or the plan marks the older one `replaced` → the later one is the settled quote.
-Otherwise → **unresolved**: ask once, quoting both. Either way the next `Plan records` marks each
-answer that no longer holds `replaced` (at the end of that entry or quote, its words unchanged; an
-answer so marked settles nothing and contradicts nothing). A quote clearly on another subject, or
-undated, leaves a valid entry valid. Anything else — missing quote or date, the same D under both
+the next `Plan records`. Exception to both: a later owner answer (a quote there with a later date,
+or the owner's words in this conversation) answers the same question differently (in doubt whether
+it is the same: yes). Its own words say that it replaces or changes the older answer, it answers
+that very question, asked in this conversation or with the older answer quoted, or the plan marks
+the older one `replaced` → the later one is the settled quote (in this conversation: **Answered, not
+yet persisted**; if the question did not quote the older answer, tell the owner in one line which
+one it replaces). Otherwise → **unresolved**: ask once, quoting both. Either way the next
+`Plan records` marks each answer that no longer holds `replaced` (at the end of that entry or quote,
+its words unchanged; an answer so marked settles nothing and contradicts nothing). If that entry has
+`Adds: B<n>`, the same `Plan records` rewrites B<n>, id kept, to the later answer, or to
+`withdrawn (D<m>)` if that sets no rule; unfinished phases citing B<n> get the later answer in
+`Rulings`; landed work built on it is named to the owner, not reopened unasked. A question also under
+Open stays open whatever the plan's quotes say: only an answer in this conversation settles it. A
+quote clearly on another subject, or undated, leaves a valid entry valid. Anything else — missing quote or date, the same D under both
 lists, two different answers — is **unresolved**: don't act on either version; put it in the final
 batch and show the conflict in one line. It goes in with a recommendation, unless hard to reverse,
 so a bare `evet` covers it too. A quote marked (paraphrased) is not the owner's words: recover it
@@ -101,7 +108,7 @@ lines in the next PR.
 
 ## Plan records
 
-New open decisions, Decided moves (owner's exact words, date), new binding
+New open decisions, Decided moves (owner's exact words, date), new or changed binding
 decisions from them, invariant changes (owner-ruled only), status corrections and the
 model-strategy record ride the next PR that lands, as the implementer's `Plan records` field,
 written by you verbatim; the reviewer gets the same field and blocks any plan record in the diff

@@ -4983,7 +4983,7 @@ class Release1029Test(unittest.TestCase):
                       "`references/final-report.md`)", self.ref("run-record.md"))
 
     def test_invariant_changes_ride_plan_records(self):
-        self.assertIn("New open decisions, Decided moves (owner's exact words, date), new binding "
+        self.assertIn("New open decisions, Decided moves (owner's exact words, date), new or changed binding "
                       "decisions from them, invariant changes (owner-ruled only), status "
                       "corrections and the model-strategy record ride the next PR that lands,",
                       self.ref("owner-decisions.md"))
@@ -7378,7 +7378,7 @@ class Release1067Test(unittest.TestCase):
             "Not searched → the sentence failed, consider a mechanical gate. Searched and still "
             "asked → wrong wording.",
             "### `tool-checks.sh` timeouts (1.0.66) — on evidence",
-            "Trigger: the timeouts recur while other hooks don't time out.",
+            "`onFailure: \"block\"` is no way out:",
             "### Reviewer waits: texts held back (1.0.66) — each on its own trigger",
             "Trigger: no verdict after a reviewer's script died.",
             "Trigger: no verdict from a manual reviewer after that hint."), watching)
@@ -7511,10 +7511,7 @@ class Release1069Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.69")
-        self.pinned(('<img alt="version 1.0.69" '
-                     'src="https://img.shields.io/badge/version-1.0.69-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1070Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 189. Owner answers that replace each other; retro and long-chain fixes from "
                  "the "
@@ -7537,16 +7534,11 @@ class Release1069Test(unittest.TestCase):
         text = self.ref("owner-decisions.md")
         entry = text[text.index("## Decided entry"):text.index("## Plan records")]
         self.pinned((
-            "Exception to both: an owner quote there with a later date answers the same question "
-            "differently (in doubt whether it is the same: yes). Its own words say that it "
-            "replaces "
-            "the older answer, or the plan marks the older one `replaced` → the later one is the "
-            "settled quote. Otherwise → **unresolved**: ask once, quoting both. Either way the "
-            "next "
+            "Otherwise → **unresolved**: ask once, quoting both. Either way the next "
             "`Plan records` marks each answer that no longer holds `replaced` (at the end of that "
             "entry or quote, its words unchanged; an answer so marked settles nothing and "
-            "contradicts nothing). A quote clearly on another subject, or undated, leaves a valid "
-            "entry valid.",), entry)
+            "contradicts nothing).", "A quote clearly on another subject, or undated, leaves a "
+            "valid entry valid."), entry)  # who wins: Release1070Test
         self.pinned(("blocks any plan record in the diff that doesn't match it. A `replaced` mark "
                      "(**Valid**) rides the same way.",), text[text.index("## Plan records"):])
         self.assertEqual(text.count("`replaced`"), 3)  # one meaning: no other use of the word
@@ -7567,6 +7559,64 @@ class Release1069Test(unittest.TestCase):
         self.pinned(("also applies as written there, but a brake that stops the release goes to "
                      "**Stop and report**, with no **A braked phase** consult.",),
                     self.read(".claude", "skills", "plugin-pipeline", "SKILL.md"))
+
+
+class Release1070Test(unittest.TestCase):
+    """1.0.70: a changed owner answer, also from the conversation, with the binding decision it
+    added; think-first's brief and last question in one chat message."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.70")
+        self.pinned(('<img alt="version 1.0.70" '
+                     'src="https://img.shields.io/badge/version-1.0.70-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 190. Changed owner answers, the think-first brief in chat, a faster commit "
+                 "check (1.0.70)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 189. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("Shown to fail if, after the fix, a run still asks step 7's question without "
+                     "the four parts in chat.",
+                     "Trigger: another `commit still running` line in `hook-timing.log`."),
+                    todo[:todo.index("## Done")])
+
+    def test_a_changed_owner_answer(self):
+        text = self.read(SKILLS, "manager", "references", "owner-decisions.md")
+        self.pinned(("yes, for this run; persist it with the next PR; it differs from a Decided "
+                     "one → **Valid**'s exception |",),
+                    text[text.index("## States"):text.index("## Already answered?")])
+        self.pinned((
+            "Exception to both: a later owner answer (a quote there with a later date, or the "
+            "owner's words in this conversation) answers the same question differently (in doubt "
+            "whether it is the same: yes). Its own words say that it replaces or changes the older "
+            "answer, it answers that very question, asked in this conversation or with the older "
+            "answer quoted, or the plan marks the older one `replaced` → the later one is the "
+            "settled quote (in this conversation: **Answered, not yet persisted**; if the question "
+            "did not quote the older answer, tell the owner in one line which one it replaces). "
+            "Otherwise → **unresolved**",
+            "If that entry has `Adds: B<n>`, the same `Plan records` rewrites B<n>, id kept, to "
+            "the later answer, or to `withdrawn (D<m>)` if that sets no rule; unfinished phases "
+            "citing B<n> get the later answer in `Rulings`; landed work built on it is named to "
+            "the owner, not reopened unasked. A question also under Open stays open whatever the "
+            "plan's quotes say: only an answer in this conversation settles it."),
+            text[text.index("## Decided entry"):text.index("## Plan records")])
+        self.pinned(("new or changed binding decisions from them,",),
+                    text[text.index("## Plan records"):text.index("## Asking the batch")])
+
+    def test_think_first_shows_the_brief_with_its_question(self):
+        think = self.read(SKILLS, "think-first", "SKILL.md")
+        self.pinned((
+            "Show in chat the brief's path, the goals with their done checks, Decided and Open; in "
+            "full, not a summary (on a phone the file can't be opened). End that same message with "
+            "one last question, as numbered text (a bare yes means the first), never through "
+            "`AskUserQuestion` (it can hide the text before it): commit and start / check it first "
+            "/ change something / add context;",),
+            think[think.index("## 7. Commit"):think.index("## 8. ")])
 
 
 if __name__ == "__main__":
