@@ -86,7 +86,8 @@ against run records, not measurements):
   takes the rows for work the owner asks for mid-run, in sequential runs too. It is reviewed and
   landed as a whole when a waiting row is next to start, 5 rows wait, 3 landed phases are not marked
   in the plan, or the run or its parallel phases end; no work starts from a row before it lands.
-  After an integration by merge, a **clean
+  What arrives while it is in review waits in the specification file of the next one, opened right
+  after the landing. After an integration by merge, a **clean
   integration** (merge integrations only: one merge commit on the reviewed head, `git rev-list
   --first-parent --count` 1, its tree equal to `git merge-tree --write-tree` of the default head and
   the reviewed SHA, generated code-map pages aside, and green validation) replaces the fresh review;

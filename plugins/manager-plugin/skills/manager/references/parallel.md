@@ -38,8 +38,8 @@ open. Per wave:
 - The plan stays out of the phase PRs: `Plan records: none`, no status line. A phase counts as
   `done` for scheduling once its PR is MERGED and the landed-tree check
   (4a) passes. Its status line and plan-row text (from its report) and any Plan records go at
-  its landing into the open plan-only PR (`plan-only-pr.md`). Generated code-map pages stay in the
-  phase PRs.
+  its landing into the open plan-only PR (`plan-only-pr.md`); a phase landing during that PR's
+  review: into the next one. Generated code-map pages stay in the phase PRs.
   Write each run-record line in the same turn as that landing's ledger comment, through
   `scripts/record_row.py` with the phase's agent ids (`references/run-record.md`).
 - Land order: least path overlap with the other open phases

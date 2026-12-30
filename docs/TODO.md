@@ -7292,27 +7292,35 @@ Each item in its smallest form.
 
 ### 192. One open plan PR collects new work and statuses; status answers come from the plan (1.0.72)
 
-- **Source**: a manager's own report of one long parallel run, in which nine PRs landed after the last
-  plan update. Cause: the plan PR had no due moment while phases kept starting, and work the owner
-  asked for mid-run had no "row first" trigger.
-- **The open plan PR** (`plan-only-pr.md`): at most one per run. It collects, unreviewed, the rows for
-  work no plan row covers and, in parallel phases, the landed statuses; the orchestrator writes it in
-  its own clone. It is reviewed and landed as a whole when a waiting row is next to start, 5 rows
-  wait, 3 landed phases are not marked in the plan, or the run or its parallel phases end. No work
-  starts from a row that is not on the default branch. A new session shows the owner once the rows
-  whose owner words it doesn't hold.
-- **Status answers** (`dispatch.md`, `establish-state.md`): from the plan's open rows, the open plan PR
-  and the landed PRs in neither, never from notes; a command lists the open rows of a table plan.
-- **Landed but unmarked** (`establish-state.md`, item 5): a search for the run's PRs merged since the
-  plan last changed; its count makes the plan PR due.
+- **Source**: a manager's own report of one long parallel run, in which nine PRs landed after the
+  last plan update. Cause: the plan PR had no due moment while phases kept starting, and work the
+  owner asked for mid-run had no "row first" trigger.
+- **The open plan PR** (`plan-only-pr.md`): at most one per run. It collects, unreviewed, the rows
+  for work no plan row covers and, in parallel phases, the landed statuses; the orchestrator writes
+  it in its own clone. It is reviewed and landed as a whole when a waiting row is next to start, 5
+  rows wait, 3 landed phases are not marked in the plan, or the run or its parallel phases end. No
+  work starts from a row that is not on the default branch. What arrives while it is in review
+  (rows, landed statuses) goes at once into the next one's specification file; the file's name
+  carries the run id, so a new session without a handoff finds it. A new session shows the owner
+  once the rows whose owner words it doesn't hold. At the run's end a ready row in it sends the run
+  back to scheduling.
+- **Status answers** (`dispatch.md`, `establish-state.md`): from the plan's open rows, the open plan
+  PR and the waiting specification files, and the landed PRs in neither, never from notes; a command
+  lists the open rows of a table plan.
+- **Landed but unmarked** (`establish-state.md`, item 5): a search, not limited to one run id, for
+  the PRs merged since the PR that last changed the plan was opened (from its landing on, it missed
+  what landed during its review); the unmarked ones make the plan PR due.
 - **Rides along** (`brief-plan-only.md`): what quoted owner words change in goal, scope or binding
-  decisions is no contradiction; a landed PR or a review finding counts as a source.
-- **Checked on real data, read-only**: the search listed the nine unmarked PRs and the plan PR; the
-  row command 25 open rows. It misses a row whose status is not at the end, as its text says.
-- **Not tried** in any session: the open plan PR itself, and whether a coordinator that skipped rules
-  keeps this one.
+  decisions is no contradiction; the Plan change stands for `Plan records`, for each entry with a
+  source (a landed PR, a review finding or a phase report counts as one).
+- **Checked on real data, read-only**: a search by run id listed the nine unmarked PRs and the plan
+  PR, the row command 25 open rows; both commands were changed after that in the review round, then
+  run on this repository and on made-up rows. A row whose status is not in the last cell is missed,
+  as the text says.
+- **Not tried** in any session: the open plan PR itself, and whether a coordinator that skipped
+  rules keeps this one.
 - Tests: `Release1072Test`, a table-plan case in `StepZeroCommandTest`; the 1.0.71 version pin is
-  relaxed. Ceilings lowered: `parallel.md` 8304 -> 8228, `parallel-settings.md` 5811 -> 5802.
+  relaxed. Ceilings lowered: `parallel.md` 8304 -> 8288, `parallel-settings.md` 5811 -> 5808.
 
 ## Rejected
 

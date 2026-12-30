@@ -1485,8 +1485,8 @@ class Release0969Test(unittest.TestCase):
     def test_handoff_lines_go_into_the_notes_at_once(self):
         self.assertIn("A session the owner started with a `/session-handoff` file writes that "
                       "file's `Owner standing:`, model-strategy, `Merge approval`, `Landing "
-                      "method:`, `Parallel phases:` and `Integration approval:` lines into its notes "
-                      "at once (the last two as `parallel-settings.md` says).",
+                      "method:`, `Plan PR:`, `Parallel phases:` and `Integration approval:` "
+                      "lines into its notes at once (the last two as `parallel-settings.md` says).",
                       self.texts["establish-state.md"])
 
     def test_session_checks_settled_in_the_handoff_are_skipped(self):
@@ -6629,7 +6629,8 @@ class Release1056Test(unittest.TestCase):
             "the `Integrate ... by <method>` message of a phase dispatched before the owner's yes.",
             "never the shared checkout (a worktree: the briefs' `brief-worktrees.md` rules)",
             "Its status line and plan-row text (from its report) and any Plan records go at its "
-            "landing into the open plan-only PR (`plan-only-pr.md`)."), self.ref("parallel.md"))
+            "landing into the open plan-only PR (`plan-only-pr.md`); a phase landing during that "
+            "PR's review: into the next one."), self.ref("parallel.md"))
         self.pinned((  # moved to parallel-settings.md in 1.0.57
             "a bare yes accepts these items only, nothing else asked there; only a yes starts "
             "parallel phases; none given → sequential, say so once:",
@@ -6743,8 +6744,8 @@ class Release1057Test(unittest.TestCase):
             "the approval lapses (**Already on**); no rule reserves it → no approval needed.",
             "more agents running → stop none. A limit from **Memory low** is never saved.",
             "add `; closing` to the line: start no new phase, bring the open ones to their end by "
-            "the same rules, then remove the line after the open plan-only PR lands (none open → "
-            "at once)",
+            "the same rules, then remove the line once every waiting status and row has landed "
+            "(none → at once)",
             "The file stays; the next run is sequential unless the owner asks again."), text)
         for name, home in (("Locks", "parallel.md"), ("Memory low", "parallel.md")):
             self.assertIn("**%s**" % name, text)
@@ -7642,8 +7643,7 @@ class Release1071Test(unittest.TestCase):
     def test_the_places_around_a_changed_owner_answer(self):
         plan_only = self.read(SKILLS, "manager", "references", "brief-plan-only.md")
         self.pinned(("or contradicts the plan's goal, scope or binding decisions (what the "
-                     "Plan change changes in these on quoted owner words is no contradiction, and "
-                     "counts as matching `Plan records`).",),
+                     "Plan change changes in these on quoted owner words is no contradiction).",),
                     plan_only[plan_only.index("**Reviewer**"):])
         self.pinned(("Plan records: <exact entries: open decisions, Decided moves, new/changed "
                      "binding decisions, invariant changes (owner-ruled only),",),
@@ -7705,22 +7705,37 @@ class Release1072Test(unittest.TestCase):
             "rulings file.",
             "- **You write it**: bookkeeping, not implementing. Use a clone of your own outside "
             "every repository, never the shared checkout;",
-            "with the owner's words verbatim and dated; for a status, the landed PR.",
-            "rows <ids>; check before each new phase if due`.",
+            "- **Specification file** `~/.claude/manager-runs/notes/<run-id>-plan-<k>.md` (`k` counts "
+            "the run's), grown with each change: the entry as **The PR** describes it, with its "
+            "source: the owner's words verbatim and dated; for a status, the landed PR.",
+            "`Plan PR: <#<n> | none>; clone <path | none>; specification <path>; next <path | "
+            "none>; rows <ids>; check before each new phase if due`.",
             "- **Due** when a row in it is next to start or a change in it must land first, 5 rows "
-            "wait, `establish-state.md` item 5's list holds 3 landed PRs, or the run or its "
-            "parallel phases end. Until then it is no open phase, takes no agent slot, and gets no "
-            "review or integration.",
-            "- **When due** (sequential: between two phases) retitle it, bring it to the default "
-            "head by the **Integration method**, and go on at loop step 2 in the implementer's "
+            "wait, `establish-state.md` item 5 finds 3 landed PRs the plan doesn't mark, or the "
+            "run or its parallel phases end. Until then it is no open phase, takes no agent "
+            "slot, and gets no review or integration.",
+            "- **When due** (sequential: between two phases) retitle it `Plan: waiting rows` (it "
+            "is in review now), bring it to the default head by the **Integration "
+            "method**, and go on at loop step 2 in the implementer's "
             "place, fix rounds and integrations included.",
-            "Add nothing until it lands; new rows then open the next one.",
-            "- **New session:** a row whose owner words are not in this conversation or a handoff "
-            "file: show it to the owner once, with the gate's message; a yes restores it.",
-            "keep the specification file alone, marked `not reviewed`; when due, send it as a "
-            "plan-only PR by an implementer."),
+            "- **In review, add nothing to it.** What comes until it lands (a row, a landed status, "
+            "a Plan record) goes at once, with its source, into the next one's specification file, "
+            "`next` on the notes line; right after the landing that file opens the next one.",
+            "- **After a compaction** the files on the notes line stand.",
+            "- **New session:** the files of an earlier run (its id: `establish-state.md`, item 5) "
+            "hold what waits: put them on your notes line; none here → write one from the PR's "
+            "diff. An entry the plan already has is dropped. A row whose owner words are not in "
+            "this conversation or a handoff file: show it to the owner once, with the gate's "
+            "message; a yes restores it.",
+            "keep the specification file alone, marked `not reviewed` (notes line: `Plan PR: "
+            "none`); when due, send it as a plan-only PR by an implementer, new entries going to "
+            "the next file as above."),
             text[text.index("## The open plan PR"):text.index("## The PR")])
-        self.pinned(("scope or binding decisions beyond what quoted owner words change.",),
+        self.pinned(("scope or binding decisions beyond what quoted owner words change.",
+                     "taken only from the plan, the owner's words and the other sources "
+                     "`brief-plan-only.md` names.",
+                     "has nothing in the specification without such a source,",
+                     "A resumed plan-only PR (not the open plan PR) gets a fresh"),
                     text[text.index("## The PR"):])
 
     def test_the_places_that_lead_to_it(self):
@@ -7731,8 +7746,13 @@ class Release1072Test(unittest.TestCase):
             "(the implementer brief's step 1: `plan.py`; none: **Plan-only PR**)",
             "(parallel phases: the open plan-only PR). With"), skill)
         self.pinned(("- an open plan-only PR (`phase/plan-*`) → titled `Plan: waiting rows`: "
-                     "`plan-only-pr.md`, **The open plan PR**, parked until due; any other: resume "
-                     "it like a phase",), self.ref("establish-state.md"))
+                     "`plan-only-pr.md`, **The open plan PR**, parked until due (title without "
+                     "`(not reviewed)`: in review, so loop step 2); any other: resume it like a "
+                     "phase",
+                     "- no such PR, but a specification file on the `Plan PR:` notes line, or "
+                     "`~/.claude/manager-runs/notes/<run-id>-plan-*.md` of a run id listed above "
+                     "or in an open PR, with entries the plan lacks → `plan-only-pr.md`, **The "
+                     "open plan PR**;"), self.ref("establish-state.md"))
         self.pinned(("`plan-<PR number>` (you wrote it: `--no-agents \"own edit\"`, its reviewers "
                      "with `--review-agent`).",), self.ref("run-record.md"))
         self.pinned(("Plan-only PRs use the same two (the open plan PR: you and a reviewer).",
@@ -7740,12 +7760,20 @@ class Release1072Test(unittest.TestCase):
                     self.ref("dispatch.md"))
         self.pinned(("land one plan-only bookkeeping PR (the open plan PR, if there is one).",),
                     self.ref("owner-decisions.md"))
-        self.pinned(("An open plan PR lands now too (`plan-only-pr.md`).",),
+        self.pinned(("An open plan PR, or a specification file that waits without one, lands now "
+                     "too (`plan-only-pr.md`), and so does the next one, until nothing waits. A "
+                     "ready row in a landed one → no report: back to **Phases and scheduling**.",),
                     self.ref("final-report.md"))
-        self.pinned(("a status's source is its landed PR, a fix phase's the review finding)",),
+        self.pinned(("or the specification holds an entry without its source: the plan, quoted "
+                     "owner words, a status's landed PR, a fix phase's review finding, or the phase "
+                     "report that raised an open decision or a `blocked` status)",
+                     "The Plan change stands for `Plan records`: every sourced entry in it, a "
+                     "landed status included, matches them, whatever that field says."),
                     self.ref("brief-plan-only.md"))
         docs = self.read("docs", "how-manager-works.md")
-        self.pinned(("no work starts from a row before it lands.",), docs)
+        self.pinned(("no work starts from a row before it lands.",
+                     "What arrives while it is in review waits in the specification file of the "
+                     "next one, opened right after the landing."), docs)
         for name in sorted(os.listdir(os.path.join(SKILLS, "manager", "references"))):
             self.assertNotIn("wave's plan-only PR", self.ref(name), name)
         for text in (skill, docs):
@@ -7755,18 +7783,28 @@ class Release1072Test(unittest.TestCase):
     def test_status_comes_from_the_rows(self):
         self.pinned((
             "What is done, left or planned is never answered from notes or memory: list the open "
-            "rows of the default branch's plan, what the open plan PR adds, and the landed PRs in "
+            "rows of the default branch's plan, what the open plan PR and the specification "
+            "files on the `Plan PR:` notes line add (not reviewed), and the landed PRs in "
             "neither (`establish-state.md`, items 3 and 5); read the whole row asked about, and "
             "name its id.",), self.ref("dispatch.md"))
         self.pinned((
             "(a plan row by its id, to be read then, never retold)",
-            "Phases kept as table rows show no status there: list the open rows (status at the "
-            "row's end; else adapt the pattern until a row you know is open shows):",
-            "mark it done in the next PR (parallel: the open plan-only PR). `<time>` = `git log -1 "
-            "--format=%cI origin/<default> -- <plan-path>`, then `gh pr list --state merged "
-            "--limit 100 --search '\"<run-id>\" in:body merged:>=<time>' --json number,title` "
-            "(MCP: the same search), the plan-only PR itself not counted. Compare by content, not "
-            "only by id. A PR missing from the run record gets its row now;"),
+            "Phases kept as table rows show no status there: list the open rows, id and "
+            "status (the status in the last cell; else, or when a row you know is open is missing, "
+            "adapt the pattern):",
+            "mark it done in the next PR (parallel: the open plan-only PR). List what merged, "
+            "with its run id, since the PR that last changed the plan was opened (its landing time "
+            "would hide what landed during its review):",
+            "sha=$(git log -1 --format=%H origin/<default> -- <plan-path>)",
+            "since=$(gh api \"repos/{owner}/{repo}/commits/$sha/pulls\" --jq '.[0].created_at // "
+            "empty')",
+            "gh pr list --state merged --limit 100 --search \"merged:>=${since:?no PR}\" \\ "
+            "--json number,title,body \\ --jq '.[] | \"#\\(.number) \\([.body | "
+            "scan(\"R20[0-9-]{13}\")][0] // \"-\") \\(.title)\"'",
+            "(MCP: the same steps; `no PR`, a direct commit: take the plan commit before it.) "
+            "Compare by content, not only by id: plan-only PRs, PRs of no phase and phases the "
+            "plan already marks don't count. A PR of this run missing from the run record gets its "
+            "row now;"),
             self.ref("establish-state.md"))
 
 

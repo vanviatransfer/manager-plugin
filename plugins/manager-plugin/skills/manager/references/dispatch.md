@@ -173,7 +173,8 @@ Never print whole files or long logs: read exit codes, and reports and logs with
 `head` or `tail` and a line cap; git with `--stat`, `--name-only`, `--oneline`, `-n`. Owner side
 questions mid-run: answer short ones directly; one that needs research goes to a researcher, and you
 relay only its summary. What is done, left or planned is never answered from notes or memory: list
-the open rows of the default branch's plan, what the open plan PR adds, and the landed PRs in
+the open rows of the default branch's plan, what the open plan PR and the
+specification files on the `Plan PR:` notes line add (not reviewed), and the landed PRs in
 neither (`establish-state.md`, items 3 and 5); read the whole row asked about, and name its id. An
 environment agents may not start (a Docker stack and the like): you or
 the owner start it once; then one agent at a time holds it (**Exclusive resources**) and uses it

@@ -14,7 +14,9 @@ validation stayed `not run`: still open, not reviewed (review-round.md **Unrun a
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR. An
-open plan PR lands now too (`plan-only-pr.md`).
+open plan PR, or a specification file that waits without one, lands now too (`plan-only-pr.md`), and
+so does the next one, until nothing waits. A ready row in a landed one → no report: back to
+**Phases and scheduling**.
 
 After the plan records step, landed or not: a clean shared checkout not at
 `origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching

@@ -13,8 +13,9 @@ owner's words); don't translate unchanged text unless the Plan change says so.
 **Reviewer**, instead of the phase-PR review: blocker if the diff isn't exactly the Plan change (a
 specification: the draft doesn't realize it, adds scope, decisions or acceptance beyond it, lacks
 a phase's objective, scope, `Depends on`, risk, acceptance or validation, or the specification
-holds content with no source in the plan or the owner's words; a status's source is its landed PR, a
-fix phase's the review finding), touches anything else, or
-contradicts the plan's goal, scope or binding decisions (what the Plan change changes in
-these on quoted owner words is no contradiction, and counts as matching `Plan records`). No `<code
-map> check`.
+holds an entry without its source: the plan, quoted owner words, a status's landed PR, a fix phase's
+review finding, or the phase report that raised an open decision or a `blocked` status), touches
+anything else, or contradicts the plan's goal, scope or binding decisions (what the Plan change
+changes in these on quoted owner words is no contradiction). The Plan change stands for `Plan
+records`: every sourced entry in it, a landed status included, matches them, whatever that field
+says. No `<code map> check`.
