@@ -643,8 +643,9 @@ class SizeCeilingTest(unittest.TestCase):
         1.0.59: parallel-settings.md raised (5195 -> 5811) for phases handed over by a session
         handoff.
         1.0.72: lowered (parallel.md 8304 -> 8288, parallel-settings.md 5811 -> 5808): the wave's
-        plan-only PR became the open one, whose rules are in plan-only-pr.md."""
-        for name, chars in (("parallel.md", 8288), ("brief-parallel.md", 3971),
+        plan-only PR became the open one, whose rules are in plan-only-pr.md.
+        1.0.73: parallel.md lowered (8288 -> 8262); how a row is written stands in run-record.md."""
+        for name, chars in (("parallel.md", 8262), ("brief-parallel.md", 3971),
                             ("parallel-settings.md", 5808), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
@@ -1213,7 +1214,7 @@ class LightReviewTierTest(unittest.TestCase):
         dispatch = self.texts["dispatch.md"]
         for rule in ("Tiny changes (copy, markup, a one-line fix) are never their own phase.",
                      "you may merge at most 3 pending phases into one batched phase when all are "
-                     "not started, consecutive from the lowest-numbered ready phase (no jumping "
+                     "not started, consecutive from the ready phase next to start (no jumping "
                      "the schedule), independent of each other",
                      "expected to be small from their plan text (the diff gate still decides "
                      "light or full review), in the same area and of the same `Risk:` level.",

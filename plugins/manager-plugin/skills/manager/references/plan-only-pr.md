@@ -34,9 +34,10 @@ row that is not on the default branch, nor from a notes or rulings file.
   `Repository: <owner>/<repo>` in small letters; once its PR lands, `Landed: #<n>` replaces it.
 - Notes line: `Plan PR: <#<n> | none>; clone <path | none>; specification <path>; next <path |
   none>; rows <ids>; check before each new phase if due`.
-- **Due** when a row in it is next to start or a change in it must land first, 5 rows wait,
-  `establish-state.md` item 5 finds 3 landed PRs the plan doesn't mark, or the run or its parallel
-  phases end. Until then it is no open phase, takes no agent slot, and gets no review or
+- **Due** when a row in it is next to start (one the owner wants now: at once) or a change in
+  it must land first, 5 rows wait, `establish-state.md` item 5 finds 3 landed PRs the plan doesn't
+  mark, or the run or its parallel phases end (not at the owner's stop:
+  `final-report.md`). Until then it is no open phase, takes no agent slot, and gets no review or
   integration.
 - **When due** (sequential: between two phases) retitle it `Plan: waiting rows` (it is in review
   now), bring it to the default head by the **Integration method**, and go on at loop step 2 in the

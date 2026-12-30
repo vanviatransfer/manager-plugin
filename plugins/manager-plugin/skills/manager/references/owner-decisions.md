@@ -115,8 +115,8 @@ written by you verbatim; the reviewer gets the same field and blocks any plan re
 that doesn't match it. A `replaced` mark (**Valid**) rides the same way. When a dispatch's `Rulings`
 quote an owner answer to an open decision, put its Decided move in that dispatch's `Plan records`:
 the implementer quotes `Rulings` only in its own phase's row. Before the final report, if anything
-is still unpersisted, land one plan-only bookkeeping PR (the open plan PR, if there is one). If no
-branch or checkout is free for it (a
+is still unpersisted, land one plan-only bookkeeping PR (the open plan PR, if there is one;
+exceptions: `final-report.md`). If no branch or checkout is free for it (a
 designated branch holding a blocked phase's work, or a shared checkout holding uncommitted or
 unpushed work), the final report is the record instead; say so.
 
