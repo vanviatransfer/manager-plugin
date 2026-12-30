@@ -28,9 +28,10 @@ open. Per wave:
 - **No waiting.** Act on each return by itself: its review, its fix round after CHANGES REQUIRED
   or its landing starts at once.
 - **Start order**, when a slot is free: first waiting work of open phases, the closest to landing
-  first (a review before a fix round); then the ready phase that the most unfinished phases depend
-  on, directly or not; a tie → the lowest-numbered. The lowest-numbered-ready order (**Phases and
-  scheduling**) yields to this and to the land order below only inside a wave.
+  first (a review before a fix round); then a ready phase the owner wants now, else the one that
+  the most unfinished phases depend on, directly or not; a tie → the lowest-numbered. The
+  lowest-numbered-ready order (**Phases and scheduling**) yields to this and to the land order
+  below only inside a wave.
 - Each is a normal `manager-plugin:implementer` dispatch (never `manager-plugin:worker`) with the
   implementer brief's fields plus `Parallel: yes` (the reviewer's too), its own branch and PR, and
   its own review (or light gate), exact-SHA verdict and landing. Project-specific rules go into the
@@ -40,8 +41,8 @@ open. Per wave:
   (4a) passes. Its status line and plan-row text (from its report) and any Plan records go at
   its landing into the open plan-only PR (`plan-only-pr.md`); a phase landing during that PR's
   review: into the next one. Generated code-map pages stay in the phase PRs.
-  Write each run-record line in the same turn as that landing's ledger comment, through
-  `scripts/record_row.py` with the phase's agent ids (`references/run-record.md`).
+  Write each run-record line in the same turn as that landing's ledger comment
+  (`references/run-record.md`).
 - Land order: least path overlap with the other open phases
   first, then the smallest diff (`git diff --shortstat`).
 - Each landing makes the other open phases stale. One still being implemented or fixed takes the

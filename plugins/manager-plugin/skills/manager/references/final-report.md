@@ -1,7 +1,7 @@
 # Final report
 
-Read by the manager skill when no ready phase is left, before the final report (**Stop
-conditions**).
+Read by the manager skill when no ready phase is left or the owner ends the run, before the final
+report (**Stop conditions**).
 
 Light-checked changes with no full review after them → first the run-end audit
 (`references/review-round.md`, **Run-end audit**); a real defect it finds becomes a fix phase, so
@@ -16,7 +16,9 @@ Plan records still unpersisted (an owner's answer, a status correction) → firs
 `references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR. An
 open plan PR, or a specification file that waits without one, lands now too (`plan-only-pr.md`), and
 so does the next one, until nothing waits. A ready row in a landed one → no report: back to
-**Phases and scheduling**.
+**Phases and scheduling**. Two exceptions: the owner ended the run → start and land nothing more
+unless their words ask for it; a plan PR blocks → open no next one. Either way the waiting files
+stay, and the report names what waits in them.
 
 After the plan records step, landed or not: a clean shared checkout not at
 `origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching
@@ -26,6 +28,7 @@ the end-of-run steps that skipped with it (the self-training grep, `due` and `ch
 
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report, after the run-end audit, any fix phase it creates and the plan records PR.
+The owner ended the run → no pass.
 
 Before the final report, read the Risks or Deviations section of a phase's report file only when
 its short return's line of that name is not `none` (the working-notes line step 2 keeps).

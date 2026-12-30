@@ -58,7 +58,7 @@ against run records, not measurements):
 - **Series mode:** up to 3 ready, independent, same-shape `standard` phases may run on one
   implementer one after another, each from the default head on its own branch and PR. Every PR
   still gets its own fresh reviewer, exact-SHA verdict and landing, never one verdict for several.
-  The series stops at a rotation, a blocked phase or an owner decision.
+  The series stops at a rotation, a blocked phase, an owner decision or a phase the owner wants now.
 - **Size-only re-split (1.0.28):** an implementer that returns `BLOCKED` only because its phase is
   too big for one PR gets one re-dispatch that splits the same phase into sequential steps within
   its existing acceptance, as commits on the same branch and PR (a fresh implementer per step when
@@ -84,8 +84,12 @@ against run records, not measurements):
   `brief-parallel.md`). Phase PRs leave the plan alone; their statuses collect, unreviewed, in one
   open plan-only PR, and a merged phase counts as done for scheduling. Since 1.0.72 that PR also
   takes the rows for work the owner asks for mid-run, in sequential runs too. It is reviewed and
-  landed as a whole when a waiting row is next to start, 5 rows wait, 3 landed phases are not marked
-  in the plan, or the run or its parallel phases end; no work starts from a row before it lands.
+  landed as a whole when a waiting row is next to start (at once if the owner wants it now), 5 rows
+  wait, 3 landed phases are not marked in the plan, or the run or its parallel phases end; no work
+  starts from a row before it lands. Since 1.0.73 a ready phase the owner wants now goes before the
+  usual order, without interrupting an open phase; and when the owner ends the run, nothing more
+  starts or lands: what waits stays in its file, the final report names it, and a new session looks
+  for it.
   What arrives while it is in review waits in the specification file of the next one, opened right
   after the landing. After an integration by merge, a **clean
   integration** (merge integrations only: one merge commit on the reviewed head, `git rev-list

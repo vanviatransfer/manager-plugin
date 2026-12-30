@@ -46,7 +46,7 @@ End the turn only as **Stop conditions** says; a message never ends it.
 - **Sequential phases.** Phases run one at a time on the shared checkout (owner-ordered parallel
   phases: `references/parallel.md`). A blocked phase doesn't stop the run: the next ready phase
   follows. Exception: with a single designated push branch, a phase that blocks after pushing
-  unmerged work occupies the only branch, so no later phase can start (never stack on or discard
+  unmerged work occupies it, so no later phase can start (never stack on or discard
   unreviewed work); stop and report it. The same holds when the shared checkout holds work an agent
   left uncommitted or unpushed (loop step 2).
 
@@ -126,8 +126,8 @@ dispatching, reviewing or resuming one, read `references/plan-only-pr.md`.
 `Depends on` phase is `done` (parallel: once merged); and no unresolved decision blocks it.
 A phase that blocks (owner decision, tripped brake, refused landing, environment failure) blocks its
 transitive dependents only. A phase without a `Depends on` line depends on the phase
-before it, unless independence is plain from scope. Always pick the
-lowest-numbered ready phase.
+before it, unless independence is plain from scope. Pick a ready
+phase the owner wants now, else the lowest-numbered.
 
 ## The loop, per phase
 
@@ -141,8 +141,7 @@ Research on for it, or its section shows an unverified or hard-to-reverse approa
 the agent id: fix rounds go to the same agent until **Rotation** (4b).
 
 ### 2. Verify the report and the candidate
-Read `references/verify-candidate.md`. Then fetch `<default>` and `<branch>` and check
-yourself:
+Read `references/verify-candidate.md`. Then fetch `<default>` and `<branch>` and check:
 - the **candidate SHA** is GitHub's `headRefOid`, never the report's; if they differ, find out why
   before review;
 - `git merge-base --is-ancestor <base-sha> <candidate>` holds, and the base ref is the default;
@@ -160,7 +159,7 @@ No report at all → `references/no-report.md`.
 Read `references/review-round.md` (the light gate, the values to note, the ledger).
 
 Dispatch a **new** reviewer with its brief's dispatch fields: it reads the phase's plan section and
-the project rules at the base SHA itself, so the candidate cannot redefine its own acceptance.
+the project rules at the base SHA itself, so the candidate cannot redefine its acceptance.
 Never send the implementer's report, the PR description's claims or earlier reviews.
 
 Accept the verdict only if all hold:
@@ -189,7 +188,7 @@ Right before landing:
    otherwise the review is stale → step 2.
 2. Check that the project's landing method is allowed and usable here (`references/landing.md`).
    Not so → block that landing (below), record why.
-3. **Does the reviewed candidate contain the current default head?**
+3. **Does the candidate contain the current default head?**
    `git merge-base --is-ancestor origin/<default> <reviewed-sha>`. A landing that keeps the
    branch's commits (rebase merge, fast-forward push): first the linear-history check in
    `references/landing.md`.
@@ -265,7 +264,8 @@ execution needs. Auto mode never replaces an owner question: ask it and wait.
 ## Stop conditions
 
 End the turn only for a question that blocks all work (the model-strategy gate, the code-map
-questions, the plan's location, a new plan's approval), or when no ready phase is left; say which:
+questions, the plan's location, a new plan's approval), or when no ready phase is left or
+the owner ends the run; say which:
 - the plan is complete;
 - every remaining phase is blocked (owner decisions, tripped brakes, refused landings);
 - the environment is persistently broken after one repair attempt, the shared checkout holds

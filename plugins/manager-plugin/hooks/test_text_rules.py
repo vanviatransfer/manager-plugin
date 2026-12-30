@@ -385,7 +385,7 @@ class Release0953Test(unittest.TestCase):
                        "once its PR is MERGED and the landed-tree check (4a) passes",
                        "Generated code-map pages stay in the phase PRs.",
                        "Write each run-record line in the same turn as that landing's ledger "
-                       "comment, through `scripts/record_row.py`",
+                       "comment (`references/run-record.md`).",
                        "least path overlap with the other open phases first, then "
                        "the smallest diff",
                        "and no single designated push branch",
@@ -6508,8 +6508,8 @@ class Release1055Test(unittest.TestCase):
             "- **No waiting.** Act on each return by itself: its review, its fix round after "
             "CHANGES REQUIRED or its landing starts at once.",
             "first waiting work of open phases, the closest to landing first (a review before a fix "
-            "round); then the ready phase that the most unfinished phases depend on, directly or "
-            "not; a tie → the lowest-numbered."), self.ref("parallel.md"))
+            "round); then a ready phase the owner wants now, else the one that the most "
+            "unfinished phases depend on, directly or not; a tie → the lowest-numbered."), self.ref("parallel.md"))
 
     def test_hand_over_and_base(self):
         self.pinned((
@@ -7676,10 +7676,7 @@ class Release1072Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.72")
-        self.pinned(('<img alt="version 1.0.72" '
-                     'src="https://img.shields.io/badge/version-1.0.72-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1073Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 192. One open plan PR collects new work and statuses; status answers come "
                  "from the plan (1.0.72)")
@@ -7712,9 +7709,9 @@ class Release1072Test(unittest.TestCase):
             "lands, `Landed: #<n>` replaces it.",
             "`Plan PR: <#<n> | none>; clone <path | none>; specification <path>; next <path | "
             "none>; rows <ids>; check before each new phase if due`.",
-            "- **Due** when a row in it is next to start or a change in it must land first, 5 rows "
-            "wait, `establish-state.md` item 5 finds 3 landed PRs the plan doesn't mark, or the "
-            "run or its parallel phases end. Until then it is no open phase, takes no agent "
+            "- **Due** when a row in it is next to start (one the owner wants now: at once) or a "
+            "change in it must land first, 5 rows wait, `establish-state.md` item 5 finds 3 landed PRs the plan doesn't mark, or the "
+            "run or its parallel phases end (not at the owner's stop: `final-report.md`). Until then it is no open phase, takes no agent "
             "slot, and gets no review or integration.",
             "- **When due** (sequential: between two phases) retitle it `Plan: waiting rows` (it "
             "is in review now), bring it to the default head by the **Integration "
@@ -7751,7 +7748,7 @@ class Release1072Test(unittest.TestCase):
                      "`plan-only-pr.md`, **The open plan PR**, parked until due (title without "
                      "`(not reviewed)`: in review, so loop step 2); any other: resume it like a "
                      "phase",
-                     "- no such PR, but a specification file on the `Plan PR:` notes line, or "
+                     "- with or without such a PR, a specification file on the `Plan PR:` notes line, or "
                      "one this lists (this repository's files that still wait, whatever run "
                      "wrote them; the name in small letters), with entries the plan lacks → "
                      "`plan-only-pr.md`, **The open plan PR**:"), self.ref("establish-state.md"))
@@ -7760,7 +7757,8 @@ class Release1072Test(unittest.TestCase):
         self.pinned(("Plan-only PRs use the same two (the open plan PR: you and a reviewer).",
                      "for validation or integration (the open plan PR: you, `plan-only-pr.md`),"),
                     self.ref("dispatch.md"))
-        self.pinned(("land one plan-only bookkeeping PR (the open plan PR, if there is one).",),
+        self.pinned(("land one plan-only bookkeeping PR (the open plan PR, if there is one; "
+                     "exceptions: `final-report.md`).",),
                     self.ref("owner-decisions.md"))
         self.pinned(("An open plan PR, or a specification file that waits without one, lands now "
                      "too (`plan-only-pr.md`), and so does the next one, until nothing waits. A "
@@ -7818,6 +7816,69 @@ class Release1072Test(unittest.TestCase):
             "plan already marks don't count. A PR of this run missing from the run record gets its "
             "row now;"),
             self.ref("establish-state.md"))
+
+
+class Release1073Test(unittest.TestCase):
+    """1.0.73: a ready phase the owner wants now goes first; when the owner ends the run nothing
+    more starts or lands, and what waits stays in its file, where a new session finds it."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+    ref = Release1072Test.ref
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.73")
+        self.pinned(('<img alt="version 1.0.73" '
+                     'src="https://img.shields.io/badge/version-1.0.73-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 193. Work wanted now goes first; a stop leaves waiting rows in their file "
+                 "(1.0.73)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 192. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("`git log -2 ... | tail -1` (one plan change further back). Trigger: the next "
+                     "retro finds a landing never marked.",), todo[:todo.index("## Done")])
+
+    def test_work_the_owner_wants_now_goes_first(self):
+        skill = self.read(SKILLS, "manager", "SKILL.md")
+        self.pinned(("Pick a ready phase the owner wants now, else the lowest-numbered.",),
+                    skill[skill.index("## Phases and scheduling"):skill.index("## The loop")])
+        self.assertNotIn("Always pick the", skill)
+        self.pinned(("then a ready phase the owner wants now, else the one that the most",),
+                    self.ref("parallel.md"))
+        self.pinned(("next to start (one the owner wants now: at once) or a change",),
+                    self.ref("plan-only-pr.md"))
+        self.pinned(("The series stops at a **Rotation**, a phase that blocks, an owner decision or "
+                     "a phase the owner wants now (a",
+                     "consecutive from the ready phase next to start (no jumping the schedule)"),
+                    self.ref("dispatch.md"))
+        self.pinned(("is next to start (at once if the owner wants it now), 5 rows wait,",
+                     "an owner decision or a phase the owner wants now."),
+                    self.read("docs", "how-manager-works.md"))
+
+    def test_a_stop_lands_nothing_and_loses_nothing(self):
+        skill = self.read(SKILLS, "manager", "SKILL.md")
+        self.pinned(("or when no ready phase is left or the owner ends the run; say which:",),
+                    skill[skill.index("## Stop conditions"):])
+        self.pinned(("Read by the manager skill when no ready phase is left or the owner ends the "
+                     "run, before the final report",
+                     "back to **Phases and scheduling**. Two exceptions: the owner ended the run → "
+                     "start and land nothing more unless their words ask for it; a plan PR blocks "
+                     "→ open no next one. Either way the waiting files stay, and the report names "
+                     "what waits in them.",
+                     "and the plan records PR. The owner ended the run → no pass."),
+                    self.ref("final-report.md"))
+        self.pinned(("phases end (not at the owner's stop: `final-report.md`).",),
+                    self.ref("plan-only-pr.md"))
+        self.pinned(("if there is one; exceptions: `final-report.md`).",),
+                    self.ref("owner-decisions.md"))
+        self.pinned(("- with or without such a PR, a specification file on the `Plan PR:` notes "
+                     "line,",), self.ref("establish-state.md"))
+        self.pinned(("when the owner ends the run, nothing more starts or lands: what waits stays "
+                     "in its file, the final report names it, and a new session looks for it.",),
+                    self.read("docs", "how-manager-works.md"))
 
 
 if __name__ == "__main__":

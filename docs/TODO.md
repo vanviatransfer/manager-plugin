@@ -700,6 +700,11 @@ says it was not the first time. A yes there approves a text the owner has not se
   Trigger: a second case.
 - Waiting: a cycle check for table plans (`plan.py check` reads phase sections only). Trigger: a
   dependency cycle in a table plan, or the next edit of that check.
+- Waiting: a landing whose status was skipped is found only until the next plan change lands. Text
+  then, in `establish-state.md` item 5's command: `git log -2 ... | tail -1` (one plan change
+  further back). Trigger: the next retro finds a landing never marked.
+- Since 1.0.73 an owner's "now" makes the PR due at once, and an owner's stop lands nothing: leave
+  both out when judging the two numbers.
 
 ### Creating a worker skill: one finished case first, then one batch of questions (1.0.69) — at the next edit of `self-training-skills` Create step 1
 
@@ -7324,6 +7329,24 @@ Each item in its smallest form.
 - Tests: `Release1072Test`, table-plan and waiting-file cases in `StepZeroCommandTest`; the 1.0.71
   version pin is relaxed. Ceilings lowered: `parallel.md` 8304 -> 8288, `parallel-settings.md` 5811
   -> 5808.
+
+### 193. Work wanted now goes first; a stop leaves waiting rows in their file (1.0.73)
+
+- Found by reading (the text audit of 1.0.72); no harm seen in a run.
+- **Work the owner wants now**: a ready phase the owner wants now goes before the lowest-numbered one
+  (`SKILL.md`) and, in parallel phases, before the one most phases depend on (`parallel.md`); its
+  waiting row makes the open plan PR due at once (`plan-only-pr.md`). The open phase is not
+  interrupted; dependencies, path overlap, limits and `; closing` still hold. A series stops for it,
+  and a batched phase starts from the phase next to start (`dispatch.md`).
+- **A stop is a stop** (`final-report.md`): when the owner ends the run, nothing more starts or lands
+  unless their words ask for it, and no improvement pass runs; a blocked plan PR opens no next one.
+  The waiting files stay and the report names what waits in them. **Stop conditions**, the plan PR's
+  **Due** and `owner-decisions.md`'s bookkeeping PR now say the same.
+- **Nothing waiting is lost**: a new session looks for waiting specification files also when a plan
+  PR is open (`establish-state.md`, item 5); before, only without one.
+- **Not tried** in any session.
+- Tests: `Release1073Test`; the 1.0.72 version pin is relaxed. Ceiling lowered: `parallel.md` 8288 ->
+  8262; the manager's `SKILL.md` stays under 17,741.
 
 ## Rejected
 

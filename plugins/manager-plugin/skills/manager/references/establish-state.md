@@ -195,9 +195,9 @@ git show origin/<default>:<plan-path> |
   plan PR**, parked until due (title without `(not reviewed)`: in review, so loop step 2); any
   other: resume it like a phase if its Plan change is still needed; otherwise report it rather than
   open a duplicate;
-- no such PR, but a specification file on the `Plan PR:` notes line, or one this lists (this
-  repository's files that still wait, whatever run wrote them; the name in small letters), with
-  entries the plan lacks → `plan-only-pr.md`, **The open plan PR**:
+- with or without such a PR, a specification file on the `Plan PR:` notes line, or one this lists
+  (this repository's files that still wait, whatever run wrote them; the name in small letters),
+  with entries the plan lacks → `plan-only-pr.md`, **The open plan PR**:
 
   ```
   grep -lxF 'Repository: <owner>/<repo>' ~/.claude/manager-runs/notes/*-plan-*.md 2>/dev/null
