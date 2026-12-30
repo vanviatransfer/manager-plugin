@@ -85,8 +85,8 @@ skills found in step 0 (names, "disable for this repo if unneeded") and any fall
 (`manager-plugin:fallback` or `general-purpose`); unresolved risks (including validation the
 reviewer could not run, and each `not run (env)` test with its reason; a case already named
 among the acceptance cases not observed is not listed again); decisions answered but
-not yet persisted, if any; non-blocking notes carried forward; the default branch's final head
-SHA; with the improvement pass on, its
+not yet persisted, if any; rows taken out of the plan PR without a yes; non-blocking
+notes carried forward; the default branch's final head SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
 decisions (each searched first: `references/owner-decisions.md`, **Already answered?**) (with any
 dispatch held by `references/dispatch.md` **Dispatch fit check**, and every

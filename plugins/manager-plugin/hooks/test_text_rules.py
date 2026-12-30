@@ -7707,7 +7707,9 @@ class Release1072Test(unittest.TestCase):
             "every repository, never the shared checkout;",
             "- **Specification file** `~/.claude/manager-runs/notes/<run-id>-plan-<k>.md` (`k` "
             "counts the run's), grown with each change: the entry as **The PR** describes it, "
-            "with its source: the owner's words verbatim and dated; for a status, the landed PR.",
+            "with its source (`brief-plan-only.md`, **Sources**), the owner's words verbatim and "
+            "dated. Its first line is `Repository: <owner>/<repo>` in small letters; once its PR "
+            "lands, `Landed: #<n>` replaces it.",
             "`Plan PR: <#<n> | none>; clone <path | none>; specification <path>; next <path | "
             "none>; rows <ids>; check before each new phase if due`.",
             "- **Due** when a row in it is next to start or a change in it must land first, 5 rows "
@@ -7722,19 +7724,19 @@ class Release1072Test(unittest.TestCase):
             "status, a Plan record) goes at once, with its source, into the next one's "
             "specification file, `next` on the notes line; right after the landing that file opens the next one.",
             "- **After a compaction** the files on the notes line stand.",
-            "- **New session:** the files of an earlier run (its id: `establish-state.md`, item 5) "
-            "hold what waits: put them on your notes line; none here → write one from the PR's "
+            "- **New session:** the files of an earlier run (found by `establish-state.md`, item "
+            "5) hold what waits: put them on your notes line; none here → write one from the PR's "
             "diff. An entry the plan already has is dropped. A row whose owner words are not in "
             "this conversation or a handoff file: show it to the owner once, with the gate's "
-            "message; a yes restores it.",
+            "message; a yes restores it. No yes when the PR is due → the row leaves the PR and its "
+            "file, and the final report lists it (a notes line until then).",
             "keep the specification file alone, marked `not reviewed` (notes line: `Plan PR: "
             "none`); when due, send it as a plan-only PR by an implementer, new entries going to "
             "the next file as above."),
             text[text.index("## The open plan PR"):text.index("## The PR")])
         self.pinned(("scope or binding decisions beyond what quoted owner words change.",
-                     "taken only from the plan, the owner's words and the other sources "
-                     "`brief-plan-only.md` names.",
-                     "has nothing in the specification without such a source,",
+                     "each entry with its source as `brief-plan-only.md`, **Sources**, asks.",
+                     "has no entry that fails **Sources**, and touches nothing else.",
                      "A resumed plan-only PR (not the open plan PR) gets a fresh"),
                     text[text.index("## The PR"):])
 
@@ -7750,9 +7752,9 @@ class Release1072Test(unittest.TestCase):
                      "`(not reviewed)`: in review, so loop step 2); any other: resume it like a "
                      "phase",
                      "- no such PR, but a specification file on the `Plan PR:` notes line, or "
-                     "`~/.claude/manager-runs/notes/<run-id>-plan-*.md` of a run id listed above "
-                     "or in an open PR, with entries the plan lacks → `plan-only-pr.md`, **The "
-                     "open plan PR**;"), self.ref("establish-state.md"))
+                     "one this lists (this repository's files that still wait, whatever run "
+                     "wrote them; the name in small letters), with entries the plan lacks → "
+                     "`plan-only-pr.md`, **The open plan PR**:"), self.ref("establish-state.md"))
         self.pinned(("`plan-<PR number>` (you wrote it: `--no-agents \"own edit\"`, its reviewers "
                      "with `--review-agent`).",), self.ref("run-record.md"))
         self.pinned(("Plan-only PRs use the same two (the open plan PR: you and a reviewer).",
@@ -7762,13 +7764,23 @@ class Release1072Test(unittest.TestCase):
                     self.ref("owner-decisions.md"))
         self.pinned(("An open plan PR, or a specification file that waits without one, lands now "
                      "too (`plan-only-pr.md`), and so does the next one, until nothing waits. A "
-                     "ready row in a landed one → no report: back to **Phases and scheduling**.",),
+                     "ready row in a landed one → no report: back to **Phases and scheduling**.",
+                     "rows taken out of the plan PR without a yes;"),
                     self.ref("final-report.md"))
-        self.pinned(("or the specification holds an entry without its source: the plan, quoted "
-                     "owner words, a status's landed PR, a fix phase's review finding, or the "
-                     "phase report that raised an open decision or a `blocked` status)",
-                     "The Plan change stands for `Plan records`: every sourced entry in it, a "
-                     "landed status included, matches them, whatever that field says."),
+        self.pinned(("acceptance or validation), an entry fails **Sources**, or the diff touches "
+                     "anything else",
+                     "The Plan change stands for `Plan records`, landed statuses included, "
+                     "whatever that field says.",
+                     "**Sources.** What gives authority rests on the plan or on quoted owner "
+                     "words, else it is a blocker: a row's scope or acceptance (a fix phase's "
+                     "apart), a Decided move, a changed goal, scope, invariant or "
+                     "binding decision, anything called the owner's choice.",
+                     "Every other entry (a status, an open decision, a fix phase no wider than "
+                     "the defects found, a note, a model record) names in the specification what "
+                     "raised it, whatever that is: a blocker only if it names nothing or the "
+                     "named source contradicts it.",
+                     "A source you can't or may not read goes under `Not checked`, never a "
+                     "blocker."),
                     self.ref("brief-plan-only.md"))
         docs = self.read("docs", "how-manager-works.md")
         self.pinned(("no work starts from a row before it lands.",

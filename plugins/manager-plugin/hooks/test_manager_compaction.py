@@ -1406,6 +1406,29 @@ class StepZeroCommandTest(unittest.TestCase):
         self.assertEqual(p.stdout, b"")
         self.assertIn(b"no PR", p.stderr)
 
+    def test_the_search_for_waiting_specification_files(self):
+        """1.0.72: it lists this repository's waiting files, also of a run that landed nothing; no
+        file of another repository, no landed one, and nothing when there is no file (`-i` with `-F`
+        aborts Git for Windows' grep: hence the small letters)."""
+        command = command_in(os.path.join(REFS, "establish-state.md"), "grep -lxF 'Repository:")
+        self.assertIn("~/.claude/manager-runs/notes/", command)
+        notes = os.path.join(self.tmp, "notes")
+        os.mkdir(notes)
+        command = command.replace("~/.claude/manager-runs/notes/", "notes/")
+        command = command.replace("<owner>/<repo>", "me/app.x")
+        run = lambda: subprocess.run(["sh", "-c", command], capture_output=True, env=self.env,
+                                     cwd=self.tmp)
+        self.assertEqual((run().stdout, run().stderr), (b"", b""))
+        for name, first in (("R1-plan-1", "Repository: me/app.x"), ("R2-plan-2", "Landed: #4"),
+                            ("R3-plan-1", "Repository: me/app.x-2"),
+                            ("R4-plan-1", "Repository: me/appyx"),
+                            ("R5-plan-1", "Repository: other/app.x"),
+                            ("R7-notes", "Repository: me/app.x")):
+            with open(os.path.join(notes, name + ".md"), "w", encoding="utf-8",
+                      newline="\n") as fh:
+                fh.write(first + "\n\n- a row\n")
+        self.assertEqual(run().stdout.decode().split(), ["notes/R1-plan-1.md"])
+
     def test_the_skill_reads_a_phase_section_only_when_the_phase_is_scheduled(self):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         self.assertIn("of the plan, no phase's section before that phase is scheduled", skill)

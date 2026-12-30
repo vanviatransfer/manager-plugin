@@ -29,8 +29,9 @@ row that is not on the default branch, nor from a notes or rulings file.
   only, push, open the PR with its `Run:` line. A row has every field its phase needs and an id that
   no row or PR title uses (open choices: `owner-decisions.md`).
 - **Specification file** `~/.claude/manager-runs/notes/<run-id>-plan-<k>.md` (`k` counts the run's),
-  grown with each change: the entry as **The PR** describes it, with its source: the owner's words
-  verbatim and dated; for a status, the landed PR.
+  grown with each change: the entry as **The PR** describes it, with its source
+  (`brief-plan-only.md`, **Sources**), the owner's words verbatim and dated. Its first line is
+  `Repository: <owner>/<repo>` in small letters; once its PR lands, `Landed: #<n>` replaces it.
 - Notes line: `Plan PR: <#<n> | none>; clone <path | none>; specification <path>; next <path |
   none>; rows <ids>; check before each new phase if due`.
 - **Due** when a row in it is next to start or a change in it must land first, 5 rows wait,
@@ -46,10 +47,11 @@ row that is not on the default branch, nor from a notes or rulings file.
   record) goes at once, with its source, into the next one's specification file, `next` on the notes
   line; right after the landing that file opens the next one.
 - **After a compaction** the files on the notes line stand.
-- **New session:** the files of an earlier run (its id: `establish-state.md`, item 5) hold what
+- **New session:** the files of an earlier run (found by `establish-state.md`, item 5) hold what
   waits: put them on your notes line; none here → write one from the PR's diff. An entry the plan
   already has is dropped. A row whose owner words are not in this conversation or a handoff file:
-  show it to the owner once, with the gate's message; a yes restores it.
+  show it to the owner once, with the gate's message; a yes restores it. No yes when the PR is due →
+  the row leaves the PR and its file, and the final report lists it (a notes line until then).
 - **Not possible** (a designated push branch, no permitted integration, a project rule against it):
   keep the specification file alone, marked `not reviewed` (notes line: `Plan PR: none`); when due,
   send it as a plan-only PR by an implementer, new entries going to the next file as above.
@@ -63,12 +65,12 @@ and doesn't contradict the approved goal, scope or binding decisions beyond what
 change. For a large split, where writing the text yourself would mean reading the plan and docs, the
 `Plan change` may instead be a specification file outside the repo: per new phase its id, title,
 objective, scope, `Depends on`, risk, acceptance intent, validation and the binding decisions it
-cites, taken only from the plan, the owner's words and the other sources `brief-plan-only.md` names.
+cites, each entry with its source as `brief-plan-only.md`, **Sources**, asks.
 The implementer drafts the plan edit from it; the reviewer gets the same file and judges that the
 draft realizes it, adds no scope, decision or acceptance beyond it, gives every phase an objective,
-scope, `Depends on`, risk, acceptance and validation, has nothing in the specification without such
-a source, and touches nothing else. You verify only facts (changed files are the plan). A resumed
-plan-only PR (not the open plan PR) gets a fresh specification file and keeps none of its own
-decision or model records: write its Plan change again from the plan on the default branch and this
-conversation's owner answers only. Models: the strategy's cheapest allowed choice. Otherwise the
-normal loop applies.
+scope, `Depends on`, risk, acceptance and validation, has no entry that fails **Sources**, and
+touches nothing else. You verify only facts (changed files are the plan). A resumed plan-only PR
+(not the open plan PR) gets a fresh specification file and keeps none of its own decision or model
+records: write its Plan change again from the plan on the default branch and this conversation's
+owner answers only. Models: the strategy's cheapest allowed choice. Otherwise the normal loop
+applies.

@@ -195,9 +195,14 @@ git show origin/<default>:<plan-path> |
   plan PR**, parked until due (title without `(not reviewed)`: in review, so loop step 2); any
   other: resume it like a phase if its Plan change is still needed; otherwise report it rather than
   open a duplicate;
-- no such PR, but a specification file on the `Plan PR:` notes line, or
-  `~/.claude/manager-runs/notes/<run-id>-plan-*.md` of a run id listed above or in an open PR, with
-  entries the plan lacks → `plan-only-pr.md`, **The open plan PR**;
+- no such PR, but a specification file on the `Plan PR:` notes line, or one this lists (this
+  repository's files that still wait, whatever run wrote them; the name in small letters), with
+  entries the plan lacks → `plan-only-pr.md`, **The open plan PR**:
+
+  ```
+  grep -lxF 'Repository: <owner>/<repo>' ~/.claude/manager-runs/notes/*-plan-*.md 2>/dev/null
+  ```
+
 - an open setup PR (`setup/code-map*`, or `Setup: code map` work on the designated branch) →
   resume it like a plan-only PR if step 0 item 6 still needs it; else report it, untouched
   (on a designated branch it occupies the branch: stop, as **Sequential phases** says);
