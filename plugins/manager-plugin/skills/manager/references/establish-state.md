@@ -74,7 +74,8 @@ the gate: `Start context: first <n>, latest <n>, growth <n>; owner: <told | not 
 ## State lines
 
 Two working-notes lines, written at the gate and kept current like the others: `Next: <the exact
-next action> until <its completion condition>`, and `Dead ends: <approach: why rejected (PR #<n>
+next action> until <its completion condition>` (a plan row by its id, to be read then, never
+retold), and `Dead ends: <approach: why rejected (PR #<n>
 or comment link)>; …`, one clause each for the approaches tried and rejected this run (`none`
 until one is). A `Run <id>: research: <ids>; owner: "<words>" | plan` line
 (`references/research-step.md`) is kept like them: after a compaction it says which phases have
@@ -135,6 +136,16 @@ model-strategy record, the fix-round limit. No phase's section is read here: a p
 read when the phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a
 decision needs it.
 
+Phases kept as table rows show no status there: list the open rows, id and status (the status in the
+last cell; else, or when a row you know is open is missing, adapt the pattern):
+
+```
+git show origin/<default>:<plan-path> |
+  grep -iE '^\|.*(todo|in progress|blocked)[^|]*\|[[:space:]]*$' |
+  grep -viE '\|[^|[:alnum:]]*done[^|]*\|[[:space:]]*$' |
+  sed -E 's/^\|([^|]*)\|(.*\|)?([^|]{1,90})[^|]*\|[[:space:]]*$/\1|\3/'
+```
+
 ## Item 5: in-flight work
 
 - open PR → that phase resumes at loop step 2, checking the Git/PR facts only (there is no
@@ -165,9 +176,33 @@ decision needs it.
   phase resumes from the branch (the implementer opens the PR), not from scratch;
 - work on a designated branch from an earlier session that this session can't push to →
   report it; don't resume or duplicate it;
-- PRs merged but the phase not marked done → mark it done in the next PR;
-- an open plan-only PR (`phase/plan-*`) → resume it like a phase if its Plan change is still
-  needed; otherwise report it rather than open a duplicate;
+- PRs merged but the phase not marked done → mark it done in the next PR (parallel: the open
+  plan-only PR). List what merged, with its run id, since the PR that last changed the plan was
+  opened (its landing time would hide what landed during its review):
+
+  ```
+  sha=$(git log -1 --format=%H origin/<default> -- <plan-path>)
+  since=$(gh api "repos/{owner}/{repo}/commits/$sha/pulls" --jq '.[0].created_at // empty')
+  gh pr list --state merged --limit 100 --search "merged:>=${since:?no PR}" \
+    --json number,title,body \
+    --jq '.[] | "#\(.number) \([.body | scan("R20[0-9-]{13}")][0] // "-") \(.title)"'
+  ```
+
+  (MCP: the same steps; `no PR`, a direct commit: take the plan commit before it.) Compare by
+  content, not only by id: plan-only PRs, PRs of no phase and phases the plan already marks don't
+  count. A PR of this run missing from the run record gets its row now;
+- an open plan-only PR (`phase/plan-*`) → titled `Plan: waiting rows`: `plan-only-pr.md`, **The open
+  plan PR**, parked until due (title without `(not reviewed)`: in review, so loop step 2); any
+  other: resume it like a phase if its Plan change is still needed; otherwise report it rather than
+  open a duplicate;
+- no such PR, but a specification file on the `Plan PR:` notes line, or one this lists (this
+  repository's files that still wait, whatever run wrote them; the name in small letters), with
+  entries the plan lacks → `plan-only-pr.md`, **The open plan PR**:
+
+  ```
+  grep -lxF 'Repository: <owner>/<repo>' ~/.claude/manager-runs/notes/*-plan-*.md 2>/dev/null
+  ```
+
 - an open setup PR (`setup/code-map*`, or `Setup: code map` work on the designated branch) →
   resume it like a plan-only PR if step 0 item 6 still needs it; else report it, untouched
   (on a designated branch it occupies the branch: stop, as **Sequential phases** says);
@@ -196,14 +231,14 @@ your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.m
 compaction keeps it); edit only the line that changed, never print the block. Can't be written →
 state each line once, when set or changed. The hooks read both. A session the owner started with a
 `/session-handoff` file writes that file's `Owner standing:`, model-strategy, `Merge approval`,
-`Landing method:`, `Parallel phases:` and `Integration approval:` lines into its notes at once
-(the last two as `parallel-settings.md` says). `${CLAUDE_SESSION_ID}` in these paths is the literal
-id: the one SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in
-the `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
-the manager skill again for the substituted id, once per compaction (a run already known to have no
-id skips it); an id found so: the same run (no context check; no new run id, unlike the no-id
-fallback); still empty or still in `${...}` form → the session has no id: the no-id rules of **Run
-start: the context check** apply. Never a shell variable.
+`Landing method:`, `Plan PR:`, `Parallel phases:` and `Integration approval:` lines into its notes
+at once (the last two as `parallel-settings.md` says). `${CLAUDE_SESSION_ID}` in these paths is the
+literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file
+name in the `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available
+→ invoke the manager skill again for the substituted id, once per compaction (a run already known to
+have no id skips it); an id found so: the same run (no context check; no new run id, unlike the
+no-id fallback); still empty or still in `${...}` form → the session has no id: the no-id rules of
+**Run start: the context check** apply. Never a shell variable.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

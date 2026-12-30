@@ -689,6 +689,18 @@ says it was not the first time. A yes there approves a text the owner has not se
 - Trigger: a run in which work goes on under a replaced answer, or the owner is asked a settled
   question again. No further correction of that paragraph by reading alone.
 
+### The open plan PR and the check for unmarked landings (1.0.72) — at the next retro
+
+- 5 waiting rows and 3 unmarked landings (`plan-only-pr.md`, **Due**) are guesses. Judge both at the
+  next retro: how often each made the PR due, the plan PRs per run, landings never marked, the time a
+  row waited.
+- Waiting: a script that compares the plan with what landed. Trigger: a run drifts again though the
+  check was in its rules.
+- Waiting: checking a carried review note against the current head before it goes into a brief.
+  Trigger: a second case.
+- Waiting: a cycle check for table plans (`plan.py check` reads phase sections only). Trigger: a
+  dependency cycle in a table plan, or the next edit of that check.
+
 ### Creating a worker skill: one finished case first, then one batch of questions (1.0.69) — at the next edit of `self-training-skills` Create step 1
 
 Create takes the steps from the project's rules, plan and vault only; it never asks the owner about
@@ -7278,6 +7290,41 @@ Each item in its smallest form.
 - **Not tried** in any session.
 - Tests: `Release1071Test`; the 1.0.70 version pin is relaxed. No ceiling changed.
 
+### 192. One open plan PR collects new work and statuses; status answers come from the plan (1.0.72)
+
+- **Source**: a manager's own report of one long parallel run, in which nine PRs landed after the
+  last plan update. Cause: the plan PR had no due moment while phases kept starting, and work the
+  owner asked for mid-run had no "row first" trigger.
+- **The open plan PR** (`plan-only-pr.md`): at most one per run. It collects, unreviewed, the rows
+  for work no plan row covers and, in parallel phases, the landed statuses; the orchestrator writes
+  it in its own clone. It is reviewed and landed as a whole when a waiting row is next to start, 5
+  rows wait, 3 landed phases are not marked in the plan, or the run or its parallel phases end. No
+  work starts from a row that is not on the default branch. What arrives while it is in review
+  (rows, landed statuses) goes at once into the next one's specification file; the file's first line
+  names the repository, so a new session without a handoff finds it, also after a run that landed
+  nothing. A new session shows the owner once the rows whose owner words it doesn't hold; without a
+  yes they leave the PR and the final report lists them. At the run's end a ready row in it sends
+  the run back to scheduling.
+- **Status answers** (`dispatch.md`, `establish-state.md`): from the plan's open rows, the open plan
+  PR and the waiting specification files, and the landed PRs in neither, never from notes; a command
+  lists the open rows of a table plan.
+- **Landed but unmarked** (`establish-state.md`, item 5): a search, not limited to one run id, for
+  the PRs merged since the PR that last changed the plan was opened (from its landing on, it missed
+  what landed during its review); the unmarked ones make the plan PR due.
+- **Rides along** (`brief-plan-only.md`): what quoted owner words change in goal, scope or binding
+  decisions is no contradiction; the Plan change stands for `Plan records`. What gives authority
+  rests on the plan or quoted owner words; every other entry names what raised it, whatever that is
+  (two review rounds found a correct entry that a list of accepted sources would have blocked).
+- **Checked on real data, read-only**: a search by run id listed the nine unmarked PRs and the plan
+  PR, the row command 25 open rows; both commands were changed after that in the review round, then
+  run on this repository and on made-up rows. A row whose status is not in the last cell is missed,
+  as the text says.
+- **Not tried** in any session: the open plan PR itself, and whether a coordinator that skipped
+  rules keeps this one.
+- Tests: `Release1072Test`, table-plan and waiting-file cases in `StepZeroCommandTest`; the 1.0.71
+  version pin is relaxed. Ceilings lowered: `parallel.md` 8304 -> 8288, `parallel-settings.md` 5811
+  -> 5808.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -7341,3 +7388,5 @@ under Done; this section stays last.
 - A separate review of old code, and further eval cases from missed faults (2026-12-28): an old fault
   a review meets already gets a fix phase, and no number supports a round of its own; the calibration
   cases built from real misses (entry 150) are all found, without false alarms.
+- Comparing the run record with the landed PRs in `record_check.py` (1.0.72): the final report already
+  reconciles the record with the review ledger, and step 0 now looks for unmarked landings earlier.

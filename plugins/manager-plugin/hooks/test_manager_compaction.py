@@ -641,9 +641,11 @@ class SizeCeilingTest(unittest.TestCase):
         1.0.58: parallel.md 8342 -> 8304, brief-parallel.md 3973 -> 3971, parallel-settings.md
         5197 -> 5195; cuts of text that stands elsewhere paid for the new rules.
         1.0.59: parallel-settings.md raised (5195 -> 5811) for phases handed over by a session
-        handoff."""
-        for name, chars in (("parallel.md", 8304), ("brief-parallel.md", 3971),
-                            ("parallel-settings.md", 5811), ("../../paralel/SKILL.md", 1314)):
+        handoff.
+        1.0.72: lowered (parallel.md 8304 -> 8288, parallel-settings.md 5811 -> 5808): the wave's
+        plan-only PR became the open one, whose rules are in plan-only-pr.md."""
+        for name, chars in (("parallel.md", 8288), ("brief-parallel.md", 3971),
+                            ("parallel-settings.md", 5808), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
     def test_rare_path_pointers_resolve(self):
@@ -1361,11 +1363,77 @@ class StepZeroCommandTest(unittest.TestCase):
             self.assertRegex(text, r"^(#|Status: |Depends on: |Risk: )")
         self.assertLess(len(" ".join(found).split()), len(plan.split()) * 0.3)
 
+    def test_open_rows_of_a_table_plan(self):
+        """1.0.72: the state command shows no status of a phase kept as a table row; this one lists
+        the open rows (the status in the last cell), each with its id, whatever the case, blanks
+        after the row or the cell's length; no done row, also one that names an open status."""
+        command = command_in(os.path.join(REFS, "establish-state.md"), "todo|in progress|blocked")
+        long = "a long scope that says todo and blocked in passing, " * 4
+        plan = "\n".join((
+            "# Plan", "", "| Phase | Scope | Status |", "|---|---|---|",
+            "| 1a | %s | done (PR #1) |" % long, "| 1b | %s | todo |" % long,
+            "| 1c | short | in progress |", "| 1d | %s | blocked (D2) |" % long,
+            "| 1e | second thing | done (PR #3) |", "| 1f | short | Todo | ",
+            "| 1g | short | blocked (%s) |" % ("a reason, " * 15), "| 1h | short | **todo** |\r",
+            "| 1i | short | Done (was blocked by 1b, todo no more) |", "| 1j | todo |",
+            "todo: a line outside the table", ""))
+        sha = self.commit({"docs/PLAN.md": plan})
+        rows = self.sh(command.replace("origin/<default>:<plan-path>",
+                                       "%s:docs/PLAN.md" % sha)).splitlines()
+        self.assertEqual([row.strip("| ").split(" ")[0] for row in rows],
+                         ["1b", "1c", "1d", "1f", "1g", "1h", "1j"])
+        for row, status in zip(rows, ("todo", "in progress", "blocked (D2)", "Todo",
+                                      "blocked (a reason, ", "**todo**", "todo")):
+            self.assertRegex(row, r"^ 1\w \| " + re.escape(status))
+            self.assertLess(len(row), 110)
+
+    def test_the_search_for_unmarked_landings(self):
+        """1.0.72: it starts at the creation of the PR that last changed the plan, not at its
+        landing, takes no run id, and stops when a direct commit made the change (`gh` stubbed: it
+        prints a creation time for the first commit only, and the search's arguments)."""
+        first = self.commit({"docs/PLAN.md": "# Plan\n"})
+        self.commit({"src/a.py": "a = 1\n"})
+        command = command_in(os.path.join(REFS, "establish-state.md"), "--state merged --limit 100")
+        command = command.replace("origin/<default>", "HEAD").replace("<plan-path>", "docs/PLAN.md")
+        self.assertNotIn("<", command)
+        stub = ('gh() { case "$1 $2" in "api repos/{owner}/{repo}/commits/%s/pulls") '
+                "echo 2026-01-02T03:04:05Z;; pr*) printf '%%s\\n' \"$@\";; esac; }\n" % first)
+        self.assertIn("merged:>=2026-01-02T03:04:05Z", self.sh(stub + command).splitlines())
+        self.commit({"docs/PLAN.md": "# Plan\n\nmore\n"})
+        p = subprocess.run(["sh", "-c", stub + command], capture_output=True, env=self.env,
+                           cwd=self.tmp)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertEqual(p.stdout, b"")
+        self.assertIn(b"no PR", p.stderr)
+
+    def test_the_search_for_waiting_specification_files(self):
+        """1.0.72: it lists this repository's waiting files, also of a run that landed nothing; no
+        file of another repository, no landed one, and nothing when there is no file (`-i` with `-F`
+        aborts Git for Windows' grep: hence the small letters)."""
+        command = command_in(os.path.join(REFS, "establish-state.md"), "grep -lxF 'Repository:")
+        self.assertIn("~/.claude/manager-runs/notes/", command)
+        notes = os.path.join(self.tmp, "notes")
+        os.mkdir(notes)
+        command = command.replace("~/.claude/manager-runs/notes/", "notes/")
+        command = command.replace("<owner>/<repo>", "me/app.x")
+        run = lambda: subprocess.run(["sh", "-c", command], capture_output=True, env=self.env,
+                                     cwd=self.tmp)
+        self.assertEqual((run().stdout, run().stderr), (b"", b""))
+        for name, first in (("R1-plan-1", "Repository: me/app.x"), ("R2-plan-2", "Landed: #4"),
+                            ("R3-plan-1", "Repository: me/app.x-2"),
+                            ("R4-plan-1", "Repository: me/appyx"),
+                            ("R5-plan-1", "Repository: other/app.x"),
+                            ("R7-notes", "Repository: me/app.x")):
+            with open(os.path.join(notes, name + ".md"), "w", encoding="utf-8",
+                      newline="\n") as fh:
+                fh.write(first + "\n\n- a row\n")
+        self.assertEqual(run().stdout.decode().split(), ["notes/R1-plan-1.md"])
+
     def test_the_skill_reads_a_phase_section_only_when_the_phase_is_scheduled(self):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         self.assertIn("of the plan, no phase's section before that phase is scheduled", skill)
         self.assertIn("Read the phase's section as on it (the implementer brief's step 1: "
-                      "`plan.py`)", skill)
+                      "`plan.py`; none: **Plan-only PR**)", skill)
         self.assertNotIn("the remaining phases' sections", " ".join(manager_texts().values()))
 
     def rules_files(self, sha):

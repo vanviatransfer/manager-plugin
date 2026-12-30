@@ -11,8 +11,16 @@ rule names another language (the owner's standing policy; owner quotes stay verb
 owner's words); don't translate unchanged text unless the Plan change says so.
 
 **Reviewer**, instead of the phase-PR review: blocker if the diff isn't exactly the Plan change (a
-specification: the draft doesn't realize it, adds scope, decisions or acceptance beyond it, lacks
-a phase's objective, scope, `Depends on`, risk, acceptance or validation, or the specification
-holds content with no source in the plan or the owner's words), touches anything else, or
-contradicts the plan's goal, scope or binding decisions (one the Plan change rewrites or withdraws
-on a quoted owner answer is no contradiction). No `<code map> check`.
+specification: the draft doesn't realize it, adds scope, decisions or acceptance beyond it, or lacks
+a phase's objective, scope, `Depends on`, risk, acceptance or validation), an entry fails
+**Sources**, or the diff touches anything else or contradicts the plan's goal, scope or binding
+decisions (what the Plan change changes in these on quoted owner words is no contradiction). The
+Plan change stands for `Plan records`, landed statuses included, whatever that field says. No
+`<code map> check`.
+
+**Sources.** What gives authority rests on the plan or on quoted owner words, else it is a blocker:
+a row's scope or acceptance (a fix phase's apart), a Decided move, a changed goal, scope, invariant
+or binding decision, anything called the owner's choice. Every other entry (a status, an open
+decision, a fix phase no wider than the defects found, a note, a model record) names in the
+specification what raised it, whatever that is: a blocker only if it names nothing or the named
+source contradicts it. A source you can't or may not read goes under `Not checked`, never a blocker.

@@ -83,7 +83,7 @@ agents nothing; tell the owner that until they return, they may still use it at 
 
 **Off** (`kapat`, `off`, plain words). No `Parallel phases:` line → drop a request still
 waiting, say that nothing runs in parallel. Else add `; closing` to the line: start no new phase,
-bring the open ones to their end by the same rules, then remove the line after the wave's plan-only
-PR (nothing to land in one → at once) and go on one phase at a time. The file stays; the next run
-is sequential unless the owner asks again. A handoff's `; closing` holds, unless the file
+bring the open ones to their end by the same rules, then remove the line once every waiting
+status and row has landed (none → at once) and go on one phase at a time. The file stays; the next
+run is sequential unless the owner asks again. A handoff's `; closing` holds, unless the file
 shows that only the session's end set it.

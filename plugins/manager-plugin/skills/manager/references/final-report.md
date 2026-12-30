@@ -13,7 +13,10 @@ report: `<base>..<end> (PRs #a, #b)`, not yet reviewed. So is the range of an au
 validation stayed `not run`: still open, not reviewed (review-round.md **Unrun audit**).
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
-`references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
+`references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR. An
+open plan PR, or a specification file that waits without one, lands now too (`plan-only-pr.md`), and
+so does the next one, until nothing waits. A ready row in a landed one → no report: back to
+**Phases and scheduling**.
 
 After the plan records step, landed or not: a clean shared checkout not at
 `origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching
@@ -82,8 +85,8 @@ skills found in step 0 (names, "disable for this repo if unneeded") and any fall
 (`manager-plugin:fallback` or `general-purpose`); unresolved risks (including validation the
 reviewer could not run, and each `not run (env)` test with its reason; a case already named
 among the acceptance cases not observed is not listed again); decisions answered but
-not yet persisted, if any; non-blocking notes carried forward; the default branch's final head
-SHA; with the improvement pass on, its
+not yet persisted, if any; rows taken out of the plan PR without a yes; non-blocking
+notes carried forward; the default branch's final head SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
 decisions (each searched first: `references/owner-decisions.md`, **Already answered?**) (with any
 dispatch held by `references/dispatch.md` **Dispatch fit check**, and every
