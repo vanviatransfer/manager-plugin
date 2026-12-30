@@ -412,7 +412,7 @@ class Release0953Test(unittest.TestCase):
                        "`done` status line is neither a blocker nor a note."):
             self.assertIn(needle, parallel)
         self.assertIn("(parallel: once merged)", self.texts["SKILL.md"])
-        self.assertIn("(parallel phases: the wave's plan-only PR)", self.texts["SKILL.md"])
+        self.assertIn("(parallel phases: the open plan-only PR)", self.texts["SKILL.md"])
 
     def test_clean_integration_check(self):
         rules = self.texts["parallel.md"]  # moved from dispatch.md in 1.0.55
@@ -5134,7 +5134,8 @@ class Release1032Test(unittest.TestCase):
     def test_lookups_inline(self):
         self.assertIn("Validation, test runs, integrations and debugging always go to an agent, "
                       "whatever their length: in a phase its implementer; outside one a "
-                      "`manager-plugin:worker` for validation or integration, a "
+                      "`manager-plugin:worker` for validation or integration (the open "
+                      "plan PR: you, `plan-only-pr.md`), a "
                       "`manager-plugin:researcher` for questions (**Dispatch fit check**). An "
                       "investigation that a few targeted reads or one short read-only command "
                       "(output capped) answers you do inline.", self.ref("dispatch.md"))
@@ -6627,8 +6628,8 @@ class Release1056Test(unittest.TestCase):
             "An `Integration approval:` line goes verbatim into both dispatches' `Rulings`, and into "
             "the `Integrate ... by <method>` message of a phase dispatched before the owner's yes.",
             "never the shared checkout (a worktree: the briefs' `brief-worktrees.md` rules)",
-            "into the wave's plan-only PR after its phases land (`references/plan-only-pr.md`); a "
-            "phase landing after that PR: into the next one."), self.ref("parallel.md"))
+            "Its status line and plan-row text (from its report) and any Plan records go at its "
+            "landing into the open plan-only PR (`plan-only-pr.md`)."), self.ref("parallel.md"))
         self.pinned((  # moved to parallel-settings.md in 1.0.57
             "a bare yes accepts these items only, nothing else asked there; only a yes starts "
             "parallel phases; none given → sequential, say so once:",
@@ -6742,7 +6743,8 @@ class Release1057Test(unittest.TestCase):
             "the approval lapses (**Already on**); no rule reserves it → no approval needed.",
             "more agents running → stop none. A limit from **Memory low** is never saved.",
             "add `; closing` to the line: start no new phase, bring the open ones to their end by "
-            "the same rules, then remove the line after the wave's plan-only PR",
+            "the same rules, then remove the line after the open plan-only PR lands (none open → "
+            "at once)",
             "The file stays; the next run is sequential unless the owner asks again."), text)
         for name, home in (("Locks", "parallel.md"), ("Memory low", "parallel.md")):
             self.assertIn("**%s**" % name, text)
@@ -7625,10 +7627,7 @@ class Release1071Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.71")
-        self.pinned(('<img alt="version 1.0.71" '
-                     'src="https://img.shields.io/badge/version-1.0.71-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1072Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 191. Plan review accepts changed decisions; think-first keeps the last "
                  "answers (1.0.71)")
@@ -7642,8 +7641,9 @@ class Release1071Test(unittest.TestCase):
 
     def test_the_places_around_a_changed_owner_answer(self):
         plan_only = self.read(SKILLS, "manager", "references", "brief-plan-only.md")
-        self.pinned(("or contradicts the plan's goal, scope or binding decisions (one the Plan "
-                     "change rewrites or withdraws on a quoted owner answer is no contradiction).",),
+        self.pinned(("or contradicts the plan's goal, scope or binding decisions (what the "
+                     "Plan change changes in these on quoted owner words is no contradiction, and "
+                     "counts as matching `Plan records`).",),
                     plan_only[plan_only.index("**Reviewer**"):])
         self.pinned(("Plan records: <exact entries: open decisions, Decided moves, new/changed "
                      "binding decisions, invariant changes (owner-ruled only),",),
@@ -7662,6 +7662,112 @@ class Release1071Test(unittest.TestCase):
         think = self.read(SKILLS, "think-first", "SKILL.md")
         self.pinned(("show its gaps, ask only about those, update the brief, then step 7 again.",),
                     think[think.index("## 8. "):think.index("## Limits")])
+
+
+class Release1072Test(unittest.TestCase):
+    """1.0.72: one open plan PR collects, unreviewed, the rows for work the owner asks for mid-run
+    and, in parallel phases, the landed statuses; status answers come from the plan's rows."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.72")
+        self.pinned(('<img alt="version 1.0.72" '
+                     'src="https://img.shields.io/badge/version-1.0.72-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 192. One open plan PR collects new work and statuses; status answers come "
+                 "from the plan (1.0.72)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 191. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("### The open plan PR and the check for unmarked landings (1.0.72) — at the "
+                     "next retro",), todo[:todo.index("## Done")])
+        self.pinned(("Comparing the run record with the landed PRs in `record_check.py` (1.0.72)",),
+                    todo[todo.index("## Rejected"):])
+
+    def test_the_open_plan_pr(self):
+        text = self.ref("plan-only-pr.md")
+        self.pinned(("(the phase split, work without a plan row, landed statuses, end-of-run",),
+                    text[:text.index("## Splitting")])
+        self.pinned((
+            "A run has at most one, titled `Plan: waiting rows (not reviewed)`. Work the owner asks "
+            "for that no plan row covers gets its row there at once, without a review; so does "
+            "every other plan-only change after the phase split.",
+            "In parallel phases it also takes each landed phase's status, at its landing, and the "
+            "Plan records; else the phase PRs carry both. Never one record in both.",
+            "No work starts from a row that is not on the default branch, nor from a notes or "
+            "rulings file.",
+            "- **You write it**: bookkeeping, not implementing. Use a clone of your own outside "
+            "every repository, never the shared checkout;",
+            "with the owner's words verbatim and dated; for a status, the landed PR.",
+            "rows <ids>; check before each new phase if due`.",
+            "- **Due** when a row in it is next to start or a change in it must land first, 5 rows "
+            "wait, `establish-state.md` item 5's list holds 3 landed PRs, or the run or its "
+            "parallel phases end. Until then it is no open phase, takes no agent slot, and gets no "
+            "review or integration.",
+            "- **When due** (sequential: between two phases) retitle it, bring it to the default "
+            "head by the **Integration method**, and go on at loop step 2 in the implementer's "
+            "place, fix rounds and integrations included.",
+            "Add nothing until it lands; new rows then open the next one.",
+            "- **New session:** a row whose owner words are not in this conversation or a handoff "
+            "file: show it to the owner once, with the gate's message; a yes restores it.",
+            "keep the specification file alone, marked `not reviewed`; when due, send it as a "
+            "plan-only PR by an implementer."),
+            text[text.index("## The open plan PR"):text.index("## The PR")])
+        self.pinned(("scope or binding decisions beyond what quoted owner words change.",),
+                    text[text.index("## The PR"):])
+
+    def test_the_places_that_lead_to_it(self):
+        skill = self.read(SKILLS, "manager", "SKILL.md")
+        self.pinned((
+            "**Plan-only PR** (the split, work without a row, bookkeeping): before splitting, "
+            "adding to, dispatching, reviewing or resuming one, read `references/plan-only-pr.md`.",
+            "(the implementer brief's step 1: `plan.py`; none: **Plan-only PR**)",
+            "(parallel phases: the open plan-only PR). With"), skill)
+        self.pinned(("- an open plan-only PR (`phase/plan-*`) → titled `Plan: waiting rows`: "
+                     "`plan-only-pr.md`, **The open plan PR**, parked until due; any other: resume "
+                     "it like a phase",), self.ref("establish-state.md"))
+        self.pinned(("`plan-<PR number>` (you wrote it: `--no-agents \"own edit\"`, its reviewers "
+                     "with `--review-agent`).",), self.ref("run-record.md"))
+        self.pinned(("Plan-only PRs use the same two (the open plan PR: you and a reviewer).",
+                     "for validation or integration (the open plan PR: you, `plan-only-pr.md`),"),
+                    self.ref("dispatch.md"))
+        self.pinned(("land one plan-only bookkeeping PR (the open plan PR, if there is one).",),
+                    self.ref("owner-decisions.md"))
+        self.pinned(("An open plan PR lands now too (`plan-only-pr.md`).",),
+                    self.ref("final-report.md"))
+        self.pinned(("a status's source is its landed PR, a fix phase's the review finding)",),
+                    self.ref("brief-plan-only.md"))
+        docs = self.read("docs", "how-manager-works.md")
+        self.pinned(("no work starts from a row before it lands.",), docs)
+        for name in sorted(os.listdir(os.path.join(SKILLS, "manager", "references"))):
+            self.assertNotIn("wave's plan-only PR", self.ref(name), name)
+        for text in (skill, docs):
+            self.assertNotIn("wave's plan-only PR", text)
+            self.assertNotIn("plan-only PR per wave", text)
+
+    def test_status_comes_from_the_rows(self):
+        self.pinned((
+            "What is done, left or planned is never answered from notes or memory: list the open "
+            "rows of the default branch's plan, what the open plan PR adds, and the landed PRs in "
+            "neither (`establish-state.md`, items 3 and 5); read the whole row asked about, and "
+            "name its id.",), self.ref("dispatch.md"))
+        self.pinned((
+            "(a plan row by its id, to be read then, never retold)",
+            "Phases kept as table rows show no status there: list the open rows (status at the "
+            "row's end; else adapt the pattern until a row you know is open shows):",
+            "mark it done in the next PR (parallel: the open plan-only PR). `<time>` = `git log -1 "
+            "--format=%cI origin/<default> -- <plan-path>`, then `gh pr list --state merged "
+            "--limit 100 --search '\"<run-id>\" in:body merged:>=<time>' --json number,title` "
+            "(MCP: the same search), the plan-only PR itself not counted. Compare by content, not "
+            "only by id. A PR missing from the run record gets its row now;"),
+            self.ref("establish-state.md"))
 
 
 if __name__ == "__main__":

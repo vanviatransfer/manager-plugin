@@ -74,7 +74,8 @@ the gate: `Start context: first <n>, latest <n>, growth <n>; owner: <told | not 
 ## State lines
 
 Two working-notes lines, written at the gate and kept current like the others: `Next: <the exact
-next action> until <its completion condition>`, and `Dead ends: <approach: why rejected (PR #<n>
+next action> until <its completion condition>` (a plan row by its id, to be read then, never
+retold), and `Dead ends: <approach: why rejected (PR #<n>
 or comment link)>; …`, one clause each for the approaches tried and rejected this run (`none`
 until one is). A `Run <id>: research: <ids>; owner: "<words>" | plan` line
 (`references/research-step.md`) is kept like them: after a compaction it says which phases have
@@ -135,6 +136,15 @@ model-strategy record, the fix-round limit. No phase's section is read here: a p
 read when the phase is scheduled (loop step 1), as on its base SHA. Read the rest only when a
 decision needs it.
 
+Phases kept as table rows show no status there: list the open rows (status at the row's end; else
+adapt the pattern until a row you know is open shows):
+
+```
+git show origin/<default>:<plan-path> |
+  grep -E '^\|.*(todo|in progress|blocked)[^|]{0,80}\|$' |
+  sed -E 's/^\|([^|]*)\|.*(.{90})\|$/\1|\2/'
+```
+
 ## Item 5: in-flight work
 
 - open PR → that phase resumes at loop step 2, checking the Git/PR facts only (there is no
@@ -165,9 +175,14 @@ decision needs it.
   phase resumes from the branch (the implementer opens the PR), not from scratch;
 - work on a designated branch from an earlier session that this session can't push to →
   report it; don't resume or duplicate it;
-- PRs merged but the phase not marked done → mark it done in the next PR;
-- an open plan-only PR (`phase/plan-*`) → resume it like a phase if its Plan change is still
-  needed; otherwise report it rather than open a duplicate;
+- PRs merged but the phase not marked done → mark it done in the next PR (parallel: the open
+  plan-only PR). `<time>` = `git log -1 --format=%cI origin/<default> -- <plan-path>`, then
+  `gh pr list --state merged --limit 100 --search '"<run-id>" in:body merged:>=<time>' --json
+  number,title` (MCP: the same search), the plan-only PR itself not counted. Compare by content, not
+  only by id. A PR missing from the run record gets its row now;
+- an open plan-only PR (`phase/plan-*`) → titled `Plan: waiting rows`: `plan-only-pr.md`, **The open
+  plan PR**, parked until due; any other: resume it like a phase if its Plan change is still needed;
+  otherwise report it rather than open a duplicate;
 - an open setup PR (`setup/code-map*`, or `Setup: code map` work on the designated branch) →
   resume it like a plan-only PR if step 0 item 6 still needs it; else report it, untouched
   (on a designated branch it occupies the branch: stop, as **Sequential phases** says);

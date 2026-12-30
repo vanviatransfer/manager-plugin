@@ -10,7 +10,8 @@ resources**, **Rotation**, **Series mode**, the **Batched phase**, **Parallel ph
 
 `manager-plugin:implementer` and `manager-plugin:reviewer` are tool-restricted (the reviewer gets no
 Edit/Write or GitHub MCP write tools; staying read-only still comes from its brief); subagents never
-spawn further subagents. Plan-only PRs use the same two. If a role's type isn't available or reports
+spawn further subagents. Plan-only PRs use the same two (the open plan PR: you and a reviewer). If a
+role's type isn't available or reports
 a missing tool (e.g. the GitHub MCP server has another name), use `manager-plugin:fallback` for
 every later dispatch of that role in this run, with `Role: implementer | reviewer` on the line after
 `Read and follow ...`. Use `general-purpose` only if no plugin agent type is available at all, with
@@ -165,12 +166,16 @@ its phases. Name the merge in the final report. Its run-record line:
 clean-integration check, the ignored-data guard, landing, the ledger, notes and records, with
 targeted reads. Validation, test runs, integrations and debugging always go to an agent, whatever
 their length: in a phase its implementer; outside one a `manager-plugin:worker` for validation or
-integration, a `manager-plugin:researcher` for questions (**Dispatch fit check**). An investigation
+integration (the open plan PR: you, `plan-only-pr.md`), a `manager-plugin:researcher` for questions
+(**Dispatch fit check**). An investigation
 that a few targeted reads or one short read-only command (output capped) answers you do inline.
 Never print whole files or long logs: read exit codes, and reports and logs with targeted `grep`,
 `head` or `tail` and a line cap; git with `--stat`, `--name-only`, `--oneline`, `-n`. Owner side
 questions mid-run: answer short ones directly; one that needs research goes to a researcher, and you
-relay only its summary. An environment agents may not start (a Docker stack and the like): you or
+relay only its summary. What is done, left or planned is never answered from notes or memory: list
+the open rows of the default branch's plan, what the open plan PR adds, and the landed PRs in
+neither (`establish-state.md`, items 3 and 5); read the whole row asked about, and name its id. An
+environment agents may not start (a Docker stack and the like): you or
 the owner start it once; then one agent at a time holds it (**Exclusive resources**) and uses it
 running, never starting or stopping it. Agents report once, at the end (their report or hand-back),
 never with progress or interim messages. On each completion notification act in as few requests as

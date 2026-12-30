@@ -641,9 +641,11 @@ class SizeCeilingTest(unittest.TestCase):
         1.0.58: parallel.md 8342 -> 8304, brief-parallel.md 3973 -> 3971, parallel-settings.md
         5197 -> 5195; cuts of text that stands elsewhere paid for the new rules.
         1.0.59: parallel-settings.md raised (5195 -> 5811) for phases handed over by a session
-        handoff."""
-        for name, chars in (("parallel.md", 8304), ("brief-parallel.md", 3971),
-                            ("parallel-settings.md", 5811), ("../../paralel/SKILL.md", 1314)):
+        handoff.
+        1.0.72: lowered (parallel.md 8304 -> 8228, parallel-settings.md 5811 -> 5802): the wave's
+        plan-only PR became the open one, whose rules are in plan-only-pr.md."""
+        for name, chars in (("parallel.md", 8228), ("brief-parallel.md", 3971),
+                            ("parallel-settings.md", 5802), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
     def test_rare_path_pointers_resolve(self):
@@ -1361,11 +1363,29 @@ class StepZeroCommandTest(unittest.TestCase):
             self.assertRegex(text, r"^(#|Status: |Depends on: |Risk: )")
         self.assertLess(len(" ".join(found).split()), len(plan.split()) * 0.3)
 
+    def test_open_rows_of_a_table_plan(self):
+        """1.0.72: the state command shows no status of a phase kept as a table row; this one lists
+        the open rows (the status at the row's end), each with its id."""
+        command = command_in(os.path.join(REFS, "establish-state.md"), "todo|in progress|blocked")
+        long = "a long scope that says todo and blocked in passing, " * 4
+        plan = "\n".join((
+            "# Plan", "", "| Phase | Scope | Status |", "|---|---|---|",
+            "| 1a | %s | done (PR #1) |" % long, "| 1b | %s | todo |" % long,
+            "| 1c | short | in progress |", "| 1d | %s | blocked (D2) |" % long,
+            "| 1e | second thing | done (PR #3) |", "todo: a line outside the table", ""))
+        sha = self.commit({"docs/PLAN.md": plan})
+        rows = self.sh(command.replace("origin/<default>:<plan-path>",
+                                       "%s:docs/PLAN.md" % sha)).splitlines()
+        self.assertEqual([row.strip("| ").split(" ")[0] for row in rows], ["1b", "1c", "1d"])
+        for row, status in zip(rows, ("todo", "in progress", "blocked (D2)")):
+            self.assertRegex(row, re.escape(status) + r" \|?$")
+            self.assertLess(len(row), 110)
+
     def test_the_skill_reads_a_phase_section_only_when_the_phase_is_scheduled(self):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         self.assertIn("of the plan, no phase's section before that phase is scheduled", skill)
         self.assertIn("Read the phase's section as on it (the implementer brief's step 1: "
-                      "`plan.py`)", skill)
+                      "`plan.py`; none: **Plan-only PR**)", skill)
         self.assertNotIn("the remaining phases' sections", " ".join(manager_texts().values()))
 
     def rules_files(self, sha):

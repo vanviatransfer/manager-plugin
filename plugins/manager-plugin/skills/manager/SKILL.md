@@ -117,8 +117,8 @@ after a compaction, read `references/establish-state.md`: the detail of items 1,
 
 No living plan, or remaining work not split into phases → `references/no-plan.md`.
 
-**Plan-only PR** (the split, or end-of-run bookkeeping): before splitting, dispatching, reviewing
-or resuming one, read `references/plan-only-pr.md`.
+**Plan-only PR** (the split, work without a row, bookkeeping): before splitting, adding to,
+dispatching, reviewing or resuming one, read `references/plan-only-pr.md`.
 
 ## Phases and scheduling
 
@@ -133,15 +133,15 @@ lowest-numbered ready phase.
 
 ### 1. Implement
 Record the default head as the phase's **base SHA**. Read the phase's section as on it (the
-implementer brief's step 1: `plan.py`) and, when the default head has moved since the `Project
-rules` line was taken, list the rules files again as on it (`references/establish-state.md`, item
-3). Ask its undecided owner-level choices first, in one message (`references/owner-decisions.md`).
+implementer brief's step 1: `plan.py`; none: **Plan-only PR**) and, when the default head has moved
+since the `Project rules` line was taken, list the rules files again as on it
+(`references/establish-state.md`, item 3). Ask its undecided owner-level choices first, in one message (`references/owner-decisions.md`).
 Research on for it, or its section shows an unverified or hard-to-reverse approach →
 `references/research-step.md`. Dispatch a fresh implementer with the brief's dispatch fields. Keep
 the agent id: fix rounds go to the same agent until **Rotation** (4b).
 
 ### 2. Verify the report and the candidate
-Read `references/verify-candidate.md` at this step. Then fetch `<default>` and `<branch>` and check
+Read `references/verify-candidate.md`. Then fetch `<default>` and `<branch>` and check
 yourself:
 - the **candidate SHA** is GitHub's `headRefOid`, never the report's; if they differ, find out why
   before review;
@@ -157,7 +157,7 @@ No report at all → `references/no-report.md`.
 `references/verify-candidate.md`.
 
 ### 3. Independent review
-Read `references/review-round.md` at this step (the light gate, the values to note, the ledger).
+Read `references/review-round.md` (the light gate, the values to note, the ledger).
 
 Dispatch a **new** reviewer with its brief's dispatch fields: it reads the phase's plan section and
 the project rules at the base SHA itself, so the candidate cannot redefine its own acceptance.
@@ -231,7 +231,7 @@ independently first, previous blockers by title only. At a round boundary: **Rot
 
 ### 5. Close the phase
 The implementer's PR marks the phase done in the plan (parallel phases: the
-wave's plan-only PR); the merge records it. With a designated branch, reconcile it for the next
+open plan-only PR). With a designated branch, reconcile it for the next
 phase (`references/github-backends.md`, "Designated branch"). Row: `record_row.py`, agent ids
 (**Run record**). Then schedule the next ready phase.
 

@@ -81,8 +81,12 @@ against run records, not measurements):
   shorten wall-clock time but cost more tokens (each landing makes the others integrate again). At
   most 3 ready phases at once, each in its own clone or worktree, with non-overlapping path lists,
   each a normal implementer dispatch with `Parallel: yes` (both briefs then read
-  `brief-parallel.md`). Phase PRs leave the plan alone; their rows land in one plan-only PR per
-  wave, and a merged phase counts as done for scheduling. After an integration by merge, a **clean
+  `brief-parallel.md`). Phase PRs leave the plan alone; their statuses collect, unreviewed, in one
+  open plan-only PR, and a merged phase counts as done for scheduling. Since 1.0.72 that PR also
+  takes the rows for work the owner asks for mid-run, in sequential runs too. It is reviewed and
+  landed as a whole when a waiting row is next to start, 5 rows wait, 3 landed phases are not marked
+  in the plan, or the run or its parallel phases end; no work starts from a row before it lands.
+  After an integration by merge, a **clean
   integration** (merge integrations only: one merge commit on the reviewed head, `git rev-list
   --first-parent --count` 1, its tree equal to `git merge-tree --write-tree` of the default head and
   the reviewed SHA, generated code-map pages aside, and green validation) replaces the fresh review;
@@ -104,8 +108,7 @@ against run records, not measurements):
   locked step of several commands runs as one script file, so the lock covers all of it (since
   1.0.57 never as a command string for another shell, since 1.0.58 not as input or a script file
   for one either: each can hide a failure), each
-  agent keeps its temporary files in a new folder of its own, and the status line of a phase that
-  lands after its wave's plan-only PR goes into the next one. Since 1.0.57 the owner can type
+  agent keeps its temporary files in a new folder of its own. Since 1.0.57 the owner can type
   `/paralel [agents|kapat]`; the command and plain words lead to the same rules
   (`references/parallel-settings.md`). The first use asks one question with a proposal from the
   machine's memory; the answer is saved per project and machine outside the repository, so later

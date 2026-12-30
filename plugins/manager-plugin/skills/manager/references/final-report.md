@@ -13,7 +13,8 @@ report: `<base>..<end> (PRs #a, #b)`, not yet reviewed. So is the range of an au
 validation stayed `not run`: still open, not reviewed (review-round.md **Unrun audit**).
 
 Plan records still unpersisted (an owner's answer, a status correction) → first
-`references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR.
+`references/owner-decisions.md`, **Plan records**: the end-of-run bookkeeping PR. An
+open plan PR lands now too (`plan-only-pr.md`).
 
 After the plan records step, landed or not: a clean shared checkout not at
 `origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching

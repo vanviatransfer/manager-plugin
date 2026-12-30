@@ -62,7 +62,8 @@ verdicts end with `blocked`, else landed; a batched `<a>+<b>` row lists `a` and 
 written by `printf` is not repeated (`record_check.py` flags a repeat: `duplicate-row`). Exit 2:
 a usage error; exit 3: a file error or a held lock.
 For a blocked phase, post its `blocked:` ledger comment first, then run the helper. A
-plan-only PR's line has phase id `plan-<PR number>`. A blocked phase's verdicts end with `blocked`
+plan-only PR's line has phase id `plan-<PR number>` (you wrote it: `--no-agents "own edit"`,
+its reviewers with `--review-agent`). A blocked phase's verdicts end with `blocked`
 (`CHANGES REQUIRED, CHANGES REQUIRED, blocked`). Append a `summary:` line when the run stops,
 and a new one after any phase line written after it: the last `summary:` line is the current one.
 Tag each reported blocker with a generic class (below), from its title (its review file
