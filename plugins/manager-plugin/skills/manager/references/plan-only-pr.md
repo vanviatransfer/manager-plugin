@@ -42,9 +42,9 @@ row that is not on the default branch, nor from a notes or rulings file.
   implementer's place, fix rounds and integrations included. The reviewer's `Plan change` is the
   specification file; its `Project` is the clone, or the shared checkout where only that can
   validate.
-- **In review, add nothing to it.** What comes until it lands (a row, a landed status, a Plan record)
-  goes at once, with its source, into the next one's specification file, `next` on the notes line;
-  right after the landing that file opens the next one.
+- **In review, add nothing to it.** What comes until it lands (a row, a landed status, a Plan
+  record) goes at once, with its source, into the next one's specification file, `next` on the notes
+  line; right after the landing that file opens the next one.
 - **After a compaction** the files on the notes line stand.
 - **New session:** the files of an earlier run (its id: `establish-state.md`, item 5) hold what
   waits: put them on your notes line; none here → write one from the PR's diff. An entry the plan

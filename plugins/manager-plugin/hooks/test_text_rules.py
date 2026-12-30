@@ -7705,8 +7705,8 @@ class Release1072Test(unittest.TestCase):
             "rulings file.",
             "- **You write it**: bookkeeping, not implementing. Use a clone of your own outside "
             "every repository, never the shared checkout;",
-            "- **Specification file** `~/.claude/manager-runs/notes/<run-id>-plan-<k>.md` (`k` counts "
-            "the run's), grown with each change: the entry as **The PR** describes it, with its "
+            "- **Specification file** `~/.claude/manager-runs/notes/<run-id>-plan-<k>.md` (`k` "
+            "counts the run's), grown with each change: the entry as **The PR** describes it, with its "
             "source: the owner's words verbatim and dated; for a status, the landed PR.",
             "`Plan PR: <#<n> | none>; clone <path | none>; specification <path>; next <path | "
             "none>; rows <ids>; check before each new phase if due`.",
@@ -7718,8 +7718,8 @@ class Release1072Test(unittest.TestCase):
             "is in review now), bring it to the default head by the **Integration "
             "method**, and go on at loop step 2 in the implementer's "
             "place, fix rounds and integrations included.",
-            "- **In review, add nothing to it.** What comes until it lands (a row, a landed status, "
-            "a Plan record) goes at once, with its source, into the next one's specification file, "
+            "- **In review, add nothing to it.** What comes until it lands (a row, a landed "
+            "status, a Plan record) goes at once, with its source, into the next one's specification file, "
             "`next` on the notes line; right after the landing that file opens the next one.",
             "- **After a compaction** the files on the notes line stand.",
             "- **New session:** the files of an earlier run (its id: `establish-state.md`, item 5) "
@@ -7765,8 +7765,8 @@ class Release1072Test(unittest.TestCase):
                      "ready row in a landed one → no report: back to **Phases and scheduling**.",),
                     self.ref("final-report.md"))
         self.pinned(("or the specification holds an entry without its source: the plan, quoted "
-                     "owner words, a status's landed PR, a fix phase's review finding, or the phase "
-                     "report that raised an open decision or a `blocked` status)",
+                     "owner words, a status's landed PR, a fix phase's review finding, or the "
+                     "phase report that raised an open decision or a `blocked` status)",
                      "The Plan change stands for `Plan records`: every sourced entry in it, a "
                      "landed status included, matches them, whatever that field says."),
                     self.ref("brief-plan-only.md"))

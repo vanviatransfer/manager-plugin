@@ -228,12 +228,12 @@ state each line once, when set or changed. The hooks read both. A session the ow
 `/session-handoff` file writes that file's `Owner standing:`, model-strategy, `Merge approval`,
 `Landing method:`, `Plan PR:`, `Parallel phases:` and `Integration approval:` lines into its notes
 at once (the last two as `parallel-settings.md` says). `${CLAUDE_SESSION_ID}` in these paths is the
-literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file name in
-the `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available → invoke
-the manager skill again for the substituted id, once per compaction (a run already known to have no
-id skips it); an id found so: the same run (no context check; no new run id, unlike the no-id
-fallback); still empty or still in `${...}` form → the session has no id: the no-id rules of **Run
-start: the context check** apply. Never a shell variable.
+literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file
+name in the `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available
+→ invoke the manager skill again for the substituted id, once per compaction (a run already known to
+have no id skips it); an id found so: the same run (no context check; no new run id, unlike the
+no-id fallback); still empty or still in `${...}` form → the session has no id: the no-id rules of
+**Run start: the context check** apply. Never a shell variable.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's
