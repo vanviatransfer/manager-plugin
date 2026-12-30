@@ -48,9 +48,8 @@ row that is not on the default branch, nor from a notes or rulings file.
 - **After a compaction** the files on the notes line stand.
 - **New session:** the files of an earlier run (its id: `establish-state.md`, item 5) hold what
   waits: put them on your notes line; none here → write one from the PR's diff. An entry the plan
-  already has is dropped. A row
-  whose owner words are not in this conversation or a handoff file: show it to the owner once, with
-  the gate's message; a yes restores it.
+  already has is dropped. A row whose owner words are not in this conversation or a handoff file:
+  show it to the owner once, with the gate's message; a yes restores it.
 - **Not possible** (a designated push branch, no permitted integration, a project rule against it):
   keep the specification file alone, marked `not reviewed` (notes line: `Plan PR: none`); when due,
   send it as a plan-only PR by an implementer, new entries going to the next file as above.
