@@ -4,7 +4,8 @@ Read by the self-training-skills skill in Audit mode. Bold mode names, step numb
 are that skill's.
 
 **Audit** runs only when the owner asks for it: it is never scheduled and is not part of `due`.
-It works in the repository it runs in and proposes; it changes nothing on its own.
+It works in the repository it runs in and proposes; it changes nothing on its own. (project-audit's
+`references/apply.md` is the one exception, here and in step 6.)
 
 Scope: the project's `CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),
 `.claude/rules/*.md`, the files they import with `@path`, and its own skills (`.claude/skills/*/`).
@@ -18,8 +19,8 @@ hooks and agent code.) The code-map block is rewritten on the next map refresh, 
 and a broken marker fails the refresh; a duplicate between it and a project rule is never
 fixed by deleting the project's copy.
 The plugin's own `rules-hint` commands may update that line and block, on the owner's yes for
-that item; where they refuse, the same text goes in by hand (a symlink: into its target),
-only inside the repository.
+that item (or project-audit's agreement); where they refuse, the same text goes in by hand (a
+symlink: into its target), only inside the repository.
 
 1. **Size.** Measure each `.claude/skills/*/SKILL.md` in characters. Flag one over about 14,000
    characters: that is an estimate of the 5,000-token cap on what is re-injected of a skill after

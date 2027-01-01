@@ -742,6 +742,20 @@ the work itself.
   skipped → back to an offer, or exempt small plans. The outcome lines alone cannot show it: a
   consult that suggests no change, or a skipped one, leaves none.
 
+### Final check of a completed plan (1.0.86) — on evidence
+
+- Count from the final reports: checks run, open items, how many were true, fix phases made, and
+  how many of those changed nothing useful. The session record has no line for it: the hook skips
+  manager runs.
+- Trigger: over a third of the items false, or five checks without a true one → typed-only; a fix
+  phase that went beyond its quoted line → report-only.
+
+### project-audit fixes agreed items (1.0.86) — on evidence
+
+- Evidence so far: one owner, one audit. Memory has no independent review and no git history.
+- Trigger: a reviewer or the owner rejects agreed items in two audits → back to picks; one wrong
+  memory edit → memory back to picks.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -7723,6 +7737,31 @@ Each item in its smallest form.
 - **Not tried** in a session; no consult on a plan has a measured value.
 - Tests: `Release1085Test`, `test_plan_consult` and the memory pins. project-audit's ceiling
   raised by the exact overflow.
+
+### 207. A completed plan is checked once, an audit fixes what both agree on (1.0.86)
+
+- **Final check of a completed plan**: every phase has its own review, the run-end audit reads
+  only light-checked ranges, and nobody compared the whole with the plan. When a run completes a
+  plan of two or more phases, one critic does, once per run, before the final report. An item that
+  quotes a written line of the plan, and that the manager's own read confirms, becomes a fix
+  phase; the rest is reported. A rules-file line turns it off.
+- **project-audit**: an owner got 24 items to pick from and answered: consult, agree, go on. What
+  both sides agree on, to the same exact text, is now fixed without a pick: repository text in one
+  reviewed PR, stale memory notes after a consult of their own and a copy. The merge needs typed
+  words or a standing line. `report only` changes nothing. Its apply step moved to
+  `references/apply.md`, so that the skill stays near the 14,000 characters its own audit flags.
+- This reopens entry 206's "a memory consult in every audit" in part: only with corrections to
+  make. The Rejected chief-of-staff agent stays rejected: the owner starts each audit, a second
+  agent must agree, and the PR keeps its independent review.
+- **living-plan**: a hard-to-reverse suggestion left unanswered goes into the plan's open
+  decisions.
+- **Not taken:** a check after every phase or as a gate; a second check after its fix phases; a
+  third round on disputed audit items; merging unasked; changing the owner's quoted words,
+  preferences or facts about people in memory.
+- **Not tried** in a session.
+- Tests: `Release1086Test`, `test_plan_consult`, the project-audit pins. Ceilings: final-check 79
+  -> 81 lines, project-audit 13,299 -> 14,114, `audit.md` 6,276 -> 6,389, self-training-skills
+  lowered to 13,153.
 
 ## Rejected
 

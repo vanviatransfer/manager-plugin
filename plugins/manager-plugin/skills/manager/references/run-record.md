@@ -137,7 +137,7 @@ strategy's model.
 - With a phase's line: that phase's agents, written by `record_row.py`, so an interrupted run
   still leaves them. The run-end audit's
   reviewer (no phase line): in front of the next Bash command after it returns.
-  `usage.py` writes that line.
+  `usage.py` writes that line. The final check's critic: the same.
 - Before each `summary:` line, in the same Bash call and before the marker is removed:
   `orchestrator --since <the **Run marker** file>`. Its line then counts the run, from the
   moment that file was written (never write it twice), not the session before it. No marker

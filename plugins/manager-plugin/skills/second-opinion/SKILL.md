@@ -7,20 +7,20 @@ description: Use when about to ask the user a costly or hard-to-reverse decision
 
 One independent consult on one decision: a fresh read-only agent answers the question without
 seeing the session's view, then weighs that view once. The user still decides,
-except as **When** says for Train.
+except as **When** says for Train and project-audit.
 
 ## When
 
-- Offer it in one line a yes accepts, at most once per decision, and only when the session is
-  about to ask the user a decision: one that is costly or hard to reverse, one the user asked the
-  best way for, or one a research report feeds. A hard task alone is no trigger. living-plan
-  runs Procedure 1-4 as a step on each new or rebuilt plan, without an offer; its step 4 says when
-  not, and how to present it. project-audit runs the
-  Procedure as a step and asks for its cost itself: no offer there. Unless it asks
-  the user instead, self-training-skills' Train runs Procedure 1-4 as a step: the user's request to
-  train is the yes to the cost and to applying what both sides agree on; its auto-train reference
-  replaces step 5. manager-retro runs Procedure 1-4 on its whole result as a step, without an
-  offer; its step 3 says how to present it.
+- Offer it in one line a yes accepts, at most once per decision, and only when the session is about
+  to ask the user a decision: one that is costly or hard to reverse, one the user asked the best way
+  for, or one a research report feeds. A hard task alone is no trigger. living-plan runs Procedure
+  1-4 as a step on each new or rebuilt plan, without an offer; its step 4 says when not, and how to
+  present it. project-audit runs the Procedure as a step and asks for its cost itself: no offer
+  there. Its typed command is the yes to applying what both sides agree on; its steps 6 and 7
+  replace step 5. Unless it asks the user instead, self-training-skills' Train runs Procedure 1-4 as
+  a step: the user's request to train is the yes to the cost and to applying what both sides agree
+  on; its auto-train reference replaces step 5. manager-retro runs Procedure 1-4 on its whole result
+  as a step, without an offer; its step 3 says how to present it.
 - Never for lookups, reversible or cosmetic choices, a decision already made, a second consult on
   the same question, every question round, or inside a manager phase (a manager run offers it
   only in its owner batch: the manager skill's owner-decisions reference, **Asking the batch**).

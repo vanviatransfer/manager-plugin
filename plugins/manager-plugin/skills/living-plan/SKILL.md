@@ -197,8 +197,9 @@ never stands in for it. No change suggested: the summary opens with that. Otherw
 record it as its step 5 says, in a message of its own before the summary: each suggested change a
 numbered text item with your recommendation (a hard-to-reverse one: its question only, no
 recommendation; a bare `evet` does not answer it), never through the question tool; a yes takes the
-recommended changes and does not approve the plan; the plan changes only on the owner's pick, then
-the check runs again and this step goes on; no second consult.
+recommended changes and does not approve the plan; the plan changes only on the owner's pick (a
+hard-to-reverse one left unanswered goes into its open decisions), then the check runs again and
+this step goes on; no second consult.
 
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two
 or three in a line each, and the open decisions with your recommendations (a hard-to-reverse

@@ -137,7 +137,9 @@ shows you a summary to approve. Then run it:
 The manager splits remaining work into phases if needed, runs them one by one, and stops only when
 the plan is done, when every remaining phase waits on your decisions (asked in batches, a later
 round for dependent ones; a bare `evet` accepts every recommendation), or when something it can't
-fix blocks the run.
+fix blocks the run. When the plan is done, one fresh agent compares the whole result with the plan
+before the final report; a line like `- Manager runs: no final check` in a `CLAUDE.md` or
+`AGENTS.md` turns that off.
 
 Before a long run, two settings help (the manager reminds you if they're missing or off, since it
 can't change them itself):
