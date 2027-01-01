@@ -738,8 +738,9 @@ the work itself.
 ### Plan consult without an offer (1.0.85) — on evidence
 
 - Its cost for other users and its value are unmeasured; the opt-out is a line in `CLAUDE.md`.
-- Trigger: recorded plan consults mostly end with no change picked, or owners often skip it → back
-  to an offer, or exempt small plans.
+- Trigger: a retro or an owner's report shows that plan consults mostly change nothing or are often
+  skipped → back to an offer, or exempt small plans. The outcome lines alone cannot show it: a
+  consult that suggests no change, or a skipped one, leaves none.
 
 ## Done
 

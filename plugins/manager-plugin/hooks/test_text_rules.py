@@ -3957,9 +3957,10 @@ class Release1015Test(unittest.TestCase):
                       "opinion: <reason>`; your own reading never stands in for it. No change "
                       "suggested: the summary opens with that. Otherwise present and record it as "
                       "its step 5 says, in a message of its own before the summary: each suggested "
-                      "change a numbered text item with your recommendation, never through the "
-                      "question tool; a yes takes the recommended changes and does not approve the "
-                      "plan;", plan)
+                      "change a numbered text item with your recommendation (a hard-to-reverse one: "
+                      "its question only, no recommendation; a bare `evet` does not answer it), "
+                      "never through the question tool; a yes takes the recommended changes and "
+                      "does not approve the plan;", plan)
         self.assertNotIn("offer the `second-opinion` skill once", plan)
         self.assertIn("living-plan runs Procedure 1-4 as a step on each new or rebuilt plan, "
                       "without an offer; its step 4 says when not, and how to present it.", second)
