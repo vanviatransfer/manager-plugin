@@ -924,9 +924,9 @@ class ReferencePointerTest(unittest.TestCase):
                 "Derive state from durable sources only",
                 # 0.9.42: the light check is an exception, and its ledger entry is the
                 # orchestrator's own; 1.0.79: so is an own small fix, which a reviewer still
-                # checks.
+                # checks, and a short check by the same reviewer.
                 "every candidate SHA a fresh independent reviewer subagent. Exceptions: the "
-                "light gate (step 3), an own small fix (4b).",
+                "light gate (step 3), an own small fix, short check (4b).",
                 "A light check's ledger entry `PASS (light check)` is your own, and lands only "
                 "through the gate."):
             self.assertEqual(self.skill.count(rule), 1, rule)
@@ -977,7 +977,7 @@ class LightReviewTierTest(unittest.TestCase):
                      "`Light check: validation <implementer | implementer + CI>; light range "
                      "base <sha>`"):
             self.assertEqual(self.round.count(rule), 1, rule)
-        self.assertIn("(the light gate, the values to note, the ledger)", self.skill)
+        self.assertIn("(the light gate, **Short check**, the ledger)", self.skill)
 
     def test_the_light_range(self):
         for rule in ("Base = the default head just before the first light-checked PR since the "
@@ -1028,7 +1028,8 @@ class LightReviewTierTest(unittest.TestCase):
         # Fix round 3: the light gate never replaces a re-review.
         self.assertIn("- the phase had no earlier review round (no ledger line for it except "
                       "`INTEGRATE`): a phase that had a review, a \"no review\" round or a `not "
-                      "run` round always gets a fresh reviewer;", self.round)
+                      "run` round always gets a reviewer: a fresh one or a **Short "
+                      "check** (below);", self.round)
         self.assertIn("doesn't match Plan records exactly (placeholders filled)",
                       self.texts["reviewer-brief.md"])
         # Fix round 2 (N3): no other plan edit rides a light check.

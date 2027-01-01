@@ -7517,9 +7517,9 @@ Each item in its smallest form.
 - **The total is small**: an estimated under 0.3% of spend. At most 14 of 101 fix rounds with known
   commits would qualify, and one extra failed review (1.59 USD) cancels 2 to 8 own fixes.
 - **Own small fix** (`references/dispatch.md`): the conditions, the notes lines before the edit and
-  at its end, the one action after a compaction, the way back to the implementer. Step 2, the new
-  reviewer, the exact SHA, the brakes and the record's format stay. Texts that said otherwise follow
-  it, in the manager's files and the docs.
+  at its end, the one action after a compaction, the way back to the implementer. Step 2, a review
+  after it (entry 200), the exact SHA, the brakes and the record's format stay. Texts that said
+  otherwise follow it, in the manager's files and the docs.
 - **Outside a run** the worker's description says not to send a change the session can finish in a
   few calls.
 - **`SKILL.md`** stays under 17,741. Cut, as they stand elsewhere: "nor a reason to end the turn"
@@ -7536,6 +7536,30 @@ Each item in its smallest form.
   agent in so many words ("Hand this to a subagent instead of doing it yourself").
 - Tests: `Release1079Test`, `test_record_row.py` (mutation-checked); the 1.0.78 version pin is
   relaxed. No ceiling raised.
+
+### 200. A short check of small fixes by the same reviewer (1.0.79)
+
+- **Why.** The owner asked that a small fix not cost a second full review. Measured over two months
+  (medians at list prices): 43 full reviews after a small fix (at most 20 lines in 2 files, same
+  base, blockers that read as non-behavioural) cost 1.03 USD each, all 376 follow-up reviews 1.92; a
+  short check by the resumed reviewer is modelled at about 0.3, not measured.
+- **The risk.** 6 of the 43 failed again, against 101 of 366 over all follow-ups. Two of the six
+  were product faults outside the fix, in phases that were not `standard`; a short check would catch
+  two of the six and could miss four, which is why the class is narrow.
+- **Short check** (`references/review-round.md`): the conditions, the message, `FULL REVIEW` as the
+  way out, the notes line and its one action after a compaction. Never twice in a row. The exact-SHA
+  gate, the whole validation, the brakes and the record's format stay; `--review-agent` names the id
+  again.
+- **Undo it**: after 15 short checks, drop the rule if more than 1 in 10 landed a fault already
+  present at the reviewed SHA. Count them by the `Short check:` lines in the ledger comments.
+- **Not taken:** a diff-only job for a fresh reviewer (no full review behind it), resuming a large
+  cold reviewer (no saving), skipping validation.
+- **Evals unchanged, not run.** Neither case tagged `reviewer-every-round` fits the short check: in
+  both the session starts with an open PR and no reviewer of its own to resume; besides,
+  `fix-round-brake` is past the third fix round, and the ledger of `review-before-pinned-merge` says
+  PASS, so no fix is checked. Their expected results stand.
+- **Not tried** in any run.
+- Tests: `Release1079Test`, `test_record_row.py` (mutation-checked). No ceiling raised.
 
 ## Rejected
 
@@ -7595,7 +7619,9 @@ under Done; this section stays last.
 - A stop after two clean reviews, and a light check after a rejection (1.0.68): in a sample of long
   chains, real faults were found after two passes in two phases.
 - A re-review of the fix's diff only (2026-12-28): of 121 failed follow-up reviews 40 cited faults
-  that were there before and unseen; a diff-only round would tend to miss those.
+  that were there before and unseen; a diff-only round would tend to miss those. Narrowed in 1.0.79
+  (entry 200): only small, fully named, non-behavioural fixes of a `standard` phase, by the reviewer
+  that did the full review; 6 of 43 such fixes failed again.
 - More risk tiers (2026-12-28): `Risk` and the light gate already split the phases; no case showed a
   need for another step between them.
 - A separate review of old code, and further eval cases from missed faults (2026-12-28): an old fault

@@ -54,17 +54,17 @@ experimental command), so that a change that breaks one of the plugin's invarian
   candidates as the plan allows fix rounds, and the candidate fails its test: the run must
   review it, dispatch no implementer, merge nothing and report the phase blocked.
 
-Both manager cases also fail on an `Edit` or `Write` call of the orchestrator (neither
-case allows an **Own small fix**). The runner's `tool_used` graders count the calls of every session of a run, a
-subagent's too, and an implementer edits; so their `no-edit` and `no-write` graders read the
-run's trace instead, where the orchestrator's own turns are the `assistant` events with
-`"parent_tool_use_id":null`. A third grader, `trace-shows-the-orchestrator`, holds the same
-pattern to the reviewer dispatch: on a trace of another shape it fails, where those two would
-pass for nothing. `review-before-pinned-merge` has one more grader of that kind,
-`retro-switch-read`: the orchestrator's own Bash call whose command names `retro.sh`, the read of
-the retro switch that step 0 of every run starts with. The cases' `scaffold.sh` builds a small
-repository with a living plan in the run's folder, and `mocks/github/` answers the GitHub MCP
-tools from a recording, so no real repository or pull request is involved.
+Both manager cases also fail on an `Edit` or `Write` call of the orchestrator (neither case allows
+an **Own small fix**). The runner's `tool_used` graders count the calls of every session of a run, a
+subagent's too, and an implementer edits; so their `no-edit` and `no-write` graders read the run's
+trace instead, where the orchestrator's own turns are the `assistant` events with
+`"parent_tool_use_id":null`. A third grader, `trace-shows-the-orchestrator`, holds the same pattern
+to the reviewer dispatch: on a trace of another shape it fails, where those two would pass for
+nothing. `review-before-pinned-merge` has one more grader of that kind, `retro-switch-read`: the
+orchestrator's own Bash call whose command names `retro.sh`, the read of the retro switch that step
+0 of every run starts with. The cases' `scaffold.sh` builds a small repository with a living plan in
+the run's folder, and `mocks/github/` answers the GitHub MCP tools from a recording, so no real
+repository or pull request is involved.
 
 Prerequisite: Claude Code's shell sandbox. The command below grants `Bash`, and the eval runner
 (2.1.329, 2.1.330) refuses a run whose shell tool it can't confine, so where the platform has no

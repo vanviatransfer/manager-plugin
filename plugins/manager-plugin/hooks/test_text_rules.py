@@ -8251,7 +8251,11 @@ class Release1079Test(unittest.TestCase):
         self.pinned(('<img alt="version 1.0.79" '
                      'src="https://img.shields.io/badge/version-1.0.79-blue">',
                      "the implementer fixes (a small, fully named fix: the orchestrator itself) and "
-                     "a new reviewer re-reviews"), self.read("README.md"))
+                     "a new reviewer re-reviews (a small fix may get a short check by the reviewer "
+                     "that refused it), until",
+                     "A small fix after a refusal may get a short check, at its own exact "
+                     "commit, by the reviewer that refused it."),
+                    self.read("README.md"))
         todo = self.read("docs", "TODO.md")
         entry = "### 199. Small, fully named fixes may be made by the session itself (1.0.79)"
         self.pinned((entry, "after 15 own fixes, drop the rule if more than 1 in 4 caused a new "
@@ -8261,29 +8265,34 @@ class Release1079Test(unittest.TestCase):
                      "34 follow from **Rotation**: 28 at 150k or more, 6 at 100-150k after more "
                      "than an hour.", "so the gap overstates the saving."), todo)
         self.assertLess(todo.index("### 198. "), todo.index(entry))
-        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        short = "### 200. A short check of small fixes by the same reviewer (1.0.79)"
+        self.pinned((short, "after 15 short checks, drop the rule if more than 1 in 10 landed a "
+                     "fault already present at the reviewed SHA.",
+                     "Neither case tagged `reviewer-every-round` fits the short check:",
+                     "Narrowed in 1.0.79 (entry 200):"), todo)
+        self.assertLess(todo.index(entry), todo.index(short))
+        self.assertLess(todo.index(short), todo.index("## Rejected"))
         self.pinned(("**`think-first`** — for open-ended work you can't fully state",),
                     self.read("docs", "skills.md"))
 
     def test_the_rule(self):
         self.pinned((
-            "**Own small fix.** Make a fix round yourself only when all hold: the "
-            "review file names place and change for every blocker; none is behavioural "
-            "(needs a reproduction or new test); at most 20 added + deleted lines in 2 "
-            "files (generated code-map pages not counted), about 8 requests; `Risk: "
-            "standard`; no migration, dependency, lockfile, CI or security file, no "
-            "project rules file (`establish-state.md`, item 3), nothing under "
-            "`.claude/`; the implementer has returned, its checkout clean, at the "
-            "candidate on the PR's branch, no other agent in it; not the third or later "
-            "fix round, nor right after your own. First a notes line `Own fix <phase> "
-            "r<k>: from <sha>, files <paths>`. Make the shortest change that fixes it, "
-            "reusing what is there, with Edit; at most one targeted test under a "
-            "minute; commit; with a code map, its build and check as in "
-            "`implementer-brief.md` step 5; push. At once the closing line `Own fix "
-            "<phase> r<k>: pushed <sha>`, then step 2 and a **new** reviewer. It counts "
-            "as a fix round. Any surprise → undo only your uncommitted edits, write "
-            "`Own fix <phase> r<k>: undone`, only then send the implementer. After a "
-            "pushed one, its next message adds `<files> changed at <sha>: re-read "
+            "**Own small fix.** Make a fix round yourself only when all hold: the review "
+            "file names place and change for every blocker; none is behavioural (needs a "
+            "reproduction or new test); at most 20 added + deleted lines in 2 files "
+            "(generated code-map pages not counted), about 8 requests; `Risk: standard`; no "
+            "migration, dependency, lockfile, CI or security file, no project rules file "
+            "(`establish-state.md`, item 3), nothing under `.claude/`; the implementer has "
+            "returned, its checkout clean, at the candidate on the PR's branch, no other "
+            "agent in it; not the third or later fix round, nor right after your own. First "
+            "a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. Make the "
+            "shortest change that fixes it, reusing what is there, with Edit; at most one "
+            "targeted test under a minute; commit; with a code map, its build and check as "
+            "in `implementer-brief.md` step 5; push. At once the closing line `Own fix "
+            "<phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check** if it "
+            "fits). It counts as a fix round. Any surprise → undo only your uncommitted "
+            "edits, write `Own fix <phase> r<k>: undone`, only then send the implementer. "
+            "After a pushed one, its next message adds `<files> changed at <sha>: re-read "
             "them`.",),
             self.ref("dispatch.md"))
 
@@ -8301,12 +8310,53 @@ class Release1079Test(unittest.TestCase):
         self.pinned(("## Item 5: in-flight work - an `Own fix` notes line without its closing line "
                      "→ first `dispatch.md`, **Own small fix**;",), self.ref("establish-state.md"))
 
+    def test_the_short_check(self):
+        self.pinned((
+            "**Short check.** After a fix round (the implementer's or an **Own small fix**) "
+            "the reviewer that refused the candidate checks the fix, in place of a new one, "
+            "when all hold: - its review was a full one, on the same base SHA, its required "
+            "validation run (failures only those its blockers name); - `Risk: standard`; "
+            "its review file names place and change for every blocker; none is behavioural "
+            "(needs a reproduction or new test); - `<reviewed>` is an ancestor of "
+            "`<candidate>`; their `git diff --numstat` shows at most 20 added + deleted "
+            "lines in 2 files, no `-` row, only at those places; - no file an **Own small "
+            "fix** excludes; no plan line on objective, scope, `Depends on`, risk, "
+            "acceptance or validation; - the candidate contains the default head; not the "
+            "third or a later fix round; - it can be resumed, under **Rotation**'s "
+            "thresholds. Any miss or doubt → a new reviewer, full review. Else do **Before "
+            "dispatch** and the ignored-data guard, write a notes line `Short check <phase> "
+            "r<k>: <reviewed>..<candidate>, reviewer <id>` and send it (SendMessage): ``` "
+            "Short check of PR #<n>: reviewed <sha>, candidate <sha>, base <sha>. Read "
+            "every hunk of git diff <reviewed>..<candidate>, the text around it, and what "
+            "states or uses what it changed. Each blocker resolved? Any new fault in or "
+            "through these lines? Run every required validation command at the candidate "
+            "(\"when:\" judged on <base>...<candidate>). Write the review to <new path>. "
+            "Answer as in the brief, Reviewed SHA = the candidate. Behaviour changes, a "
+            "place you did not name, or a wider look needed: answer only FULL REVIEW: "
+            "<why>. ``` Its answer ends the notes line (`: <verdict | FULL REVIEW>`). Check "
+            "a verdict as in step 3: a PASS lands pinned to the candidate, the full "
+            "review's `Not checked` still counts; CHANGES REQUIRED is a fix round, and the "
+            "next review is full. `FULL REVIEW` is no verdict and no ledger round: dispatch "
+            "a new reviewer. Default moved → integrate, as 4a says. After a compaction, a "
+            "`Short check` line without its answer → a new reviewer, full review, whatever "
+            "the old one still returns.",
+            "round always gets a reviewer: a fresh one or a **Short check** (below);",
+            "A **Short check** posts the normal `round <k>` line, with one more line in the "
+            "same comment: `Short check: <reviewed>..<candidate>; full review at "
+            "<reviewed>.`"),
+            self.ref("review-round.md"))
+        self.pinned(("- a `Short check` notes line without its answer → a new reviewer, full "
+                     "review (`review-round.md`);",), self.ref("establish-state.md"))
+
     def test_the_skill_points_to_it(self):
         skill = self.read(SKILLS, "manager", "SKILL.md")
         self.pinned(("light checks, with a braked fix loop. Use when",
                      "Fits **Own small fix** (`references/dispatch.md`) → do that; else send the "
                      "same implementer (SendMessage) `Fix round: PR #<n> at <sha>,",
                      "Keep the agent id for its fix rounds (4b).",
+                     "### 4b. CHANGES REQUIRED → fix, then review",
+                     "Then step 2; fits **Short check** → that; else step 3, a **new** reviewer, "
+                     "who reviews the whole diff independently first,",
                      "A pending subagent is no result; an interim notice is not its report. End the "
                      "turn only as **Stop conditions** says;"), skill)
         # what SKILL.md no longer says after step 5 stands here
@@ -8315,8 +8365,9 @@ class Release1079Test(unittest.TestCase):
 
     def test_texts_that_said_otherwise(self):
         self.pinned(("whatever ultracode or the effort level says. An **Own small fix** is not "
-                     "dispatched.", "are never replaced or skipped; an **Own small fix** replaces "
-                     "only a fix round's implementer), including one the owner asks for:"),
+                     "dispatched; a **Short check** is a SendMessage.", "are never replaced or "
+                     "skipped; an **Own small fix** replaces only a fix round's implementer, a "
+                     "**Short check** only its new reviewer), including one the owner asks for:"),
                     self.ref("dispatch.md"))
         self.pinned(("After an **Own small fix** there is no return: only the git and PR checks "
                      "below.",), self.ref("verify-candidate.md"))
@@ -8324,7 +8375,11 @@ class Release1079Test(unittest.TestCase):
                      "counts like any other)",), self.ref("run-record.md"))
         works = self.read("docs", "how-manager-works.md")
         self.pinned(("or the manager itself for a small, fully named fix (**Own small fix**, "
-                     "below), and a new reviewer re-reviews;", "- **Own small fix (1.0.79):**",
+                     "below), and a new reviewer re-reviews, or the same one for a small fix "
+                     "(**Short check**, below);", "- **Short check (1.0.79):**",
+                     "Only once after a full review: when it refuses, the next review is a full "
+                     "one by a new reviewer.", "reviewed at its exact SHA, by a new reviewer or a "
+                     "**Short check**.", "- **Own small fix (1.0.79):**",
                      "CI, security or project rules file, nothing under `.claude/`). Never as the "
                      "third or a later fix round, nor right after one of its own. Two notes lines,",
                      "go to an agent, except an **Own small fix**'s one targeted test."),

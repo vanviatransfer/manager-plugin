@@ -1,8 +1,8 @@
 # Review round
 
-Read by the manager skill at loop step 3, before every reviewer dispatch, and before a
-review-ledger line posted elsewhere (an integration round, a phase with a PR that blocks, the
-run-end audit): the light gate, the pre-dispatch checkout, the reviewer's extra fields, verdict
+Read by the manager skill at loop step 3, before every reviewer dispatch, and before a review-ledger
+line posted elsewhere (an integration round, a phase with a PR that blocks, the run-end audit): the
+light gate, the pre-dispatch checkout, the reviewer's extra fields, the **Short check**, verdict
 checks, the brake, two retries, the ledger, the notes, the run-end audit.
 
 ## Light check
@@ -27,7 +27,8 @@ checks, the brake, two retries, the ledger, the notes, the run-end audit.
   `Parallel: yes` phase: none at all; any other plan edit, e.g. a later phase's scope or acceptance
   → a normal review);
 - the phase had no earlier review round (no ledger line for it except `INTEGRATE`): a phase that
-  had a review, a "no review" round or a `not run` round always gets a fresh reviewer;
+  had a review, a "no review" round or a `not run` round always gets a reviewer: a fresh one or a
+  **Short check** (below);
 - the phase is `Risk: standard`. A plan-only diff (nothing shipped) never relaxes this rule or
   the plan-only one above; `scripts/record_row.py` notes a light row whose risk is not standard, and
   `scripts/record_check.py` flags it (`light-risk`).
@@ -80,6 +81,38 @@ and plan records the implementer got; `Validation env`.
 (a DB, Docker, a service, credentials) can run here (e.g. `docker info`, the implementer's
 `Validation` line) and put the answer in that field, so the review runs everything in one pass,
 never a second round for availability found late.
+
+**Short check.** After a fix round (the implementer's or an **Own small fix**) the reviewer that
+refused the candidate checks the fix, in place of a new one, when all hold:
+- its review was a full one, on the same base SHA, its required validation run (failures only those
+  its blockers name);
+- `Risk: standard`; its review file names place and change for every blocker; none is behavioural
+  (needs a reproduction or new test);
+- `<reviewed>` is an ancestor of `<candidate>`; their `git diff --numstat` shows at most 20 added +
+  deleted lines in 2 files, no `-` row, only at those places;
+- no file an **Own small fix** excludes; no plan line on objective, scope, `Depends on`, risk,
+  acceptance or validation;
+- the candidate contains the default head; not the third or a later fix round;
+- it can be resumed, under **Rotation**'s thresholds.
+
+Any miss or doubt → a new reviewer, full review. Else do **Before dispatch** and the ignored-data
+guard, write a notes line `Short check <phase> r<k>: <reviewed>..<candidate>, reviewer <id>` and
+send it (SendMessage):
+
+```
+Short check of PR #<n>: reviewed <sha>, candidate <sha>, base <sha>. Read every hunk of git diff
+<reviewed>..<candidate>, the text around it, and what states or uses what it changed. Each blocker
+resolved? Any new fault in or through these lines? Run every required validation command at the
+candidate ("when:" judged on <base>...<candidate>). Write the review to <new path>. Answer as in the
+brief, Reviewed SHA = the candidate. Behaviour changes, a place you did not name, or a wider look
+needed: answer only FULL REVIEW: <why>.
+```
+
+Its answer ends the notes line (`: <verdict | FULL REVIEW>`). Check a verdict as in step 3: a PASS
+lands pinned to the candidate, the full review's `Not checked` still counts; CHANGES REQUIRED is a
+fix round, and the next review is full. `FULL REVIEW` is no verdict and no ledger round: dispatch a
+new reviewer. Default moved → integrate, as 4a says. After a compaction, a `Short check` line
+without its answer → a new reviewer, full review, whatever the old one still returns.
 
 ## The verdict
 
@@ -136,6 +169,8 @@ The **review-ledger** PR comment: `review-ledger <run-id> round <k>: <verdict | 
 round posts `INTEGRATE` at the candidate it integrates. When a phase with a PR blocks (owner
 decision, tripped brake), add one ledger line `review-ledger <run-id> blocked: <Dn | reason>`,
 before its run-record row (`references/run-record.md`).
+A **Short check** posts the normal `round <k>` line, with one more line in the same comment: `Short
+check: <reviewed>..<candidate>; full review at <reviewed>.`
 A light check posts `review-ledger <run-id> round <k>: PASS (light check) at <candidate sha>;
 blockers: none`, `<k>` counted the same way (normally 1; never `round 0`). A clean integration
 (`references/parallel.md`) posts `PASS (clean integration) at <new>; reviewed <reviewed>;

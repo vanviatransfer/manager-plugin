@@ -19,7 +19,8 @@ every later dispatch of that role in this run, with `Role: implementer | reviewe
 any other general-purpose spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to
 the briefs. If the fallback fails the same way, that is an environment failure (stop condition).
 Phases, reviews and fix rounds are dispatched with the Agent tool, never through a Workflow,
-whatever ultracode or the effort level says. An **Own small fix** is not dispatched.
+whatever ultracode or the effort level says. An **Own small fix** is not dispatched;
+a **Short check** is a SendMessage.
 If a subagent can't read the brief's path, paste the file's instruction block instead, plus the text
 of each `brief-*.md` file whose trigger applies.
 The owner-chosen research step's researcher and critic: `references/research-step.md` (the
@@ -27,17 +28,18 @@ The owner-chosen research step's researcher and critic: `references/research-ste
 
 **Dispatch fit check.** Before a dispatch outside the loop's own (the loop's implementer and
 reviewer dispatches are never replaced or skipped; an **Own small fix** replaces only a fix round's
-implementer), including one the owner asks for: can this agent type answer it, and is a cheaper or
-more decisive path open (code execution or a computation over the project's data before research,
-through a worker or one read-only command)? Order dependent work: what needs a measurement's result
-waits for it. Facts the owner would otherwise be asked for are never asked when a command or an
-agent can find them; put only decisions to the owner. When the owner asks for a dispatch you judge
-unnecessary, hold it, keep one working-notes line for it until answered, and say so in one line with
-the reason and the alternative, worded in the owner's language so a plain yes takes your
-recommendation (`Measure X first instead? Research can't answer it because ...`); a no sends it as
-asked. The question blocks only that dispatch: keep every other ready phase running (no stop, unlike
-**Stop conditions**). Unanswered at the final report: list it in that report's batch of owner
-decisions without a `D<n>` number, A = your recommendation, B = send as asked.
+implementer, a **Short check** only its new reviewer), including one the owner asks for: can this
+agent type answer it, and is a cheaper or more decisive path open (code execution or a computation
+over the project's data before research, through a worker or one read-only command)? Order dependent
+work: what needs a measurement's result waits for it. Facts the owner would otherwise be asked for
+are never asked when a command or an agent can find them; put only decisions to the owner. When the
+owner asks for a dispatch you judge unnecessary, hold it, keep one working-notes line for it until
+answered, and say so in one line with the reason and the alternative, worded in the owner's language
+so a plain yes takes your recommendation (`Measure X first instead? Research can't answer it because
+...`); a no sends it as asked. The question blocks only that dispatch: keep every other ready phase
+running (no stop, unlike **Stop conditions**). Unanswered at the final report: list it in that
+report's batch of owner decisions without a `D<n>` number, A = your recommendation, B = send as
+asked.
 
 ## Fields
 
@@ -198,10 +200,10 @@ clean, at the candidate on the PR's branch, no other agent in it; not the third 
 nor right after your own. First a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. Make
 the shortest change that fixes it, reusing what is there, with Edit; at most one targeted test under
 a minute; commit; with a code map, its build and check as in `implementer-brief.md` step 5; push. At
-once the closing line `Own fix <phase> r<k>: pushed <sha>`, then step 2 and a **new** reviewer. It
-counts as a fix round. Any surprise → undo only your uncommitted edits, write `Own fix <phase> r<k>:
-undone`, only then send the implementer. After a pushed one, its next message adds `<files> changed
-at <sha>: re-read them`.
+once the closing line `Own fix <phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check**
+if it fits). It counts as a fix round. Any surprise → undo only your uncommitted edits, write `Own
+fix <phase> r<k>: undone`, only then send the implementer. After a pushed one, its next message adds
+`<files> changed at <sha>: re-read them`.
 
 After a compaction, only an `Own fix` line without its closing line matters; the first that fits:
 1. the PR's head is past its `from <sha>` by your commits alone, in its files and map pages only →

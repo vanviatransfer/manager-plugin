@@ -149,6 +149,7 @@ git show origin/<default>:<plan-path> |
 ## Item 5: in-flight work
 
 - an `Own fix` notes line without its closing line → first `dispatch.md`, **Own small fix**;
+- a `Short check` notes line without its answer → a new reviewer, full review (`review-round.md`);
 - open PR → that phase resumes at loop step 2, checking the Git/PR facts only (there is no
   report, and its Plan records are unknown: send the reviewer `unknown (resumed)`), with base
   SHA = `git merge-base origin/<default> <headRefOid>`; first read the PR's review-ledger

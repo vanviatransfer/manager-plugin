@@ -132,6 +132,27 @@ class RecordRowTest(unittest.TestCase):
         self.assertNotIn("impl", err)
         self.clean()
 
+    def test_a_short_check_names_the_same_reviewer_twice(self):
+        """1.0.79: a short check's round: the same reviewer id again, its extra comment line."""
+        self.transcripts()
+        ledger = os.path.join(self.tmp.name, "pr.txt")
+        with open(ledger, "w", encoding="utf-8") as fh:
+            fh.write(L + "round 1: CHANGES REQUIRED at 0123abc; blockers: B1 typo\n\n" +
+                     L + "round 2: PASS at 0456def; blockers: none\n"
+                     "Short check: 0123abc..0456def; full review at 0123abc.\n")
+        code, out, err = self.run_row(
+            "1", "--outcome", "landed", "--header", HEADER, "--blockers", "docs", "--ledger",
+            ledger, "--session", SID, "--impl-agent", "i1", "--review-agent", "v1",
+            "--review-agent", "v1", bare=True)
+        self.assertEqual(code, 0, err)
+        row = self.lines()[-1].split(" | ")
+        self.assertEqual((row[3], row[6]), ("2", "CHANGES REQUIRED, PASS"))
+        # one usage line for the reviewer, not two
+        self.assertEqual(sum(line.startswith("usage | v1 |") for line in self.lines()), 1)
+        self.clean()
+        with open(ledger, encoding="utf-8") as fh:
+            self.assertEqual(record_check.check_ledger(fh.read().splitlines()), [])
+
     def test_light_check_and_plan_only_rows(self):
         self.run_row("plan-12", "--outcome", "landed", "--header", HEADER, "--line",
                      L + "round 1: PASS at 0123abc; blockers: none", "--models", "haiku/haiku")

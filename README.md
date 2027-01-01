@@ -32,11 +32,12 @@
 - **Long work outgrows one session.** A single conversation that builds a whole feature fills its
   context and drifts. The manager splits the work into phases sized for one PR and gives each
   one to a fresh subagent, so the main session stays a thin orchestrator.
-- **Nothing lands unchecked.** Every PR is checked at its exact head commit: by a fresh,
-  independent reviewer that runs the validation itself, or, for a small change to light text
-  files that passes the light gate (at most 20 changed lines, light text files such as docs or
-  translations only, no test deleted, validation green), by the orchestrator's own check. The merge is pinned to the commit
-  checked.
+- **Nothing lands unchecked.** Every PR is checked at its exact head commit: by a fresh, independent
+  reviewer that runs the validation itself, or, for a small change to light text files that passes
+  the light gate (at most 20 changed lines, light text files such as docs or translations only, no
+  test deleted, validation green), by the orchestrator's own check. A small fix after a refusal may
+  get a short check, at its own exact commit, by the reviewer that refused it. The merge is pinned
+  to the commit checked.
 - **Stuck work stops instead of burning tokens.** The fix loop has brakes: a fix-round limit and
   an integration-round limit; the same blockers twice trigger an approach check, then a stop.
 - **You decide, in batches.** Questions that only you can answer are collected and asked
@@ -138,7 +139,7 @@ Before a long run, set `/autocompact 300k`; the manager reminds you of this and 
 ```mermaid
 flowchart TD
     plan["Living plan"] --> impl["Fresh implementer: one phase, one PR"]
-    impl --> review["Fresh reviewer at the exact head SHA"]
+    impl --> review["Independent reviewer at the exact head SHA"]
     review -->|"PASS"| merge["Merge pinned to the reviewed SHA"]
     review -->|"CHANGES REQUIRED"| brake{"Brakes: fix-round and integration-round limits; same blockers twice: approach check, then stop"}
     brake -->|"rounds left"| impl
@@ -155,11 +156,12 @@ ledger on each PR. For every phase, a fresh implementer subagent writes the chan
 and a fresh reviewer that never saw the implementation checks it at its exact head SHA, running the
 plan's validation itself (a small change to light text files that passes the light gate may land on
 the orchestrator's own check instead). On CHANGES REQUIRED the implementer fixes (a small, fully
-named fix: the orchestrator itself) and a new reviewer re-reviews, until a brake trips: the
-fix-round limit, or the integration-round limit; the same blockers twice in a row first trigger an
-approach check, then a stop. On PASS the manager merges with the reviewed SHA as the expected head,
-so only a reviewed tree lands. Questions only the owner can answer are batched with recommendations;
-the full design is in [docs/how-manager-works.md](docs/how-manager-works.md).
+named fix: the orchestrator itself) and a new reviewer re-reviews (a small fix may get a short check
+by the reviewer that refused it), until a brake trips: the fix-round limit, or the integration-round
+limit; the same blockers twice in a row first trigger an approach check, then a stop. On PASS the
+manager merges with the reviewed SHA as the expected head, so only a reviewed tree lands. Questions
+only the owner can answer are batched with recommendations; the full design is in
+[docs/how-manager-works.md](docs/how-manager-works.md).
 
 ## Documentation
 

@@ -6,8 +6,8 @@ description: Run a project's living plan to completion autonomously, one phase p
 # Orchestrate a living plan
 
 You are the **orchestrator**. You schedule, dispatch, verify and land. You do not implement, debug
-or review: every phase gets a fresh implementer, every candidate SHA a fresh independent
-reviewer subagent. Exceptions: the light gate (step 3), an own small fix (4b).
+or review: every phase gets a fresh implementer, every candidate SHA a fresh independent reviewer
+subagent. Exceptions: the light gate (step 3), an own small fix, short check (4b).
 
 Stay in one continuous turn: dispatch with `run_in_background: false` (where Agent calls always
 run in the background, the same) and wait for each subagent's completion notification. A pending
@@ -156,7 +156,7 @@ No report at all → `references/no-report.md`.
 `references/verify-candidate.md`.
 
 ### 3. Independent review
-Read `references/review-round.md` (the light gate, the values to note, the ledger).
+Read `references/review-round.md` (the light gate, **Short check**, the ledger).
 
 Dispatch a **new** reviewer with its brief's dispatch fields: it reads the phase's plan section and
 the project rules at the base SHA itself, so the candidate cannot redefine its acceptance.
@@ -208,13 +208,13 @@ fetch`, check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree
 
 A landing refused or blocked → `references/refused-landing.md`.
 
-### 4b. CHANGES REQUIRED → fix, then a fresh review
+### 4b. CHANGES REQUIRED → fix, then review
 Fits **Own small fix** (`references/dispatch.md`) → do that; else send the same implementer
 (SendMessage) `Fix round: PR #<n> at <sha>, CHANGES REQUIRED. Blockers: <titles>; review file:
 <path>`; if it can't be resumed or the model or effort changed (**Not enough model**), dispatch a
 new one with PR, SHA and review file in its `Fix round` field and the phase's current base SHA. Then
-step 2 → step 3 with a **new** reviewer, who reviews the whole diff independently first, previous
-blockers by title only. At a round boundary: **Rotation**.
+step 2; fits **Short check** → that; else step 3, a **new** reviewer, who reviews the whole diff
+independently first, previous blockers by title only. At a round boundary: **Rotation**.
 
 ### Brakes
 - **Fix rounds** (after a CHANGES REQUIRED review, approach retries included): at most 5 per
