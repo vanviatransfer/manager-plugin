@@ -17,9 +17,11 @@ A Claude Code plugin with twelve skills:
   new plan it offers once an optional prior-art step: a researcher looks for open-source projects,
   products or reference UIs solving the same goal (what to reuse, copy as a reference or avoid,
   licence notes), and its summary shapes scope, decisions and phases; a new dependency stays the
-  owner's choice. Since 1.0.15, on a new or rebuilt plan that passes its check, it offers once a
-  `second-opinion` consult on the phase split, order, risk marks and acceptance, apart from the
-  approval question; a suggested change reaches the plan only on the owner's pick. Since 1.0.16
+  owner's choice. Since 1.0.15 a new or rebuilt plan that passes its check gets one `second-opinion`
+  consult on the phase split, order, risk marks and acceptance, apart from the approval question; a
+  suggested change reaches the plan only on the owner's pick. Since 1.0.85 it runs without asking
+  first (one fresh subagent plus one resume): say skip, or put a line like `- Living plans: no
+  second opinion` in a `CLAUDE.md` or `AGENTS.md`, to go without it. Since 1.0.16
   that consult also reads the plan as each person who will use the result, the binding decisions
   hold the product-wide rules (for screens: time zone and formats, language, states, viewports,
   accessibility), and a phase that changes what a person sees or does has an Acceptance case for
@@ -209,7 +211,8 @@ A Claude Code plugin with twelve skills:
   Disagreement left goes to you, both positions side by side. Cost: one fresh subagent plus one
   resume. Skill training runs it without an offer, unless you choose the changes yourself (above);
   since 1.0.48 so does `manager-retro` (since 1.0.68 on its whole result, with no proposal too), and
-  there the choice stays yours.
+  there the choice stays yours. Since 1.0.85 `living-plan` runs it the same way on a new or rebuilt
+  plan.
   With the retro switch on and no manager run, the outcome (agreement, reconcile, your
   choice; research ideas adopted) goes into the session record for `manager-retro`.
 - **`final-check`** — a fresh agent compares your request and the reports with what exists, before
@@ -264,7 +267,9 @@ A Claude Code plugin with twelve skills:
   `/claude-api harness-audit` of that code, with its own cap and its own yes; a typed number never
   covers it: then only this is asked, in the chat, and the audit goes on meanwhile (since 1.0.81; no
   answer by the end of the other runs: not run). Findings on memory and on the computer stay out of
-  the consult, commits and PRs: a memory note you pick is changed in the session, after a copy, and
+  the repository's consult, commits and PRs (since 1.0.85 you can ask for a second opinion of its
+  own on notes that contradict each other, or before one is deleted or rewritten): a memory note you
+  pick is changed in the session, after a copy, and
   for the computer the report only names commands, always with plain `/doctor`, which the audit does
   not run. The report is saved under `~/.claude/project-audits/`, outside the repository. Where they
   fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one for a

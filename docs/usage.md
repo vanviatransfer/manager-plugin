@@ -129,7 +129,8 @@ First, make a plan:
 It reads the repo, asks you its questions in batches (a question that depends on another open one
 waits for a later round; a bare yes confirms its guesses; the first batch always asks for a trap,
 constraint or known failure mode you already know of), writes `docs/LIVING_PLAN.md` (or wherever
-your project keeps plans) and shows you a summary to approve. Then run it:
+your project keeps plans), has a second opinion check a new or rebuilt plan unless you say skip, and
+shows you a summary to approve. Then run it:
 
 > Use the manager skill to run the remaining phases of the living plan.
 

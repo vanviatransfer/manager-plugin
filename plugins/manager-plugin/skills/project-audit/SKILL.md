@@ -80,7 +80,7 @@ to type; it never stops the audit.
 - So is a step or reference that leads to something since replaced: search the skills and their
   references for the scripts, settings files, tools and recipes they name (scripts only that far).
   Where the project holds another for the same job, the newest record the owner approved decides;
-  without one, a single question lists them.
+  without one, a single question in the report lists them.
 - `audit.md` steps 1-4, without asking the owner to run prompt-audit; buckets and proposals wait
   for step 4 here.
 
@@ -112,9 +112,9 @@ reported, not reverted.
 ## 3. Findings file
 
 Outside the repository: numbered, evidence only, no buckets and no proposed fixes.
-Memory and computer findings (step 6) go to a separate file, never to the sealed view,
-the consult, a PR or a commit. The consult gets this findings file, no raw output; memory quoted in
-it is cut first.
+Memory and computer findings (step 6) go to a separate file, never to the sealed view, the
+repository's consult, a PR or a commit. The consult gets this findings file, no raw output; memory
+quoted in it is cut first.
 
 ## 4. Sealed view
 
@@ -150,7 +150,10 @@ and why.
    Then a section each, in the same numbering:
    - **Memory**: each finding checked against the repository and the note itself; names the note,
      quotes only what the choice needs. A note that contradicts a project rule is a question: which
-     one is right?
+     one is right? Say that these had no second opinion. For notes that contradict each other, or an
+     item that deletes or rewrites one, the owner can ask for it: Second-opinion's Procedure 1-4 on
+     those items alone, its brief, view and answer in files of their own; it quotes only what the
+     choice needs, and nothing of it goes into the repository's consult, a commit or a PR.
    - **This computer** (from `/skill-doctor`): at most one line each, with the command to type.
      Never applied here. Always name `/doctor`, to type in an interactive session in this project:
      it asks before it changes anything.

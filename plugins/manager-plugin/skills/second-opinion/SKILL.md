@@ -13,8 +13,9 @@ except as **When** says for Train.
 
 - Offer it in one line a yes accepts, at most once per decision, and only when the session is
   about to ask the user a decision: one that is costly or hard to reverse, one the user asked the
-  best way for, or one a research report feeds. A hard task alone is no trigger. (living-plan
-  offers it once on each new or rebuilt plan, before the owner's review.) project-audit runs the
+  best way for, or one a research report feeds. A hard task alone is no trigger. living-plan
+  runs Procedure 1-4 as a step on each new or rebuilt plan, without an offer; its step 4 says when
+  not, and how to present it. project-audit runs the
   Procedure as a step and asks for its cost itself: no offer there. Unless it asks
   the user instead, self-training-skills' Train runs Procedure 1-4 as a step: the user's request to
   train is the yes to the cost and to applying what both sides agree on; its auto-train reference
@@ -30,8 +31,8 @@ except as **When** says for Train.
 1. **Inputs as produced.** Save them to files outside the repository (the session scratchpad, or
    a temp folder): the user's words as stated, a research report as produced. Never a summary.
 2. **Sealed view.** Before dispatch, write the session's own view (its answer and why) to a scratch
-   note in a new folder of its own, never one that holds the inputs, brief or answer. It never goes
-   into the consult brief, nor does its path: step 4 gives it first.
+   note in a new folder of its own outside the repository, never one that holds the inputs, brief or
+   answer. It never goes into the consult brief, nor does its path: step 4 gives it first.
 3. **Consult.** Fill `references/consult-template.md` (next to this file), save it to a file next
    to the inputs, and dispatch one line, "Manual review (a consult): read the brief at <path>
    and follow it exactly.", to a fresh `manager-plugin:reviewer`, or a fresh
