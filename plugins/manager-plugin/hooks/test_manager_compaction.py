@@ -632,9 +632,9 @@ class SizeCeilingTest(unittest.TestCase):
         the way out of a `sourced` rule (4165 -> 4160).
         1.0.54: lowered; small cuts paid for that way out's citation and entry (4160 -> 4154).
         1.0.75: raised by the exact overflow of project-audit's wider scope (audit.md 5710 ->
-        5812)."""
+        5812). 1.0.84: by that of the skills as a set (-> 6276)."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1278, "audit.md": 5812, "auto-train.md": 4154,
+        ceilings = {"adopt.md": 1278, "audit.md": 6276, "auto-train.md": 4154,
                     "evidence-rules.md": 2429,
                     "lessons-format.md": 4541, "records-format.md": 1801,
                     "skill-template.md": 3648}

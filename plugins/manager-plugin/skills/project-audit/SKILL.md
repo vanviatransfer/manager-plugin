@@ -77,6 +77,10 @@ to type; it never stops the audit.
   (skill line: only with marked skills).
 - A path, flag, default or tool name that a rule or skill states and the repository contradicts is
   a finding, with both places as evidence.
+- So is a step or reference that leads to something since replaced: search the skills and their
+  references for the scripts, settings files, tools and recipes they name (scripts only that far).
+  Where the project holds another for the same job, the newest record the owner approved decides;
+  without one, a single question lists them.
 - `audit.md` steps 1-4, without asking the owner to run prompt-audit; buckets and proposals wait
   for step 4 here.
 
@@ -114,16 +118,17 @@ it is cut first.
 
 ## 4. Sealed view
 
-Only after every output is read: buckets, proposed fixes, reasons. Shared-rule and Adopt proposals
-(`audit.md` steps 3 and 4) belong here; the findings file lists only the copies and the skills'
-facts. A diff that a run proposes is input, never applied as given: check each change against
-the repository's current files and decisions first.
+Only after every output is read, in its own folder (Procedure step 2): buckets, proposed fixes,
+reasons. Shared-rule, set and Adopt proposals (`audit.md` steps 3 and 4) belong here; the findings
+file lists only the copies and the skills' facts. A diff that a run proposes is input, never applied
+as given: check each change against the repository's current files and decisions first.
 
 ## 5. Second opinion
 
-Second-opinion's Procedure 1-4 without an offer: one consult for all findings, harness-audit's
-too. Question per finding: fix now, later or drop; why; the smallest change. Scale the word limit to
-the count. No proposed change, or a no to the total → skip the consult.
+Second-opinion's Procedure 1-4 without an offer: one consult for all findings, harness-audit's too.
+Question per finding: fix now, later or drop; why; the smallest change. Ask too which skill families
+and replaced steps the findings miss. Scale the word limit to the count. No proposed change, or a no
+to the total → skip the consult.
 
 Pass no model or effort: the consult inherits the session's. A model the owner named goes to the
 consult (which then runs at that model's own effort, not the session's), and to prompt-audit as

@@ -2183,7 +2183,9 @@ class Release0987Test(unittest.TestCase):
     def test_independence_rules(self):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
-        for words in ("It never goes into the consult brief.",
+        for words in ("to a scratch note in a new folder of its own, never one that holds the "
+                      "inputs, brief or answer. It never goes into the consult brief, nor does "
+                      "its path: step 4 gives it first.",
                       "save it to a file next to the inputs, and dispatch one line, \"Manual "
                       "review (a consult): read the brief at <path> and follow it exactly.\", to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
@@ -5487,12 +5489,13 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 12453)
+        self.assertLessEqual(len(self.raw), 12901)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
         # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12215);
-        # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453)
+        # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453);
+        # 1.0.84: by that of replaced steps, the set and the sealed view's folder (-> 12901)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5599,8 +5602,8 @@ class Release1037Test(unittest.TestCase):
     def test_view_and_consult(self):
         self.assertIn("evidence only, no buckets and no proposed fixes.",
                       self.section("3. Findings file"))
-        self.pinned(("Only after every output is read:",
-                     "Shared-rule and Adopt proposals (`audit.md` steps 3 and 4) belong here; "
+        self.pinned(("Only after every output is read, in its own folder (Procedure step 2):",
+                     "Shared-rule, set and Adopt proposals (`audit.md` steps 3 and 4) belong here; "
                      "the findings file lists only the copies and the skills' facts.",
                      "A diff that a run proposes is input, never applied as given: check each "
                      "change against the repository's current files and decisions first."),
@@ -8577,10 +8580,7 @@ class Release1083Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.83")
-        self.pinned(('<img alt="version 1.0.83" '
-                     'src="https://img.shields.io/badge/version-1.0.83-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1084Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 204. think-first: its typed name starts the interview, which asks on until "
                  "done (1.0.83)")
@@ -8594,6 +8594,56 @@ class Release1083Test(unittest.TestCase):
     def test_every_version_starts_with_a_second_opinion(self):
         self.pinned(("Every new plugin version starts with a second opinion: before anything is "
                      "built,", "small versions are no exception"), self.read("CLAUDE.md"))
+
+
+class Release1084Test(unittest.TestCase):
+    """1.0.84: the sealed view out of the consult's reach; project-audit judges the skills as a set
+    and looks for replaced steps. second-opinion's own step is pinned in test_independence_rules."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.84")
+        self.pinned(('<img alt="version 1.0.84" '
+                     'src="https://img.shields.io/badge/version-1.0.84-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 205. A sealed view out of reach, skills judged as a set, replaced recipes "
+                 "(1.0.84)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 204. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("Since 1.0.84 it also looks at the project's skills as a set",),
+                    self.read("docs", "skills.md"))
+
+    def test_the_consult_cannot_meet_the_sealed_view(self):
+        line = ("Outside the repository, open only files this brief names (a named pattern counts) "
+                "or its rules files import; list no folder. ## Code at")
+        pipeline = os.path.join(".claude", "skills", "plugin-pipeline")
+        self.pinned((line,), self.read(SKILLS, "second-opinion", "references",
+                                       "consult-template.md"))
+        self.pinned((line,), self.read(pipeline, "consult-template.md"))
+        self.pinned(("(the \"sealed view\"). It goes in a folder of its own, never one that holds "
+                     "the inputs, brief or answer; Stage 2 gives its path first.",),
+                    self.read(pipeline, "SKILL.md"))
+
+    def test_the_set_and_replaced_steps(self):
+        self.pinned(("**The set.** Read all project skills' descriptions side by side. Skills that "
+                     "do one kind of work, or whose triggers meet, are one numbered finding per "
+                     "family: members, what they share, where they differ. Propose one skill whose "
+                     "body picks the case, with a `references/` file per case; or clearer "
+                     "triggers; or keep apart, and why. Binding rules stay in the body (step 2). A marked "
+                     "skill's lessons and records need a home first; none → keep it apart. 5. ",),
+                    self.read(SKILLS, "self-training-skills", "references", "audit.md"))
+        self.pinned(("- So is a step or reference that leads to something since replaced: search "
+                     "the skills and their references for the scripts, settings files, tools and "
+                     "recipes they name (scripts only that far). Where the project holds another "
+                     "for the same job, the newest record the owner approved decides; without one, "
+                     "a single question lists them.",
+                     "the smallest change. Ask too which skill families and replaced steps the "
+                     "findings miss."), self.read(SKILLS, "project-audit", "SKILL.md"))
 
 
 if __name__ == "__main__":

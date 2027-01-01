@@ -53,6 +53,11 @@ only inside the repository.
    files, imports and existing `.claude/{rules,skills,agents,commands}`, never `.claude/` whole
    (they keep personal `~/.claude`, worktrees and archived skills out of scope), and paste its
    output, for rules written for older models. Records stay the main evidence.
+   **The set.** Read all project skills' descriptions side by side. Skills that do one kind of work,
+   or whose triggers meet, are one numbered finding per family: members, what they share, where they
+   differ. Propose one skill whose body picks the case, with a `references/` file per case; or
+   clearer triggers; or keep apart, and why. Binding rules stay in the body (step 2). A marked
+   skill's lessons and records need a home first; none → keep it apart.
 5. **Report.** One page of findings, numbered so the owner can choose per item, each with its
    evidence and the proposed change. End the turn.
 6. **Apply.** Change nothing without the owner's approval of that item; an approval covers only

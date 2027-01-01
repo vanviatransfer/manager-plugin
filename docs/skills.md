@@ -270,7 +270,10 @@ A Claude Code plugin with twelve skills:
   fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one for a
   behavior that began with a new model, one for the project's own hooks or agent code if its audit
   did not run, and two for code that calls the Claude API (cost, latency). It changes nothing until
-  you pick items; those in the repository then land through a reviewed PR.
+  you pick items; those in the repository then land through a reviewed PR. Since 1.0.84 it also
+  looks at the project's skills as a set (which do one kind of work, and whether to join them, clear up
+  their triggers or keep them apart) and for steps that still lead to a replaced script, settings
+  file or recipe.
 - **`paralel`** — turns parallel phases on or off (since 1.0.57). Only you start it, by typing
   `/manager-plugin:paralel` (or `/paralel`, unless another command has that name): alone it starts
   them, with a number (`5`) it sets how many implementers and reviewers may run at once, with

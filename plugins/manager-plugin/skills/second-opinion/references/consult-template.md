@@ -14,6 +14,9 @@ You are consulted read-only: do not edit, commit, push, or touch the working tre
 
 <paths to the inputs as produced: the user's words as stated, a research report>
 
+Outside the repository, open only files this brief names (a named pattern counts) or its rules files
+import; list no folder.
+
 ## Code at
 
 <commit SHA, or none>. Read files with `git show <sha>:<path>`; do not check out or modify the
