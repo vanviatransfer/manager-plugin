@@ -255,7 +255,8 @@ A Claude Code plugin with twelve skills:
   interview too, and before the brief it asks every choice that matters and was not yet put to you
   or stated as a default.
 - **`project-audit`** — audits a project's rules, skills and, since 1.0.75, its auto memory (since
-  1.0.37). Only you start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a
+  1.0.37). Only you start it, by typing
+  `/manager-plugin:project-audit [max-usd] [report only] [merge on PASS]`; never inside a
   manager run. It measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and
   since 1.0.38 what is behind the plugin: a stale map, old rules lines; paid: headless
   `/skill-doctor` and `/doctor prompt-audit` runs, since 1.0.75 also one on this project's own auto
@@ -263,7 +264,8 @@ A Claude Code plugin with twelve skills:
   ends with a report: how the second opinion came out (its first line since 1.0.43), one line per
   project skill, then numbered findings. It can cost money, so it asks first, once,
   with one cap for all these runs (a number typed with the command is that cap and the yes; a run
-  can pass it slightly, the consult is not capped); on a no, only the free steps, `/skill-doctor` (0
+  can pass it slightly, the consults and the PR's reviews are not capped); on a no,
+  only the free steps, `/skill-doctor` (0
   USD in every run measured, limit 0.50 USD) and the report run. Since 1.0.76 the same happens
   without a question when there are no rules files, project skills, agents or commands, no memory and
   no harness-audit to offer. If the terminal is signed out, the question says so, or a chat line when
