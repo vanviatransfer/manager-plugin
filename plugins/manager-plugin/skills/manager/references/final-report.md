@@ -49,9 +49,10 @@ batch. An item your read refutes: one line in the report, with the reason.
 
 Stop rule: after those fix phases, start this file again from the top, without a second final check.
 What a fix phase changed has its own review only; the report says so. Notes line: `Run <id>: final
-check, answer <path beside the brief>: dispatched | done — Open <n>; fix phases <ids | none> |
-failed: <reason>`. Any such line → never dispatch again in this run; `dispatched` with no answer in
-hand or in that file → `failed: result lost`.
+check, answer <path beside the brief>: dispatched | done — Open <n>; fix phases <ids | none>;
+reported <titles | none> | failed: <reason>`. Any such line → never dispatch again in this run;
+`dispatched`, the critic no longer running, and no answer in hand or in that file → `failed: result
+lost`. `done` and that file gone (a handover) → report from the line, and say so.
 
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report, after the run-end audit, any fix phase it creates and the plan records PR.

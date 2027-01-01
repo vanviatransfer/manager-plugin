@@ -8802,8 +8802,10 @@ class Release1087Test(unittest.TestCase):
                      "wait for none (`no final check: the owner ended the run`).",
                      "Save the critic's answer at once to the file the notes line names;",
                      "`Run <id>: final check, answer <path beside the brief>: dispatched | done",
-                     "`dispatched` with no answer in hand or in that file → `failed: result "
-                     "lost`."),
+                     "fix phases <ids | none>; reported <titles | none> | failed: <reason>`.",
+                     "`dispatched`, the critic no longer running, and no answer in hand or in "
+                     "that file → `failed: result lost`. `done` and that file gone (a handover) → "
+                     "report from the line, and say so."),
                     self.read(SKILLS, "manager", "references", "final-report.md"))
 
     def test_a_later_pick_and_the_computer_items(self):
