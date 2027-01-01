@@ -58,7 +58,7 @@
 | `final-check` | Before finished work is called done, a fresh agent compares your request and the reports with what exists; a second one tries out finished instructions. |
 | `session-handoff` | Writes a handoff note and a ready prompt for a new session. |
 | `think-first` | Turns a request you can't fully state into a short brief you confirm, before the work starts. |
-| `project-audit` | Audits a project's rules, skills and saved memory when you type it: measures, checks what is behind the plugin, runs `/doctor`, one blind consult, a numbered report. Part of it can cost money; it asks first. |
+| `project-audit` | Audits a project's rules, skills and saved memory when you type it: measures, checks what is behind the plugin, runs `/doctor prompt-audit`, one blind consult, a numbered report. Part of it can cost money; it asks first. |
 | `paralel` | Runs the plan in parallel phases when you type it: a number sets the agents, `kapat` turns it off, the settings are saved per project on your machine. |
 | Agents | `implementer`, `reviewer`, `worker` and `researcher` agents to delegate to instead of `general-purpose`, plus a lean `fallback`. |
 | Hooks | Steer spawns away from `general-purpose` and `claude`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction. |

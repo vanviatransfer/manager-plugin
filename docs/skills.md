@@ -244,7 +244,7 @@ A Claude Code plugin with twelve skills:
   manager run. It measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and
   since 1.0.38 what is behind the plugin: a stale map, old rules lines; paid: headless
   `/skill-doctor` and `/doctor prompt-audit` runs, since 1.0.75 also one on this project's own auto
-  memory and a plain `/doctor`), runs one `second-opinion` consult on the repository's findings, and
+  memory), runs one `second-opinion` consult on the repository's findings, and
   ends with a report: how the second opinion came out (its first line since 1.0.43), one line per
   project skill, then numbered findings to choose from. It can cost money, so it asks first, once,
   with one cap for all these runs (a number typed with the command is that cap and the yes; a run
@@ -253,7 +253,8 @@ A Claude Code plugin with twelve skills:
   agents, the same question offers `/claude-api harness-audit` of that code, with its own cap and
   its own yes; a typed number never covers it. Findings on memory and on the computer stay out of
   the consult, commits and PRs: a memory note you pick is changed in the session, after a copy, and
-  for the computer the report only names commands. The report is saved under
+  for the computer the report only names commands, always with plain `/doctor`, which the audit does
+  not run. The report is saved under
   `~/.claude/project-audits/`, outside the repository.
   Where they fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one
   for a behavior that began with a new model, one for the project's own hooks or agent code if its
