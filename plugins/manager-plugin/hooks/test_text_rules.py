@@ -4852,8 +4852,9 @@ class Release1028Test(unittest.TestCase):
             self.assertNotIn("Invariants: <", brief)  # the plan read carries them, no field
         self.assertIn("Acceptance, the plan's `Invariants` (a `<...>` slot outside backticks "
                       "binds nothing), "
-                      "project rules, required tests, validation, error handling and security "
-                      "always win.", implementer)
+                      "project rules, required tests, validation and error handling (moved/merged "
+                      "code's too), data safety, security and accessibility always win.",
+                      implementer)  # 1.0.77: the moved-code sentence, data safety, accessibility
         self.assertIn("unmet acceptance criterion (undone scope or a broken plan `Invariants` "
                       "item too; a `<...>` slot outside backticks there binds nothing);",
                       reviewer)  # "outside backticks" since 1.0.29
@@ -8095,10 +8096,7 @@ class Release1076Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.76")
-        self.pinned(('<img alt="version 1.0.76" '
-                     'src="https://img.shields.io/badge/version-1.0.76-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1077Test
         todo = self.read("docs", "TODO.md")
         entry = "### 196. project-audit: seven small corrections (1.0.76)"
         self.pinned((entry, "`dontAsk`, on the memory and harness-audit runs only, closes most of "
@@ -8115,9 +8113,62 @@ class Release1076Test(unittest.TestCase):
         self.assertLess(audit.index(rule), audit.index("Otherwise ask once:"))
         self.pinned(("`/skill-doctor` (0 USD in every run measured, limit 0.50 USD) and the report "
                      "run. Since 1.0.76 the same happens without a question when there are no "
-                     "rules files, no memory and no harness-audit to offer. If the terminal is "
+                     "rules files, project skills, agents or commands, no memory and no "
+                     "harness-audit to offer. If the terminal is "
                      "signed out, the question says so, or a chat line when there is no "
                      "question.",), self.read("docs", "skills.md"))
+
+
+class Release1077Test(unittest.TestCase):
+    """1.0.77: short-code rules for every role that writes code. The main session's line is pinned
+    in test_short_code.py, the implementer's "always win" list with the plan's invariants."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.77")
+        self.pinned(('<img alt="version 1.0.77" '
+                     'src="https://img.shields.io/badge/version-1.0.77-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 197. Short-code rules for every role that writes code (1.0.77)"
+        self.pinned((entry, "This reopens 1.0.7's choice to leave that file unchanged",
+                     "**Undo it** if a review blocker traces to a check, test or error path left "
+                     "out to save code;", "(`claude & mkdir \"y\" -p` is a false hit)"), todo)
+        self.assertLess(todo.index("### 196. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("`MANAGER_SHORT_CODE=off` among the environment's variables turns it off.",
+                     "Existing code is shortened with Claude Code's built-in `/simplify <path>`, on "
+                     "a branch of its own with the tests green first (not tried on a whole "
+                     "unchanged folder)."), self.read("docs", "how-manager-works.md"))
+
+    def test_plan_scope(self):
+        self.pinned(("Scope holds only what the goal, a binding decision or the owner's words "
+                     "need: no extra feature, option or layer \"for later\". A useful extra is a "
+                     "question to the owner.",), self.read(SKILLS, "living-plan", "SKILL.md"))
+
+    def test_manual_review(self):
+        self.pinned(("Unless the dispatch sets its own answer form, code the task doesn't need is "
+                     "at most one note (`lean: delete | reuse <existing path> | yagni`, "
+                     "file:line), never a blocker; code outside the dispatch's scope can still be "
+                     "one.",), self.read(AGENTS, "reviewer.md"))
+
+    def test_worker(self):
+        self.pinned(("- Change only what the task needs, in the least code that does it: reuse "
+                     "existing code, then the standard library, native features or installed "
+                     "dependencies; no abstraction, option or dependency the task doesn't need, "
+                     "nothing \"for later\". Fewer parts, not denser lines. Never cut validation, "
+                     "error handling, data safety, security, accessibility, required tests or a hot "
+                     "path's speed to save lines.",), self.read(AGENTS, "worker.md"))
+
+    def test_implementer(self):
+        self.pinned(("Write the least that meets acceptance: reuse project code, scripts and "
+                     "tests, then standard library or native features; no abstraction, option, "
+                     "dependency or scaffolding the plan doesn't need; no denser lines or slower "
+                     "hot path.",),
+                    self.read(SKILLS, "manager", "references", "implementer-brief.md"))
 
 
 if __name__ == "__main__":

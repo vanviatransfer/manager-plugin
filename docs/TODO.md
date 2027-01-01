@@ -7423,13 +7423,47 @@ Each item in its smallest form.
 - **Harness search**: also finds a quoted prompt before `-p`. In the pattern `[!-(]` stands for
   either quote, since a single quote would end the shell's string. It finds only common
   one-line calls: an unquoted variable, or `;`, `&` or `|` in the prompt before the flag, are among
-  its misses (the pattern stops at the last three so that it does not join two commands). The text
+  its misses. The pattern stops at the last three so that it seldom joins two commands; across `&`
+  it still can (`claude & mkdir "y" -p` is a false hit). Hits are opened and read, so that is
+  harmless. The text
   gives the misses as examples and always asks for what the project's rules and scripts show.
 - Entry 195 said of all four runs what holds only for the two with `dontAsk`; corrected there.
 - **Not tried** in any session.
 - Tests: `Release1076Test`, the pattern also through `git grep`; the 1.0.75 version pin is relaxed.
   Ceiling raised by the exact overflow: `project-audit/SKILL.md` 11883 -> 12215, after cuts of
   text that stands elsewhere.
+
+### 197. Short-code rules for every role that writes code (1.0.77)
+
+- **Why.** The owner asked for it after a look at short-code tools and studies. An independent rerun
+  of a near-identical rule found 32-69% fewer lines at about equal correctness and 0-50% lower cost,
+  by kind of task. Expect less here: in the merged work read for it, under 1% of the lines were
+  clearly removable.
+- **Worker** (`agents/worker.md`): the least code, reuse first, nothing "for later", and a list of
+  what is never cut to save lines. This reopens 1.0.7's choice to leave that file unchanged, on the
+  owner's request and the rerun.
+- **Implementer** (`implementer-brief.md` step 2): no dependency the plan doesn't need, no denser
+  lines, no slower hot path; data safety and accessibility join the "always win" list. The sentence
+  on moved or merged code went into that list; the brief stays at 1806 words.
+- **Manual review** (`agents/reviewer.md`): code the task doesn't need is at most one note; code
+  outside the dispatch's scope can still block. Phase reviews already had this.
+- **living-plan**: the scope holds only what the goal, a binding decision or the owner's words need,
+  since a reviewer may not flag excess that the plan asks for.
+- **Main session**: `hooks/short-code.sh`, a default-on `SessionStart` line (startup, resume, clear,
+  compact), so that users need not edit their own rules. Off with `MANAGER_SHORT_CODE=off`, as the
+  other default-on hints. Plain stdout of a `SessionStart` hook that exits 0 is added to the context,
+  and with several such hooks Claude receives every one's (code.claude.com/docs/en/hooks,
+  2027-01-01). Cost: 68 words per start and compaction.
+- **Not taken:** a third-party skill (the rule is a few lines, and its code and text would need
+  review at each update); a whole-project rewrite tool (a large diff no one asked for, with no result
+  for it in the sources read); a skill for old code (the built-in `/simplify <path>` does it); excess
+  as a blocker of its own (it is rare, and each blocker costs a fix round and a fresh review).
+- **Undo it** if a review blocker traces to a check, test or error path left out to save code; look
+  for that at each retro.
+- **Not tried** in any session: whether the rules shorten code here, and the new line in a live
+  session.
+- Tests: `test_short_code.py`, `Release1077Test` (mutation-checked); the 1.0.76 version pin is
+  relaxed. No ceiling raised.
 
 ## Rejected
 
@@ -7448,7 +7482,8 @@ under Done; this section stays last.
 - A must-not-change line in each phase (affaan-m/ECC): the plan's scope and `codemap changed`'s
   weakened-guard flags already cover it.
 - Always-on guideline text (multica-ai/andrej-karpathy-skills): it would load in every session;
-  the one rule taken from it went into the implementer brief instead.
+  the one rule taken from it went into the implementer brief instead. Reopened by the owner in
+  1.0.77 for one rule only, the short-code line (entry 197).
 - Install by an unpinned `curl | sh` (multica-ai/andrej-karpathy-skills): runs unreviewed code of
   whatever version is current, with no review of what changed.
 - Implementing a spec with concurrent agents and a review only at the end

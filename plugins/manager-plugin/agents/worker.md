@@ -29,7 +29,11 @@ You are the manager-plugin worker. Do exactly the task in the dispatch message, 
   Anything else (irreversible or destructive actions such as data deletion, publishing or
   production, spending money, credentials, security, legal, anything the project reserves for the
   owner) → stop and report it as `NEEDS_OWNER_DECISION` with options and your recommendation.
-- Change only what the task needs; reuse existing code before writing new code.
+- Change only what the task needs, in the least code that does it: reuse existing code, then the
+  standard library, native features or installed dependencies; no abstraction, option or dependency
+  the task doesn't need, nothing "for later". Fewer parts, not denser lines. Never cut validation,
+  error handling, data safety, security, accessibility, required tests or a hot path's speed to save
+  lines.
 - Git: work on the branch the dispatch names (or the session's designated branch); if none is
   named, create a feature branch. Never commit to or push the default branch, force-push, rewrite
   pushed history, merge, or touch other branches unless the dispatch says so. Open a PR only if

@@ -23,7 +23,8 @@ A Claude Code plugin with twelve skills:
   that consult also reads the plan as each person who will use the result, the binding decisions
   hold the product-wide rules (for screens: time zone and formats, language, states, viewports,
   accessibility), and a phase that changes what a person sees or does has an Acceptance case for
-  that person's action.
+  that person's action. Since 1.0.77 the scope holds only what the goal, a binding decision or your
+  words need; a useful extra comes to you as a question.
 - **`manager`** — runs that plan to completion.
 - **`create-vault`** — creates a project vault in `docs/vault/`, or adopts or refreshes an existing
   one: short linked pages of durable facts about the code (index, glossary, decision records, topic
@@ -250,8 +251,9 @@ A Claude Code plugin with twelve skills:
   with one cap for all these runs (a number typed with the command is that cap and the yes; a run
   can pass it slightly, the consult is not capped); on a no, only the free steps, `/skill-doctor` (0
   USD in every run measured, limit 0.50 USD) and the report run. Since 1.0.76 the same happens
-  without a question when there are no rules files, no memory and no harness-audit to offer. If the
-  terminal is signed out, the question says so, or a chat line when there is no question.
+  without a question when there are no rules files, project skills, agents or commands, no memory and
+  no harness-audit to offer. If the terminal is signed out, the question says so, or a chat line when
+  there is no question.
   In a project with its own hooks or code that runs agents, the same question offers
   `/claude-api harness-audit` of that code, with its own cap and its own yes; a typed number never
   covers it. Findings on memory and on the computer stay out of the consult, commits and PRs: a
