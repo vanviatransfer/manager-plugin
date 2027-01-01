@@ -8455,10 +8455,7 @@ class Release1081Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.81")
-        self.pinned(('<img alt="version 1.0.81" '
-                     'src="https://img.shields.io/badge/version-1.0.81-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1082Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 202. Notes that stop growing, a fuller Stage 7, the harness-audit line "
                  "(1.0.81)")
@@ -8481,7 +8478,10 @@ class Release1081Test(unittest.TestCase):
             "reads (`Plugin version:`, `Assumed`, `Light range:`, a phase's risks or deviations, "
             "notes carried forward). Unsure → it stays. One line `Earlier notes: <path>, …` names "
             "the `-done.md` files, earlier sessions' included: search them for a word, never read "
-            "them whole. The run's end leaves them.",
+            "them whole. The run's end leaves them, and before it removes the notes file it adds to "
+            "the end of `<session id>-done.md` a line `Run <id> ended` and under it the `Owner "
+            "standing:` and `Earlier notes:` lines; a later run in this session takes them from "
+            "under the last such line, and names that file in its own `Earlier notes:`.",
             "carrying its `Owner standing:` lines over verbatim, and its `Earlier notes:` line;",
             "never print the block (but **Shortening the notes**, below)."),
             self.ref("establish-state.md"))
@@ -8489,20 +8489,25 @@ class Release1081Test(unittest.TestCase):
     def test_shortening_and_taking_over(self):
         self.pinned((
             "**Shortening the notes.** Before a handoff, and after a compaction whose hook line "
-            "says the notes were cut: append the whole notes file to `<session id>-done.md` with "
-            "the shell, then read it in parts and write it anew by the rule above, the owner's "
-            "words unchanged, to `<session id>-new.md`, which replaces the notes file only after the "
-            "last part (found unfinished → write it again). No room left for that before a handoff → leave the file as it is; "
-            "the handoff holds `Notes not shortened: <path>` instead of its lines.",
+            "says the notes were cut (a `Taking over:` line there → finish that first): append the "
+            "whole notes file to `<session id>-done.md` with the shell, then read that copy in "
+            "parts and write it anew by the rule above, the owner's words unchanged, to `<session "
+            "id>-new.md`. Its first line, `Copy: lines <a> to <b>, done to <n>`, is raised once a "
+            "part's lines are written. A line set or changed meanwhile goes into both the notes "
+            "file and the new one, and wins over the copy's older one. Only after the last part "
+            "does the new file, without that first line, replace the notes file; found unfinished "
+            "→ go on after line `<n>`, with no second copy. No room left for that before a handoff "
+            "→ leave the notes file as it is; the handoff holds `Notes not shortened: <path>` "
+            "instead of its lines.",
             "left any out → the file's path joins `Earlier notes:`, as does an attached "
             "`-done.md`, each by its path here. `Notes not shortened: <path>` → the same with that "
             "file before the first dispatch, in parts, writing each part's lines before the next; not there → "
-            "ask the owner for it. Any file taken over in parts: first write `Taking over: <path>` as "
-            "the notes' first line, and remove it only after the last part; found after a "
-            "compaction → take that file over again from its start, a line this session wrote or "
-            "changed since winning over the file's older one; a handoff before the last part "
-            "carries the `Taking over:` line, and the new session takes that file over too, in "
-            "the same way."), self.ref("establish-state.md"))
+            "ask the owner for it. Any file taken over in parts: first write `Taking over: <path>, "
+            "done to line 0` as the notes' first line, raise the number once a part's lines are "
+            "written, and remove it only after the last part; found after a compaction → go on "
+            "after that line. A line set since the takeover began wins over the file's older one. "
+            "A handoff before the last part carries the `Taking over:` line (cloud: the owner also "
+            "gets that file, to attach), and the new session goes on with the file in the same way."), self.ref("establish-state.md"))
         self.pinned(("no second copy (notes not shortened → write them out here).",),
                     self.read(SKILLS, "session-handoff", "SKILL.md"))
         self.pinned(("The owner's words found only in an earlier-notes file → put the line back "
@@ -8517,7 +8522,8 @@ class Release1081Test(unittest.TestCase):
             "the same prompt-audit command names it as one more path.",
             "(no edit tools, JSON output, `partial` or `not run`), without its cost question: at "
             "most 0.50 USD for `/skill-doctor`, 2 for `/doctor`, 10 for prompt-audit. HEAD and "
-            "`git status` of this checkout match before and after. Report the cost.",
+            "`git status` of this checkout match before and after. Report the cost. "
+            "Plain `/doctor`: 3600 seconds.",
             "also looks for a rule the diff weakened, and for a path, command, flag, default or "
             "tool name that the text states and the repository contradicts.",
             "(none → skip), at most 3 USD, with checksums of its files before and after. Its "
@@ -8534,6 +8540,26 @@ class Release1081Test(unittest.TestCase):
                      "number harness-audit.",), self.read(SKILLS, "project-audit", "SKILL.md"))
         self.pinned(("then only this is asked, in the chat, and the audit goes on meanwhile",),
                     self.read("docs", "skills.md"))
+
+
+class Release1082Test(unittest.TestCase):
+    """1.0.82: gaps in the note rules of 1.0.81, closed before a run met them. The changed texts are
+    pinned in Release1081Test, which holds those rules whole."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.82")
+        self.pinned(('<img alt="version 1.0.82" '
+                     'src="https://img.shields.io/badge/version-1.0.82-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 203. Notes: an interrupted shortening or takeover goes on (1.0.82)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 202. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
 
 
 if __name__ == "__main__":

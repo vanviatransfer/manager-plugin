@@ -154,6 +154,7 @@ Audits:
   `plugins/manager-plugin/skills/project-audit/SKILL.md` (no edit tools, JSON output, `partial` or
   `not run`), without its cost question: at most 0.50 USD for `/skill-doctor`, 2 for `/doctor`, 10
   for prompt-audit. HEAD and `git status` of this checkout match before and after. Report the cost.
+  Plain `/doctor`: 3600 seconds.
 - The reviewer's text audit also looks for a rule the diff weakened, and for a path, command, flag,
   default or tool name that the text states and the repository contradicts.
 - Before a series is declared done: that step 2's memory run on this project's auto memory (none →

@@ -7619,6 +7619,30 @@ Each item in its smallest form.
   `test_manager_compaction.py`; the 1.0.80 version pin is relaxed. Ceilings raised by the exact
   overflow: session-handoff 8,945 -> 9,272, project-audit 12,215 -> 12,453 (after two cuts).
 
+### 203. Notes: an interrupted shortening or takeover goes on (1.0.82)
+
+- **Shortening**: a line set or changed while the notes are written anew goes into both files;
+  before, the new file replaced the notes without it. The parts are read from the whole copy in
+  `<session id>-done.md`, whose lines do not move.
+- **Both a takeover and a shortening** record the line they have reached and go on after it; before,
+  a compaction sent them back to the start. An older session that read a 419,000-character handoff
+  filled its context from 77,000 to 267,000 tokens in 78 seconds and was compacted, so a start from
+  zero might never end.
+- **The run's end** copies the `Owner standing:` and `Earlier notes:` lines to `-done.md` before the
+  notes file goes, for a later run in the same session.
+- **A cloud handoff** in the middle of a takeover also gives the owner the file still being read.
+- **Stage 7** states the time limit of plain `/doctor`.
+- From the last review and the text audit of 1.0.81; no such loss was seen in a run.
+- **These note rules now stay as they are** until a real run has used them: change them only for a
+  line seen lost or a takeover seen stuck. Watch the next one: compactions, size before and after,
+  every owner line kept or rightly left out.
+- **Not taken:** renaming the notes file and taking it over as an old one (during it a compaction
+  would print only the part done so far); every finding of this release's `/doctor prompt-audit`
+  (turned down before, or no new evidence).
+- **Not tried** in any run.
+- Tests: `Release1082Test`, the changed texts in `Release1081Test`, whose version pin is relaxed. No
+  ceiling raised.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
