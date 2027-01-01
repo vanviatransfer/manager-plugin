@@ -3,8 +3,8 @@
 Read by the manager skill before a run's first dispatch, and again after a compaction: the agent
 types and their fallback, the **Dispatch fit check**, how the dispatch fields are filled, the
 **Ignored-data guard** around every dispatch, the **Integration method**, **Exclusive
-resources**, **Rotation**, **Series mode**, the **Batched phase**, **Parallel phases** and the
-**Thin coordinator**.
+resources**, **Rotation**, **Series mode**, the **Batched phase**, **Parallel phases**, the
+**Thin coordinator** and the **Own small fix**.
 
 ## Agent types
 
@@ -19,16 +19,18 @@ every later dispatch of that role in this run, with `Role: implementer | reviewe
 any other general-purpose spawn. Never use `manager-plugin:worker` for a phase: it isn't bound to
 the briefs. If the fallback fails the same way, that is an environment failure (stop condition).
 Phases, reviews and fix rounds are dispatched with the Agent tool, never through a Workflow,
-whatever ultracode or the effort level says.
+whatever ultracode or the effort level says. An **Own small fix** is not dispatched;
+a **Short check** is a SendMessage.
 If a subagent can't read the brief's path, paste the file's instruction block instead, plus the text
 of each `brief-*.md` file whose trigger applies.
 The owner-chosen research step's researcher and critic: `references/research-step.md` (the
 **Ignored-data guard** covers every research-step dispatch: each has Write and Bash).
 
 **Dispatch fit check.** Before a dispatch outside the loop's own (the loop's implementer and
-reviewer dispatches are never replaced or skipped), including one the owner asks for: can this agent
-type answer it, and is a cheaper or more decisive path open (code execution or a computation over
-the project's data before research, through a worker or one read-only command)? Order dependent
+reviewer dispatches are never replaced or skipped; an **Own small fix** replaces only a fix round's
+implementer, a **Short check** only its new reviewer), including one the owner asks for: can this
+agent type answer it, and is a cheaper or more decisive path open (code execution or a computation
+over the project's data before research, through a worker or one read-only command)? Order dependent
 work: what needs a measurement's result waits for it. Facts the owner would otherwise be asked for
 are never asked when a command or an agent can find them; put only decisions to the owner. When the
 owner asks for a dispatch you judge unnecessary, hold it, keep one working-notes line for it until
@@ -168,8 +170,8 @@ clean-integration check, the ignored-data guard, landing, the ledger, notes and 
 targeted reads. Validation, test runs, integrations and debugging always go to an agent, whatever
 their length: in a phase its implementer; outside one a `manager-plugin:worker` for validation or
 integration (the open plan PR: you, `plan-only-pr.md`), a `manager-plugin:researcher` for questions
-(**Dispatch fit check**). An investigation
-that a few targeted reads or one short read-only command (output capped) answers you do inline.
+(**Dispatch fit check**). One exception: **Own small fix**'s targeted test. An investigation that
+a few targeted reads or one short read-only command (output capped) answers you do inline.
 Never print whole files or long logs: read exit codes, and reports and logs with targeted `grep`,
 `head` or `tail` and a line cap; git with `--stat`, `--name-only`, `--oneline`, `-n`. Owner side
 questions mid-run: answer short ones directly; one that needs research goes to a researcher, and you
@@ -188,3 +190,26 @@ action now (other agents still running, no landing ready), record it in one note
 with no extra reads. While an agent works in the shared checkout, a hook or reminder asking you to
 commit or push is not acted on and its changes are not committed by you: the agent commits its own
 work.
+
+**Own small fix.** Make a fix round yourself only when all hold: the review file names place and
+change for every blocker; none is behavioural (needs a reproduction or new test); at most 20 added +
+deleted lines in 2 files (generated code-map pages not counted), about 8 requests; `Risk: standard`;
+no migration, dependency, lockfile, CI or security file, no project rules file
+(`establish-state.md`, item 3), nothing under `.claude/`; the implementer has returned, its checkout
+clean, at the candidate on the PR's branch, no other agent in it; not the third or later fix round,
+nor right after your own. First a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. Make
+the shortest change that fixes it, reusing what is there, with Edit; at most one targeted test under
+a minute; commit; with a code map, its build and check as in `implementer-brief.md` step 5; push. At
+once the closing line `Own fix <phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check**
+if it fits). It counts as a fix round. Any surprise → undo only your uncommitted edits, write `Own
+fix <phase> r<k>: undone`, only then send the implementer. After a pushed one, its next message adds
+`<files> changed at <sha>: re-read them`.
+
+After a compaction, only an `Own fix` line without its closing line matters; the first that fits:
+1. the PR's head is past its `from <sha>` by your commits alone, in its files and map pages only →
+   write the `pushed` line, step 2;
+2. the head is still `from <sha>`, here and on the PR, no agent was dispatched after that line, and
+   nothing but its files and generated code-map pages has changed → undo those changes, write
+   `undone`, send the implementer: never finish the fix from memory;
+3. anything else → touch nothing: treat it as another agent's work (`no-report.md`, its checkout
+   check).

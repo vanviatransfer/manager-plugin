@@ -2,6 +2,8 @@
 
 Read by the manager skill at loop step 2, every time a report or a candidate is verified.
 
+After an **Own small fix** there is no return: only the git and PR checks below.
+
 The return must have every field of the brief's short return (the full report when `Report file`
 was `none`); if any is missing or inconsistent, ask the same implementer once for exactly those
 fields. From the report file, read only the part a decision needs. A short return whose `Risks:`

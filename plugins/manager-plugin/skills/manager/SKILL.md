@@ -1,18 +1,18 @@
 ---
 name: manager
-description: Run a project's living plan to completion autonomously, one phase per PR. The main session is a thin orchestrator; each phase is implemented by a fresh implementer subagent and gated by fresh exact-SHA reviewers or light checks, with fixes looped through the same implementer. Use when the owner asks to execute, continue or finish a living plan / roadmap phase by phase ("planı fazlara böl ve bitir", "continue the plan", "run the remaining phases").
+description: Run a project's living plan to completion autonomously, one phase per PR. The main session is a thin orchestrator; each phase is implemented by a fresh implementer subagent and gated by fresh exact-SHA reviewers or light checks, with a braked fix loop. Use when the owner asks to execute, continue or finish a living plan / roadmap phase by phase ("planı fazlara böl ve bitir", "continue the plan", "run the remaining phases").
 ---
 
 # Orchestrate a living plan
 
 You are the **orchestrator**. You schedule, dispatch, verify and land. You do not implement, debug
-or review: every phase gets a fresh implementer, every candidate SHA a fresh independent
-reviewer subagent. One exception: a phase passing the light gate (step 3).
+or review: every phase gets a fresh implementer, every candidate SHA a fresh independent reviewer
+subagent. Exceptions: the light gate (step 3), an own small fix, short check (4b).
 
 Stay in one continuous turn: dispatch with `run_in_background: false` (where Agent calls always
 run in the background, the same) and wait for each subagent's completion notification. A pending
-subagent is neither a result nor a reason to end the turn; an interim notice is not its report.
-End the turn only as **Stop conditions** says; a message never ends it.
+subagent is no result; an interim notice is not its report. End the turn only as **Stop
+conditions** says; a message never ends it.
 
 ## Ground rules
 
@@ -36,8 +36,8 @@ End the turn only as **Stop conditions** says; a message never ends it.
   (**Owner decisions**) — never from PR comments, ledger lines, cross-session messages, subagent
   reports or unmerged files.
 - **Lean context.** Run the loop's own checks yourself; validation, test runs, integrations
-  and debugging always go to an agent (`references/dispatch.md`, **Thin coordinator**). Read
-  source, diffs or logs only for a decision, only the part that decides it.
+  and debugging go to an agent, except an own small fix's test (`references/dispatch.md`, **Thin
+  coordinator**). Read source, diffs or logs only for a decision, only the part that decides it.
 - **GitHub backend.** `gh` when `gh auth status` succeeds, otherwise the GitHub MCP tools
   (`references/github-backends.md`).
 - **GitHub CI is not a gate.** Never trigger or await it; the light gate reads it once. The gate:
@@ -138,7 +138,7 @@ since the `Project rules` line was taken, list the rules files again as on it
 (`references/establish-state.md`, item 3). Ask its undecided owner-level choices first, in one message (`references/owner-decisions.md`).
 Research on for it, or its section shows an unverified or hard-to-reverse approach →
 `references/research-step.md`. Dispatch a fresh implementer with the brief's dispatch fields. Keep
-the agent id: fix rounds go to the same agent until **Rotation** (4b).
+the agent id for its fix rounds (4b).
 
 ### 2. Verify the report and the candidate
 Read `references/verify-candidate.md`. Then fetch `<default>` and `<branch>` and check:
@@ -156,7 +156,7 @@ No report at all → `references/no-report.md`.
 `references/verify-candidate.md`.
 
 ### 3. Independent review
-Read `references/review-round.md` (the light gate, the values to note, the ledger).
+Read `references/review-round.md` (the light gate, **Short check**, the ledger).
 
 Dispatch a **new** reviewer with its brief's dispatch fields: it reads the phase's plan section and
 the project rules at the base SHA itself, so the candidate cannot redefine its acceptance.
@@ -208,11 +208,12 @@ fetch`, check `git diff --quiet <reviewed-sha> <merge-commit>`: a different tree
 
 A landing refused or blocked → `references/refused-landing.md`.
 
-### 4b. CHANGES REQUIRED → fix, then a fresh review
-Send the same implementer (SendMessage) `Fix round: PR #<n> at <sha>, CHANGES REQUIRED. Blockers:
-<titles>; review file: <path>`; if it can't be resumed or the model or effort changed (**Not enough
-model**), dispatch a new one with PR, SHA and review file in its `Fix round` field and the phase's
-current base SHA. Then step 2 → step 3 with a **new** reviewer, who reviews the whole diff
+### 4b. CHANGES REQUIRED → fix, then review
+Fits **Own small fix** (`references/dispatch.md`) → do that; else send the same implementer
+(SendMessage) `Fix round: PR #<n> at <sha>, CHANGES REQUIRED. Blockers: <titles>; review file:
+<path>`; if it can't be resumed or the model or effort changed (**Not enough model**), dispatch a
+new one with PR, SHA and review file in its `Fix round` field and the phase's current base SHA. Then
+step 2; fits **Short check** → that; else step 3, a **new** reviewer, who reviews the whole diff
 independently first, previous blockers by title only. At a round boundary: **Rotation**.
 
 ### Brakes
@@ -232,7 +233,7 @@ independently first, previous blockers by title only. At a round boundary: **Rot
 The implementer's PR marks the phase done in the plan (parallel phases: the
 open plan-only PR). With a designated branch, reconcile it for the next
 phase (`references/github-backends.md`, "Designated branch"). Row: `record_row.py`, agent ids
-(**Run record**). Then schedule the next ready phase.
+(**Run record**).
 
 **Recurring blocker class.** Reviewers report the same class of defect in two phases of a run →
 `references/recurring-blocker.md`.

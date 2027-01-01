@@ -33,7 +33,8 @@ both lines). Write a phase line in the same turn as its ledger comment, through
 `<python> "${CLAUDE_SKILL_DIR}/scripts/record_row.py" <file> <phase> --outcome <landed | blocked>
 --ledger <file of the phase PR's comment bodies> --header '<header line>'` (the code-map skill's
 `<python>`; none → `printf` as above) plus `--session <session id>` (the literal id; Usage
-lines, below), `--impl-agent <id>[=<model>]` once per implementer of the phase and
+lines, below), `--impl-agent <id>[=<model>]` once per implementer of the phase (an **Own small
+fix** has no id; its round counts like any other) and
 `--review-agent <id>[=<model>]` once per review round (ids as the Agent tool returned them;
 `=<model>` as for `usage.py`), `--research-agent` and `--critic-agent` (same form) once per
 researcher and critic of its research step (`references/research-step.md`; the critic's `usage`

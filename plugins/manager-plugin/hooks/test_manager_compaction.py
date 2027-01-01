@@ -922,10 +922,11 @@ class ReferencePointerTest(unittest.TestCase):
                 "it reads the phase's plan section and the project rules at the base SHA itself",
                 "never work from a summary of a file",
                 "Derive state from durable sources only",
-                # 0.9.42: the light check is the one exception, and its ledger entry is the
-                # orchestrator's own.
-                "every candidate SHA a fresh independent reviewer subagent. One exception: a "
-                "phase passing the light gate (step 3).",
+                # 0.9.42: the light check is an exception, and its ledger entry is the
+                # orchestrator's own; 1.0.79: so is an own small fix, which a reviewer still
+                # checks, and a short check by the same reviewer.
+                "every candidate SHA a fresh independent reviewer subagent. Exceptions: the "
+                "light gate (step 3), an own small fix, short check (4b).",
                 "A light check's ledger entry `PASS (light check)` is your own, and lands only "
                 "through the gate."):
             self.assertEqual(self.skill.count(rule), 1, rule)
@@ -976,7 +977,7 @@ class LightReviewTierTest(unittest.TestCase):
                      "`Light check: validation <implementer | implementer + CI>; light range "
                      "base <sha>`"):
             self.assertEqual(self.round.count(rule), 1, rule)
-        self.assertIn("(the light gate, the values to note, the ledger)", self.skill)
+        self.assertIn("(the light gate, **Short check**, the ledger)", self.skill)
 
     def test_the_light_range(self):
         for rule in ("Base = the default head just before the first light-checked PR since the "
@@ -1027,7 +1028,8 @@ class LightReviewTierTest(unittest.TestCase):
         # Fix round 3: the light gate never replaces a re-review.
         self.assertIn("- the phase had no earlier review round (no ledger line for it except "
                       "`INTEGRATE`): a phase that had a review, a \"no review\" round or a `not "
-                      "run` round always gets a fresh reviewer;", self.round)
+                      "run` round always gets a reviewer: a fresh one or a **Short "
+                      "check** (below);", self.round)
         self.assertIn("doesn't match Plan records exactly (placeholders filled)",
                       self.texts["reviewer-brief.md"])
         # Fix round 2 (N3): no other plan edit rides a light check.
@@ -1240,8 +1242,8 @@ class LightReviewTierTest(unittest.TestCase):
         # Fix round 3 (N2): every merged phase is ready.
         self.assertIn("Each merged phase must be ready (**Phases and scheduling**: not blocked by "
                       "an open decision, its dependencies done).", dispatch)
-        self.assertIn("**Series mode**, the **Batched phase**, **Parallel phases** and the "
-                      "**Thin coordinator**.", dispatch)
+        self.assertIn("**Series mode**, the **Batched phase**, **Parallel phases**, the "
+                      "**Thin coordinator** and the **Own small fix**.", dispatch)
         plan = " ".join(read(os.path.join(SKILLS, "living-plan", "SKILL.md")).split())
         self.assertIn("Tiny changes (copy, markup, a one-line fix) are never their own phase: fold "
                       "them into the next phase that touches the same area, or collect them into "

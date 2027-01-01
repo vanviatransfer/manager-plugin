@@ -8,8 +8,9 @@ The main session becomes a thin orchestrator that runs the plan one phase per PR
 1. a fresh **implementer** subagent implements the phase and opens a PR;
 2. a fresh, independent **reviewer** subagent reviews that PR at its exact head SHA, running
    every required validation itself in one background script while it reads the diff by path;
-3. on CHANGES REQUIRED, the same implementer fixes (until it rotates, below) and a new reviewer
-   re-reviews;
+3. on CHANGES REQUIRED, the same implementer fixes (until it rotates, below), or the manager itself
+   for a small, fully named fix (**Own small fix**, below), and a new reviewer re-reviews, or the
+   same one for a small fix (**Short check**, below);
 4. on PASS, the manager merges, pinned to the reviewed commit, and moves to the next phase. If the
    default branch moved and the candidate doesn't contain it, the candidate is integrated,
    re-validated and re-reviewed first; only a reviewed tree lands.
@@ -55,6 +56,21 @@ against run records, not measurements):
   a short `Handoff:` note (branch, candidate SHA, blockers fixed and open, next step). Round
   counts no longer trigger it. The numbers behind the two thresholds are in `docs/TODO.md`
   (item 11).
+- **Own small fix (1.0.79):** the manager makes a fix round itself, without an agent, only when the
+  review names place and change for every blocker, none needs a reproduction or a new test, and the
+  fix is at most 20 added + deleted lines in 2 files of a `Risk: standard` phase (never a migration,
+  dependency, lockfile, CI, security or project rules file, nothing under `.claude/`). Never as the
+  third or a later fix round, nor right after one of its own. Two notes lines, before the edit and
+  after the push or undo, tell a compacted session which one is unfinished. It counts as a fix
+  round, and its result is reviewed at its exact SHA, by a new reviewer or a **Short check**.
+- **Short check (1.0.79):** the reviewer that refused a candidate may check the fix itself, in place
+  of a new full review: `Risk: standard`, place and change named for every blocker, none needs a
+  reproduction or a new test, at most 20 added + deleted lines in 2 files only at those places (map pages not counted), no
+  file an **Own small fix** excludes, same base, the default head contained, not the third or a
+  later fix round, and its context small or warm enough to resume. It reads the fix and what it
+  touches, runs the whole required validation at the new candidate and gives a verdict for that SHA;
+  it may answer `FULL REVIEW` instead. Only once after a full review: when it refuses, the next
+  review is a full one by a new reviewer.
 - **Series mode:** up to 3 ready, independent, same-shape `standard` phases may run on one
   implementer one after another, each from the default head on its own branch and PR. Every PR
   still gets its own fresh reviewer, exact-SHA verdict and landing, never one verdict for several.
@@ -134,10 +150,11 @@ against run records, not measurements):
   candidate then integrates by merging the default into the same PR); never where an explicit rule
   forbids squash merges or merge commits on PR branches.
 - **Thin coordinator (0.9.53):** the manager runs the loop's own checks itself; validation, test
-  runs, integrations, debugging and investigation always go to an agent. Output stays capped
-  (targeted `grep`/`head`/`tail`, `--stat`, `--oneline`); agents report once, at the end; each
-  completion notification is handled in one turn of batched checks. Since 1.0.32 an
-  investigation that a few targeted reads or one short read-only command answers is done inline.
+  runs, integrations, debugging and investigation go to an agent, except an **Own small fix**'s one
+  targeted test. Output stays capped (targeted `grep`/`head`/`tail`, `--stat`, `--oneline`); agents
+  report once, at the end; each completion notification is handled in one turn of batched checks.
+  Since 1.0.32 an investigation that a few targeted reads or one short read-only command answers is
+  done inline.
 - **Owner questions batched (0.9.53):** undecided owner-level choices are asked in one message
   before a phase is dispatched. A choice an agent meets mid-phase that is reversible and
   plan-consistent (`brief-owner-choice.md`) is taken provisionally and reported under `Assumed:`;
@@ -322,7 +339,8 @@ project only; `/mcp enable <name>` undoes it).
 
 Outside the manager loop too, with or without a living plan: when a session sends an agent, the
 plugin's restricted agents replace `general-purpose` — `manager-plugin:worker` for a task that
-changes files (implement, fix, refactor, docs, tests, a PR) or runs code to measure something,
+changes files (implement, fix, refactor, docs, tests, a PR) or runs code to measure something
+(not one the session can finish in a few calls: since 1.0.79 the worker's description says so),
 `manager-plugin:researcher` for read-only research, `manager-plugin:reviewer` for an independent
 review. For long or costly work, write the worker's brief to a file and send its path: a stopped
 worker can be relaunched with it verbatim, and the worker commits WIP at milestones on its own
