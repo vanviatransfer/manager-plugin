@@ -170,7 +170,9 @@ Three habits keep the main session's own cost down:
   it waits for a context of 200,000 tokens. Set `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000`, the
   lowest value it takes, in the `env` block of `~/.claude/settings.json`, so that a manager
   session between 100,000 and 200,000 tokens is covered too; the manager recommends it in its
-  first question when the variable isn't set. Idle compaction needs auto-compact on, the one-hour
+  first question when the variable isn't set. Use it on Claude Code 2.1.353 or later: before that,
+  idle compaction could repeat after every pause in sessions with many tools or large instruction
+  files. Idle compaction needs auto-compact on, the one-hour
   cache and a computer that stays awake, and the documentation lists it for the terminal, VS Code
   and the desktop app (on your machine or over SSH), not for cloud sessions: where it doesn't
   run, the `/compact` line above is still the way. What is documented, read in the source or

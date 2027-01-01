@@ -67,7 +67,9 @@ MSYS_NO_PATHCONV=1 timeout 600 claude -p "/skill-doctor" --max-budget-usd 0.50 -
 MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" --max-budget-usd <cap> --disallowedTools "Edit,Write,NotebookEdit" --output-format json
 ```
 
-`/skill-doctor` is a hint, never proof that a skill is unused.
+Each answer is every `earlier_results` entry in order (Claude Code 2.1.353 or later; absent when
+there is none), then `result`. A `result` that is only a follow-up, with no earlier answer:
+`partial`. `/skill-doctor` is a hint, never proof that a skill is unused.
 HEAD and `git status` must match before and after; a difference is reported, not reverted.
 
 ## 3. Findings file
@@ -88,7 +90,8 @@ finding: fix now, later or drop; why; the smallest change. Scale the word limit 
 proposed change → skip the consult and say so.
 
 Pass no model or effort: the consult inherits the session's. A model the owner named goes to the
-consult, and to prompt-audit as `--model`.
+consult (which then runs at that model's own effort, not the session's), and to prompt-audit as
+`--model`.
 
 ## 6. Report
 

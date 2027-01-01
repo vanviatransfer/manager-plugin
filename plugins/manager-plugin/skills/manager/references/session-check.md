@@ -47,10 +47,12 @@ the context has reached `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` (default 200000; a
 the one-hour cache (a subscription's main session, by default) and the computer stays awake. Read
 that variable (the environment, and the `env` block of the settings files above) and the
 `idleCompaction` key: recommend `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` in the `env` block of
-`~/.claude/settings.json` (it counts from the next session on) unless the variable is already
-100000 or less; and if `idleCompaction` is `false` or `DISABLE_AUTO_COMPACT` is set, say that this
-keeps idle compaction off. It doesn't replace the final report's `/compact` line: don't count on
-it in a cloud session, below the threshold, on a five-minute cache or on a computer that sleeps.
+`~/.claude/settings.json` (it counts from the next session on; before Claude Code 2.1.353, say to
+update first: idle compaction could repeat after every pause in sessions with many tools or large
+instruction files) unless the variable is already 100000 or less; and if `idleCompaction` is
+`false` or `DISABLE_AUTO_COMPACT` is set, say that this keeps idle compaction off. It
+doesn't replace the final report's `/compact` line: don't count on it in a cloud session, below the
+threshold, on a five-minute cache or on a computer that sleeps.
 (e) Agent teams. Read `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` in the environment and in the `env`
 block of each settings file: managed settings, `~/.claude/settings.json`, the project's
 `.claude/settings.json` and `.claude/settings.local.json`. The environment value is the effective

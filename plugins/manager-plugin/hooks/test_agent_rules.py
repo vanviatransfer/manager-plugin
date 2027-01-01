@@ -68,12 +68,15 @@ class AgentRulesTest(unittest.TestCase):
                        "checks it and the remaining steps",
                        "`run_in_background` only for a helper you stop before handing back",
                        "If a wake brings no result, hand back; never end a turn with only "
-                       "\"waiting\"", "never with a re-armed loop",
+                       "\"waiting\"", "never with a re-armed loop (a cloud, `-p` or other "
+                       "unattended session stops a background command after 2 h at most, by "
+                       "default; such jobs have run over 10 h)",
                        "resume this worker only if its context is under 100k, else send a fresh "
                        "worker with the remaining steps",
                        "held by another agent: hand back at once, naming the holder"):
             self.assertIn(needle, text)
         self.assertNotIn("wait once for the harness notification", text)
+        self.assertNotIn("is capped at 2 h", text)  # 1.0.74: no limit in a local session
 
     def test_researcher_long_job_rule(self):
         text = body("researcher.md")
@@ -164,7 +167,9 @@ class AgentRulesTest(unittest.TestCase):
         agent lists (it stands in for them), nor the hand-back tool."""
         denied = {t.strip() for t in
                   frontmatter(os.path.join(AGENTS, "fallback.md"))["disallowedTools"].split(",")}
-        for name in ("Monitor", "TaskStop", "SendMessage", "EnterWorktree", "ListSkills"):
+        for name in ("Monitor", "TaskStop", "SendMessage", "EnterWorktree", "ListSkills",
+                     "McpEvents", "ReadNotifications",  # 1.0.74
+                     "mcp__Claude_Docs", "mcp__claude_ai_Claude_Docs"):
             self.assertIn(name, denied)
         self.assertNotIn("SubagentHandback", denied)
         for name in ("implementer.md", "reviewer.md", "worker.md"):
