@@ -28,27 +28,31 @@ the end-of-run steps that skipped with it (the self-training grep, `due` and `ch
 
 **Final check.** The plan is complete (every phase `done`, or dropped by a Decided entry), it has
 two or more phases, and a phase PR landed in this run → one critic, once per run, after the steps
-above. Not when the owner, or a `CLAUDE.md` or `AGENTS.md` in force, says no (e.g. `- Manager runs:
-no final check`). Follow steps 1-3 of `${CLAUDE_SKILL_DIR}/../final-check/SKILL.md`, no trial, with
-the strategy's reviewer model and effort and the **Ignored-data guard**. Request file: the owner's
-messages of this run that state or change the work, then the plan's Goal, Done means, Scope, Binding
-decisions, Invariants and Decided, copied from `origin/<default>`. Result: the repository at that
-SHA. Reports: research reports only. Do not open: PR comments, review files, implementer reports.
+above. The owner ended the run → start no critic and no fix phase from one, and wait for none (`no
+final check: the owner ended the run`). Not when the owner, or a `CLAUDE.md` or `AGENTS.md` in
+force, says no (e.g. `- Manager runs: no final check`). Follow steps 1-3 of
+`${CLAUDE_SKILL_DIR}/../final-check/SKILL.md`, no trial, with the strategy's reviewer model and
+effort and the **Ignored-data guard**. Request file: the owner's messages of this run that state or
+change the work, then the plan's Goal, Done means, Scope, Binding decisions, Invariants and Decided,
+copied from `origin/<default>`. Result: the repository at that SHA. Reports: research reports only.
+Do not open: PR comments, review files, implementer reports.
 
-Check each open item yourself with a targeted read. It becomes a fix phase without asking
-(review-round.md **Fix phase**) only when all hold: it quotes a line of Done means, Scope's `In`, a
-binding decision, an invariant or a Decided answer; your read confirms that the landed result lacks
-or contradicts it at a named place; no Decided entry dropped it; and the fix needs no owner decision
-(a choice the plan leaves open, anything hard to reverse, spend). The phase is no wider than that
-gap; gaps of one kind share one phase. Every other confirmed item (one resting on the Goal alone
-included) goes into the report; one that needs the owner also into the decision batch. An item your
-read refutes: one line in the report, with the reason.
+Save the critic's answer at once to the file the notes line names; add under each item what became
+of it, and why. Check each open item yourself with a targeted read. It becomes a fix phase without
+asking (review-round.md **Fix phase**) only when all hold: it quotes a line of Done means, Scope's
+`In`, a binding decision, an invariant or a Decided answer; your read confirms that the landed
+result lacks or contradicts it at a named place; no Decided entry dropped it; and the fix needs no
+owner decision (a choice the plan leaves open, anything hard to reverse, spend). The phase is no
+wider than that gap; gaps of one kind share one phase. Every other confirmed item (one resting on
+the Goal alone included) goes into the report; one that needs the owner also into the decision
+batch. An item your read refutes: one line in the report, with the reason.
 
 Stop rule: after those fix phases, start this file again from the top, without a second final check.
 What a fix phase changed has its own review only; the report says so. Notes line: `Run <id>: final
-check: dispatched | done — Open <n>; fix phases <ids | none>; reported <titles | none> | failed:
-<reason>`. Any such line → never dispatch again in this run; `dispatched` with no answer in hand →
-`failed: result lost`.
+check, answer <path beside the brief>: dispatched | done — Open <n>; fix phases <ids | none>;
+reported <titles | none> | failed: <reason>`. Any such line → never dispatch again in this run;
+`dispatched`, the critic no longer running, and no answer in hand or in that file → `failed: result
+lost`. `done` and that file gone (a handover) → report from the line, and say so.
 
 Improvement pass on → read `references/improvement-pass.md` and run the pass before
 writing the report, after the run-end audit, any fix phase it creates and the plan records PR.

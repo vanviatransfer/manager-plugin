@@ -23,6 +23,10 @@ with the command or said) or their standing line in the default branch's root `C
 `AGENTS.md` or in their own `~/.claude/CLAUDE.md`. Never write that line unasked. Otherwise leave
 the PR open.
 
+While this audit's PR is open, a later pick goes onto its branch and the new head gets a new review;
+"merge on PASS" then covers the whole PR. A pick that fails again after one fix is taken out and
+reported, if other items share the PR.
+
 A harness item's review also covers the code and the project's tests. After a merge, check that the
 merged tree equals the reviewed SHA's. Retro switch on → the outcome line of second-opinion's step
 5, with `--owner pending` for what was applied unasked.
@@ -31,7 +35,7 @@ A memory item: no PR. Agreed here is only a correction of a statement that the r
 newer note of the owner's decision, contradicts, to the same exact text on both sides; never the
 owner's quoted words, a preference, a fact about a person, or deleting a note. The file changed
 since step 2's checksum, other than by this audit → leave an agreed item out; for a picked one, read
-it again and say what changed. Copy the note and `MEMORY.md` beside the report as the backup, then
-edit the originals in the session, keep the index line in step, show the diff. Memory text never
-goes into a commit or PR; a project rule changed because of a note is its own item, worded without
-the note.
+it again and say what changed. Copy the note and `MEMORY.md` beside the report as the backup, never
+over an earlier copy, then edit the originals in the session, keep the index line in step, show the
+diff. Memory text never goes into a commit or PR; a project rule changed because of a note is its
+own item, worded without the note.

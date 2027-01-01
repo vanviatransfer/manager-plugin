@@ -3657,7 +3657,7 @@ class Release1010Test(unittest.TestCase):
                       "agent id, its last `task` line; a consult agent's `consult` and "
                       "`reconcile` lines count apart)", retro)
         self.assertNotIn("*-S*.md", retro)
-        self.assertIn("(`py -3` where `python3` fails)", skill)
+        self.assertIn("(`python3` fails: `python`, then `py -3`)", skill)
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks.json"),
                   encoding="utf-8") as fh:
             stops = json.load(fh)["hooks"]["SubagentStop"]
@@ -5487,7 +5487,8 @@ class Release1037Test(unittest.TestCase):
                       "both sides agree on and corrected memory notes (`report only`: no changes). "
                       "Part of it can cost money; it asks first. |",
                       self.read("README.md"))
-        self.pinned(("Only you start it, by typing `/manager-plugin:project-audit [max-usd]`",
+        self.pinned(("Only you start it, by typing `/manager-plugin:project-audit [max-usd] "
+                     "[report only] [merge on PASS]`",
                      "It can cost money, so it asks first, once,"),
                     self.read("docs", "skills.md"))
         todo = self.read("docs", "TODO.md")
@@ -5505,7 +5506,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 14114)
+        self.assertLessEqual(len(self.raw), 14194)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
@@ -5513,7 +5514,8 @@ class Release1037Test(unittest.TestCase):
         # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453);
         # 1.0.84: by that of replaced steps, the set and the sealed view's folder (-> 12901);
         # 1.0.85: by that of the memory consult on request (-> 13299);
-        # 1.0.86: by that of fixing what both sides agree on, step 7 moved to apply.md (-> 14114)
+        # 1.0.86: by that of fixing what both sides agree on, step 7 moved to apply.md (-> 14114);
+        # 1.0.87: by that of the cost question's reviews and the computer items (-> 14194)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5565,8 +5567,9 @@ class Release1037Test(unittest.TestCase):
                      "apart; measured 2026-12 to 2027-01, no prediction "
                      "(Opus 5.6, list price: `<paths>` "
                      "4.23 to 6.00 USD for 285,000 to 457,000 characters, memory 1.43 for "
-                     "12,000); the consult and its resume, unmeasured; a proposed total cap, the "
-                     "consult not in it, which a run can pass slightly; that a no still "
+                     "12,000); up to two consults, each resumed once, and the PR's reviews, "
+                     "unmeasured; a proposed total cap, these not in it, which a run can "
+                     "pass slightly; that a no still "
                      "runs `/skill-doctor` (0 USD in every run measured, limit 0.50 USD); yes or "
                      "no.",
                      "No to the total → of step 2 only `/skill-doctor` (and harness-audit on its "
@@ -8124,8 +8127,8 @@ class Release1075Test(unittest.TestCase):
         self.pinned(("A harness item's review also covers the code and the project's tests.",
                      "The file changed since step 2's checksum, other than by this audit → leave an "
                      "agreed item out; for a picked one, read it again and say what changed. Copy "
-                     "the note and `MEMORY.md` beside the report as the backup, then edit the "
-                     "originals in the session, keep the index "
+                     "the note and `MEMORY.md` beside the report as the backup, never over an "
+                     "earlier copy, then edit the originals in the session, keep the index "
                      "line in step, show the diff. Memory text never goes into a commit or PR; a "
                      "project rule changed because of a note is its own item, worded without the note."),
                     self.read(SKILLS, "project-audit", "references", "apply.md"))
@@ -8712,10 +8715,7 @@ class Release1086Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.86")
-        self.pinned(('<img alt="version 1.0.86" '
-                     'src="https://img.shields.io/badge/version-1.0.86-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1087Test
         todo = self.read("docs", "TODO.md")
         entry = "### 207. A completed plan is checked once, an audit fixes what both agree on (1.0.86)"
         self.pinned((entry,), todo)
@@ -8773,9 +8773,49 @@ class Release1086Test(unittest.TestCase):
                      "never the owner's quoted words, a preference, a fact about a person, or "
                      "deleting a note.",
                      "The reviewer is new, never the consult's agent."), raw)
-        self.assertLessEqual(len(raw), 2388)
+        self.assertLessEqual(len(raw), 2654)  # 1.0.87: 2388 + later picks, the copy
         self.pinned(("Its typed command is the yes to applying what both sides agree on; its steps "
                      "6 and 7 replace step 5.",), self.read(SKILLS, "second-opinion", "SKILL.md"))
+
+
+class Release1087Test(unittest.TestCase):
+    """1.0.87: corrections of 1.0.86 from its audit and reviews; the cost question and the backup
+    copy are pinned in Release1037Test and Release1075Test."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.87")
+        self.pinned(('<img alt="version 1.0.87" '
+                     'src="https://img.shields.io/badge/version-1.0.87-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 208. Seven corrections of the final check and project-audit (1.0.87)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 207. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_final_check_at_a_stop_and_after_a_compaction(self):
+        self.pinned(("The owner ended the run → start no critic and no fix phase from one, and "
+                     "wait for none (`no final check: the owner ended the run`).",
+                     "Save the critic's answer at once to the file the notes line names;",
+                     "`Run <id>: final check, answer <path beside the brief>: dispatched | done",
+                     "fix phases <ids | none>; reported <titles | none> | failed: <reason>`.",
+                     "`dispatched`, the critic no longer running, and no answer in hand or in "
+                     "that file → `failed: result lost`. `done` and that file gone (a handover) → "
+                     "report from the line, and say so."),
+                    self.read(SKILLS, "manager", "references", "final-report.md"))
+
+    def test_a_later_pick_and_the_computer_items(self):
+        self.pinned(("While this audit's PR is open, a later pick goes onto its branch and the new "
+                     "head gets a new review; \"merge on PASS\" then covers the whole PR. A pick "
+                     "that fails again after one fix is taken out and reported, if other items "
+                     "share the PR.",),
+                    self.read(SKILLS, "project-audit", "references", "apply.md"))
+        self.pinned(("computer items apart, each with the command to type;",),
+                    self.read(SKILLS, "project-audit", "SKILL.md"))
 
 
 if __name__ == "__main__":

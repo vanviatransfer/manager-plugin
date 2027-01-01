@@ -55,9 +55,9 @@ to type; it never stops the audit.
   waiting; repeat it whenever the turn ends to wait for a run. No answer when the other runs are
   done → `not run`. No number → ask once: the characters to audit, memory apart; measured 2026-12 to
   2027-01, no prediction (Opus 5.6, list price: `<paths>` 4.23 to 6.00 USD for 285,000 to 457,000
-  characters, memory 1.43 for 12,000); the consult and its resume, unmeasured; a proposed total cap,
-  the consult not in it, which a run can pass slightly; that a no still runs `/skill-doctor` (0 USD
-  in every run measured, limit 0.50 USD); yes or no.
+  characters, memory 1.43 for 12,000); up to two consults, each resumed once, and the PR's reviews,
+  unmeasured; a proposed total cap, these not in it, which a run can pass slightly; that a no still
+  runs `/skill-doctor` (0 USD in every run measured, limit 0.50 USD); yes or no.
 - The harness-audit line, due with `<those paths>` and Claude Code 2.1.335 or later, a typed number
   or not (none → in that one question): harness-audit of that code, its own cap outside the total
   (5.27 USD, once, 2026-12), its own yes or no. A yes that does not name it is not its yes.
@@ -189,8 +189,8 @@ Save it before step 7; add what step 7 did afterwards. The chat gets one message
 stands alone (a phone may not open the file): the `Second opinion:` line; each run that was
 `partial` or `not run`, and the cost; done (PR link, review verdict, a line per item; each memory
 note changed and the copy's path); `Needs you:` only the questions, each with a recommendation;
-`Left alone, no reply needed; name a number to have it done:` a line each; the last line. The skill
-table stays in the file. End the turn.
+`Left alone, no reply needed; name a number to have it done:` a line each; computer items apart,
+each with the command to type; the last line. The skill table stays in the file. End the turn.
 
 ## 7. Apply
 

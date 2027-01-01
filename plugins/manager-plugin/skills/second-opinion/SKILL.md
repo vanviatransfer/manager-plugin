@@ -54,8 +54,8 @@ except as **When** says for Train and project-audit.
    rewritten), run
    `python3 "${CLAUDE_SKILL_DIR}/../manager/scripts/session_record.py" outcome --session
    ${CLAUDE_SESSION_ID} --cwd <repo> consult <consult agent id> --agreed yes|no --reconcile
-   changed|unchanged --owner session|consult|other|pending` (`py -3` where `python3` fails),
-   and for a research consult also `... research <id of the researcher that wrote the report>
+   changed|unchanged --owner session|consult|other|pending` (`python3` fails: `python`, then
+   `py -3`), and for a research consult also `... research <id of the researcher that wrote the report>
    --ideas <n> --adopted <n> --result adopted|later|skipped`. `--agreed yes`: the consult's
    first answer matched the sealed view, on every item when it judged several, else `no`.
    `--reconcile changed`: the reconcile changed the verdict, on any item, else `unchanged`.

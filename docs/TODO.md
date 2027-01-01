@@ -7763,6 +7763,22 @@ Each item in its smallest form.
   -> 81 lines, project-audit 13,299 -> 14,114, `audit.md` 6,276 -> 6,389, self-training-skills
   lowered to 13,153.
 
+### 208. Seven corrections of the final check and project-audit (1.0.87)
+
+- From the text audit, the prompt-audit tool and the reviews of 1.0.86. None was seen in a run.
+- **Final check**: none starts once the owner ended the run; the critic's answer is saved to a
+  file that the notes line names, so a compaction does not lose it.
+- **project-audit**: a second edit of a memory note never overwrites the first copy; a later pick
+  joins the audit's open PR; items for the computer are listed with their command, not offered;
+  the cost question names both consults and the reviews.
+- **second-opinion**: the recording command tries `python` too.
+- **Not taken:** the tool's ten rewrites of word limits and interim-message lines (entry 201
+  declined the same kind; unmeasured). The article reference in final-check may go at an edit that
+  needs the room, its link moved to entry 182 first.
+- **Not tried** in a session.
+- Tests: `Release1087Test` and the changed pins. Ceilings: project-audit 14,114 -> 14,194, its
+  `apply.md` 2,388 -> 2,654.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
