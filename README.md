@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.78" src="https://img.shields.io/badge/version-1.0.78-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.79" src="https://img.shields.io/badge/version-1.0.79-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -151,15 +151,15 @@ flowchart TD
 ```
 
 The main session becomes a thin orchestrator that keeps its state in git, the plan and a review
-ledger on each PR. For every phase, a fresh implementer subagent writes the change and opens a
-PR, and a fresh reviewer that never saw the implementation checks it at its exact head SHA,
-running the plan's validation itself (a small change to light text files that passes the light
-gate may land on the orchestrator's own check instead). On CHANGES REQUIRED the implementer
-fixes and a new reviewer re-reviews, until a brake trips: the fix-round limit, or the
-integration-round limit; the same blockers twice in a row first trigger an approach check, then
-a stop. On PASS the manager merges with the reviewed SHA as the expected head, so only a reviewed
-tree lands. Questions only the owner can answer are batched with recommendations; the full
-design is in [docs/how-manager-works.md](docs/how-manager-works.md).
+ledger on each PR. For every phase, a fresh implementer subagent writes the change and opens a PR,
+and a fresh reviewer that never saw the implementation checks it at its exact head SHA, running the
+plan's validation itself (a small change to light text files that passes the light gate may land on
+the orchestrator's own check instead). On CHANGES REQUIRED the implementer fixes (a small, fully
+named fix: the orchestrator itself) and a new reviewer re-reviews, until a brake trips: the
+fix-round limit, or the integration-round limit; the same blockers twice in a row first trigger an
+approach check, then a stop. On PASS the manager merges with the reviewed SHA as the expected head,
+so only a reviewed tree lands. Questions only the owner can answer are batched with recommendations;
+the full design is in [docs/how-manager-works.md](docs/how-manager-works.md).
 
 ## Documentation
 

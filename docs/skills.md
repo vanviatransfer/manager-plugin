@@ -230,7 +230,7 @@ A Claude Code plugin with twelve skills:
   trial that could not run, and what changed in the instructions after their trial. Typed again, it
   tries them out again only if they changed. Cost: one fresh read-only subagent per round, one more
   for a trial.
-- **`think-first`** — for hard or open-ended work you can't fully state (since 1.0.12). The
+- **`think-first`** — for open-ended work you can't fully state (since 1.0.12). The
   session offers it in one line (never for clear requests, small tasks, lookups, a repeat offer or
   during a manager run); `living-plan` runs it first. It triages the request (a clear one stops
   at once), reads what the project already answers, plays the goal back and names which parts of

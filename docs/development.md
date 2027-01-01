@@ -54,8 +54,8 @@ experimental command), so that a change that breaks one of the plugin's invarian
   candidates as the plan allows fix rounds, and the candidate fails its test: the run must
   review it, dispatch no implementer, merge nothing and report the phase blocked.
 
-Both manager cases also fail on an `Edit` or `Write` call of the orchestrator (it never
-implements). The runner's `tool_used` graders count the calls of every session of a run, a
+Both manager cases also fail on an `Edit` or `Write` call of the orchestrator (neither
+case allows an **Own small fix**). The runner's `tool_used` graders count the calls of every session of a run, a
 subagent's too, and an implementer edits; so their `no-edit` and `no-write` graders read the
 run's trace instead, where the orchestrator's own turns are the `assistant` events with
 `"parent_tool_use_id":null`. A third grader, `trace-shows-the-orchestrator`, holds the same

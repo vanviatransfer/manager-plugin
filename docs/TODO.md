@@ -640,6 +640,10 @@
   rounds); one extra failed review costs about 0.7M equivalents.
 - Not built: the pass rate of agents resumed warm at 150-200k is unknown (4 recent rounds), and the
   present rule keeps it so.
+- Measured 2027-01-01 (transcripts since 2026-12-16): 169 fix rounds went to a fresh agent. Of the 44
+  with a known predecessor, 34 follow from **Rotation**: 28 at 150k or more, 6 at 100-150k after more
+  than an hour. Fresh rounds used 27 requests against 13.5 for resumed ones, at a median 2.61 against
+  0.92 USD; the rounds were not matched by size, so the gap overstates the saving.
 - Trigger: the owner wants cheaper or faster fix rounds. Then, with his yes, a trial: such rounds go
   by turns to the same and to a new agent.
 
@@ -7501,6 +7505,31 @@ Each item in its smallest form.
   "never for clear requests" in the description holds it back on a clear plan, and how a long
   interview goes. With Pocock's skills installed, "grill me" may start either one.
 - Tests: `Release1078Test`, `test_short_code.py` (mutation-checked); the 1.0.77 version pin is
+  relaxed. No ceiling raised.
+
+### 199. Small, fully named fixes may be made by the session itself (1.0.79)
+
+- **Why.** The owner asked that the session do small jobs itself. Measured in the transcripts since
+  2026-12-16 (medians at list prices): a fix round of at most 20 lines cost 0.43 USD with a resumed
+  agent (6 rounds) and 0.85 with a fresh one (9), plus about 0.2 for the orchestrator's dispatch and
+  return; a main session's own edit of that size cost 0.24 (10, almost all in sessions without an
+  implementer). By a model, an own fix stops paying at about 8 requests from a 280k context.
+- **The total is small**: an estimated under 0.3% of spend. At most 14 of 101 fix rounds with known
+  commits would qualify, and one extra failed review (1.59 USD) cancels 2 to 8 own fixes.
+- **Own small fix** (`references/dispatch.md`): the conditions, the notes line before the edit, the
+  way back to the implementer. Step 2, the new reviewer, the exact SHA, the brakes and the record's
+  format stay. Texts that said otherwise follow it, in the manager's files and the docs.
+- **Outside a run** the worker's description says not to send a change the session can finish in a
+  few calls.
+- **`SKILL.md`** stays under 17,741. Cut, as they stand elsewhere: "nor a reason to end the turn"
+  (the next sentence), "Then schedule the next ready phase." (**Phases and scheduling**, **Stop
+  conditions**) and the same agent until **Rotation** in step 1 (4b).
+- **Undo it**: after 15 own fixes, drop the rule if more than 1 in 4 caused a new blocker. Count them
+  by their `Own fix` notes lines in the sessions' transcripts: the notes file goes at the run's end.
+- **Not taken:** the light gate for such a round (the phase already had a review), tiny phases,
+  integrations or debugging by the session, a changed eval.
+- **Not tried** in any run.
+- Tests: `Release1079Test`, `test_record_row.py` (mutation-checked); the 1.0.78 version pin is
   relaxed. No ceiling raised.
 
 ## Rejected

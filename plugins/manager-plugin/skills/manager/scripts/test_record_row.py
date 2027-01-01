@@ -121,6 +121,17 @@ class RecordRowTest(unittest.TestCase):
         self.assertIn("2 --review-agent for 1 review round", err)
         self.clean()
 
+    def test_a_fix_round_without_an_implementer(self):
+        """1.0.79: a fix round the orchestrator made itself adds a round but no --impl-agent."""
+        code, out, err = self.run_row(
+            "1", "--outcome", "landed", "--header", HEADER, "--blockers", "docs",
+            "--line", L + "round 1: CHANGES REQUIRED at 0123abc; blockers: B1 typo",
+            "--line", L + "round 2: PASS at 0456def; blockers: none",
+            "--impl-agent", "a1", "--review-agent", "r1", "--review-agent", "r2")
+        self.assertEqual((code, out.split(" | ")[3]), (0, "2"), err)
+        self.assertNotIn("impl", err)
+        self.clean()
+
     def test_light_check_and_plan_only_rows(self):
         self.run_row("plan-12", "--outcome", "landed", "--header", HEADER, "--line",
                      L + "round 1: PASS at 0123abc; blockers: none", "--models", "haiku/haiku")
