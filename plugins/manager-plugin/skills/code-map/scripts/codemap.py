@@ -456,7 +456,6 @@ C_BRACES = re.compile(r"[{}]")
 C_API = re.compile(r"\b[A-Z][A-Z0-9_]*_API\b")  # `class MYGAME_API AMyActor`
 C_WRAPPED_TYPE = re.compile(r"\s*([A-Z][A-Z0-9_]*)\s*\((?=[^()]*\)\s*[A-Za-z_~][^()]*\()")
 C_HEAD_LINES = 40  # a declaration longer than this is not classified (the parse lost sync)
-C_MAKER_HEAD = re.compile(r"([\w\s:<>,*&\[\]]*[\s>*&\]])([A-Za-z_]\w*)\s*$")
 C_MAKER_TAIL = 300  # characters; a macro's last declarator longer than this is not read
 UE_TAGGED = ("UCLASS", "USTRUCT", "UENUM", "UINTERFACE", "UFUNCTION", "UPROPERTY", "UDELEGATE")
 UE_EXPOSED = re.compile(r"\b(Blueprint\w*|Exec|Server|Client|NetMulticast|CallInEditor|"
@@ -507,11 +506,11 @@ C_TAIL_DEF = re.compile(r"^(?:(?:%s|->\s*(?:[^{;:]|::)+?|requires\b[^{;]*)\s*)*(
 C_TAIL_DECL = re.compile(r"^(?:(?:%s|->\s*[^;=]+?|requires\b[^;=]*)\s*)*"
                          r"(?:=\s*(?:0|default|delete)\s*)?$" % C_TAIL_WORDS.replace("|try", ""),
                          re.S)
-C_NAME_BEFORE = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s)?\s*::\s*)*)(~?\s*[A-Za-z_]\w*)\s*$"
+C_NAME_BEFORE = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s\s*)?::\s*)*)(~?\s*[A-Za-z_]\w*)\s*$"
                            % C_ANGLES)
 C_OPERATOR = re.compile(r"\s*(\(\s*\)|\[\s*\]|(?:new|delete)\s*(?:\[\s*\])?|\"\s*\"\s*\w+|"
                         r"[^\s\w(]+|[A-Za-z_][\w\s:<>*&]*?)\s*\(")
-C_QUALIFIER = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s)?\s*::\s*)*)$" % C_ANGLES)
+C_QUALIFIER = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s\s*)?::\s*)*)$" % C_ANGLES)
 C_KEYWORDS = {
     "if", "for", "while", "switch", "return", "sizeof", "alignof", "decltype", "static_assert",
     "typeid", "new", "delete", "throw", "case", "catch", "do", "else", "goto", "noexcept",
@@ -806,22 +805,16 @@ def c_maker(text):
     """(number of parameters, negative when the last is variadic; the index of the one that names
     the function whose body follows the macro's call, or None) of a function-like `#define`.
     `text`: what follows the macro's `(`, as in `name) static void name(); static void name()`:
-    only what follows the last `;`, `{` or `}` is read, and without the declaration patterns:
-    they are for declarations, and this text can be any expression."""
+    only what follows the last `;`, `{` or `}` is read."""
     params, _, body = text.partition(")")
     params = [p.strip() for p in params.split(",")]
     count = -len(params) if params[-1].endswith("...") else len(params)
     tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
     if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
         return count, None
-    open_ = tail.find("(")
-    close = c_close(tail, open_, "(", ")") if open_ > 0 else -1
-    head = C_MAKER_HEAD.match(tail[:max(open_, 0)])  # the return type, then the name
-    if close < 0 or not head or head.group(2) not in params or not set(
-            tail[close + 1:].split()) <= {"const", "noexcept", "override", "final"}:
-        return count, None
-    words = C_IDENT.findall(head.group(1))
-    return count, None if not words or words[0] in C_KEYWORDS else params.index(head.group(2))
+    fn = c_function(tail, "{")
+    return count, params.index(fn[1]) if (
+        fn and fn[2] and not fn[0] and fn[1] in params) else None
 
 
 def add_maker(found, macro, count, index):
@@ -1477,9 +1470,11 @@ class CppIncludes:
             self.usable[d, wide] = [(next(iter(folders)), guess) for folders, guess in (
                 (self.folders.get(x, set()) | (self.gone_folders.get(x, set()) if wide else set()),
                  guess) for x, guess in self.projects.get(d, {}).items()) if len(folders) == 1]
-        found = {}
+        found, name = {}, posixpath.normpath(name)
+        plain = not name.startswith(("../", "/"))
         for folder, guess in self.usable[d, wide]:
-            c = posixpath.normpath(posixpath.join(folder, name))
+            c = folder + "/" + name if plain and folder else posixpath.normpath(
+                posixpath.join(folder, name))
             if c in self.known or wide and c in self.gone:
                 found[c] = guess and found.get(c, True)
         if len(found) != 1:

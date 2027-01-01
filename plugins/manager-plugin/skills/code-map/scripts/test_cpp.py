@@ -964,6 +964,8 @@ class MakerMacroTest(RepoCase):
                        "#define MAKE(a, b) void a##b()\n",            # pasted
                        "#define MAKE(a, b) void X_##a::b()\n",
                        "#define MAKE(a, b) void Host::a()\n",         # a member of a fixed class
+                       "#define MAKE(a, b) void Host:: a()\n",
+                       "#define MAKE(a, b) void Host::\\\na()\n",
                        "#define MAKE(a, b) a(b)\n",                   # no return type
                        "#define MAKE(a, b) INNER_(a, b, Base)\n",
                        "#define MAKE(a, b) return a()\n",
@@ -972,6 +974,13 @@ class MakerMacroTest(RepoCase):
                        "#define MAKE(a, b) void a();\n",              # complete before the body
                        "#define MAKE (a, b) void a()\n"):             # object-like
             self.assertEqual(self.made(define), [], define)
+
+    def test_every_form_of_a_function_head(self):
+        for head in ("extern \"C\" void b()", "static void b() __attribute__((unused))",
+                     "static void b() MAYBE_UNUSED", "void b() noexcept(true)", "auto b() -> int",
+                     "void (b)()", "MYLIB_API(int) b()", "[[maybe_unused]] static void b()",
+                     "std::vector<int> *b(void (*done)(int))"):
+            self.assertEqual(self.made("#define MAKE(a, b) %s\n" % head), [("beta", 1, 2)], head)
 
     def test_which_uses_count(self):
         define = "#define MAKE(name) void name()\n"
@@ -1008,7 +1017,8 @@ class MakerMacroTest(RepoCase):
         for body in ("a" * 1000000, "a " * 500000, "a<" * 500000, "f(" * 500000, "a::" * 333333):
             codemap.CppFile("m.h", "#define MAKE(a) %s a()\n" % body)
         for body in ("a::" * 90 + " a()", "f(a)" + " && HAS_X" * 28 + " && g(a)",
-                     "void a()" + " && X" * 40 + " ?", "void a()" + " &&" * 90 + " ?"):
+                     ":: a " * 45 + " a()", "void a()" + " && X" * 40 + " ?",
+                     "void a()" + " &&" * 90 + " ?"):
             codemap.CppFile("m.h", ("#define MAKE(a) %s\n" % body) * 500)
             codemap.CppFile("m.cpp", "%s {}\n" % body)
         uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
