@@ -273,18 +273,20 @@
 - One real run of the same procedure in an ordinary project found worthwhile problems, mostly
   skill text that had fallen behind an approved recipe or the code. The value question is answered
   for that one project.
-- Still open: the cost in ordinary projects (the only measurement is this plugin's own text) and
-  of the consult; whether several paths work in one `/doctor prompt-audit` command; whether
-  denying Edit and Write harms its output; what `/skill-doctor` costs in `-p` (it runs in the paid
-  step under its own $0.50 cap; free → move it to the free steps).
+- Closed at 1.0.75, on four saved reports: prompt-audit costs 4.23 to 6.00 USD for 285,000 to 457,000
+  characters, several paths work in one command, and `/skill-doctor` cost 0 in all five runs (so it
+  also runs after a no).
+- Still open: the cost of the consult; whether denying Edit and Write harms prompt-audit's output.
+- Closed at 1.0.75, on two paid trials: the memory run reads the directory and checks notes against
+  the repository (1.43 USD); plain `/doctor` under `dontAsk` stays half done, so it is only named.
+  Reopen running it when a documented headless mode can read the user-level files without being
+  able to change them.
 - If the first runs' shared-rule items mostly end in "keep the copies", cut that text back to the
   duplicate list of `audit.md` step 3. If the Adopt group is too long to use, add a limit.
-- Saved memories: since 2.1.354 prompt-audit checks them too. The instructions bundled in the 2.1.358
-  CLI take a file, directory or file list named in the request as the scope and count `~/.claude`
-  files only when named, so `audit.md` step 4's path rule seems to hold; it also supports several
-  paths in one command. The `/doctor` wrapper's text, which could add memories, was not found. Check
-  the next real output for memory items; no edit before that.
-- Trigger: the first two or three `project-audit` reports.
+- Saved memories: a headless run loads auto memory, and one repository audit cited it as evidence.
+  Step 3 cuts such quotes before the consult; check the next real output for them.
+- harness-audit as a step of this skill has not run. Its one measurement is 5.27 USD.
+- Trigger: the next `project-audit` report.
 
 ### Obsidian page of skill links (1.0.38) — on the owner's request
 
@@ -7373,6 +7375,39 @@ Each item in its smallest form.
   and the `SubagentStop` block.
 - Tests: `Release1074Test` and `test_agent_rules.py`; the 1.0.73 version pin is relaxed. Ceiling
   raised by the exact overflow: `project-audit/SKILL.md` 7857 -> 8120.
+
+### 195. project-audit covers memory and, on a yes, harness-audit (1.0.75)
+
+- **Memory.** A run of its own, after the `<paths>` run, checks this project's auto memory. Its
+  findings stay in a separate file, out of the consult, PRs and commits; a chosen note is changed in
+  the session, after a copy. No local folder: `memory: none`.
+  One paid trial: 1.43 USD at list price for about 12,000 characters in 10 notes, 77 seconds, one
+  denied shell call that cost only a link check, three findings, all true.
+- **Plain `/doctor`** was asked for, tried and is named instead. Headless under `dontAsk`: 0.80 USD,
+  11 denied calls, no access to the user-level files, no usage data, and by its own words a check
+  left half done. A looser permission mode would let it change things, so the report's "This
+  computer" section names it for the owner to type. Entry 157's choice to leave it out stands, now
+  measured. Reopen when a documented headless mode can read the user-level files without being able
+  to change them.
+- **harness-audit**, the owner's choice: an optional line in the one cost question, only when a free
+  `git grep` finds the project's own hooks or code that runs agents, with its own cap and its own
+  yes. A typed number never covers it; without a yes the report names the command, as before. Its
+  findings go to the consult, also with no rules files; after a no to the total there is none, and
+  the report says so. The search also finds `claude` with options before `-p`, `.exe` and `.cmd`; a
+  call split over lines and a binary in a variable stay out of its reach.
+- **One total cap** for the other runs; each gets what is left, and under 2 USD the memory run is
+  `not run` (it cost 1.43). After a no, `/skill-doctor` still runs: it cost 0 in five runs.
+- **A failed run**: one trial exited 1 with `is_error: true` and `subtype: success` (an expired
+  terminal login, 0 USD). That is `not run` with its message; a login error ends the paid step. A
+  free `claude auth status` before the cost question names a missing login early.
+- Named only: `/claude-api cost-optimize` and `latency-optimize`, for code that calls the Claude API.
+  Left out: `/claude-api prompt-audit`, the text `/doctor prompt-audit` already runs.
+- `docs/how-manager-works.md` no longer names a critic type for the fallback agent.
+- **Not tried**: harness-audit from this skill, and the whole skill from start to end.
+  `--disallowedTools` removes the edit tools, not the shell; `dontAsk` closes most of that, but the
+  user's own allow rules still pass.
+- Tests: `Release1075Test` (mutation-checked); the 1.0.74 version pin is relaxed. Ceilings raised by
+  the exact overflow: `project-audit/SKILL.md` 8120 -> 11883, `audit.md` 5710 -> 5812.
 
 ## Rejected
 

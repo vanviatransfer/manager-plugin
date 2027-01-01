@@ -239,19 +239,27 @@ A Claude Code plugin with twelve skills:
   on the finished brief (commit and start / check it first / change / add context); checking it
   first runs a fresh read-only agent that looks for gaps. It asks and writes the brief; it never
   does the task itself.
-- **`project-audit`** — audits a project's rules and skills, not its code (since 1.0.37). Only you
-  start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a manager run. It
-  measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and since 1.0.38
-  what is behind the plugin: a stale map, old rules lines; paid: headless
-  `/skill-doctor` and `/doctor prompt-audit` runs), runs one `second-opinion` consult on all findings, and ends
-  with a report: how the second opinion came out (its first line since 1.0.43), one line per project
-  skill, then numbered findings to choose from. It can cost
-  money, so it asks first, once, with a spending cap for the prompt-audit run (a number typed with
-  the command is that cap and the yes; `/skill-doctor` adds at most $0.50, the consult is not
-  capped); on a no, or with nothing to audit, only the free steps and the report run. The report is saved under `~/.claude/project-audits/`, outside the repository.
+- **`project-audit`** — audits a project's rules, skills and, since 1.0.75, its auto memory (since
+  1.0.37). Only you start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a
+  manager run. It measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and
+  since 1.0.38 what is behind the plugin: a stale map, old rules lines; paid: headless
+  `/skill-doctor` and `/doctor prompt-audit` runs, since 1.0.75 also one on this project's own auto
+  memory), runs one `second-opinion` consult on the repository's findings, and
+  ends with a report: how the second opinion came out (its first line since 1.0.43), one line per
+  project skill, then numbered findings to choose from. It can cost money, so it asks first, once,
+  with one cap for all these runs (a number typed with the command is that cap and the yes; a run
+  can pass it slightly, the consult is not capped); on a no, only the free steps, `/skill-doctor` (0
+  USD in every run measured) and the report run. In a project with its own hooks or code that runs
+  agents, the same question offers `/claude-api harness-audit` of that code, with its own cap and
+  its own yes; a typed number never covers it. Findings on memory and on the computer stay out of
+  the consult, commits and PRs: a memory note you pick is changed in the session, after a copy, and
+  for the computer the report only names commands, always with plain `/doctor`, which the audit does
+  not run. The report is saved under
+  `~/.claude/project-audits/`, outside the repository.
   Where they fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one
-  for a behavior that began with a new model, one for the project's own hooks or agent code.
-  It changes nothing until you pick items, which then land through a reviewed PR.
+  for a behavior that began with a new model, one for the project's own hooks or agent code if its
+  audit did not run, and two for code that calls the Claude API (cost, latency).
+  It changes nothing until you pick items; those in the repository then land through a reviewed PR.
 - **`paralel`** — turns parallel phases on or off (since 1.0.57). Only you start it, by typing
   `/manager-plugin:paralel` (or `/paralel`, unless another command has that name): alone it starts
   them, with a number (`5`) it sets how many implementers and reviewers may run at once, with
