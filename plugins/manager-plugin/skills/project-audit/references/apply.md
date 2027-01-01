@@ -11,7 +11,8 @@ skill or document file. Never agreed, whatever the consult says: an item that wa
 question; one against the owner's words or declined before; archiving or joining skills; a rule
 removed or moved; a new always-loaded line; code, hooks or settings; anything you are unsure of.
 `report only` or no consult verdict → apply nothing unasked; no remote → no repository item. Say
-why. A file changed on `origin/<default>` since the audited SHA → leave its items out.
+why. A file changed on `origin/<default>` since the audited SHA, other than by this audit → leave
+its items out.
 
 The reviewer is new, never the consult's agent. It gets the agreed texts and the owner's command,
 and checks that the diff holds only agreed or picked items. An agreed item that fails is dropped,
@@ -28,8 +29,9 @@ merged tree equals the reviewed SHA's. Retro switch on → the outcome line of s
 
 A memory item: no PR. Agreed here is only a correction of a statement that the repository, or a
 newer note of the owner's decision, contradicts, to the same exact text on both sides; never the
-owner's quoted words, a preference, a fact about a person, or deleting a note. The file no longer
-matches its checksum from step 2 → leave it out. Copy the note and `MEMORY.md` beside the report as
-the backup, then edit the originals in the session, keep the index line in step, show the diff.
-Memory text never goes into a commit or PR; a project rule changed because of a note is its own
-item, worded without the note.
+owner's quoted words, a preference, a fact about a person, or deleting a note. The file changed
+since step 2's checksum, other than by this audit → leave an agreed item out; for a picked one, read
+it again and say what changed. Copy the note and `MEMORY.md` beside the report as the backup, then
+edit the originals in the session, keep the index line in step, show the diff. Memory text never
+goes into a commit or PR; a project rule changed because of a note is its own item, worded without
+the note.

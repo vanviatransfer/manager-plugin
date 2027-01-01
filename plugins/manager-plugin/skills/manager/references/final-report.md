@@ -114,7 +114,7 @@ reviewer could not run, and each `not run (env)` test with its reason; a case al
 among the acceptance cases not observed is not listed again); decisions answered but
 not yet persisted, if any; rows taken out of the plan PR without a yes;
 the final check: its open items and what became of each, its `Can't tell`, or `no final check:
-<reason>` (left out when the plan is not complete); non-blocking
+<reason>` (nothing when no check was due); non-blocking
 notes carried forward; the default branch's final head SHA; with the improvement pass on, its
 `İyileştirme önerileri` section or its one line; then the numbered batch of unresolved owner
 decisions (each searched first: `references/owner-decisions.md`, **Already answered?**) (with any

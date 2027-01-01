@@ -5505,7 +5505,7 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 14038)
+        self.assertLessEqual(len(self.raw), 14114)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
@@ -5513,7 +5513,7 @@ class Release1037Test(unittest.TestCase):
         # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453);
         # 1.0.84: by that of replaced steps, the set and the sealed view's folder (-> 12901);
         # 1.0.85: by that of the memory consult on request (-> 13299);
-        # 1.0.86: by that of fixing what both sides agree on, step 7 moved to apply.md (-> 14038)
+        # 1.0.86: by that of fixing what both sides agree on, step 7 moved to apply.md (-> 14114)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -8122,8 +8122,10 @@ class Release1075Test(unittest.TestCase):
 
     def test_applying_memory_and_harness_items(self):
         self.pinned(("A harness item's review also covers the code and the project's tests.",
-                     "matches its checksum from step 2 → leave it out. Copy the note and "
-                     "`MEMORY.md` beside the report as the backup, then edit the originals in the session, keep the index "
+                     "The file changed since step 2's checksum, other than by this audit → leave an "
+                     "agreed item out; for a picked one, read it again and say what changed. Copy "
+                     "the note and `MEMORY.md` beside the report as the backup, then edit the "
+                     "originals in the session, keep the index "
                      "line in step, show the diff. Memory text never goes into a commit or PR; a "
                      "project rule changed because of a note is its own item, worded without the note."),
                     self.read(SKILLS, "project-audit", "references", "apply.md"))
@@ -8736,7 +8738,7 @@ class Release1086Test(unittest.TestCase):
                      "Stop rule: after those fix phases, start this file again from the top, "
                      "without a second final check.",
                      "Any such line → never dispatch again in this run;",
-                     "or `no final check: <reason>` (left out when the plan is not complete);"),
+                     "or `no final check: <reason>` (nothing when no check was due);"),
                     final)
         self.assertLess(final.index("**Final check.**"), final.index("Improvement pass on →"))
         self.pinned(("- In a manager run, only as the manager's step on a completed plan: its "
@@ -8755,7 +8757,9 @@ class Release1086Test(unittest.TestCase):
                      "their own. It quotes only what the choice needs, and nothing of it goes "
                      "into the repository's consult, a commit or a PR. None to make, `report "
                      "only`, or a no to the total → skip it.",
-                     "`Needs you:` only the questions, each with a recommendation;"),
+                     "each run that was `partial` or `not run`, and the cost;",
+                     "`Needs you:` only the questions, each with a recommendation; `Left alone, no "
+                     "reply needed; name a number to have it done:` a line each;"),
                     self.read(SKILLS, "project-audit", "SKILL.md"))
         raw = self.read(SKILLS, "project-audit", "references", "apply.md")
         self.pinned(("Never agreed, whatever the consult says: an item that waits on an open "
@@ -8769,7 +8773,7 @@ class Release1086Test(unittest.TestCase):
                      "never the owner's quoted words, a preference, a fact about a person, or "
                      "deleting a note.",
                      "The reviewer is new, never the consult's agent."), raw)
-        self.assertLessEqual(len(raw), 2281)
+        self.assertLessEqual(len(raw), 2388)
         self.pinned(("Its typed command is the yes to applying what both sides agree on; its steps "
                      "6 and 7 replace step 5.",), self.read(SKILLS, "second-opinion", "SKILL.md"))
 

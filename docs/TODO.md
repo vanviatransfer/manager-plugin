@@ -7760,7 +7760,7 @@ Each item in its smallest form.
   preferences or facts about people in memory.
 - **Not tried** in a session.
 - Tests: `Release1086Test`, `test_plan_consult`, the project-audit pins. Ceilings: final-check 79
-  -> 81 lines, project-audit 13,299 -> 14,038, `audit.md` 6,276 -> 6,389, self-training-skills
+  -> 81 lines, project-audit 13,299 -> 14,114, `audit.md` 6,276 -> 6,389, self-training-skills
   lowered to 13,153.
 
 ## Rejected

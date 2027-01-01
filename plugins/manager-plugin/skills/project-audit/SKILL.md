@@ -186,10 +186,11 @@ first line is followed by `Repo:` (the remote URL without credentials, or the pa
 SHA:`; raw outputs beside it. Cloud session → attach it.
 
 Save it before step 7; add what step 7 did afterwards. The chat gets one message, after step 7, that
-stands alone (a phone may not open the file): the `Second opinion:` line; done (PR link, review
-verdict, a line per item; each memory note changed and the copy's path); `Needs you:` only the
-questions, each with a recommendation; `Left alone, no reply needed:` a line each, by number; the
-last line. The skill table stays in the file. End the turn.
+stands alone (a phone may not open the file): the `Second opinion:` line; each run that was
+`partial` or `not run`, and the cost; done (PR link, review verdict, a line per item; each memory
+note changed and the copy's path); `Needs you:` only the questions, each with a recommendation;
+`Left alone, no reply needed; name a number to have it done:` a line each; the last line. The skill
+table stays in the file. End the turn.
 
 ## 7. Apply
 
