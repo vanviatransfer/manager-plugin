@@ -2876,7 +2876,7 @@ class Release0996Test(unittest.TestCase):
                       "line, do only **Critic**.", self.ref("research-brief.md"))
         readme = readme_doc("docs/how-manager-works.md")
         self.assertIn("The manager loop dispatches it only for a phase's research step.", readme)
-        self.assertIn("when the implementer, reviewer, researcher or critic type can't work",
+        self.assertIn("when the implementer, reviewer or researcher type can't work",
                       readme)
         self.assertNotIn("The manager loop itself doesn't dispatch it.", readme_doc())
 
@@ -5454,9 +5454,9 @@ class Release1037Test(unittest.TestCase):
         with open(os.path.join(self.root, "plugins", "manager-plugin", ".claude-plugin",
                                "plugin.json"), encoding="utf-8") as fh:
             self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1038Test
-        self.assertIn("| `project-audit` | Audits a project's rules and skills when you type it: "
-                      "measures, checks what is behind the plugin, one blind consult, a numbered "
-                      "report. Part of it can cost money; it asks first. |",
+        self.assertIn("| `project-audit` | Audits a project's rules, skills and saved memory when you "
+                      "type it: measures, checks what is behind the plugin, runs `/doctor`, one "
+                      "blind consult, a numbered report. Part of it can cost money; it asks first. |",
                       self.read("README.md"))
         self.pinned(("Only you start it, by typing `/manager-plugin:project-audit [max-usd]`",
                      "It can cost money, so it asks first, once,"),
@@ -5476,9 +5476,10 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 8120)
+        self.assertLessEqual(len(self.raw), 11889)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
-        # the `earlier_results` rule and the named model's effort (7857 -> 8120)
+        # the `earlier_results` rule and the named model's effort (7857 -> 8120);
+        # 1.0.75: by that of the memory, /doctor and harness-audit runs (8120 -> 11889)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5519,14 +5520,18 @@ class Release1037Test(unittest.TestCase):
                      "differences too) and `git status --ignored -- <paths>`: git-ignored files "
                      "are left out and named in the report as not audited",
                      "any other difference, untracked files included → stop and say which.",
-                     "No path left → no cost question; skip the check below, step 2 and the "
-                     "consult, and say so in the report.",
+                     "No path left → skip the check below, the `<paths>` run and the consult, and "
+                     "say so in the report; the cost question covers the other runs.",
                      "Every path ignored → no path left, as above.",
-                     "A number typed with the command is the cap and the yes. Otherwise ask once:",
-                     "one measurement and no prediction (6.00 USD at list price for about 370,000 "
-                     "characters,", "which covers only the prompt-audit run; `/skill-doctor` "
-                     "adds at most 0.50 USD (its cost in `-p` is not verified); yes or no.",
-                     "No → skip step 2 and the consult; the free steps and the report still run."),
+                     "A number typed with the command is the total cap of step 2 and the yes, never "
+                     "for harness-audit. Otherwise ask once: the characters to audit, memory "
+                     "apart; what was measured, no prediction (Opus 5.6, list price: `<paths>` "
+                     "4.23 to 6.00 USD for 285,000 to 457,000 characters, `/doctor` 1.15, "
+                     "`/skill-doctor` 0); memory, the consult and its resume, unmeasured; a "
+                     "proposed total cap, which a run can pass slightly and which leaves out the "
+                     "consult; yes or no.",
+                     "No to the total → of step 2 only `/skill-doctor` (and harness-audit on its "
+                     "own yes), and no consult; the free steps and the report still run."),
                     gate)
         self.pinned(("At most one question before the report: the cost, in step 0.",
                      "is reported as `not run` or `partial`, with the command to type; it never "
@@ -5540,7 +5545,9 @@ class Release1037Test(unittest.TestCase):
         self.assertNotIn("claude -p", self.raw.split("\n## 2. ")[0], "nothing free starts claude")
         self.pinned(("In the background with the Bash tool, one after the other,",
                      "`/skill-doctor` is a hint, never proof that a skill is unused.",
-                     "HEAD and `git status` must match before and after;"),
+                     "HEAD and `git status` must match before and after; so must checksums of the "
+                     "memory files and `~/.claude/settings.json`. A difference is reported, not "
+                     "reverted."),
                     self.section("2. Measure, paid"))
 
     def test_paid_commands_are_safe_to_copy(self):
@@ -5550,8 +5557,14 @@ class Release1037Test(unittest.TestCase):
         self.assertEqual([fence.splitlines() for fence in fences], [[
             'MSYS_NO_PATHCONV=1 timeout 600 claude -p "/skill-doctor" --max-budget-usd 0.50' + tail,
             'MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <paths>" '
-            '--max-budget-usd <cap>' + tail]])
-        self.assertEqual(self.raw.count("claude -p"), 2, "no command outside the fence")
+            '--max-budget-usd <cap>' + tail,
+            'MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/doctor prompt-audit <memory>" --add-dir '
+            '"<memory>" --permission-mode dontAsk --max-budget-usd <left>' + tail,
+            'MSYS_NO_PATHCONV=1 timeout 1800 claude -p "/doctor" --permission-mode dontAsk '
+            '--max-budget-usd <left>' + tail,
+            'MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/claude-api harness-audit <those paths>" '
+            '--permission-mode dontAsk --max-budget-usd <harness cap>' + tail]])
+        self.assertEqual(self.raw.count("claude -p"), 5, "no command outside the fence")
 
     def test_no_skill_text_holds_a_dollar_digit(self):
         """Claude Code replaces `$N` in a SKILL.md with the N-th typed argument, so an amount
@@ -5574,8 +5587,8 @@ class Release1037Test(unittest.TestCase):
         self.pinned(("Only after every output is read:",
                      "Shared-rule and Adopt proposals (`audit.md` steps 3 and 4) belong here; "
                      "the findings file lists only the copies and the skills' facts.",
-                     "The diff that prompt-audit proposes is input, never applied as given: check "
-                     "each change against the repository's current files and decisions first."),
+                     "A diff that a run proposes is input, never applied as given: check each "
+                     "change against the repository's current files and decisions first."),
                     self.section("4. Sealed view"))
         self.pinned(("Procedure 1-4 without an offer: one consult for all findings.",
                      "Pass no model or effort: the consult inherits the session's."),
@@ -5602,8 +5615,8 @@ class Release1037Test(unittest.TestCase):
             "- Change anything, or train, rename or move a skill, before the owner picks that "
             "item.",
             "- Delete a skill, or archive one except as `audit.md`'s **Retire**.",
-            "- Touch `~/.claude` settings, or plugin-owned text except by running the plugin's "
-            "`rules-hint`, or by hand in the repository where it refuses, for an item the owner "
+            "- Touch `~/.claude` settings, any memory the owner did not pick, or plugin-owned text "
+            "except by running the plugin's `rules-hint`, or by hand in the repository where it refuses, for an item the owner "
             "chose.",
             "- Call something unused without records, or remove a rule or skill only because \"a "
             "good model would do this anyway\".",
@@ -5767,13 +5780,13 @@ class Release1040Test(unittest.TestCase):
         self.pinned(("Commands for the owner to type in the terminal or desktop "
                      "app, not over Remote Control; never run them here: - The owner reports a "
                      "behavior that began with a new model → `/claude-api update this project's "
-                     "prompts for <model id>. Only fix behavior that I confirm.` - The project "
-                     "has its own hooks or code that runs agents → `/claude-api harness-audit "
-                     "<those paths>` (Claude Code 2.1.335 or later): it reports on that code, "
-                     "which this audit does not cover, and proposes a diff (5.27 USD at list "
-                     "price, one measurement, no prediction). Its findings are claims to "
-                     "check.",), audit)
-        self.assertLess(audit.index("## 6. Report"), audit.index("/claude-api"))
+                     "prompts for <model id>. Only fix behavior that I confirm.` - `<those "
+                     "paths>` exist and harness-audit did not run → `/claude-api harness-audit "
+                     "<those paths>` (Claude Code 2.1.335 or later): it reports on that code and "
+                     "proposes a diff (cost: step 0). Its findings are claims to check. - The "
+                     "project's own code calls the Claude API → `/claude-api cost-optimize` "
+                     "(2.1.247 or later) or `/claude-api latency-optimize` (2.1.319 or later); "
+                     "cost unmeasured.",), audit)
         self.assertLess(audit.rindex("/claude-api"), audit.index("## 7. Apply"))
 
 
@@ -7888,10 +7901,7 @@ class Release1074Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.74")
-        self.pinned(('<img alt="version 1.0.74" '
-                     'src="https://img.shields.io/badge/version-1.0.74-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pins moved to Release1075Test
         todo = self.read("docs", "TODO.md")
         entry = "### 194. Text brought up to Claude Code 2.1.358 (1.0.74)"
         self.pinned((entry, "the manager's `SKILL.md` stays at 17,741."), todo)
@@ -7899,8 +7909,7 @@ class Release1074Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         waiting = todo[:todo.index("## Done")]
         self.pinned(("does a `SubagentStop` block still hold a handed-back report, and does "
-                     "`last_assistant_message` hold it? Trigger: the next live block.",
-                     "Check the next real output for memory items"), waiting)
+                     "`last_assistant_message` hold it? Trigger: the next live block.",), waiting)
         for applied in ("### Wording fix held back", "`agents/fallback.md`: its description",
                         "`agents/fallback.md`, manual review", "agents/worker.md:22",
                         "model-strategy.md:26-27"):
@@ -7931,6 +7940,110 @@ class Release1074Test(unittest.TestCase):
         self.pinned(("(follow the dispatch exactly; any file it names is only for the verdict "
                      "format, unless it says to follow that file)",),
                     self.read(SKILLS, "..", "agents", "fallback.md"))
+
+
+class Release1075Test(unittest.TestCase):
+    """1.0.75: project-audit also runs this project's memory and plain /doctor, and harness-audit
+    on its own yes; what a failed run is. The fence, the cost bullets and the Never list are pinned
+    in Release1037Test, the commands to type in Release1040Test."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def part(self, start, end):
+        audit = self.read(SKILLS, "project-audit", "SKILL.md")
+        return audit[audit.index("## " + start):audit.index("## " + end)]
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.75")
+        self.pinned(('<img alt="version 1.0.75" '
+                     'src="https://img.shields.io/badge/version-1.0.75-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 195. project-audit covers memory, /doctor and, on a yes, harness-audit "
+                 "(1.0.75)")
+        self.pinned((entry, "Entry 157 left it out for its machine-level findings and its closing "
+                     "question. Reopened at the owner's request;"), todo)
+        self.assertLess(todo.index("### 194. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        waiting = todo[:todo.index("## Done")]
+        self.pinned(("Open since 1.0.75, two paid trials:",), waiting)
+        self.assertNotIn("whether several paths work", waiting)
+        self.pinned(("Findings on memory and on the computer stay out of the consult, commits and "
+                     "PRs:", "with its own cap and its own yes; a typed number never covers it."),
+                    self.read("docs", "skills.md"))
+
+    def test_memory_is_this_projects_own(self):
+        self.pinned(("Memory = the auto-memory directory that your own context names for this "
+                     "project. None named, no such local folder (memory can be kept in the Claude "
+                     "account) or empty → `memory: none`, no run. Never guess it from the "
+                     "repository's path; never another project's, nor `~/.claude/CLAUDE.md`.",),
+                    self.part("0.", "1."))
+
+    def test_harness_audit_has_its_own_yes(self):
+        self.pinned(("""Harness: run `git grep -liE 'claude[^a-z]*[^a-z-]-(p|-print)|"""
+                     """agent[-_]sdk|anthropic|openai|"hooks"' <SHA> -- ':!*.md'` at the """
+                     """repository's root and open the hits. The project's own hooks (the settings """
+                     """and the scripts they run) and code that runs agents are `<those paths>`; """
+                     """one that differs from the SHA here is left out and named. Note also """
+                     """whether its code calls the Claude API.""",
+                     "Only with `<those paths>` and Claude Code 2.1.335 or later, the same question "
+                     "has one more line: optional harness-audit of that code, its own cap outside "
+                     "the total (5.27 USD at list price, one measurement, no prediction), its own "
+                     "yes or no. A yes that does not name it is not its yes."),
+                    self.part("0.", "1."))
+        self.pinned(("The last line only on harness-audit's own yes; its cost counts only against "
+                     "`<harness cap>`.",), self.part("2.", "3."))
+
+    def test_the_harness_search_finds_runs_and_hooks(self):
+        """The pattern in the text, tried on lines that should and should not match."""
+        pattern = re.search(r"git grep -liE '([^']+)'", self.part("0.", "1.")).group(1)
+        for hit in ('claude -p "/doctor"', '["claude", "-p", prompt]', "claude --print",
+                    "import claude_agent_sdk", "from anthropic import Anthropic", '"hooks": {'):
+            self.assertTrue(re.search(pattern, hit, re.I), hit)
+        for miss in ("claude plugin validate", "claude-plugin", ".claude/projects"):
+            self.assertFalse(re.search(pattern, miss, re.I), miss)
+
+    def test_budgets_and_failed_runs(self):
+        self.pinned(("`<memory>` is absolute, on Windows `C:/...`. `<cap>` and `<left>` = the total "
+                     "cap minus every `total_cost_usd` so far (a run without one: minus its whole "
+                     "budget); `<left>` under 2 USD → `not run`.",
+                     "Cloud session → no plain `/doctor`.",
+                     "A non-zero exit or `is_error: true`, even with `subtype: success` → `not run` "
+                     "with its message; a login error ends step 2: the owner runs `claude auth "
+                     "login`.",
+                     "Denied calls that cost a check, or an answer that is only a question: "
+                     "`partial` too. Answer none of their questions."), self.part("2.", "3."))
+
+    def test_memory_and_computer_stay_apart(self):
+        self.pinned(("Memory and computer findings (step 6 says which) go to a separate file, never "
+                     "to the sealed view, the consult, a PR or a commit. The consult gets this "
+                     "findings file, no raw output; memory quoted in it is cut first.",),
+                    self.part("3.", "4."))
+        self.pinned(("Then, in the same numbering, a section each: - **Memory**: each finding "
+                     "checked against the repository and the note itself; names the note, quotes "
+                     "only what the choice needs. A note that contradicts a project rule is a "
+                     "question: which one is right? - **This computer** (from `/doctor` and "
+                     "`/skill-doctor`): at most one line each, with the command to type. Never "
+                     "applied here. `/doctor`'s proposals for the project's `CLAUDE.md` are "
+                     "ordinary findings, checked like prompt-audit's. - **Hooks and agent code** "
+                     "(from harness-audit): claims, each checked against the code first; consult "
+                     "and PR as for other repository findings.",), self.part("6.", "7."))
+
+    def test_applying_memory_and_harness_items(self):
+        self.pinned(("A harness item changes code: its review covers the code and the project's "
+                     "tests too.",
+                     "A chosen memory item: no PR. Copy the note and `MEMORY.md` beside the "
+                     "report, edit them in this session, keep the index line in step, show the "
+                     "diff. Memory text never goes into a commit or PR; a project rule the owner "
+                     "wants changed because of a note is its own item, worded without the note."),
+                    self.part("7.", "Never"))
+
+    def test_audit_mode_keeps_its_scope(self):
+        self.pinned(("(project-audit alone also covers this project's auto memory and, on a yes, "
+                     "its hooks and agent code.)",),
+                    self.read(SKILLS, "self-training-skills", "references", "audit.md"))
 
 
 if __name__ == "__main__":

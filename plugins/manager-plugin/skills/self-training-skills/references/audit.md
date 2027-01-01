@@ -13,7 +13,8 @@ Out of scope, never changed: plugin-owned text (the rules-hint line ending in
 `<!-- manager-plugin:code-map:begin` through `<!-- manager-plugin:code-map:end -->`, and its
 single-line form `<!-- manager-plugin:code-map: the code-map block comes via @AGENTS.md -->`),
 plugin skills, personal `~/.claude` files, imports and links out of the repository, hooks and
-scheduled tasks. The code-map block is rewritten on the next map refresh, so an edit there is lost
+scheduled tasks. (project-audit alone also covers this project's auto memory and, on a yes, its
+hooks and agent code.) The code-map block is rewritten on the next map refresh, so an edit there is lost
 and a broken marker fails the refresh; a duplicate between it and a project rule is never
 fixed by deleting the project's copy.
 The plugin's own `rules-hint` commands may update that line and block, on the owner's yes for
