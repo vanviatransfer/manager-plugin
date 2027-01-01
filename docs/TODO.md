@@ -7654,9 +7654,9 @@ Each item in its smallest form.
   settled a name, a size limit, the exclusions and a trigger rule that nobody had put to them.
 - **Typing the skill's name** now starts the interview of entry 198, also on a clear request. A yes
   to the session's offer, and living-plan's own use, keep the short path.
-- **Between rounds** it works out which decisions the answers opened and asks those next. **Before the
-  brief** it goes through what the brief would say; a choice that matters and was neither asked nor
-  stated as a default gets another round. Both only when asked for; after a stop, neither.
+- **Between rounds** it works out which decisions the answers opened and asks those next.
+  **Before the brief** it goes through what the brief would say; a choice that matters and was neither
+  asked nor stated as a default gets another round. Both only when asked for; after a stop, neither.
 - A second opinion was asked first, blind, then compared with the session's own view. `CLAUDE.md` at
   the root now asks for that before every new version.
 - **Not taken:** announcing "no decision is open" before the brief (a claim, not a check); questions

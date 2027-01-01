@@ -17,10 +17,10 @@ builds on it and asks only what is still open.
 
 Read the request once and sort it:
 - **Asked for** ("grill me", "beni sorgula", "planımı sorgula", or the user typed this skill's name
-  to start it; an idea or a finished plan; a yes to this skill's offer is not this): go on, even when
-  it is clear. Question what a plan assumes, leaves out or contradicts; do not edit it. Say they can
-  stop any time. A stop always wins: go straight to step 6, put what is unsettled under Open, and ask
-  nothing before step 7's question.
+  to start it; an idea or a finished plan; a yes to this skill's offer is not this): go on, even
+  when it is clear. Question what a plan assumes, leaves out or contradicts; do not edit it. Say they
+  can stop any time. A stop always wins: go straight to step 6, put what is unsettled under Open, and
+  ask nothing before step 7's question.
 - **Clear** (the goal, the result and the limits are stated, or the task is small): say so in one
   line and stop; the session goes on with the task.
 - **A small gap** (one or two details with an obvious default): state those defaults in one line
