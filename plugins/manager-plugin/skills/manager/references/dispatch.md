@@ -196,20 +196,23 @@ change for every blocker; none is behavioural (needs a reproduction or new test)
 deleted lines in 2 files (generated code-map pages not counted), about 8 requests; `Risk: standard`;
 no migration, dependency, lockfile, CI or security file, no project rules file
 (`establish-state.md`, item 3), nothing under `.claude/`; the implementer has returned, its checkout
-clean, at the candidate on the PR's branch, no other agent in it; not the third or later fix round,
-nor right after your own. First a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. Make
-the shortest change that fixes it, reusing what is there, with Edit; at most one targeted test under
-a minute; commit; with a code map, its build and check as in `implementer-brief.md` step 5; push. At
-once the closing line `Own fix <phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check**
-if it fits). It counts as a fix round. Any surprise → undo only your uncommitted edits, write `Own
-fix <phase> r<k>: undone`, only then send the implementer. After a pushed one, its next message adds
-`<files> changed at <sha>: re-read them`.
+clean, at the candidate on the PR's branch, no other agent in it; the candidate contains the default
+head (fetch first); not the third or later fix round, nor right after your own. First a notes line
+`Own fix <phase> r<k>: from <sha>, files <paths>`. Make the shortest change that fixes it, reusing
+what is there, with Edit; at most one targeted test under a minute; commit; with a code map, its
+build and check as in `implementer-brief.md` step 5; push. At once the closing line `Own fix <phase>
+r<k>: pushed <sha>`, then step 2 and step 3 (**Short check** if it fits). It counts as a fix round.
+Any surprise → the list below. After a pushed fix, the implementer's next message adds `<files>
+changed at <sha>: re-read them`.
 
-After a compaction, only an `Own fix` line without its closing line matters; the first that fits:
-1. the PR's head is past its `from <sha>` by your commits alone, in its files and map pages only →
-   write the `pushed` line, step 2;
-2. the head is still `from <sha>`, here and on the PR, no agent was dispatched after that line, and
-   nothing but its files and generated code-map pages has changed → undo those changes, write
-   `undone`, send the implementer: never finish the fix from memory;
+After a surprise, and after a compaction that left an `Own fix` line without its closing line,
+fetch; the first that fits:
+1. the PR's head is past the line's `from <sha>` by your commits alone, in its files and map pages
+   only → write the `pushed` line, step 2;
+2. the PR's head is still `from <sha>`, no agent was dispatched after that line, and the checkout
+   holds nothing above it but your own changes, committed or not, to its files and generated
+   code-map pages (one you can't account for → 3) → take the checkout back to `from <sha>`, write
+   `Own fix <phase> r<k>: undone`, only then send the implementer: after a compaction never finish
+   the fix from memory;
 3. anything else → touch nothing: treat it as another agent's work (`no-report.md`, its checkout
    check).

@@ -46,13 +46,13 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - No path, no memory and no harness-audit to offer → no cost question; go on as after a no (below).
   The report names `/skill-doctor`'s limit, 0.50 USD.
 - A number typed with the command is the total cap of step 2 and the yes, never for harness-audit.
-  Otherwise ask once: the characters to audit, memory apart; what was measured, no prediction (Opus
-  5.6, list price: `<paths>` 4.23 to 6.00 USD for 285,000 to 457,000 characters, memory 1.43 for
-  12,000); the consult and its resume, unmeasured; a proposed total cap, which a run can pass
-  slightly and which leaves out the consult; that a no still runs `/skill-doctor` (0 USD in every
+  Otherwise ask once: the characters to audit, memory apart; measured 2026-12 to 2027-01, no
+  prediction (Opus 5.6, list price: `<paths>` 4.23 to 6.00 USD for 285,000 to 457,000 characters,
+  memory 1.43 for 12,000); the consult and its resume, unmeasured; a proposed total cap, the consult
+  not in it, which a run can pass slightly; that a no still runs `/skill-doctor` (0 USD in every
   run measured, limit 0.50 USD); yes or no.
 - Only with `<those paths>` and Claude Code 2.1.335 or later, the question has one more line:
-  optional harness-audit of that code, its own cap outside the total (5.27 USD, measured once), its
+  optional harness-audit of that code, its own cap outside the total (5.27 USD, once, 2026-12), its
   own yes or no. A yes that does not name it is not its yes.
 - No to the total → of step 2 only `/skill-doctor` (and harness-audit on its own yes), no consult;
   the free steps and the report still run.

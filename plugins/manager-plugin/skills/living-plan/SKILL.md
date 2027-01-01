@@ -24,7 +24,8 @@ First run the `think-first` skill (its triage ends it at once for a clear reques
 session already confirmed for the request stands in for it; neither when the owner now asks to be
 grilled) and build on its result: its brief and the owner's answers count as this step's first
 round, so the rounds below ask only what is still open (the trap question too, unless its answers
-cover it).
+cover it); after the owner's stop only think-first's closing question is left before step 4: ask and
+offer nothing else; what is open goes there, as defaults or open decisions.
 
 Ground yourself first, cheaply:
 - Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),

@@ -59,10 +59,11 @@ against run records, not measurements):
 - **Own small fix (1.0.79):** the manager makes a fix round itself, without an agent, only when the
   review names place and change for every blocker, none needs a reproduction or a new test, and the
   fix is at most 20 added + deleted lines in 2 files of a `Risk: standard` phase (never a migration,
-  dependency, lockfile, CI, security or project rules file, nothing under `.claude/`). Never as the
-  third or a later fix round, nor right after one of its own. Two notes lines, before the edit and
-  after the push or undo, tell a compacted session which one is unfinished. It counts as a fix
-  round, and its result is reviewed at its exact SHA, by a new reviewer or a **Short check**.
+  dependency, lockfile, CI, security or project rules file, nothing under `.claude/`), and the
+  candidate contains the default head. Never as the third or a later fix round, nor right after one
+  of its own. Two notes lines, before the edit and after the push or undo, tell a compacted session
+  which one is unfinished. It counts as a fix round, and its result is reviewed at its exact SHA, by
+  a new reviewer or a **Short check**.
 - **Short check (1.0.79):** the reviewer that refused a candidate may check the fix itself, in place
   of a new full review: `Risk: standard`, place and change named for every blocker, none needs a
   reproduction or a new test, at most 20 added + deleted lines in 2 files only at those places (map pages not counted), no
