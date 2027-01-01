@@ -243,7 +243,9 @@ A Claude Code plugin with twelve skills:
   does the task itself. Since 1.0.78 you can also ask to be questioned on an idea or a finished plan
   ("grill me", "beni sorgula"): it starts at once, has no round limit (it ends when nothing that
   matters is open or you say stop) and questions a plan without editing it. With no task to start,
-  a yes at the end only confirms the brief.
+  a yes at the end only confirms the brief. Since 1.0.83 typing the skill's name starts this
+  interview too, and before the brief it asks every choice that matters and was not yet put to you
+  or stated as a default.
 - **`project-audit`** — audits a project's rules, skills and, since 1.0.75, its auto memory (since
   1.0.37). Only you start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a
   manager run. It measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and

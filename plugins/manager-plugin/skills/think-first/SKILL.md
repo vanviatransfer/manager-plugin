@@ -16,10 +16,11 @@ builds on it and asks only what is still open.
 ## 1. Triage
 
 Read the request once and sort it:
-- **Asked for** ("grill me", "beni sorgula", "planımı sorgula"; an idea or a finished plan; a yes to
-  this skill's offer is not this): go on, even when it is clear. Question what a plan assumes, leaves
-  out or contradicts; do not edit it. Say they can stop any time. A stop always wins: go straight to
-  step 6, put what is unsettled under Open, and ask nothing before step 7's question.
+- **Asked for** ("grill me", "beni sorgula", "planımı sorgula", or the user typed this skill's name
+  to start it; an idea or a finished plan; a yes to this skill's offer is not this): go on, even when
+  it is clear. Question what a plan assumes, leaves out or contradicts; do not edit it. Say they can
+  stop any time. A stop always wins: go straight to step 6, put what is unsettled under Open, and ask
+  nothing before step 7's question.
 - **Clear** (the goal, the result and the limits are stated, or the task is small): say so in one
   line and stop; the session goes on with the task.
 - **A small gap** (one or two details with an obvious default): state those defaults in one line
@@ -57,10 +58,13 @@ recommendation in it. An answer submitted by a timeout is not the user's answer:
 
 The rest of this step holds only when asked for (step 1). No round limit: rounds go on until nothing
 that matters is open or the user says stop; state obvious defaults, don't ask them. Before the next
-round, look up facts the answers raised. An answer that settles nothing, or conflicts with an
-earlier one or a found fact: say so and ask once more, even after the last round but never after a
-stop; still unsettled, it goes under Open. Differing from your recommendation is no conflict: record
-the user's answer.
+round, look up facts the answers raised and work out which decisions they opened; ask those next.
+Before the brief, unless the user stopped, go through what it would say: a choice that matters (a
+name, a boundary, a limit, something the request takes for granted) and was neither put to the user
+nor stated as a default gets another round, not a line in the brief. An answer that settles nothing,
+or conflicts with an earlier one or a found fact: say so and ask once more, even after the last
+round but never after a stop; still unsettled, it goes under Open. Differing from your
+recommendation is no conflict: record the user's answer.
 
 ## 5. Approaches and upgrades
 

@@ -8219,8 +8219,9 @@ class Release1078Test(unittest.TestCase):
 
     def test_asked_for_goes_on_before_the_clear_request_stops(self):
         self.pinned(("sort it: - **Asked for** (\"grill me\", \"beni sorgula\", \"planımı "
-                     "sorgula\"; an idea or a finished plan; a yes to this skill's offer is "
-                     "not this): go on, even when it is clear. Question what a plan assumes, "
+                     "sorgula\", or the user typed this skill's name to start it; an idea or a "
+                     "finished plan; a yes to this skill's offer is not this): go on, even "
+                     "when it is clear. Question what a plan assumes, "
                      "leaves out or contradicts; do not edit it. Say they can stop any time. A "
                      "stop always wins: go straight to step 6, put what is unsettled under Open, "
                      "and ask nothing before step 7's question. - **Clear**",), self.part("## 1. ", "## 2. "))
@@ -8230,7 +8231,11 @@ class Release1078Test(unittest.TestCase):
             "At most 2 rounds. A hard-to-reverse",
             "ask again. The rest of this step holds only when asked for (step 1). No round limit: "
             "rounds go on until nothing that matters is open or the user says stop; state obvious "
-            "defaults, don't ask them. Before the next round, look up facts the answers raised. An "
+            "defaults, don't ask them. Before the next round, look up facts the answers raised and "
+            "work out which decisions they opened; ask those next. Before the brief, unless the user "
+            "stopped, go through what it would say: a choice that matters (a name, a boundary, a "
+            "limit, something the request takes for granted) and was neither put to the user nor "
+            "stated as a default gets another round, not a line in the brief. An "
             "answer that settles nothing, or conflicts with an earlier one or a found fact: say so "
             "and ask once more, even after the last round but never after a stop; still unsettled, "
             "it goes under Open. "
@@ -8555,15 +8560,40 @@ class Release1082Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.82")
-        self.pinned(('<img alt="version 1.0.82" '
-                     'src="https://img.shields.io/badge/version-1.0.82-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1083Test
         todo = self.read("docs", "TODO.md")
         entry = "### 203. Notes: an interrupted shortening or takeover goes on (1.0.82)"
         self.pinned((entry,), todo)
         self.assertLess(todo.index("### 202. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+
+class Release1083Test(unittest.TestCase):
+    """1.0.83: typing think-first's name starts the interview, which asks on before the brief. The
+    skill's texts are pinned whole in Release1078Test."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.83")
+        self.pinned(('<img alt="version 1.0.83" '
+                     'src="https://img.shields.io/badge/version-1.0.83-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 204. think-first: its typed name starts the interview, which asks on until "
+                 "done (1.0.83)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 203. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("Since 1.0.83 typing the skill's name starts this interview too, and before "
+                     "the brief it asks every choice that matters and was not yet put to you or "
+                     "stated as a default.",), self.read("docs", "skills.md"))
+
+    def test_every_version_starts_with_a_second_opinion(self):
+        self.pinned(("Every new plugin version starts with a second opinion: before anything is "
+                     "built,", "small versions are no exception"), self.read("CLAUDE.md"))
 
 
 if __name__ == "__main__":
