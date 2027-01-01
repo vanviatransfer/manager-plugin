@@ -249,12 +249,14 @@ A Claude Code plugin with twelve skills:
   project skill, then numbered findings to choose from. It can cost money, so it asks first, once,
   with one cap for all these runs (a number typed with the command is that cap and the yes; a run
   can pass it slightly, the consult is not capped); on a no, only the free steps, `/skill-doctor` (0
-  USD in every run measured) and the report run. In a project with its own hooks or code that runs
-  agents, the same question offers `/claude-api harness-audit` of that code, with its own cap and
-  its own yes; a typed number never covers it. Findings on memory and on the computer stay out of
-  the consult, commits and PRs: a memory note you pick is changed in the session, after a copy, and
-  for the computer the report only names commands, always with plain `/doctor`, which the audit does
-  not run. The report is saved under
+  USD in every run measured, limit 0.50 USD) and the report run. Since 1.0.76 the same happens
+  without a question when there are no rules files, no memory and no harness-audit to offer. If the
+  terminal is signed out, the question says so, or a chat line when there is no question.
+  In a project with its own hooks or code that runs agents, the same question offers
+  `/claude-api harness-audit` of that code, with its own cap and its own yes; a typed number never
+  covers it. Findings on memory and on the computer stay out of the consult, commits and PRs: a
+  memory note you pick is changed in the session, after a copy, and for the computer the report only
+  names commands, always with plain `/doctor`, which the audit does not run. The report is saved under
   `~/.claude/project-audits/`, outside the repository.
   Where they fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one
   for a behavior that began with a new model, one for the project's own hooks or agent code if its
