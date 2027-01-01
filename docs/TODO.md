@@ -7516,19 +7516,24 @@ Each item in its smallest form.
   implementer). By a model, an own fix stops paying at about 8 requests from a 280k context.
 - **The total is small**: an estimated under 0.3% of spend. At most 14 of 101 fix rounds with known
   commits would qualify, and one extra failed review (1.59 USD) cancels 2 to 8 own fixes.
-- **Own small fix** (`references/dispatch.md`): the conditions, the notes line before the edit, the
-  way back to the implementer. Step 2, the new reviewer, the exact SHA, the brakes and the record's
-  format stay. Texts that said otherwise follow it, in the manager's files and the docs.
+- **Own small fix** (`references/dispatch.md`): the conditions, the notes lines before the edit and
+  at its end, the one action after a compaction, the way back to the implementer. Step 2, the new
+  reviewer, the exact SHA, the brakes and the record's format stay. Texts that said otherwise follow
+  it, in the manager's files and the docs.
 - **Outside a run** the worker's description says not to send a change the session can finish in a
   few calls.
 - **`SKILL.md`** stays under 17,741. Cut, as they stand elsewhere: "nor a reason to end the turn"
   (the next sentence), "Then schedule the next ready phase." (**Phases and scheduling**, **Stop
-  conditions**) and the same agent until **Rotation** in step 1 (4b).
-- **Undo it**: after 15 own fixes, drop the rule if more than 1 in 4 caused a new blocker. Count them
-  by their `Own fix` notes lines in the sessions' transcripts: the notes file goes at the run's end.
+  conditions**) and the same agent until **Rotation** in step 1 (4b). The description's "fixes
+  looped through the same implementer" is now "a braked fix loop".
+- **Undo it**: after 15 own fixes, drop the rule if more than 1 in 4 caused a new blocker. Count
+  them by their `Own fix ...: pushed` notes lines in the sessions' transcripts: the notes file goes
+  at the run's end.
 - **Not taken:** the light gate for such a round (the phase already had a review), tiny phases,
   integrations or debugging by the session, a changed eval.
-- **Not tried** in any run.
+- **Not tried** in any run. The eval `plugin-agent-spawn` was not run either: its task (one short
+  file) is one the worker's new sentence tells a session to do itself, but its prompt orders the
+  agent in so many words ("Hand this to a subagent instead of doing it yourself").
 - Tests: `Release1079Test`, `test_record_row.py` (mutation-checked); the 1.0.78 version pin is
   relaxed. No ceiling raised.
 

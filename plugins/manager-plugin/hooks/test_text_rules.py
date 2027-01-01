@@ -455,7 +455,8 @@ class Release0953Test(unittest.TestCase):
                        "turn", "record it in one notes write and wait, with no extra reads",
                        "you relay only its summary", "never starting or stopping it"):
             self.assertIn(needle, dispatch)
-        self.assertIn("validation, test runs, integrations and debugging always go to an agent",
+        self.assertIn("validation, test runs, integrations and debugging go to an agent, except "
+                      "an own small fix's test (`references/dispatch.md`",
                       self.texts["SKILL.md"])
         self.assertIn("**Report** once, at the end; no interim messages.",
                       self.texts["implementer-brief.md"])
@@ -5142,8 +5143,8 @@ class Release1032Test(unittest.TestCase):
                       "(output capped) answers you do inline.", self.ref("dispatch.md"))
         skill = self.read(SKILLS, "manager", "SKILL.md")
         self.assertIn("**Lean context.** Run the loop's own checks yourself; validation, test "
-                      "runs, integrations and debugging always go to an agent "
-                      "(`references/dispatch.md`, **Thin coordinator**).", skill)
+                      "runs, integrations and debugging go to an agent, except an own small "
+                      "fix's test (`references/dispatch.md`, **Thin coordinator**).", skill)
         self.assertNotIn("and investigation", skill)
         works = self.read("docs", "how-manager-works.md")
         self.assertIn("each completion notification is handled in one turn of batched checks. "
@@ -8254,7 +8255,9 @@ class Release1079Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         entry = "### 199. Small, fully named fixes may be made by the session itself (1.0.79)"
         self.pinned((entry, "after 15 own fixes, drop the rule if more than 1 in 4 caused a new "
-                     "blocker.", "an estimated under 0.3% of spend.",
+                     "blocker. Count them by their `Own fix ...: pushed` notes lines",
+                     "but its prompt orders the agent in so many words",
+                     "an estimated under 0.3% of spend.",
                      "34 follow from **Rotation**: 28 at 150k or more, 6 at 100-150k after more "
                      "than an hour.", "so the gap overstates the saving."), todo)
         self.assertLess(todo.index("### 198. "), todo.index(entry))
@@ -8264,22 +8267,44 @@ class Release1079Test(unittest.TestCase):
 
     def test_the_rule(self):
         self.pinned((
-            "**Own small fix.** Make a fix round yourself only when all hold: the review file names "
-            "place and change for every blocker; none is behavioural (needs a reproduction or new "
-            "test); at most 20 added + deleted lines in 2 files, about 8 requests; `Risk: "
-            "standard`; no migration, dependency, lockfile, CI, security, `CLAUDE.md`, `AGENTS.md` "
-            "or `.claude/` file; the implementer has returned, its checkout clean, at the candidate "
-            "on the PR's branch, no other agent in it; not the third or later fix round, nor right "
-            "after your own. First a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. "
-            "Make the shortest change that fixes it, reusing what is there, with Edit; at most one "
-            "targeted test under a minute; commit, push. Then step 2 and a **new** reviewer. It "
-            "counts as a fix round. Any surprise → undo only your uncommitted edits, send the "
-            "implementer. Its next message adds `<files> changed at <sha>: re-read them`. After a "
-            "compaction, finish or undo what that line names.",), self.ref("dispatch.md"))
+            "**Own small fix.** Make a fix round yourself only when all hold: the "
+            "review file names place and change for every blocker; none is behavioural "
+            "(needs a reproduction or new test); at most 20 added + deleted lines in 2 "
+            "files (generated code-map pages not counted), about 8 requests; `Risk: "
+            "standard`; no migration, dependency, lockfile, CI or security file, no "
+            "project rules file (`establish-state.md`, item 3), nothing under "
+            "`.claude/`; the implementer has returned, its checkout clean, at the "
+            "candidate on the PR's branch, no other agent in it; not the third or later "
+            "fix round, nor right after your own. First a notes line `Own fix <phase> "
+            "r<k>: from <sha>, files <paths>`. Make the shortest change that fixes it, "
+            "reusing what is there, with Edit; at most one targeted test under a "
+            "minute; commit; with a code map, its build and check as in "
+            "`implementer-brief.md` step 5; push. At once the closing line `Own fix "
+            "<phase> r<k>: pushed <sha>`, then step 2 and a **new** reviewer. It counts "
+            "as a fix round. Any surprise → undo only your uncommitted edits, write "
+            "`Own fix <phase> r<k>: undone`, only then send the implementer. After a "
+            "pushed one, its next message adds `<files> changed at <sha>: re-read "
+            "them`.",),
+            self.ref("dispatch.md"))
+
+    def test_after_a_compaction(self):
+        self.pinned((
+            "After a compaction, only an `Own fix` line without its closing line matters; the "
+            "first that fits: 1. the PR's head is past its `from <sha>` by your commits "
+            "alone, in its files and map pages only → write the `pushed` line, step 2; 2. the "
+            "head is still `from <sha>`, here and on the PR, no agent was dispatched after "
+            "that line, and nothing but its files and generated code-map pages has changed → "
+            "undo those changes, write `undone`, send the implementer: never finish the fix "
+            "from memory; 3. anything else → touch nothing: treat it as another agent's work "
+            "(`no-report.md`, its checkout check).",),
+            self.ref("dispatch.md"))
+        self.pinned(("## Item 5: in-flight work - an `Own fix` notes line without its closing line "
+                     "→ first `dispatch.md`, **Own small fix**;",), self.ref("establish-state.md"))
 
     def test_the_skill_points_to_it(self):
         skill = self.read(SKILLS, "manager", "SKILL.md")
-        self.pinned(("Fits **Own small fix** (`references/dispatch.md`) → do that; else send the "
+        self.pinned(("light checks, with a braked fix loop. Use when",
+                     "Fits **Own small fix** (`references/dispatch.md`) → do that; else send the "
                      "same implementer (SendMessage) `Fix round: PR #<n> at <sha>,",
                      "Keep the agent id for its fix rounds (4b).",
                      "A pending subagent is no result; an interim notice is not its report. End the "
@@ -8300,7 +8325,9 @@ class Release1079Test(unittest.TestCase):
         works = self.read("docs", "how-manager-works.md")
         self.pinned(("or the manager itself for a small, fully named fix (**Own small fix**, "
                      "below), and a new reviewer re-reviews;", "- **Own small fix (1.0.79):**",
-                     "Never as the third or a later fix round, nor right after one of its own."),
+                     "CI, security or project rules file, nothing under `.claude/`). Never as the "
+                     "third or a later fix round, nor right after one of its own. Two notes lines,",
+                     "go to an agent, except an **Own small fix**'s one targeted test."),
                     works)
         self.pinned(("of the orchestrator (neither case allows an **Own small fix**).",),
                     self.read("docs", "development.md"))

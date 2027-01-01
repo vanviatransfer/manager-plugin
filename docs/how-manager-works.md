@@ -58,9 +58,10 @@ against run records, not measurements):
 - **Own small fix (1.0.79):** the manager makes a fix round itself, without an agent, only when the
   review names place and change for every blocker, none needs a reproduction or a new test, and the
   fix is at most 20 added + deleted lines in 2 files of a `Risk: standard` phase (never a migration,
-  dependency, lockfile, CI, security or agent-rules file). Never as the third or a later fix round,
-  nor right after one of its own. It counts as a fix round, and a new reviewer reviews the result
-  at its exact SHA.
+  dependency, lockfile, CI, security or project rules file, nothing under `.claude/`). Never as the
+  third or a later fix round, nor right after one of its own. Two notes lines, before the edit and
+  after the push or undo, tell a compacted session which one is unfinished. It counts as a fix
+  round, and a new reviewer reviews the result at its exact SHA.
 - **Series mode:** up to 3 ready, independent, same-shape `standard` phases may run on one
   implementer one after another, each from the default head on its own branch and PR. Every PR
   still gets its own fresh reviewer, exact-SHA verdict and landing, never one verdict for several.
@@ -140,10 +141,11 @@ against run records, not measurements):
   candidate then integrates by merging the default into the same PR); never where an explicit rule
   forbids squash merges or merge commits on PR branches.
 - **Thin coordinator (0.9.53):** the manager runs the loop's own checks itself; validation, test
-  runs, integrations, debugging and investigation always go to an agent. Output stays capped
-  (targeted `grep`/`head`/`tail`, `--stat`, `--oneline`); agents report once, at the end; each
-  completion notification is handled in one turn of batched checks. Since 1.0.32 an
-  investigation that a few targeted reads or one short read-only command answers is done inline.
+  runs, integrations, debugging and investigation go to an agent, except an **Own small fix**'s one
+  targeted test. Output stays capped (targeted `grep`/`head`/`tail`, `--stat`, `--oneline`); agents
+  report once, at the end; each completion notification is handled in one turn of batched checks.
+  Since 1.0.32 an investigation that a few targeted reads or one short read-only command answers is
+  done inline.
 - **Owner questions batched (0.9.53):** undecided owner-level choices are asked in one message
   before a phase is dispatched. A choice an agent meets mid-phase that is reversible and
   plan-consistent (`brief-owner-choice.md`) is taken provisionally and reported under `Assumed:`;
