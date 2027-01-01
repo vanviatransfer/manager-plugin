@@ -56,8 +56,8 @@ stopped, `explore` (on its no-match line) and `calls` (a line of its own) say `s
 <file> (line N), before a line naming it`.
 
 The map page lists namespace-level symbols per file (one per name, a definition before a
-declaration; macros, then namespaces last) and the Unreal members that Blueprints may use.
-`changed` compares the text between those symbols, as for other languages (approximate).
+declaration; macros and gameplay tags, then namespaces last) and the Unreal members that Blueprints
+may use. `changed` compares the text between those symbols, as for other languages (approximate).
 
 ## Unreal Engine
 

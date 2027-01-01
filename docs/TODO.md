@@ -7779,6 +7779,30 @@ Each item in its smallest form.
 - Tests: `Release1087Test` and the changed pins. Ceilings: project-audit 14,114 -> 14,194, its
   `apply.md` 2,388 -> 2,654.
 
+### 209. Names made by macros, .vcxproj include folders, Unreal tags and test names (1.0.88)
+
+- Measured first on a Visual Studio project (228 C/C++ files) and eight public Unreal projects
+  (3,278): in the first no test written `UNIT_TEST(name) {` was a symbol and 26 includes stayed
+  "possibly imported by"; in the others no gameplay tag was a symbol, an automation test was not
+  found by its text, and a few `UENUM` namespaces and properties were missed.
+- **Function-making macros**: a project's own upper-case `#define` whose last declarator is named
+  by one parameter makes `MACRO(name) {` a function. `changed` names the one test that changed.
+- **`.vcxproj`**: its include folders are asked only after everything else found nothing, so no
+  known include changes. A folder after an unread property is taken from the repository root; that
+  is a guess, and `query`, `impact`, `changed` and the map page say so.
+- **Unreal**: gameplay tags are symbols; `query` finds them and automation tests by their text, for
+  a term with a dot, or when no name matches. Tagged `UENUM` namespaces, `UPROPERTY` class pointers.
+- **Not taken:** every upper-case `MACRO(name) {` as a function (wrong names in one project); test
+  frameworks' macros, until a repository of the owner uses one (then a fixed list of names); an
+  MSBuild evaluator, `.props` files and CMake, until an include stays open because of them;
+  `DEFINE_SPEC`, not seen in any of the nine.
+- **Measured**, before -> after: macro-made functions 0 -> 767 (0 in the Unreal projects); includes
+  there 792 resolved and 26 possible -> 818 and 0, 12 of them marked as guessed; gameplay tags
+  0 -> 233; tests found by their text 0 -> 1,924; tagged `UENUM` 196 -> 199. No symbol or include
+  lost. Time of a query, median of 15: -1% to +4%.
+- **Known limit:** the guess was checked on one solution only.
+- Tests: `MakerMacroTest`, `ProjectFoldersTest`, `UnrealTextsTest`, `Release1088Test`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

@@ -1589,8 +1589,8 @@ def cpp_page(cf):
     """The symbols a C or C++ file lists on the map, [(name, line)] in line order (macros and
     gameplay tags, then namespaces last), with {(name, line): reflection tag}, {(name, line): kind,
     tag and quoted text} (`query`) and {(name, line): text} (a gameplay tag's or a test's): the
-    namespace-level ones (one per name, a definition before a declaration) and the Unreal members that Blueprints may use (`UFUNCTION`; `UPROPERTY` with a `Blueprint`
-    specifier)."""
+    namespace-level ones (one per name, a definition before a declaration) and the Unreal members
+    that Blueprints may use (`UFUNCTION`; `UPROPERTY` with a `Blueprint` specifier)."""
     chosen = {}
     for s in cf.symbols:
         if s["parent"] is None:
