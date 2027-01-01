@@ -24,7 +24,7 @@ strategy is never applied by inference.
 **Asking.** After the read-only part of step 0, assess complexity from the remaining phases'
 headings and `Risk` lines alone (step 0 reads no phase's section) — or, with no plan yet, from the
 owner's request; don't read source. Recommend Sonnet, Opus, Fable or a mixed strategy, ask in
-Turkish, and end the turn:
+the owner's language, and end the turn:
 
 ```
 Bu çalışma için önerim: <Sonnet | Opus | Fable | Karma: standard → Sonnet, critical → Opus, işaretsiz → standard>.
@@ -33,7 +33,7 @@ Gerekçe: <tek cümle: doğruluk riski, karmaşıklık, tahmini token tüketimi 
 [Başlamadan önce önerim: `/autocompact <300k: yoksa veya 500k üstüyse | 200k: 200k altıysa>` çalıştırın[ (şu an <değer>)]; cc-plugin-you-should-know'ı kapatın]
 [Otomatik sıkıştırma penceresi: şu an <değer> (300k üstü, en çok 500k: sizin seçiminiz)]
 [Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna
-`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan itibaren)]
+`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan itibaren; Claude Code 2.1.353+)]
 [`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı kapalı tutuyor]
 [`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` / `CLAUDE_CODE_EFFORT_LEVEL` ayarlı: onaylanan model/efor uygulanmaz]
 [`ultracode` açık: fazlar yine Agent aracıyla yürür]
@@ -112,5 +112,5 @@ decision amends the strategy for that phase only, and only in the run where it w
 Decided entry carries `scope: run <id>`; a later run ignores it in favour of its own gate),
 unless the owner says it holds for later runs; a new run's approved strategy doesn't silently
 settle an open model decision. A mixed strategy's condition that the plan and the owner's words
-don't settle for a phase (e.g. "Opus if it handles CSP input") is such a model decision too:
-block that phase on it, picking neither model.
+don't settle for a phase (e.g. "Opus if it handles CSP input") is a model decision too, its
+options the condition's models: block that phase on it, picking neither model.

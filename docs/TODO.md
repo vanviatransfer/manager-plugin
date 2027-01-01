@@ -67,6 +67,15 @@
 - Fix then: how a stale lock is handled (not just a shorter wait), with a test that holds the
   lock.
 
+### `SubagentStop` and a handed-back report (1.0.74) — at the next live block
+
+- `session_record.py` falls back to the transcript's handback message when the message gives no
+  verdict. Since 2.1.353 `last_assistant_message` should hold that report, so the fallback looks
+  redundant. It stays: older versions need it, and the hooks documentation still says that the field
+  is not the delivered report, against the changelog.
+- To check on 2.1.354 or later: does a `SubagentStop` block still hold a handed-back report, and does
+  `last_assistant_message` hold it? Trigger: the next live block.
+
 ### `--risk` default on a reviewed row (1.0.18) — on evidence only
 
 - A reviewed row without `--risk` gets `standard` (1.0.18 kept the default and described it
@@ -249,24 +258,14 @@
   references/skill-template.md always reads `reason: owner declined` (both files are near their
   ceilings). Trigger: a training that ends with zero or only deferred proposals.
 
-### Wording fix held back (prompt audit after 1.0.35) — at the next edit of that file
+### Turkish named where the owner's language is meant (1.0.56) — at the next edit of each
 
-- `plugins/manager-plugin/skills/manager/references/model-strategy.md:115-116` (lines as of 1.0.35),
-  "is such a model decision too", fix: "is a model decision too, its options the condition's models".
-- Trigger: the next edit of `model-strategy.md`.
-
-### Small notes on two agent files and the model strategy (1.0.56) — at the next edit of each
-
-- `agents/fallback.md`: its description names a `critic` type, but a critic is a researcher dispatch;
-  its deny list has `mcp__Claude_Docs` but not `mcp__claude_ai_Claude_Docs`.
 - Turkish named where the manager's `SKILL.md` says "the owner's language" (Turkish unless they say
   otherwise), so an owner who writes another language gets two rules. Under
   `plugins/manager-plugin/skills/`, lines as of 1.0.57:
-  `manager/references/model-strategy.md:26-27` ("ask in Turkish"), `living-plan/SKILL.md:138` ("ask
-  in Turkish"), `self-training-skills/SKILL.md:97` ("Ask in Turkish") and `:188` ("Short, in
-  Turkish"). Fix: "in the owner's language"; the Turkish question text stays as the template.
-- `plugins/manager-plugin/agents/worker.md:22` (as of 1.0.57), "only files this phase changed": a
-  worker's dispatch names no phase. Fix: "only files this task changed".
+  `living-plan/SKILL.md:138` ("ask in Turkish"), `self-training-skills/SKILL.md:97` ("Ask in
+  Turkish") and `:188` ("Short, in Turkish"). Fix: "in the owner's language"; the Turkish question
+  text stays as the template.
 - Trigger: the next edit of the file in question.
 
 ### project-audit in ordinary projects (1.0.37) — on evidence
@@ -280,6 +279,11 @@
   step under its own $0.50 cap; free → move it to the free steps).
 - If the first runs' shared-rule items mostly end in "keep the copies", cut that text back to the
   duplicate list of `audit.md` step 3. If the Adopt group is too long to use, add a limit.
+- Saved memories: since 2.1.354 prompt-audit checks them too. The instructions bundled in the 2.1.358
+  CLI take a file, directory or file list named in the request as the scope and count `~/.claude`
+  files only when named, so `audit.md` step 4's path rule seems to hold; it also supports several
+  paths in one command. The `/doctor` wrapper's text, which could add memories, was not found. Check
+  the next real output for memory items; no edit before that.
 - Trigger: the first two or three `project-audit` reports.
 
 ### Obsidian page of skill links (1.0.38) — on the owner's request
@@ -545,8 +549,6 @@
   a rule line (`---`) and then `Open: <n>` is recorded as `final-check` (1.0.65). Shown on made-up
   input, never seen in a record. Then: `\s` becomes ` \t` there, with one test. Trigger: the next edit
   of that file.
-- `agents/fallback.md`, manual review: "any file it names is only for the verdict format, unless it
-  says to follow that file". Trigger: the next edit of that file.
 - `owner-decisions.md`, the form of a conditional question: `D3 = A ise: ...` becomes
   `1/D3 = A ise: ...`, as the rule below it says; its pin in `test_text_rules.py` moves. 1.0.67 added a
   section to that file, not this. Trigger: the next edit of its **Asking the batch**.
@@ -7346,7 +7348,31 @@ Each item in its smallest form.
   PR is open (`establish-state.md`, item 5); before, only without one.
 - **Not tried** in any session.
 - Tests: `Release1073Test`; the 1.0.72 version pin is relaxed. Ceiling lowered: `parallel.md` 8288 ->
-  8262; the manager's `SKILL.md` stays under 17,741.
+  8262; the manager's `SKILL.md` stays at 17,741.
+
+### 194. Text brought up to Claude Code 2.1.358 (1.0.74)
+
+- Found by a read-through of the Claude Code changelog, 2.1.347 to 2.1.358; no harm seen in a run.
+- **Earlier answers** (`project-audit`, step 2): `claude -p --output-format json` puts the answers of
+  earlier turns in `earlier_results` when background work starts another turn (2.1.353). Every entry
+  is read in order, then `result`; a mere follow-up with no earlier answer is `partial`.
+- **Idle compaction** (`session-check.md`, the gate line in `model-strategy.md`, `docs/usage.md`): the
+  advice stays 100000 and now asks for 2.1.353, which fixed idle compaction repeating after every
+  pause in sessions with many tools or large instruction files.
+- **Fallback agent**: its deny list gains `McpEvents`, `ReadNotifications` and
+  `mcp__claude_ai_Claude_Docs`; its description no longer names a critic type; a manual review may
+  name a file to follow.
+- **Worker**: the 2-hour stop of a background command is named for unattended sessions only; the rule
+  against a re-armed loop stands. "only files this task changed", since its dispatch names no phase.
+- **A model the owner named** (`project-audit`, step 5) runs the consult at its own effort. No effort
+  is passed to a consult: medium was already the default, and nothing measured shows a gain.
+- **Model strategy**: the gate asks in the owner's language; an unsettled condition of a mixed
+  strategy is a model decision with the condition's models as its options.
+- **Not tried** in any session: whether prompt-audit starts background work at all, and a repeated
+  idle compaction, are inferred. Two checks wait above: memory items in a real prompt-audit output,
+  and the `SubagentStop` block.
+- Tests: `Release1074Test` and `test_agent_rules.py`; the 1.0.73 version pin is relaxed. Ceiling
+  raised by the exact overflow: `project-audit/SKILL.md` 7857 -> 8120.
 
 ## Rejected
 

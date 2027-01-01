@@ -492,7 +492,7 @@ class Release0953Test(unittest.TestCase):
                 "production (the rules or CI say so), user-visible design and copy choices are "
                 "`NEEDS_OWNER_DECISION`, not assumptions.")
         self.assertIn(test, self.texts["brief-owner-choice.md"])
-        self.assertIn(test, self.worker)
+        self.assertIn(test.replace("this phase", "this task"), self.worker)  # 1.0.74: no phase
         self.assertIn("Scope the dispatch asks for that you leave undone or narrow is never an "
                       "`Assumed:` pick: it stays `NEEDS_OWNER_DECISION`.",
                       " ".join(self.worker.split()))
@@ -1073,7 +1073,7 @@ class Release0965Test(unittest.TestCase):
         gate = self.read("manager", "references", "model-strategy.md")
         self.assertIn("[Boşta sıkıştırma önerim: `~/.claude/settings.json` `env` bloğuna "
                       "`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS=100000` (sonraki oturumdan "
-                      "itibaren)]", gate)
+                      "itibaren; Claude Code 2.1.353+)]", gate)
         self.assertIn("[`idleCompaction: false`/`DISABLE_AUTO_COMPACT` boşta sıkıştırmayı "
                       "kapalı tutuyor]", gate)
 
@@ -2831,7 +2831,7 @@ class Release0996Test(unittest.TestCase):
                       "`unverified`", critic)
         self.assertIn("Return only the path and that last line.", critic)
         fallback = self.read("plugins", "manager-plugin", "agents", "fallback.md")
-        self.assertIn("the implementer, reviewer, researcher or critic type can't work", fallback)
+        self.assertIn("the implementer, reviewer or researcher type can't work", fallback)
         self.assertNotIn("reviewer type", self.read("plugins", "manager-plugin", "skills",
                                                     "manager", "scripts", "record_row.py"))
 
@@ -4659,8 +4659,8 @@ class Release1026Test(unittest.TestCase):
 
     def test_model_menu(self):
         strategy = self.ref("model-strategy.md")
-        self.assertIn("Recommend Sonnet, Opus, Fable or a mixed strategy, ask in Turkish,",
-                      strategy)
+        self.assertIn("Recommend Sonnet, Opus, Fable or a mixed strategy, ask in the owner's "
+                      "language, and end the turn:", strategy)
         self.assertIn("Bu çalışma için önerim: <Sonnet | Opus | Fable | Karma:", strategy)
         self.assertIn("Offer Fable (alias `fable`) at the gate beside them.", strategy)
         self.assertIn("Name models by alias (`sonnet`, `opus`, `fable`), not by version number.",
@@ -5476,7 +5476,9 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 7857)  # 1.0.43: 7630 + the report's first line
+        self.assertLessEqual(len(self.raw), 8120)
+        # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
+        # the `earlier_results` rule and the named model's effort (7857 -> 8120)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -6433,8 +6435,7 @@ class Release1054Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         entry = ("### 174. Sourced-rule way out recorded, handoff questions stay askable, "
                  "think-first goes on (1.0.54)")
-        # the dispatch.md half of that entry was done in 1.0.56
-        self.pinned((entry, "- Trigger: the next edit of `model-strategy.md`."), todo)
+        self.pinned((entry,), todo)  # its waiting notes were done in 1.0.56 and 1.0.74
         self.assertLess(todo.index("### 173. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         for waiting in ("### Slow path pattern in `usage.py`",
@@ -6600,7 +6601,7 @@ class Release1056Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         for waiting in ('### Parallel phases: "No waiting" and foreground dispatches',
                         "### Parallel phases: fewer agents after `lock held`",
-                        "### Small notes on two agent files and the model strategy"):
+                        "### Turkish named where the owner's language is meant"):
             self.assertLess(todo.index(waiting), todo.index("## Done"))
         self.assertNotIn("manager/references/dispatch.md:126", todo)
 
@@ -6673,9 +6674,7 @@ class Release1057Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         self.assertLess(todo.index("### Parallel settings: ideas waiting"),
                         todo.index("## Done"))
-        # the two notes 1.0.56 left without their places
-        self.pinned(("`manager/references/model-strategy.md:26-27`",
-                     "`plugins/manager-plugin/agents/worker.md:22`"), todo)
+        # the two notes 1.0.56 left without their places were applied in 1.0.74
 
     def test_the_command(self):
         with open(os.path.join(SKILLS, "paralel", "SKILL.md"), encoding="utf-8") as fh:
@@ -7828,10 +7827,7 @@ class Release1073Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.73")
-        self.pinned(('<img alt="version 1.0.73" '
-                     'src="https://img.shields.io/badge/version-1.0.73-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pins moved to Release1074Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 193. Work wanted now goes first; a stop leaves waiting rows in their file "
                  "(1.0.73)")
@@ -7879,6 +7875,62 @@ class Release1073Test(unittest.TestCase):
         self.pinned(("when the owner ends the run, nothing more starts or lands: what waits stays "
                      "in its file, the final report names it, and a new session looks for it.",),
                     self.read("docs", "how-manager-works.md"))
+
+
+class Release1074Test(unittest.TestCase):
+    """1.0.74: texts brought up to Claude Code 2.1.358: the earlier answers of a `-p` run, the
+    version idle compaction needs, a named model's own effort. The agent files' texts are pinned in
+    test_agent_rules.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+    ref = Release1072Test.ref
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.74")
+        self.pinned(('<img alt="version 1.0.74" '
+                     'src="https://img.shields.io/badge/version-1.0.74-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 194. Text brought up to Claude Code 2.1.358 (1.0.74)"
+        self.pinned((entry, "the manager's `SKILL.md` stays at 17,741."), todo)
+        self.assertLess(todo.index("### 193. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        waiting = todo[:todo.index("## Done")]
+        self.pinned(("does a `SubagentStop` block still hold a handed-back report, and does "
+                     "`last_assistant_message` hold it? Trigger: the next live block.",
+                     "Check the next real output for memory items"), waiting)
+        for applied in ("### Wording fix held back", "`agents/fallback.md`: its description",
+                        "`agents/fallback.md`, manual review", "agents/worker.md:22",
+                        "model-strategy.md:26-27"):
+            self.assertNotIn(applied, waiting)
+
+    def test_project_audit_reads_every_answer(self):
+        audit = self.read(SKILLS, "project-audit", "SKILL.md")
+        paid = audit[audit.index("## 2. Measure, paid"):audit.index("## 3. Findings file")]
+        self.pinned(("Each answer is every `earlier_results` entry in order (Claude Code 2.1.353 or "
+                     "later; absent when there is none), then `result`. A `result` that is only a "
+                     "follow-up, with no earlier answer: `partial`.",), paid)
+        self.pinned(("Pass no model or effort: the consult inherits the session's. A model the "
+                     "owner named goes to the consult (which then runs at that model's own effort, "
+                     "not the session's), and to prompt-audit as `--model`.",), audit)
+
+    def test_idle_compaction_advice_names_its_version(self):
+        self.pinned(("(it counts from the next session on; before Claude Code 2.1.353, say to "
+                     "update first: idle compaction could repeat after every pause in sessions with "
+                     "many tools or large instruction files) unless the variable is already 100000 "
+                     "or less;",), self.ref("session-check.md"))
+        self.pinned(("Use it on Claude Code 2.1.353 or later: before that, idle compaction could "
+                     "repeat after every pause in sessions with many tools or large instruction "
+                     "files.",), self.read("docs", "usage.md"))
+
+    def test_waiting_wordings_applied(self):
+        self.pinned(("is a model decision too, its options the condition's models: block that phase "
+                     "on it, picking neither model.",), self.ref("model-strategy.md"))
+        self.pinned(("(follow the dispatch exactly; any file it names is only for the verdict "
+                     "format, unless it says to follow that file)",),
+                    self.read(SKILLS, "..", "agents", "fallback.md"))
 
 
 if __name__ == "__main__":
