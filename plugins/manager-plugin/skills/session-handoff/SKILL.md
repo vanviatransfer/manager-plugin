@@ -71,7 +71,7 @@ No secrets, tokens or passwords. Write it in English, quoting the owner's words 
 - Open questions waiting for the owner, never marked `ONLY HERE`.
 - Dead ends: one line per approach tried and ruled out, `Tried <X>: failed because <Y> (<source> |
   ONLY HERE)`, or `none`. A rejected alternative goes here too. Manager run → point to its notes'
-  `Dead ends:` line below, no second copy.
+  `Dead ends:` line below, no second copy (notes not shortened → write them out here).
 - The exact next step, its done condition, and the first command the new session runs to check the
   state (e.g. `git status`, a test).
 - Manager run, whenever this conversation holds a run still open (until a final report leaves

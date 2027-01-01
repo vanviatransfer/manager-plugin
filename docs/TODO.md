@@ -7595,6 +7595,8 @@ Each item in its smallest form.
   asks for it, after a whole copy went to that file. `Earlier notes:` names these files: the search
   before an owner question covers them, nobody reads them whole, and the run's end leaves them.
   Words found there that later ones changed, or a yes already used, are no answer.
+  A compaction in the middle loses nothing: `Taking over: <path>` stands in the notes until the last
+  part is taken over, and a shortened file replaces the old one only when it is whole.
 - **The handoff** carries the shortened lines, or `Notes not shortened: <path>` when there is no
   room left; the new session takes over every line it carries, not a fixed list that left out `Dead
   ends:` and `D<n>` answers. In a cloud session the owner attaches the files too.
@@ -7614,7 +7616,7 @@ Each item in its smallest form.
   limits of 2, 3 and 10 USD are proposals.
 - Tests: `Release1081Test`, the cut line and the hook's longest output in
   `test_manager_compaction.py`; the 1.0.80 version pin is relaxed. Ceilings raised by the exact
-  overflow: session-handoff 8,945 -> 9,228, project-audit 12,215 -> 12,453 (after two cuts).
+  overflow: session-handoff 8,945 -> 9,272, project-audit 12,215 -> 12,453 (after two cuts).
 
 ## Rejected
 

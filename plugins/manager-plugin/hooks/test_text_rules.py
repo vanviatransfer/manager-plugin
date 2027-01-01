@@ -1112,8 +1112,8 @@ class Release0966Test(unittest.TestCase):
         # owner-approved raise (1.0.67): the prompt's version check and its `<X>` rule, after the
         # sentence on a skipped restart was cut (8355 -> 8945, the measured new length).
         # raised (1.0.81) by the exact overflow of the shortened notes and the files attached with
-        # the handoff (8945 -> 9228).
-        self.assertLessEqual(len(self.raw), 9228)
+        # the handoff (8945 -> 9272).
+        self.assertLessEqual(len(self.raw), 9272)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -3427,7 +3427,8 @@ class Release106Test(unittest.TestCase):
         for needle in ("- Dead ends: one line per approach tried and ruled out, `Tried <X>: "
                        "failed because <Y> (<source> | ONLY HERE)`, or `none`. A rejected "
                        "alternative goes here too. Manager run → point to its notes' `Dead "
-                       "ends:` line below, no second copy.",
+                       "ends:` line below, no second copy (notes not "
+                       "shortened → write them out here).",
                        "- The exact next step, its done condition, and the first command the new "
                        "session runs to check the state (e.g. `git status`, a test).",
                        "in flight; the base..head range or PR that shows what changed; up to 5 "
@@ -8490,12 +8491,17 @@ class Release1081Test(unittest.TestCase):
             "**Shortening the notes.** Before a handoff, and after a compaction whose hook line "
             "says the notes were cut: append the whole notes file to `<session id>-done.md` with "
             "the shell, then read it in parts and write it anew by the rule above, the owner's "
-            "words unchanged. No room left for that before a handoff → leave the file as it is; "
+            "words unchanged, to `<session id>-new.md`, which replaces the notes file only after the "
+            "last part (found unfinished → write it again). No room left for that before a handoff → leave the file as it is; "
             "the handoff holds `Notes not shortened: <path>` instead of its lines.",
             "left any out → the file's path joins `Earlier notes:`, as does an attached "
             "`-done.md`, each by its path here. `Notes not shortened: <path>` → the same with that "
             "file before the first dispatch, in parts, writing each part's lines before the next; not there → "
-            "ask the owner for it."), self.ref("establish-state.md"))
+            "ask the owner for it. Any file taken over in parts: first write `Taking over: <path>` as "
+            "the notes' first line, and remove it only after the last part; found after a "
+            "compaction → take that file over again from its start."), self.ref("establish-state.md"))
+        self.pinned(("no second copy (notes not shortened → write them out here).",),
+                    self.read(SKILLS, "session-handoff", "SKILL.md"))
         self.pinned(("The owner's words found only in an earlier-notes file → put the line back "
                      "into the notes; they count as a handoff file's quotes do. Words there that "
                      "later ones changed, and a yes already used, are no answer: leave them there.",),
@@ -8515,6 +8521,7 @@ class Release1081Test(unittest.TestCase):
             "commit. A note changes only when the owner picks it.",
             "ask the owner once about `/claude-api harness-audit <those paths>`, with its own cap "
             "and its own yes.",
+            "owner quotes, each audit's findings.",
             "one already turned down needs new evidence. The rest, memory apart, go to Stage 1. An "
             "audit that is `partial` or `not run` is reported as such, never as clean."), stage)
 

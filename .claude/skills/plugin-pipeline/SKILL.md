@@ -172,7 +172,7 @@ clean.
 ## Records
 
 - PR body: the consult verdict lines, the reviewed SHA, the last-audit SHA.
-- Private notes (outside the repo): run state, sealed views, owner quotes.
+- Private notes (outside the repo): run state, sealed views, owner quotes, each audit's findings.
 - Nothing private in the repo.
 
 ## Stop and report

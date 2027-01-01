@@ -238,7 +238,9 @@ notes at once (`Parallel phases:` and `Integration approval:` as `parallel-setti
 leaving out only what **Notes are state, not a log** lets go; left any out → the file's path joins
 `Earlier notes:`, as does an attached `-done.md`, each by its path here.
 `Notes not shortened: <path>` → the same with that file before the first dispatch, in parts, writing
-each part's lines before the next; not there → ask the owner for it. `${CLAUDE_SESSION_ID}` in these
+each part's lines before the next; not there → ask the owner for it. Any file taken over in parts:
+first write `Taking over: <path>` as the notes' first line, and remove it only after the last part;
+found after a compaction → take that file over again from its start. `${CLAUDE_SESSION_ID}` in these
 paths is the literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a
 compaction, the file name in the `~/.claude/manager-runs/active/<id>` path the compaction hook
 prints; neither available → invoke the manager skill again for the substituted id, once per
@@ -265,9 +267,10 @@ them for a word, never read them whole. The run's end leaves them.
 
 **Shortening the notes.** Before a handoff, and after a compaction whose hook line says the notes
 were cut: append the whole notes file to `<session id>-done.md` with the shell, then read it in
-parts and write it anew by the rule above, the owner's words unchanged. No room left for that before
-a handoff → leave the file as it is; the handoff holds `Notes not shortened: <path>` instead of its
-lines.
+parts and write it anew by the rule above, the owner's words unchanged, to `<session id>-new.md`,
+which replaces the notes file only after the last part (found unfinished → write it again). No room
+left for that before a handoff → leave the file as it is; the handoff holds `Notes not shortened:
+<path>` instead of its lines.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's
