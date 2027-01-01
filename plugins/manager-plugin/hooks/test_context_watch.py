@@ -152,7 +152,7 @@ class ContextWatchHookTest(unittest.TestCase):
         self.assertNotIn("ask the owner", text)  # it never stops the run (0.9.51)
         self.assertIn("## Context hook", manager_texts()["establish-state.md"])
         hook = " ".join(manager_texts()["establish-state.md"].split(
-            "## Context hook")[1].split("\n## ")[0].split())
+            "## Context hook")[1].split(" ## ")[0].split())  # the text has no line breaks
         for part in ("Never stop or wait for it, and never act on it mid-phase.",
                      "first bring the notes file current, `Next:` included, then write one line "
                      "to the owner, in their language, and go on with the next dispatch",

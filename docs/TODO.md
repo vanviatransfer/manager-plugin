@@ -7583,6 +7583,42 @@ Each item in its smallest form.
   fixes, unmeasured), fewer fresh agents per phase, the interim-message lines, the item limits.
 - Tests: `Release1080Test`; the 1.0.79 version pin is relaxed. No ceiling raised.
 
+### 202. Notes that stop growing, a fuller Stage 7, the harness-audit line (1.0.81)
+
+- **Why, notes.** A handoff copies the manager's notes file, the next session writes that copy into
+  its own notes, and no rule said when a line goes. In one long run 417 KB of a 431 KB handoff were
+  notes lines, 73 of them `Next` lines. After a compaction the hook prints the first 8,000
+  characters, so the newest `Next` line was far behind the cut.
+- **Notes are state, not a log** (`references/establish-state.md`): a new value replaces its line; a
+  line nothing will read again moves to `<session id>-done.md`; what always stays is listed, and a
+  doubt keeps the line. **Shortening the notes** runs before a handoff and when the hook's cut line
+  asks for it, after a whole copy went to that file. `Earlier notes:` names these files: the search
+  before an owner question covers them, nobody reads them whole, and the run's end leaves them.
+  Words found there that later ones changed, a yes already used, or one for an earlier run
+  only, are no answer.
+  A compaction in the middle loses nothing: `Taking over: <path>` stands in the notes until the last
+  part is taken over, and a shortened file replaces the old one only when it is whole.
+- **The handoff** carries the shortened lines, or `Notes not shortened: <path>` when there is no
+  room left; the new session takes over every line it carries, not a fixed list that left out `Dead
+  ends:` and `D<n>` answers. In a cloud session the owner attaches the files too.
+- **Stage 7** of the pipeline skill takes from project-audit: limits and result rules for the paid
+  runs, this repository's own skills, weakened rules and contradicted facts, the comparison with
+  earlier and rejected findings, and before a series ends this project's memory and, on its own yes,
+  harness-audit.
+- **project-audit** with a typed number never offered harness-audit: the offer was a line of the
+  cost question, which the number skips. It is now asked as a chat line, and only its own run waits
+  for the answer.
+- **Not taken:** pruning notes by script or line prefix (most of the owner's words carry no `Owner
+  standing:`), a size limit, a handoff with only a path, printing the end of the notes, a copy per
+  shortening without a search; project-audit in place of Stage 7 (it leaves plugin skills out and
+  has no exact-SHA range or load check), its skill buckets and cost question there; harness-audit
+  covered by the typed number, or a question that holds the other runs.
+- **Not tried** in any run. Check that the next three handoffs of a long run stop growing. The
+  limits of 2, 3 and 10 USD are proposals.
+- Tests: `Release1081Test`, the cut line and the hook's longest output in
+  `test_manager_compaction.py`; the 1.0.80 version pin is relaxed. Ceilings raised by the exact
+  overflow: session-handoff 8,945 -> 9,272, project-audit 12,215 -> 12,453 (after two cuts).
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches

@@ -1111,7 +1111,9 @@ class Release0966Test(unittest.TestCase):
         # (8357 -> 8355, the measured new length).
         # owner-approved raise (1.0.67): the prompt's version check and its `<X>` rule, after the
         # sentence on a skipped restart was cut (8355 -> 8945, the measured new length).
-        self.assertLessEqual(len(self.raw), 8945)
+        # raised (1.0.81) by the exact overflow of the shortened notes and the files attached with
+        # the handoff (8945 -> 9272).
+        self.assertLessEqual(len(self.raw), 9272)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -1205,8 +1207,8 @@ class Release0966Test(unittest.TestCase):
 
     def test_cloud_refers_to_the_attachment_and_must_attach(self):
         for needle in ("cloud → it refers to the attached handoff file, with no path",
-                       "cloud → the owner must attach the handoff file to the new session's "
-                       "first message."):
+                       "cloud → the owner must attach the handoff file, and any notes file given "
+                       "with it, to the new session's first message."):
             self.assertIn(needle, self.text)
 
     def test_handoff_attachment_and_final_fence(self):
@@ -1484,10 +1486,11 @@ class Release0969Test(unittest.TestCase):
                       self.texts["owner-decisions.md"])
 
     def test_handoff_lines_go_into_the_notes_at_once(self):
-        self.assertIn("A session the owner started with a `/session-handoff` file writes that "
-                      "file's `Owner standing:`, model-strategy, `Merge approval`, `Landing "
-                      "method:`, `Plan PR:`, `Parallel phases:` and `Integration approval:` "
-                      "lines into its notes at once (the last two as `parallel-settings.md` says).",
+        self.assertIn("A session the owner started with a `/session-handoff` file writes every "
+                      "working-notes line that file carries, and its `Merge approval` and `D<n>` "
+                      "lines, into its notes at once (`Parallel phases:` and `Integration "
+                      "approval:` as `parallel-settings.md` says), leaving out only what **Notes "
+                      "are state, not a log** lets go;",
                       self.texts["establish-state.md"])
 
     def test_session_checks_settled_in_the_handoff_are_skipped(self):
@@ -2018,7 +2021,11 @@ class Release0984Test(unittest.TestCase):
                       "a final report leaves no decision batch open or the owner ends it): run "
                       "id; the owner's model-strategy answer verbatim; the working-notes "
                       "lines verbatim from `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` "
-                      "(the new session won't read it by itself), or, with no id or no such "
+                      "(the new session won't read it by itself), after the manager's "
+                      "`references/establish-state.md`, **Shortening the notes** (cloud: also give "
+                      "the owner the files `Earlier notes:` names, and a file left unshortened, to "
+                      "attach with the handoff; no such tool → copy the notes lines verbatim), or, "
+                      "with no id or no such "
                       "file, as last stated in this conversation, marked `ONLY HERE` except open "
                       "questions; phase in flight", self.handoff)
         self.assertNotIn("~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}` exists",
@@ -3420,7 +3427,8 @@ class Release106Test(unittest.TestCase):
         for needle in ("- Dead ends: one line per approach tried and ruled out, `Tried <X>: "
                        "failed because <Y> (<source> | ONLY HERE)`, or `none`. A rejected "
                        "alternative goes here too. Manager run → point to its notes' `Dead "
-                       "ends:` line below, no second copy.",
+                       "ends:` line below, no second copy (notes not "
+                       "shortened → write them out here).",
                        "- The exact next step, its done condition, and the first command the new "
                        "session runs to check the state (e.g. `git status`, a test).",
                        "in flight; the base..head range or PR that shows what changed; up to 5 "
@@ -5479,11 +5487,12 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 12215)
+        self.assertLessEqual(len(self.raw), 12453)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
-        # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12215)
+        # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12215);
+        # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5528,7 +5537,10 @@ class Release1037Test(unittest.TestCase):
                      "unless harness-audit has findings.",
                      "Every path ignored → no path left.",
                      "A number typed with the command is the total cap of step 2 and the yes, never "
-                     "for harness-audit. Otherwise ask once: the characters to audit, memory "
+                     "for harness-audit: then ask only the harness-audit line, if due, as a chat "
+                     "line (no question tool), and go on without waiting; repeat it whenever the "
+                     "turn ends to wait for a run. No answer when the other runs are done → `not "
+                     "run`. No number → ask once: the characters to audit, memory "
                      "apart; measured 2026-12 to 2027-01, no prediction "
                      "(Opus 5.6, list price: `<paths>` "
                      "4.23 to 6.00 USD for 285,000 to 457,000 characters, memory 1.43 for "
@@ -5539,7 +5551,7 @@ class Release1037Test(unittest.TestCase):
                      "No to the total → of step 2 only `/skill-doctor` (and harness-audit on its "
                      "own yes), no consult; the free steps and the report still run."),
                     gate)
-        self.pinned(("At most one question before the report: the cost, in step 0.",
+        self.pinned(("At most one question before the report, in step 0: the cost, or",
                      "is reported as `not run` or `partial`, with the command to type; it never "
                      "stops the audit."), self.skill)
 
@@ -5600,7 +5612,7 @@ class Release1037Test(unittest.TestCase):
                     self.section("5. Second opinion"))
 
     def test_report_and_apply(self):
-        self.pinned(("One line per project skill, all of them:",
+        self.pinned(("One line per project skill: what it does,",
                      "(\"no records\" where there are none, never \"unused\")",
                      "An unmarked skill gets a bucket only from other evidence (a duplicate, stale "
                      "content), else unknown.",
@@ -5787,8 +5799,8 @@ class Release1040Test(unittest.TestCase):
                      "behavior that began with a new model → `/claude-api update this project's "
                      "prompts for <model id>. Only fix behavior that I confirm.` - `<those "
                      "paths>` exist and harness-audit did not run → `/claude-api harness-audit "
-                     "<those paths>` (2.1.335 or later): it proposes a diff (cost: step 0); its "
-                     "findings are claims. - The project's code calls the Claude API → "
+                     "<those paths>` (2.1.335 or later): it proposes a diff. - The "
+                     "project's code calls the Claude API → "
                      "`/claude-api cost-optimize` "
                      "(2.1.247 or later) or `/claude-api latency-optimize` (2.1.319 or later); "
                      "cost unmeasured.",), audit)
@@ -7325,7 +7337,8 @@ class Release1067Test(unittest.TestCase):
         self.assertLess(text.index("## States"), text.index("## Already answered?"))
         self.pinned((
             "Before recording or asking any owner question (yours, from the notes or from an agent), "
-            "search the notes file and the whole plan on the default branch for its key words "
+            "search the notes file, the files its `Earlier notes:` line names and the whole plan "
+            "on the default branch for its key words "
             "(names, not `D` ids; the plan's language and the owner's; a word with i, ı or a "
             "non-ASCII letter spelled in each case, since `-i` can miss it: `şifre|Şifre|ŞİFRE`):",
             "git show origin/<default>:<plan-path> |",
@@ -7973,7 +7986,7 @@ class Release1075Test(unittest.TestCase):
         self.pinned(("Closed at 1.0.75, on two paid trials:",), waiting)
         self.assertNotIn("whether several paths work", waiting)
         self.pinned(("Findings on memory and on the computer stay out of the consult, commits and "
-                     "PRs:", "with its own cap and its own yes; a typed number never covers it.",
+                     "PRs:", "with its own cap and its own yes; a typed number never covers it:",
                      "always with plain `/doctor`, which the audit does not run."),
                     self.read("docs", "skills.md"))
 
@@ -8007,8 +8020,9 @@ class Release1075Test(unittest.TestCase):
                      """and the scripts they run) and code that runs agents are `<those paths>`; """
                      """one that differs from the SHA here is left out and named. Note """
                      """whether its code calls the Claude API.""",
-                     "Only with `<those paths>` and Claude Code 2.1.335 or later, the question "
-                     "has one more line: optional harness-audit of that code, its own cap outside "
+                     "The harness-audit line, due with `<those paths>` and Claude Code 2.1.335 or "
+                     "later, a typed number or not (none → in that one question): harness-audit of "
+                     "that code, its own cap outside "
                      "the total (5.27 USD, once, 2026-12), its own "
                      "yes or no. A yes that does not name it is not its yes."),
                     self.part("0.", "1."))
@@ -8112,7 +8126,7 @@ class Release1076Test(unittest.TestCase):
         rule = ("No path, no memory and no harness-audit to offer → no cost question; go on as "
                 "after a no (below). The report names `/skill-doctor`'s limit, 0.50 USD.")
         self.pinned((rule, "/skill-doctor\" --max-budget-usd 0.50 "), audit)
-        self.assertLess(audit.index(rule), audit.index("Otherwise ask once:"))
+        self.assertLess(audit.index(rule), audit.index("No number → ask once:"))
         self.pinned(("`/skill-doctor` (0 USD in every run measured, limit 0.50 USD) and the report "
                      "run. Since 1.0.76 the same happens without a question when there are no "
                      "rules files, project skills, agents or commands, no memory and no "
@@ -8410,10 +8424,7 @@ class Release1080Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.80")
-        self.pinned(('<img alt="version 1.0.80" '
-                     'src="https://img.shields.io/badge/version-1.0.80-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1081Test
         todo = self.read("docs", "TODO.md")
         entry = "### 201. Six small corrections after the audits of 1.0.79 (1.0.80)"
         self.pinned((entry,), todo)
@@ -8429,6 +8440,100 @@ class Release1080Test(unittest.TestCase):
     def test_the_critic_drops_no_open_item(self):
         self.pinned(("then `Ideas`. Shorten lines, never drop an open item.",),
                     self.read(SKILLS, "final-check", "references", "critic-brief.md"))
+
+
+class Release1081Test(unittest.TestCase):
+    """1.0.81: the manager's notes are state, not a log, with an archive that is only searched; the
+    pipeline's Stage 7 takes more from project-audit; project-audit asks its harness-audit line also
+    with a typed number. The moved texts stay pinned where they were."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def ref(self, name):
+        return self.read(SKILLS, "manager", "references", name)
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.81")
+        self.pinned(('<img alt="version 1.0.81" '
+                     'src="https://img.shields.io/badge/version-1.0.81-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 202. Notes that stop growing, a fuller Stage 7, the harness-audit line "
+                 "(1.0.81)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 201. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_notes_are_state(self):
+        self.pinned((
+            "**Notes are state, not a log.** One line per item: a new value replaces the old line, "
+            "never a second line under it (only an `Own fix` line gets a closing line). First the "
+            "`Run <id>:` lines and `Next:`, then the owner's lines, then the rest:",
+            "A line that nothing will read again is moved, not deleted, to the end of `<session "
+            "id>-done.md` beside the notes file: - an agent's line, once its result was acted on; "
+            "- a PR's lines, once it landed or was closed and its ledger and record lines are "
+            "written; - the owner's words, once they are on the default branch, or were a yes to "
+            "one action that is done (a merge approval whose PR landed).",
+            "Always stay: an `Owner standing:` line, a refusal, `Dead ends:`, an open question, "
+            "held, blocked or unfinished work, and a line the final report or another rule still "
+            "reads (`Plugin version:`, `Assumed`, `Light range:`, a phase's risks or deviations, "
+            "notes carried forward). Unsure → it stays. One line `Earlier notes: <path>, …` names "
+            "the `-done.md` files, earlier sessions' included: search them for a word, never read "
+            "them whole. The run's end leaves them.",
+            "carrying its `Owner standing:` lines over verbatim, and its `Earlier notes:` line;",
+            "never print the block (but **Shortening the notes**, below)."),
+            self.ref("establish-state.md"))
+
+    def test_shortening_and_taking_over(self):
+        self.pinned((
+            "**Shortening the notes.** Before a handoff, and after a compaction whose hook line "
+            "says the notes were cut: append the whole notes file to `<session id>-done.md` with "
+            "the shell, then read it in parts and write it anew by the rule above, the owner's "
+            "words unchanged, to `<session id>-new.md`, which replaces the notes file only after the "
+            "last part (found unfinished → write it again). No room left for that before a handoff → leave the file as it is; "
+            "the handoff holds `Notes not shortened: <path>` instead of its lines.",
+            "left any out → the file's path joins `Earlier notes:`, as does an attached "
+            "`-done.md`, each by its path here. `Notes not shortened: <path>` → the same with that "
+            "file before the first dispatch, in parts, writing each part's lines before the next; not there → "
+            "ask the owner for it. Any file taken over in parts: first write `Taking over: <path>` as "
+            "the notes' first line, and remove it only after the last part; found after a "
+            "compaction → take that file over again from its start, a line this session wrote or "
+            "changed since winning over the file's older one; a handoff before the last part "
+            "carries the `Taking over:` line, and the new session takes that file over too, in "
+            "the same way."), self.ref("establish-state.md"))
+        self.pinned(("no second copy (notes not shortened → write them out here).",),
+                    self.read(SKILLS, "session-handoff", "SKILL.md"))
+        self.pinned(("The owner's words found only in an earlier-notes file → put the line back "
+                     "into the notes; they count as a handoff file's quotes do. Words there that "
+                     "later ones changed, a yes already used, and one given only for an earlier run "
+                     "are no answer: leave them there.",),
+                    self.ref("owner-decisions.md"))
+
+    def test_stage_7(self):
+        stage = self.read(".claude", "skills", "plugin-pipeline", "SKILL.md")
+        self.pinned((
+            "the same prompt-audit command names it as one more path.",
+            "(no edit tools, JSON output, `partial` or `not run`), without its cost question: at "
+            "most 0.50 USD for `/skill-doctor`, 2 for `/doctor`, 10 for prompt-audit. HEAD and "
+            "`git status` of this checkout match before and after. Report the cost.",
+            "also looks for a rule the diff weakened, and for a path, command, flag, default or "
+            "tool name that the text states and the repository contradicts.",
+            "(none → skip), at most 3 USD, with checksums of its files before and after. Its "
+            "findings go to the owner only, in a file of their own: never to a consult, a PR or a "
+            "commit. A note changes only when the owner picks it.",
+            "ask the owner once about `/claude-api harness-audit <those paths>`, with its own cap "
+            "and its own yes.",
+            "owner quotes, each audit's findings.",
+            "one already turned down needs new evidence. The rest, memory apart, go to Stage 1. An "
+            "audit that is `partial` or `not run` is reported as such, never as clean."), stage)
+
+    def test_one_question_at_most(self):
+        self.pinned(("At most one question before the report, in step 0: the cost, or with a typed "
+                     "number harness-audit.",), self.read(SKILLS, "project-audit", "SKILL.md"))
+        self.pinned(("then only this is asked, in the chat, and the audit goes on meanwhile",),
+                    self.read("docs", "skills.md"))
 
 
 if __name__ == "__main__":

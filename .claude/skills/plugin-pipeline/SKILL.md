@@ -148,13 +148,31 @@ Audits:
   report-only; its findings go to Stage 1, never applied directly;
 - a prompt-audit: a reviewer text audit of the plugin prose changed since the last-audit SHA
   (`git diff <sha>..`).
+- The copy also holds this repository's `.claude/skills/`; the same prompt-audit command names it as
+  one more path.
+- The `claude -p` runs take the flags, time limits and result rules of step 2 in
+  `plugins/manager-plugin/skills/project-audit/SKILL.md` (no edit tools, JSON output, `partial` or
+  `not run`), without its cost question: at most 0.50 USD for `/skill-doctor`, 2 for `/doctor`, 10
+  for prompt-audit. HEAD and `git status` of this checkout match before and after. Report the cost.
+- The reviewer's text audit also looks for a rule the diff weakened, and for a path, command, flag,
+  default or tool name that the text states and the repository contradicts.
+- Before a series is declared done: that step 2's memory run on this project's auto memory (none →
+  skip), at most 3 USD, with checksums of its files before and after. Its findings go to the owner
+  only, in a file of their own: never to a consult, a PR or a commit. A note changes only when the
+  owner picks it.
+- Optional, before a series is declared done, when hooks or code that runs agents changed: ask the
+  owner once about `/claude-api harness-audit <those paths>`, with its own cap and its own yes. Its
+  findings are claims: check each against the code first.
 
-Findings go to Stage 1.
+Compare the findings with the previous audit's (gone, still there, new) and with the "Not taken"
+lists and **Rejected** in `docs/TODO.md`: one already turned down needs new evidence. The rest,
+memory apart, go to Stage 1. An audit that is `partial` or `not run` is reported as such, never as
+clean.
 
 ## Records
 
 - PR body: the consult verdict lines, the reviewed SHA, the last-audit SHA.
-- Private notes (outside the repo): run state, sealed views, owner quotes.
+- Private notes (outside the repo): run state, sealed views, owner quotes, each audit's findings.
 - Nothing private in the repo.
 
 ## Stop and report

@@ -13,8 +13,9 @@ The audit rules are in `${CLAUDE_SKILL_DIR}/../self-training-skills/references/a
 
 The owner typed this command with: `$ARGUMENTS`
 
-At most one question before the report: the cost, in step 0. A tool that fails, is missing or hits
-the cap is reported as `not run` or `partial`, with the command to type; it never stops the audit.
+At most one question before the report, in step 0: the cost, or with a typed number harness-audit. A
+tool that fails, is missing or hits the cap is reported as `not run` or `partial`, with the command
+to type; it never stops the audit.
 
 ## 0. Gate and cost
 
@@ -45,15 +46,17 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
   line before step 1, says that the paid runs need `claude auth login` in a terminal first; no stop.
 - No path, no memory and no harness-audit to offer → no cost question; go on as after a no (below).
   The report names `/skill-doctor`'s limit, 0.50 USD.
-- A number typed with the command is the total cap of step 2 and the yes, never for harness-audit.
-  Otherwise ask once: the characters to audit, memory apart; measured 2026-12 to 2027-01, no
-  prediction (Opus 5.6, list price: `<paths>` 4.23 to 6.00 USD for 285,000 to 457,000 characters,
-  memory 1.43 for 12,000); the consult and its resume, unmeasured; a proposed total cap, the consult
-  not in it, which a run can pass slightly; that a no still runs `/skill-doctor` (0 USD in every
-  run measured, limit 0.50 USD); yes or no.
-- Only with `<those paths>` and Claude Code 2.1.335 or later, the question has one more line:
-  optional harness-audit of that code, its own cap outside the total (5.27 USD, once, 2026-12), its
-  own yes or no. A yes that does not name it is not its yes.
+- A number typed with the command is the total cap of step 2 and the yes, never for harness-audit:
+  then ask only the harness-audit line, if due, as a chat line (no question tool), and go on without
+  waiting; repeat it whenever the turn ends to wait for a run. No answer when the other runs are
+  done → `not run`. No number → ask once: the characters to audit, memory apart; measured 2026-12 to
+  2027-01, no prediction (Opus 5.6, list price: `<paths>` 4.23 to 6.00 USD for 285,000 to 457,000
+  characters, memory 1.43 for 12,000); the consult and its resume, unmeasured; a proposed total cap,
+  the consult not in it, which a run can pass slightly; that a no still runs `/skill-doctor` (0 USD
+  in every run measured, limit 0.50 USD); yes or no.
+- The harness-audit line, due with `<those paths>` and Claude Code 2.1.335 or later, a typed number
+  or not (none → in that one question): harness-audit of that code, its own cap outside the total
+  (5.27 USD, once, 2026-12), its own yes or no. A yes that does not name it is not its yes.
 - No to the total → of step 2 only `/skill-doctor` (and harness-audit on its own yes), no consult;
   the free steps and the report still run.
 
@@ -132,7 +135,7 @@ First line, in the chat and in the saved file: `Second opinion:` and how it came
 report's item numbers (agreed, the consult's view taken, still disputed), or `partial` or `not run`
 and why.
 
-1. One line per project skill, all of them: what it does, size, always loaded or on call, last
+1. One line per project skill: what it does, size, always loaded or on call, last
    change, uses and last use ("no records" where there are none, never "unused"), and its bucket
    (`audit.md` step 4) with the evidence. An unmarked skill gets a bucket only from other evidence
    (a duplicate, stale content), else unknown. Skills in one bucket with nothing to do may share a
@@ -155,7 +158,7 @@ and why.
    - The owner reports a behavior that began with a new model →
      `/claude-api update this project's prompts for <model id>. Only fix behavior that I confirm.`
    - `<those paths>` exist and harness-audit did not run → `/claude-api harness-audit <those paths>`
-     (2.1.335 or later): it proposes a diff (cost: step 0); its findings are claims.
+     (2.1.335 or later): it proposes a diff.
    - The project's code calls the Claude API → `/claude-api cost-optimize` (2.1.247 or later) or
      `/claude-api latency-optimize` (2.1.319 or later); cost unmeasured.
 4. Last line: the owner can add "merge on PASS" to their choice of items.

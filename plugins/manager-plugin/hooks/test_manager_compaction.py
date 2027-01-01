@@ -291,10 +291,10 @@ class ManagerRunCompactHookTest(unittest.TestCase):
         skill = " ".join(read(os.path.join(MANAGER, "SKILL.md")).split())
         state = " ".join(read(os.path.join(MANAGER, "references", "establish-state.md")).split())
         self.assertIn("Keep your working-notes lines in `%s`, written then (`mkdir -p`; a new run "
-                      "starts it fresh, carrying its `Owner standing:` lines over verbatim; a "
-                      "compaction keeps it); edit only the line that changed, "
-                      "never print the block. Can't be written → state each line once, when set "
-                      "or changed." % NOTES, state)
+                      "starts it fresh, carrying its `Owner standing:` lines over verbatim, and "
+                      "its `Earlier notes:` line; a compaction keeps it); edit only the line that "
+                      "changed, never print the block (but **Shortening the notes**, below). Can't "
+                      "be written → state each line once, when set or changed." % NOTES, state)
         self.assertIn('notes="$HOME/.claude/manager-runs/notes/$id.md"\n', read(HOOK))
         # Its own folder, beside the markers': a notes file is never a run marker.
         self.assertNotEqual(os.path.dirname(NOTES), os.path.dirname(MARKER))
@@ -352,7 +352,9 @@ class ManagerRunCompactHookTest(unittest.TestCase):
             self.assertEqual(out.split("\n")[-2], "manager-plugin: the notes were cut here (8,000 "
                                                   "characters): read the rest from that file, "
                                                   "from line %d on (the lines above are already "
-                                                  "here)." % (len(kept) + 1))
+                                                  "here), then shorten it: references/establish-"
+                                                  "state.md, **Shortening the notes**."
+                             % (len(kept) + 1))
         self.notes("y" * 9000 + "\n")  # a line longer than the cap: none of it, and the cut said
         out = self.hook("SessionStart")[1]
         self.assertEqual(out.count("\n"), 3)
@@ -395,6 +397,12 @@ class ManagerRunCompactHookTest(unittest.TestCase):
                     self.assertIn("Keep the re-reads", out)
         self.assertNotIn("under 3 minutes", self.hook("SessionStart",
                                                       transcript_path="/no/such.jsonl")[1])
+        # the longest output: that line, notes up to the cap exactly, and the cut line
+        self.notes(("x" * 99 + "\n") * 80 + "more\n")
+        out = self.hook("SessionStart", transcript_path=self.transcript(boundary(130)))[1]
+        self.assertIn("under 3 minutes", out)
+        self.assertIn("from line 81 on", out)
+        self.assertLess(len(out), 10000)
 
     @needs_sh
     def test_pre_compact_with_a_notes_file_points_to_it(self):

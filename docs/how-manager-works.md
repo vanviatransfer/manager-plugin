@@ -163,10 +163,11 @@ against run records, not measurements):
   alternative, which becomes a follow-up phase). Irreversible, spending, credential, security and
   legal choices still stop the phase with `NEEDS_OWNER_DECISION`.
 - **Already answered? (1.0.67):** before a question to the owner is recorded or asked, the manager
-  searches its notes and the whole plan on the default branch for your earlier answer and keeps one
-  `Searched` notes line. A dated, uncontradicted answer found there is applied, not asked again
-  (also a later one that says it replaces an earlier one); one with no date, contradicted, or
-  covering only a part is quoted in the question.
+  searches its notes, since 1.0.81 also the earlier-notes files they name, and the whole plan on the
+  default branch for your earlier answer and keeps one `Searched` notes line. A dated,
+  uncontradicted answer found there is applied, not asked again (also a later one that says it
+  replaces an earlier one); one with no date, contradicted, or covering only a part is quoted in the
+  question.
 - **One-line waits (0.9.56; 0.9.55's silent runs before):** no per-phase or progress reports to
   the owner during a run; one report at the end (the final report or the decision batch), which
   since 0.9.68 opens with four lines: awaiting you, goal, how, went wrong. A turn
@@ -244,16 +245,19 @@ against run records, not measurements):
   the current phase's PR and SHAs) is a few working-notes lines, kept in one file per session
   outside every repository (`~/.claude/manager-runs/notes/<session id>.md`) and changed a line at
   a time (a standing instruction you give in chat is one verbatim line there), never printed
-  whole in the conversation. During a run, one hook tells a compaction's summary that the notes are
-  in that file, a second prints the file after the compaction and
-  tells the session to re-read the skill and the references whose triggers apply, and a third
-  watches the orchestrator's own context: when it grows 100,000 tokens past its own start (its
-  first dispatch since the last compaction, or since the run started) the manager, at the next
-  phase boundary, brings the notes file current, tells you in one line that you may interrupt
-  (Esc; best when the next agent returns, so no fresh implementer or reviewer is lost), run
-  `/compact` and say "continue", and goes on without waiting. The three
-  hooks and their limits (after real compactions of manager runs the SessionStart hook has printed
-  the notes; the PreCompact hook was not checked) are described with the other hooks, below.
+  whole in the conversation. Since 1.0.81 that file is state, not a log: a new value replaces its
+  line, and a line nothing will read again moves to `<session id>-done.md` beside it, which is
+  searched, never read whole; before a handoff, and when the file was cut after a compaction, the
+  manager shortens it by that rule. During a run, one hook tells a compaction's summary that the
+  notes are in that file, a second prints the file after the compaction and tells the session to
+  re-read the skill and the references whose triggers apply, and a third watches the orchestrator's
+  own context: when it grows 100,000 tokens past its own start (its first dispatch since the last
+  compaction, or since the run started) the manager, at the next phase boundary, brings the notes
+  file current, tells you in one line that you may interrupt (Esc; best when the next agent returns,
+  so no fresh implementer or reviewer is lost), run `/compact` and say "continue", and goes on
+  without waiting. The three hooks and their limits (after real compactions of manager runs the
+  SessionStart hook has printed the notes; the PreCompact hook was not checked) are described with
+  the other hooks, below.
 - **Agent caps:** the plugin's agents set `autoCompactWindow` (300000; reviewer and
   researcher 200000 before 1.0.61) and `maxTurns` (implementer, worker and fallback 500;
   reviewer and researcher 300). The window is a ceiling: when the parent session's window is
@@ -614,10 +618,10 @@ record, which the retro measures apart.
 Three more hooks act only inside a manager run. Once a run's model strategy is settled, the
 manager writes a marker file, `~/.claude/manager-runs/active/<session id>`, and keeps the run's
 working-notes lines in `~/.claude/manager-runs/notes/<session id>.md` (both outside every
-repository; the notes folder holds no marker), and removes both when the run ends; the hooks test
-for the marker and stay silent in every other session, in subagents and on any error. A notes
-file that can't be written leaves the manager stating each line once in the conversation, when
-it is set or changes, and the hooks fall back to the summary.
+repository; the notes folder holds no marker), and removes both when the run ends (`-done.md`
+stays); the hooks test for the marker and stay silent in every other session, in subagents and on
+any error. A notes file that can't be written leaves the manager stating each line once in the
+conversation, when it is set or changes, and the hooks fall back to the summary.
 
 - `PreCompact`: its output becomes extra instructions for the compaction's summary. With a notes
   file: the notes are in that file and come back after the compaction, so the summary keeps only
@@ -643,8 +647,8 @@ it is set or changes, and the hooks fall back to the summary.
   since 0.9.99, when the transcript's compaction marks show this compaction came under 3 minutes
   after the previous one, one line asking the orchestrator to tell you to raise the auto-compact
   window (advice only); then the notes file verbatim, whole lines up to 8,000 characters (a
-  longer file is cut, and a last line says so and names the line to read on from), so the notes
-  return without a summary's paraphrase.
+  longer file is cut, and a last line says so, names the line to read on from and, since 1.0.81,
+  asks the manager to shorten the file), so the notes return without a summary's paraphrase.
 - `PostToolUse` on the Agent tool: after an Agent call ends (a subagent returns; a background
   one, `run_in_background`, is assumed to end at its launch, which is not verified), it reads the
   orchestrator's last requests from the end of the session's transcript since its last
