@@ -57,3 +57,12 @@ case. `#include <...>` is followed only under those roots other than the reposit
 such as a tracked `include/string.h`, is then taken for `<string.h>`); the repository root
 counts for it when the path's first folder is a top-level folder holding headers
 (`<Phys/Phys.h>` to `Phys/Phys.h`). Each folder, form and path is resolved once per run.
+
+Only when all of this finds nothing, and only for `"..."`, `CppIncludes.project` tries the include
+folders of the nearest `.vcxproj` at or above the including file (several in one folder: joined),
+so it never changes an include resolved above. `vcx_folders` reads the text, no XML parser and no
+MSBuild evaluation: comments out, every `AdditionalIncludeDirectories` in any condition, split at
+`;`. Left out: an unknown property alone, a second `$(`, `%(` or `@(`, absolute paths. An entry
+counts when one folder holding tracked files has its path, ignoring case; the include, when one
+file is found. Entries after an unknown property are kept as guesses (`CppIncludes.guesses`), which
+the output marks.

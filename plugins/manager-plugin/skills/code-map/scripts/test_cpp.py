@@ -986,6 +986,106 @@ class MakerMacroTest(RepoCase):
         self.assertLess(time.perf_counter() - t, 30.0)
 
 
+def vcxproj(*lists):
+    return "<Project>\n%s</Project>\n" % "".join(
+        "<ClCompile><AdditionalIncludeDirectories>%s</AdditionalIncludeDirectories></ClCompile>\n"
+        % x for x in lists)
+
+
+class ProjectFoldersTest(RepoCase):
+    """A `"..."` include nothing else finds is looked up in the `.vcxproj` include folders."""
+
+    files = {
+        "prog/Prog.vcxproj": vcxproj(
+            "$(MSBuildThisFileDirectory)own;$(RepoRoot)lib\\core;%(AdditionalIncludeDirectories)"),
+        "prog/unit/t.cpp": "#include \"core.h\"\n#include \"own.h\"\n",
+        "prog/unit/test_twice.cpp": "#include \"core.h\"\n#include \"../../lib/core/core.h\"\n",
+        "prog/own/own.h": "#pragma once\n",
+        "prog/unit/again.cpp": "#include \"t.cpp\"\n",
+        "lib/core/core.h": "#pragma once\nint core();\n",
+        "app/main.cpp": "#include \"core.h\"\n",  # in no project
+    }
+
+    def test_entries(self):
+        def folders(*lists, **extra):
+            return codemap.vcx_folders(vcxproj(*lists) + extra.get("more", ""), "app/gui")
+        for name in ("MSBuildThisFileDirectory", "MSBuildProjectDirectory", "ProjectDir",
+                     "PROJECTDIR"):
+            self.assertEqual(folders("$(%s);$(%s)inc;$(%s)\\..\\Lib" % (name, name, name)),
+                             {"app/gui": False, "app/gui/inc": False, "app/lib": False}, name)
+        self.assertEqual(folders("inc;.;..\\..\\ext"),
+                         {"app/gui/inc": False, "app/gui": False, "ext": False})
+        self.assertEqual(folders("$(SolutionDir)src;$(Other)\\Include\\"),
+                         {"src": True, "include": True})
+        self.assertEqual(folders(
+            "$(SolutionDir);$(IntDir);%(AdditionalIncludeDirectories);@(Dirs);C:\\sdk;"
+            "\\\\share\\x;/opt;$(A)$(B)x;a\\$(Cfg);$(A.Trim())x; ;"), {})
+        self.assertEqual(folders("$(SolutionDir)app/gui/inc", "inc"), {"app/gui/inc": False})
+        self.assertEqual(folders(more="<!-- %s --><AdditionalIncludeDirectories Condition=\""
+                                      "'$(V)'>'3'\">\n  a;\n  b\n</AdditionalIncludeDirectories>"
+                                      % vcxproj("gone")),
+                         {"app/gui/a": False, "app/gui/b": False})
+
+    def test_a_guess_is_marked(self):
+        mark = " (include folder guessed)"
+        out = self.run_ok("query", "lib/core/core.h")
+        self.assertIn("  lib/core/core.h (imported by 2 local files)\n    <- prog/unit/t.cpp"
+                      + mark + "\n    <- prog/unit/test_twice.cpp\n"  # also included for sure
+                      "    possibly imported by app/main.cpp", out)
+        out = self.run_ok("impact", "lib/core/core.h")
+        self.assertIn("  imported by: prog/unit/t.cpp%s\n" % mark, out)
+        self.assertIn("  depth 2: prog/unit/again.cpp%s\n" % mark, out)
+        self.assertIn("  tests: prog/unit/test_twice.cpp\n", out)
+        self.assertNotIn(mark, self.run_ok("query", "prog/own/own.h"))  # the project's folder
+        self.run_ok("build")
+        with open(os.path.join(self.root, "docs", "code-map.md"), encoding="utf-8") as fh:
+            self.assertIn(" 2 of the resolved lines were found only by a guess: ", fh.read())
+
+    def test_a_deleted_header_in_changed(self):
+        self.git("commit", "-qm", "one")
+        self.git("rm", "-q", "lib/core/core.h")
+        self.git("commit", "-qm", "two")
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        self.assertIn("  imported by: prog/unit/t.cpp (include folder guessed)\n"
+                      "  tests: prog/unit/test_twice.cpp\n", out)
+
+    def resolve(self, files, path, kind, spec):
+        root = os.path.join(self.root, "other")
+        for rel, data in files.items():
+            write(root, rel, data)
+        return codemap.CppIncludes(sorted(files), root).resolve(path, kind, spec)
+
+    def test_lookup(self):
+        files = {"p/a.vcxproj": vcxproj("$(Top)DEEP\\one"), "p/b.vcxproj": vcxproj("..\\deep\\two"),
+                 "p/q/x.cpp": "", "deep/One/h.h": "", "deep/two/both.h": "", "deep/One/both.h": "",
+                 "deep/two/src/near.h": "", "p/q/r/c.vcxproj": vcxproj("none"), "p/q/r/y.cpp": "",
+                 "deep/two/near.h": "", "z/w.cpp": ""}
+        path = "p/q/x.cpp"
+        self.assertEqual(self.resolve(files, path, '"', "h.h"), "deep/One/h.h")  # ignoring case
+        self.assertIsNone(self.resolve(files, path, '"', "both.h"))              # two files
+        self.assertIsNone(self.resolve(files, path, "<", "h.h"))
+        self.assertIsNone(self.resolve(files, "p/q/r/y.cpp", '"', "h.h"))  # the nearest project's
+        self.assertIsNone(self.resolve(files, "z/w.cpp", '"', "h.h"))
+        # resolved before the project is asked (`src` is an include root): the target stays
+        self.assertEqual(self.resolve(files, path, '"', "near.h"), "deep/two/src/near.h")
+        files["DEEP/one/other.h"] = ""  # two folders so named
+        self.assertIsNone(codemap.CppIncludes(sorted(files), os.path.join(self.root, "other"))
+                          .resolve(path, '"', "h.h"))
+
+    def test_a_project_file_is_map_input(self):
+        for path, needed in (("prog/Prog.vcxproj", True), ("build/Common.props", False)):
+            self.assertEqual(codemap.needs_build([("M", path)], None, "docs/code-map.md"), needed)
+
+    def test_long_input_is_linear(self):
+        t = time.perf_counter()
+        for text in ("<!--" * 120000, "<AdditionalIncludeDirectories " * 17000,
+                     "<AdditionalIncludeDirectories \"" * 17000,
+                     "<AdditionalIncludeDirectories " + "'\"" * 240000,
+                     "<AdditionalIncludeDirectories>" + "a;" * 240000):
+            codemap.vcx_folders(text, "")
+        self.assertLess(time.perf_counter() - t, 10.0)
+
+
 class IncludeRootsTest(unittest.TestCase):
     """A module's own folder, its parent and its `Build.cs` include paths are include roots;
     an include found under none of them that ends one tracked file's path is a possible

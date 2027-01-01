@@ -109,6 +109,16 @@ these the root nearest the including file wins: two files equally near leave the
 unresolved. Last, a single tracked file matching ignoring case. `#include <...>` gets neither the
 including file's folder nor the case pass, and the repository root only when the path's first
 folder is a top-level folder holding headers (`<Phys/Phys.h>`).
+Visual Studio: a `"..."` include that none of this finds is looked up in the
+`AdditionalIncludeDirectories` of the nearest `.vcxproj` at or above the including file (all of
+its conditions) and followed when they give exactly one tracked file. Nothing is evaluated. A
+folder written plainly or after `$(ProjectDir)`, `$(MSBuildThisFileDirectory)` or
+`$(MSBuildProjectDirectory)` is relative to the project. One after any other property
+(`$(SolutionDir)src`) is taken from the repository root: a guess, wrong when the property names
+another place (`$(SomeSdk)include` while the repository has its own `include/`). An importer
+found only that way is marked `(include folder guessed)` in `query`, `impact` and `changed`, and
+the page counts such lines: read the include before relying on one. Folders set in a `.props`
+file are not read.
 `Build.cs` include paths other than string literals and `Path.Combine(ModuleDirectory, "X")` are
 not read; a tracked header named like a system one (`include/string.h`) is taken for `<string.h>`.
 Resolved includes are imports: `query` paths, the page's "Most imported", `impact` and
@@ -118,7 +128,7 @@ Counted, never followed, and named on the page's **C and C++ includes** section:
 includes, `"..."` includes not found among the tracked files (engine headers such as
 `CoreMinimal.h`, system and generated headers, `*.generated.h`), and computed ones
 (`#include MACRO`). `query` adds `<k> of its includes not followed` to a path. Compiler include
-paths (`-I`, CMake, `.vcxproj`) are not read, so a header found only through them is unresolved.
+paths (`-I`, CMake, `.props`) are not read, so a header found only through them is unresolved.
 An unresolved include (either form) whose path ends a tracked file's path (whole folder names:
 `"gtest/gtest.h"` ends `test/gtest/gtest/gtest.h`) is counted apart on the page, not as an
 engine or system header; when only one tracked file matches, `impact` on it says `not followed:

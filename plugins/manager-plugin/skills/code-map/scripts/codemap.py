@@ -1280,6 +1280,44 @@ def cpp_roots(files, root=None):
     return modules, other
 
 
+VCX_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+VCX_INCLUDES = re.compile(
+    r"<AdditionalIncludeDirectories(?=[\s>])(?:[^<>\"']|\"[^\"<]*\"|'[^'<]*')*>([^<]*)")
+VCX_ENTRY = re.compile(r"\$\((\w+)\)(.*)$", re.S)
+VCX_OWN = ("msbuildthisfiledirectory", "msbuildprojectdirectory", "projectdir")
+
+
+def vcx_folders(text, folder):
+    """{include folder, lower case: whether it is a guess} of a `.vcxproj` in `folder`, whatever
+    the condition: relative to that folder (`VCX_OWN` too); after any other `$(Name)`, which is
+    not evaluated, to the repository root, a guess. Other expressions and absolute paths: left
+    out."""
+    found = {}
+    for entries in VCX_INCLUDES.findall(VCX_COMMENT.sub("", text)):
+        for entry in entries.split(";"):
+            rest, base, guess = entry.strip().replace("\\", "/"), folder, False
+            m = VCX_ENTRY.match(rest)
+            if m:
+                rest = m.group(2).lstrip("/")
+                guess = m.group(1).lower() not in VCX_OWN
+                base = "" if guess else folder
+            if (not rest and (guess or not m)) or re.match(r"/|[A-Za-z]:", rest) or any(
+                    x in rest for x in ("$(", "%(", "@(")):
+                continue
+            path = posixpath.normpath(posixpath.join(base, rest)).lower()
+            path = "" if path == "." else path
+            found[path] = guess and found.get(path, True)
+    return found
+
+
+def folders_of(files):
+    """{folder, lower case: the folders so named that hold these files, at any depth}."""
+    found = {}
+    for d in {"/".join(f.split("/")[:i]) for f in files for i in range(f.count("/") + 1)}:
+        found.setdefault(d.lower(), set()).add(d)
+    return found
+
+
 def tree_distance(a, b):
     """Folder steps from folder `a` to folder `b` (up to their common folder, then down)."""
     pa, pb = a.split("/") if a else [], b.split("/") if b else []
@@ -1297,7 +1335,9 @@ class CppIncludes:
     Last, when one tracked file matches ignoring case, that one. `<spec>`: the same without the
     including file's folder, the case-insensitive pass and the repository root, except that the
     root counts when the first folder of `spec` is a top-level folder holding headers
-    (`<Lib/x.h>` from `Lib/x.h`). `ends`: {every path suffix (whole folder names): files}."""
+    (`<Lib/x.h>` from `Lib/x.h`). A `"spec"` that none of this finds goes to `project`; `guesses`:
+    {(folder, spec): the files} found there only by a guess. `ends`: {every path suffix (whole
+    folder names): files}."""
 
     def __init__(self, files, root=None):
         self.files, self.known = files, set(files)
@@ -1313,10 +1353,20 @@ class CppIncludes:
         self.top = {f.split("/")[0] for f in files
                     if "/" in f and f.lower().endswith(C_HEADERS)}
         self.up, self.gone, self.gends = {}, set(), {}
+        self.projects, self.guesses = {}, {}  # {folder holding a .vcxproj: `vcx_folders`}
+        for f in files if root is not None else ():
+            if f.lower().endswith(".vcxproj"):
+                d = posixpath.dirname(f)
+                folders = self.projects.setdefault(d, {})
+                for x, guess in vcx_folders(read_text(root, f) or "", d).items():
+                    folders[x] = guess and folders.get(x, True)
+        self.folders = folders_of(files) if self.projects else {}
+        self.gone_folders = {}
 
     def deleted(self, paths):
         """Paths a diff deleted, for `resolve(..., wide=True)`: their own path-ending index."""
         self.gone = set(paths) - self.known
+        self.gone_folders = folders_of(self.gone) if self.projects else {}
         for f in self.gone:
             parts = f.split("/")
             for i in range(len(parts)):
@@ -1367,9 +1417,32 @@ class CppIncludes:
         if not wide and key in self.cache:
             return self.cache[key]
         found = self.lookup(here, kind == "<", spec, wide)
+        if found is None and kind == '"' and self.projects:
+            found = self.project(here, spec, wide)
         if not wide:
             self.cache[key] = found
         return found
+
+    def project(self, here, spec, wide):
+        """The one tracked file `spec` names from the include folders of the nearest `.vcxproj`
+        at or above `here` (each matching one folder, ignoring case), or None."""
+        d, name = here, spec.replace("\\", "/").strip()
+        while d not in self.projects and d:
+            d = posixpath.dirname(d)
+        found = {}
+        for x, guess in self.projects.get(d, {}).items():
+            folders = self.folders.get(x, set()) | (
+                self.gone_folders.get(x, set()) if wide else set())
+            if len(folders) == 1:
+                c = posixpath.normpath(posixpath.join(next(iter(folders)), name))
+                if c in self.known or wide and c in self.gone:
+                    found[c] = guess and found.get(c, True)
+        if len(found) != 1:
+            return None
+        (c, guess), = found.items()
+        if guess:
+            self.guesses.setdefault((here, spec), set()).add(c)
+        return c
 
     def lookup(self, here, angle, spec, wide):
         spec = spec.replace("\\", "/").strip()
@@ -1594,13 +1667,19 @@ def cpp_sections(info, unreal, vendored=(0, [])):
                   "includes not found there, %d `\"...\"` includes not found among the "
                   "tracked files (engine, system or generated headers), %d computed "
                   "(`#include MACRO`)." % (resolved, system, sum(missing.values()), computed)]
+        guesses = sum(info[p].get("guesses", 0) for p in cfiles)
+        if guesses:
+            lines[-1] += (" %d of the resolved lines were found only by a guess: a `.vcxproj` "
+                          "include folder after a property this tool does not evaluate, taken from "
+                          "the repository root (`query`, `impact` and `changed` mark such an "
+                          "importer `(include folder guessed)`)." % guesses)
         if top:
             lines[-1] += " Not found most often: %s." % ", ".join(
                 "`%s` (%d)" % (k.replace("`", "'"), v) for k, v in top)
         if tree:
             lines[-1] += (" %d more name a path that ends a tracked file's path but is under no "
-                          "include folder this tool reads (CMake, Makefile and compiler include "
-                          "paths are not read; `impact` and `query` list each file such an "
+                          "include folder this tool reads (CMake, Makefile, `.props` and compiler "
+                          "include paths are not read; `impact` and `query` list each file such an "
                           "include may name, when only one matches, as a possible importer)."
                           % tree)
         lines.append("Symbols come from line patterns: macros, templates and overloads are not "
@@ -1688,6 +1767,15 @@ def scan(root, out_rel, tracked, gone=()):
             info[path].update(resolved=sum(found), computed=cf.computed, unresolved=[
                 (kind, spec) for (_, kind, spec), ok in zip(cf.includes, found) if not ok])
             info[path]["makers"] = cf.makers
+            if incs.guesses:
+                here = posixpath.dirname(path)
+                guess = [kind == '"' and (here, spec) in incs.guesses for kind, spec in raw]
+                sure = {incs.resolve(path, *item) or (incs.resolve(path, *item, True)
+                                                      if gone else None)
+                        for item, x in zip(raw, guess) if not x}
+                info[path]["guesses"] = sum(x and ok for x, ok in zip(guess, found))
+                info[path]["guessed"] = {t for (_, spec), x in zip(raw, guess) if x
+                                         for t in incs.guesses[here, spec]} - sure
             near = {}  # unresolved spec: the tracked files whose path ends with it
             for kind, spec in info[path]["unresolved"]:
                 key = posixpath.normpath(spec.replace("\\", "/").strip())
@@ -2213,6 +2301,7 @@ def is_map_page(path, out_rel):
 def is_content_input(path, vault):
     """A tracked file whose content (not only its path) can change the map."""
     return (posixpath.splitext(path)[1].lower() in LANG or path == "package.json"
+            or path.lower().endswith(".vcxproj")
             or bool(vault and is_page(path, vault)))
 
 
@@ -2671,8 +2760,10 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
         named = tests.get(stem, []) if ext in LANG and not is_test(path) else []
         for label, items in (
                 ("definitions", names),
-                ("imported by", [user for user in users if not is_test(user)]),
-                ("tests", sorted(set(named) | {user for user in users if is_test(user)})),
+                ("imported by", [mark_guess(info, user, path) for user in users
+                                 if not is_test(user)]),
+                ("tests", [mark_guess(info, user, path) for user in
+                           sorted(set(named) | {user for user in users if is_test(user)})]),
                 ("vault", ["%s:%d" % where for where in mentions_of(mentions, path)])):
             if items:
                 more = len(items) - (MAX_CHANGED_NAMES if label == "definitions" else MAX_SYMBOLS)
@@ -2913,6 +3004,13 @@ def short_list(items, limit=IMPACT_NAMES):
     return ", ".join(items[:limit]) + (" (+%d more)" % more if more > 0 else "")
 
 
+GUESSED = " (include folder guessed)"  # `vcx_folders`: after a property that is not evaluated
+
+
+def mark_guess(info, user, path):
+    return user + (GUESSED if path in info[user].get("guessed", ()) else "")
+
+
 def impact_lines(root, targets, depth, info, importers, out_rel):
     """The lines `impact` prints: per target file the map knows, its importers (import-based,
     each file once: direct, then each further level up to `depth`), the tests among them and
@@ -2947,23 +3045,30 @@ def impact_lines(root, targets, depth, info, importers, out_rel):
              % (len(known), "" if len(known) == 1 else "s")]
     for path in known:
         lines.append(path)
-        found, seen = set(), {path}
+        found, seen, doubt = set(), {path}, set()  # doubt: reached only through a guess
         if info[path]["lang"] not in IMPORT_LANGS:
             lines.append("  imports: not parsed for %s" % info[path]["lang"])
         else:
             level = [path]
+
+            def marked(users):
+                return [u + (GUESSED if u in doubt else "") for u in users]
             for n in range(1, depth + 1):
-                level = sorted({u for p in level for u in importers.get(p, ())} - seen)
+                near, level = level, sorted({u for p in level for u in importers.get(p, ())}
+                                            - seen)
                 if not level:
                     break
                 seen.update(level)
+                sure = {u for p in near if p not in doubt for u in importers.get(p, ())
+                        if p not in info[u].get("guessed", ())}
+                doubt.update(u for u in level if u not in sure)
                 found.update(u for u in level if is_test(u))
                 rest = [u for u in level if not is_test(u)]
                 if rest:
                     lines.append("  %s: %s" % ("imported by" if n == 1 else "depth %d" % n,
-                                               short_list(rest)))
+                                               short_list(marked(rest))))
             if found:
-                lines.append("  tests: %s" % short_list(sorted(found)))
+                lines.append("  tests: %s" % short_list(marked(sorted(found))))
             maybe = [u for u in possible.get(path, ()) if u not in seen]
             if maybe:  # found through include paths this tool doesn't read: not followed
                 lines.append("  not followed: possibly imported by %s (an `#include` path found "
@@ -3024,7 +3129,8 @@ def path_block(p, info, importers, possible, mentions):
         head = "  %s (imported by %d local files%s)" % (p, len(users), not_followed(info[p]))
     else:
         head = "  %s (imports not parsed for %s)" % (p, info[p]["lang"])
-    return [head] + cut_list("    <- %s", users, "importers") + \
+    return [head] + cut_list(
+        "    <- %s", [mark_guess(info, u, p) for u in users], "importers") + \
         cut_list(MAYBE_LINE, possible.get(p, ()), "possible importers") + \
         cut_list("    mentioned in %s:%d", mentions_of(mentions, p), "mentions")
 
