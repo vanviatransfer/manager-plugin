@@ -8499,12 +8499,16 @@ class Release1081Test(unittest.TestCase):
             "file before the first dispatch, in parts, writing each part's lines before the next; not there → "
             "ask the owner for it. Any file taken over in parts: first write `Taking over: <path>` as "
             "the notes' first line, and remove it only after the last part; found after a "
-            "compaction → take that file over again from its start."), self.ref("establish-state.md"))
+            "compaction → take that file over again from its start, a line this session wrote or "
+            "changed since winning over the file's older one; a handoff before the last part "
+            "carries the `Taking over:` line, and the new session takes that file over too, in "
+            "the same way."), self.ref("establish-state.md"))
         self.pinned(("no second copy (notes not shortened → write them out here).",),
                     self.read(SKILLS, "session-handoff", "SKILL.md"))
         self.pinned(("The owner's words found only in an earlier-notes file → put the line back "
                      "into the notes; they count as a handoff file's quotes do. Words there that "
-                     "later ones changed, and a yes already used, are no answer: leave them there.",),
+                     "later ones changed, a yes already used, and one given only for an earlier run "
+                     "are no answer: leave them there.",),
                     self.ref("owner-decisions.md"))
 
     def test_stage_7(self):

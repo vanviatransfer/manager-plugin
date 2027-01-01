@@ -7594,7 +7594,8 @@ Each item in its smallest form.
   doubt keeps the line. **Shortening the notes** runs before a handoff and when the hook's cut line
   asks for it, after a whole copy went to that file. `Earlier notes:` names these files: the search
   before an owner question covers them, nobody reads them whole, and the run's end leaves them.
-  Words found there that later ones changed, or a yes already used, are no answer.
+  Words found there that later ones changed, a yes already used, or one for an earlier run
+  only, are no answer.
   A compaction in the middle loses nothing: `Taking over: <path>` stands in the notes until the last
   part is taken over, and a shortened file replaces the old one only when it is whole.
 - **The handoff** carries the shortened lines, or `Notes not shortened: <path>` when there is no

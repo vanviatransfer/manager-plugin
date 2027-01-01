@@ -240,8 +240,10 @@ leaving out only what **Notes are state, not a log** lets go; left any out → t
 `Notes not shortened: <path>` → the same with that file before the first dispatch, in parts, writing
 each part's lines before the next; not there → ask the owner for it. Any file taken over in parts:
 first write `Taking over: <path>` as the notes' first line, and remove it only after the last part;
-found after a compaction → take that file over again from its start. `${CLAUDE_SESSION_ID}` in these
-paths is the literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a
+found after a compaction → take that file over again from its start, a line this session wrote or
+changed since winning over the file's older one; a handoff before the last part carries the `Taking
+over:` line, and the new session takes that file over too, in the same way. `${CLAUDE_SESSION_ID}`
+in these paths is the literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a
 compaction, the file name in the `~/.claude/manager-runs/active/<id>` path the compaction hook
 prints; neither available → invoke the manager skill again for the substituted id, once per
 compaction (a run already known to have no id skips it); an id found so: the same run (no context

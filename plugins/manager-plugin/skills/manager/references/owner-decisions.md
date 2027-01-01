@@ -36,7 +36,8 @@ A hit is one line and may lack the entry's date, quote or section: open the whol
 section heading, before judging it.
 Keep one notes line: `Searched <question>: <words> → none | <where>`. The owner's words found only
 in an earlier-notes file → put the line back into the notes; they count as a handoff file's quotes
-do. Words there that later ones changed, and a yes already used, are no answer: leave them there.
+do. Words there that later ones changed, a yes already used, and one given only for an earlier run
+are no answer: leave them there.
 
 - **Decided** or **Answered, not yet persisted** (**States**; the latter also as your notes line quotes
   the owner's words from this conversation) → don't ask: send the words as a Ruling, treat a
