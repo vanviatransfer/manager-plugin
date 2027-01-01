@@ -29,17 +29,18 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
 - Check them with `git diff --stat <SHA> -- <paths>` (committed differences too) and `git status
   --ignored -- <paths>`: git-ignored files are left out and named in the report as not audited (a
   folder that holds one is listed by its other entries); any other difference, untracked files
-  included → stop and say which. Every path ignored → no path left, as above.
+  included → stop and say which. Every path ignored → no path left.
 - Memory = the auto-memory directory that your own context names for this project. None named, no
   such local folder (memory can be in the Claude account) or empty → `memory: none`, no run.
   Never guess it from the repository's path; never another project's, nor `~/.claude/CLAUDE.md`.
 - Harness: `git grep -liE
   'claude(\.exe|\.cmd)?( ?[!-(][^;&|]*[!-(])?[^a-z0-9;&|/-]+(-[^;&|]*[^a-z0-9;&|/-])?-(p|-print)|agent[-_]sdk|anthropic|openai|"hooks"'
-  <SHA> -- ':!*.md'` at the repository's root; open the hits. It misses a call split over lines,
-  a binary in a variable, and `;`, `&` or `|` in a prompt before the flag: add what you know from
-  the project's rules. The project's own hooks (the settings and the scripts they run) and code that
-  runs agents are `<those paths>`; one that differs from the SHA here is left out and named. Note
-  whether its code calls the Claude API.
+  <SHA> -- ':!*.md'` at the repository's root; open the hits. It finds only common one-line
+  calls; it misses, for example, one split over lines, a binary in a variable, or an unquoted
+  variable, `;`, `&` or `|` in the prompt before the flag. So always add what you know from the
+  project's rules and its scripts. The project's own hooks (the settings and the scripts they run)
+  and code that runs agents are `<those paths>`; one that differs from the SHA here is left out and
+  named. Note whether its code calls the Claude API.
 - `claude auth status` (free) says `"loggedIn": false` → the cost question, or without one a chat
   line before step 1, says that the paid runs need `claude auth login` in a terminal first; no stop.
 - No path, no memory and no harness-audit to offer → no cost question; go on as after a no (below).

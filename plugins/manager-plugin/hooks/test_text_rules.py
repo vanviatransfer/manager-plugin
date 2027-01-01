@@ -5477,11 +5477,11 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 12126)
+        self.assertLessEqual(len(self.raw), 12215)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
-        # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12126)
+        # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12215)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5524,7 +5524,7 @@ class Release1037Test(unittest.TestCase):
                      "any other difference, untracked files included → stop and say which.",
                      "No path left → skip the check below and the `<paths>` run, and the consult "
                      "unless harness-audit has findings.",
-                     "Every path ignored → no path left, as above.",
+                     "Every path ignored → no path left.",
                      "A number typed with the command is the total cap of step 2 and the yes, never "
                      "for harness-audit. Otherwise ask once: the characters to audit, memory "
                      "apart; what was measured, no prediction (Opus 5.6, list price: `<paths>` "
@@ -7996,9 +7996,10 @@ class Release1075Test(unittest.TestCase):
                      r"""[^a-z0-9;&|/-]+"""
                      r"""(-[^;&|]*[^a-z0-9;&|/-])?-(p|-print)|"""
                      """agent[-_]sdk|anthropic|openai|"hooks"' <SHA> -- ':!*.md'` at the """
-                     """repository's root; open the hits. It misses a call split over lines, """
-                     """a binary in a variable, and `;`, `&` or `|` in a prompt before the flag: """
-                     """add what you know from the project's rules. The """
+                     """repository's root; open the hits. It finds only common one-line calls; """
+                     """it misses, for example, one split over lines, a binary in a variable, or """
+                     """an unquoted variable, `;`, `&` or `|` in the prompt before the flag. So """
+                     """always add what you know from the project's rules and its scripts. The """
                      """project's own hooks (the settings """
                      """and the scripts they run) and code that runs agents are `<those paths>`; """
                      """one that differs from the SHA here is left out and named. Note """
@@ -8029,7 +8030,10 @@ class Release1075Test(unittest.TestCase):
                   "mkdir -p .claude/skills", "claude.exe --version",
                   'claude "plan this" --permission-mode plan', 'claude "x"; mkdir -p "y"',
                   'claude "x" && mkdir "y" -p', "claude 'x' | grep 'y' -p",
-                  "claude mcp add 'x' && mkdir -p y")
+                  "claude mcp add 'x' && mkdir -p y",
+                  # calls it is known to miss; the text names their kinds as examples
+                  "claude $prompt -p", '["claude", prompt, "-p"]', 'claude "a; b" -p',
+                  '"$CLAUDE_BIN" -p x')
         for hit in hits:
             self.assertTrue(re.search(pattern, hit, re.I), hit)
         for miss in misses:

@@ -7394,7 +7394,7 @@ Each item in its smallest form.
   yes. A typed number never covers it; without a yes the report names the command, as before. Its
   findings go to the consult, also with no rules files; after a no to the total there is none, and
   the report says so. The search also finds `claude` with options before `-p`, `.exe` and `.cmd`; a
-  call split over lines and a binary in a variable stay out of its reach.
+  call split over lines and a binary in a variable, among others, stay out of its reach.
 - **One total cap** for the other runs; each gets what is left, and under 2 USD the memory run is
   `not run` (it cost 1.43). After a no, `/skill-doctor` still runs: it cost 0 in five runs.
 - **A failed run**: one trial exited 1 with `is_error: true` and `subtype: success` (an expired
@@ -7421,13 +7421,14 @@ Each item in its smallest form.
   audit goes on as after a no.
 - **`/skill-doctor`'s limit** (0.50 USD) stands in the question, without a question in the report.
 - **Harness search**: also finds a quoted prompt before `-p`. In the pattern `[!-(]` stands for
-  either quote, since a single quote would end the shell's string. A prompt with `;`, `&` or `|`
-  before the flag is still missed, and the text says so: the pattern stops there so that it does
-  not join two commands.
+  either quote, since a single quote would end the shell's string. It finds only common
+  one-line calls: an unquoted variable, or `;`, `&` or `|` in the prompt before the flag, are among
+  its misses (the pattern stops at the last three so that it does not join two commands). The text
+  gives the misses as examples and always asks for what the project's rules and scripts show.
 - Entry 195 said of all four runs what holds only for the two with `dontAsk`; corrected there.
 - **Not tried** in any session.
 - Tests: `Release1076Test`, the pattern also through `git grep`; the 1.0.75 version pin is relaxed.
-  Ceiling raised by the exact overflow: `project-audit/SKILL.md` 11883 -> 12126, after cuts of
+  Ceiling raised by the exact overflow: `project-audit/SKILL.md` 11883 -> 12215, after cuts of
   text that stands elsewhere.
 
 ## Rejected
