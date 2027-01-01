@@ -178,13 +178,14 @@ importers (the count `imported by N` leaves them out). When several files match,
   (nothing is cached). The git pre-commit hook runs a full `build` on most commits that touch
   source files, and the Claude Code commit check runs a full `check`: on a large repository,
   time one `build` before offering the hook.
-- Macros are not expanded: a declaration produced by a macro (`DECLARE_CLASS(...)`, X-macros) is
-  not seen, and a macro that opens or closes a brace unbalances the file (approximate ranges). The
-  one exception is the function-making macro above, and only when its name is upper-case, its last
-  declarator is named by one parameter alone, without `##`, and every `#define` of it in the
-  project with that number of parameters names the same one; the call must have that many
-  arguments. Test frameworks' macros (GoogleTest's `TEST(Suite, Name)`,
-  Catch2's `TEST_CASE("text")`) give no symbol: grep for those names.
+- Macros are not expanded: a declaration produced by a macro (`DECLARE_CLASS(...)`, X-macros) is not
+  seen, and a macro that opens or closes a brace unbalances the file (approximate ranges). The one
+  exception is the function-making macro above, and only when its name is upper-case, its last
+  declarator is named by one parameter alone, without `##`, and every `#define` of it in the project
+  with that number of parameters names the same one; the call must have that many arguments, and no
+  `#define` of it may be without parameters (`#define TEST OTHER`). Test frameworks' macros
+  (GoogleTest's `TEST(Suite, Name)`, Catch2's `TEST_CASE("text")`) give no symbol: grep for those
+  names.
 - A function whose body never closes in the text keeps an unknown end; definitions after it, inside
   the unclosed brace, are not seen.
 - Template specialisations and overloads with the same name are separate entries; which one a

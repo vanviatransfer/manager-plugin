@@ -456,7 +456,7 @@ C_BRACES = re.compile(r"[{}]")
 C_API = re.compile(r"\b[A-Z][A-Z0-9_]*_API\b")  # `class MYGAME_API AMyActor`
 C_WRAPPED_TYPE = re.compile(r"\s*([A-Z][A-Z0-9_]*)\s*\((?=[^()]*\)\s*[A-Za-z_~][^()]*\()")
 C_HEAD_LINES = 40  # a declaration longer than this is not classified (the parse lost sync)
-C_MAKER_TAIL = 1000  # characters; a macro's last declarator longer than this is not read
+C_MAKER_TAIL = 300  # characters; a macro's last declarator longer than this is not read
 UE_TAGGED = ("UCLASS", "USTRUCT", "UENUM", "UINTERFACE", "UFUNCTION", "UPROPERTY", "UDELEGATE")
 UE_EXPOSED = re.compile(r"\b(Blueprint\w*|Exec|Server|Client|NetMulticast|CallInEditor|"
                         r"Abstract|MinimalAPI)\b")
@@ -818,7 +818,8 @@ def c_maker(text):
 
 
 def add_maker(found, macro, count, index):
-    """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ."""
+    """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ. Count 0:
+    a `#define` without parameters (`#define TEST OTHER`): what `TEST(a) {` means is unknown."""
     counts = found.setdefault(macro, {})
     counts[count] = index if counts.get(count, index) == index else None
 
@@ -837,7 +838,7 @@ class CppFile:
     """One C or C++ file as line patterns see it: `symbols` (dicts: name, qual (scope parts and
     the name), kind, line, start, end, sig, decl, tag, members, parent, params, display) in line
     order, `includes` [(line, `<` or `"`, path)] and `computed` (`#include MACRO` lines);
-    `makers`: {function-like macro defined here: {parameter count: `c_maker`'s index}};
+    `makers`: {macro defined here: {parameter count: `c_maker`'s index}}, see `add_maker`;
     `blocks`: the `MACRO(args) {` heads, symbols only after `name_blocks`;
     `clean`: whether its braces balance, so that the ranges are exact; `stopped`: the line
     where the scan gave up (a `{` or `(` never closed inside a declaration), or None."""
@@ -866,9 +867,9 @@ class CppFile:
     def name_blocks(self, makers):
         """Add the function each `MACRO(args) {` defines, for the macros of `cpp_makers`."""
         for s in self.blocks:
-            n = len(s["args"])  # a variadic macro's last parameter may get no argument
-            fits = {index for count, index in makers.get(s["name"], {}).items()
-                    if count == n or count < 0 and n >= -count - 1}
+            n, counts = len(s["args"]), makers.get(s["name"], {})
+            fits = {index for count, index in counts.items()  # `...` may get no argument
+                    if count == n or count < 0 and n >= -count - 1} if 0 not in counts else ()
             index = fits.pop() if len(fits) == 1 else None
             arg = s["args"][index] if index is not None and index < n else None
             if arg:
@@ -919,11 +920,12 @@ class CppFile:
                 frames.pop()
             elif word == "define" and not dead_all:
                 d = C_DEFINE.match(rest)
+                if d:
+                    add_maker(self.makers, d.group(1),
+                              *(c_maker(d.group(3)) if d.group(2) else (0, None)))
                 if d and not (guard == d.group(1) and not d.group(3).strip()):
                     macros.append(self.symbol(d.group(1), "macro", i + 1, i + 1, j + 1, j + 1,
                                               [d.group(1)]))
-                    if d.group(2):
-                        add_maker(self.makers, d.group(1), *c_maker(d.group(3)))
             elif word in ("include", "import", "include_next") and not dead_all:
                 inc = C_INCLUDE.match(self.lines[i])
                 if inc:

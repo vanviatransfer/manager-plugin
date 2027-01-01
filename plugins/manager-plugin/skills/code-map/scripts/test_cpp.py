@@ -987,6 +987,11 @@ class MakerMacroTest(RepoCase):
         for made in (self.made(own + other, use), self.made(other + own, use),
                      self.made(own, other + use), self.made(own, use, other)):
             self.assertEqual(made, [])
+        for plain in ("#define TEST BENCH\n", "#define TEST\n", "#define TEST (a) b\n",
+                      "#ifndef TEST\n#define TEST\n#endif\n"):  # an alias or an empty one
+            for made in (self.made(own, plain + use), self.made(own, use, plain),
+                         self.made(own + plain, use), self.made(plain + own, use)):
+                self.assertEqual(made, [], plain)
         for rest in ("...", "args...", "b, ..."):
             define = "#define MAKE(a, %s) void a()\n" % rest
             self.assertEqual(self.made(define), [("alpha", 1, 2)], rest)
@@ -998,6 +1003,7 @@ class MakerMacroTest(RepoCase):
         codemap.CppFile("m.h", "".join("#define M%d(a) void a()\n" % n for n in range(20000)))
         for body in ("a" * 1000000, "a " * 500000, "a<" * 500000, "f(" * 500000, "a::" * 333333):
             codemap.CppFile("m.h", "#define MAKE(a) %s a()\n" % body)
+        codemap.CppFile("m.h", ("#define MAKE(a) %s a()\n" % ("a::" * 90)) * 500)
         uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
         self.assertEqual(len(self.made("#define MAKE(name) void name()\n", uses)), 20000)
         self.assertLess(time.perf_counter() - t, 30.0)
