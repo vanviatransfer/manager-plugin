@@ -1,6 +1,6 @@
 """The hooks' silence contract, for every command hooks.json registers, run as Claude Code runs it
 (`sh -c <command>` with CLAUDE_PLUGIN_ROOT set): with an input its guard does not act on, no
-stdout, no stderr, exit 0; a hook that can block (its script exits 2) blocks one input with exit 2
+stdout, no stderr, exit 0 (short-code.sh alone always prints its one line); a hook that can block (its script exits 2) blocks one input with exit 2
 and a message; and no agent-visible text (any probe's output, the blocking messages in the hook
 sources) names an environment variable, config key or setting that turns a guard off.
 python3 -m unittest discover -s <this folder>"""
@@ -109,6 +109,7 @@ class SilenceContractTest(unittest.TestCase):
         self.env.pop("MANAGER_CONTEXT_BUDGET", None)
         self.env.pop("MANAGER_RESUME_NUDGE", None)
         self.env.pop("MANAGER_POLL_HINT", None)
+        self.env.pop("MANAGER_SHORT_CODE", None)
         self.outputs = []
         # The session's transcript: an Agent call no hook acts on (no plugin agent dispatched).
         with open(os.path.join(self.tmp, "s1.jsonl"), "w", encoding="utf-8") as fh:
@@ -154,6 +155,9 @@ class SilenceContractTest(unittest.TestCase):
     def test_an_input_no_guard_acts_on_is_silent(self):
         for event, alt, command, timeout in ENTRIES:
             got = self.run_entry(command, self.payload(event, alt, self.plain), timeout)
+            if script_of(command) == "short-code.sh":  # no guard: test_short_code.py has its line
+                self.assertEqual((got[0], got[1].count("\n"), got[2]), (0, 1, ""), got)
+                continue
             self.assertEqual(got, (0, "", ""), (event, alt, command))
         self.assert_no_off_switch()
 

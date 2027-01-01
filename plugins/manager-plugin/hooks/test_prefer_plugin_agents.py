@@ -943,7 +943,8 @@ class RulesVersionHookTest(unittest.TestCase):
         with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as fh:
             entries = [e for e in json.load(fh)["hooks"]["SessionStart"]
                        if e.get("matcher") != "compact"  # that one: test_manager_compaction.py
-                       and "agent-paths.sh" not in e["hooks"][0]["command"]]  # test_scan_guard
+                       and "agent-paths.sh" not in e["hooks"][0]["command"]  # test_scan_guard
+                       and "short-code.sh" not in e["hooks"][0]["command"]]  # test_short_code
         self.assertEqual(len(entries), 1)
         self.assertEqual(set(entries[0]["matcher"].split("|")), {"startup", "resume", "clear"})
         entry = entries[0]["hooks"][0]

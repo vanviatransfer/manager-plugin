@@ -150,7 +150,9 @@ After it, before a step-1 round that holds a hard-to-reverse choice, you may off
   documented endpoint or behaviour) to the phase that builds it; one with none gets a phase, an
   Out line or an open decision.
 - **Right-size the plan.** A two-day job may be three phases and a page. A migration may be thirty
-  phases in groups. Depth follows risk, not habit.
+  phases in groups. Depth follows risk, not habit. Scope holds only what the goal, a binding
+  decision or the owner's words need: no extra feature, option or layer "for later". A useful
+  extra is a question to the owner.
 
 ## 3. Write it
 

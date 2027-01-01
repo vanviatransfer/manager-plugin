@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.76" src="https://img.shields.io/badge/version-1.0.76-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.77" src="https://img.shields.io/badge/version-1.0.77-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -61,7 +61,7 @@
 | `project-audit` | Audits a project's rules, skills and saved memory when you type it: measures, checks what is behind the plugin, runs `/doctor prompt-audit`, one blind consult, a numbered report. Part of it can cost money; it asks first. |
 | `paralel` | Runs the plan in parallel phases when you type it: a number sets the agents, `kapat` turns it off, the settings are saved per project on your machine. |
 | Agents | `implementer`, `reviewer`, `worker` and `researcher` agents to delegate to instead of `general-purpose`, plus a lean `fallback`. |
-| Hooks | Steer spawns away from `general-purpose` and `claude`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction. |
+| Hooks | Steer spawns away from `general-purpose` and `claude`, nudge map-first searches, refuse whole-disk scans, carry a run across compaction, give the main session the short-code rule the agents have. |
 
 Every skill in detail: [docs/skills.md](docs/skills.md).
 
