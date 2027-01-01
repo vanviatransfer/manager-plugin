@@ -1,7 +1,7 @@
 #!/bin/sh
-# manager-plugin SessionStart (startup, resume, clear, compact) hook: adds one fixed line to the
-# main session's context, the short-code rule for code it writes itself (the plugin's agents carry
-# it in their own texts). In every session; MANAGER_SHORT_CODE=off turns it off. Reads nothing.
+# manager-plugin SessionStart (startup, resume, clear, compact, fork) hook: adds one fixed line to
+# the main session's context, the short-code rule for code it writes itself (the plugin's agents
+# carry it in their own texts). In every session; MANAGER_SHORT_CODE=off turns it off. Reads nothing.
 
 case "${MANAGER_SHORT_CODE:-}" in
   off | OFF | Off | 0 | false | FALSE | False | no | NO | No) exit 0 ;;

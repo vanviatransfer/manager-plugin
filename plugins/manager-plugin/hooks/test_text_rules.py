@@ -3841,8 +3841,8 @@ class Release1013Test(unittest.TestCase):
                       manager_texts()["brief-owner-choice.md"])
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
         self.assertIn("First run the `think-first` skill (its triage ends it at once for a clear "
-                      "request; a brief this session already confirmed for the request stands in "
-                      "for it)", plan)
+                      "request, unless the owner asked to be grilled; a brief this session already "
+                      "confirmed for the request stands in for it)", plan)
         think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
         self.assertNotIn("manager phase", think)
         self.assertIn("(a plan written before the template's `blocked (Dn)` status)",
@@ -8128,10 +8128,7 @@ class Release1077Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.77")
-        self.pinned(('<img alt="version 1.0.77" '
-                     'src="https://img.shields.io/badge/version-1.0.77-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1078Test
         todo = self.read("docs", "TODO.md")
         entry = "### 197. Short-code rules for every role that writes code (1.0.77)"
         self.pinned((entry, "This reopens 1.0.7's choice to leave that file unchanged",
@@ -8169,6 +8166,69 @@ class Release1077Test(unittest.TestCase):
                      "dependency or scaffolding the plan doesn't need; no denser lines or slower "
                      "hot path.",),
                     self.read(SKILLS, "manager", "references", "implementer-brief.md"))
+
+
+class Release1078Test(unittest.TestCase):
+    """1.0.78: think-first also runs as an interview the user asks for, without a round limit; the
+    unasked way stays as it was. The short-code line's `fork` source is in test_short_code.py,
+    living-plan's clause in Release1013Test."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def part(self, start, end):
+        text = self.read(SKILLS, "think-first", "SKILL.md")
+        return text[text.index(start):text.index(end)]
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.78")
+        self.pinned(('<img alt="version 1.0.78" '
+                     'src="https://img.shields.io/badge/version-1.0.78-blue">',
+                     "Asked to, it questions you on an idea or a finished plan. |"),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 198. think-first: an interview on request, without a round limit (1.0.78)"
+        self.pinned((entry, "This narrows entry 55's refusal of exhaustive interviewing to sessions "
+                     "nobody asked for"), todo)
+        self.assertLess(todo.index("### 197. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("Since 1.0.78 you can also ask to be questioned on an idea or a finished plan "
+                     "(\"grill me\", \"beni sorgula\"): it starts at once, has no round limit",),
+                    self.read("docs", "skills.md"))
+
+    def test_description(self):
+        self.pinned(("description: Use when the user asks to be grilled (\"beni sorgula\") on an "
+                     "idea or plan (start at once), or for hard or open-ended work they cannot "
+                     "fully state (vague goal); offer once, in one line a yes accepts, to think "
+                     "first. Never for clear requests,",), self.part("---", "# Think first"))
+
+    def test_asked_for_goes_on_before_the_clear_request_stops(self):
+        self.pinned(("sort it: - **Asked for** (\"grill me\", \"beni sorgula\", \"planımı "
+                     "sorgula\"; an idea or a finished plan): go on, even when it is clear. Say "
+                     "they can stop any time. Question what a plan assumes, leaves out or "
+                     "contradicts; do not edit it. - **Clear**",), self.part("## 1. ", "## 2. "))
+
+    def test_rounds(self):
+        self.pinned((
+            "At most 2 rounds. Asked for (step 1): rounds go on until nothing that matters is open "
+            "or the user says stop; state obvious defaults, don't ask them. A hard-to-reverse",
+            "When asked for: before the next round, look up facts the answers raised. An answer "
+            "that settles nothing, or conflicts with an earlier one or a found fact: say so and "
+            "ask once more, even after the last round; still unsettled, it goes under Open. "
+            "Differing from your recommendation is no conflict: record the user's answer."),
+            self.part("## 4. ", "## 5. "))
+
+    def test_approaches_end_and_limits(self):
+        self.pinned(("Asked for: skip the upgrades, and the approaches unless that is open. In one "
+                     "call:",), self.part("## 5. ", "## 6. "))
+        self.pinned(("With no task to start, the first choice is \"this is right\" and starts "
+                     "nothing.",), self.part("## 7. ", "## 8. "))
+        self.pinned(("- At most 2 option rounds plus step 5 and step 7, unless asked for; stop "
+                     "early when nothing that matters is open. - Unless asked for, never for a "
+                     "clear request, a small task or a lookup; never offered twice for the same "
+                     "request, and never during a manager run.",),
+                    self.part("## Limits", "- If the brief still holds"))
 
 
 if __name__ == "__main__":

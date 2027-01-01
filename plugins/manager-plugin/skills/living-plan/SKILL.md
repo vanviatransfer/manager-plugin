@@ -20,10 +20,10 @@ by where it lives).
 
 ## 1. Understand before writing
 
-First run the `think-first` skill (its triage ends it at once for a clear request; a brief this
-session already confirmed for the request stands in for it) and build on its result: its brief
-and the owner's answers count as this step's first round, so the rounds below ask only what is
-still open (the trap question too, unless its answers cover it).
+First run the `think-first` skill (its triage ends it at once for a clear request, unless the owner
+asked to be grilled; a brief this session already confirmed for the request stands in for it) and
+build on its result: its brief and the owner's answers count as this step's first round, so the
+rounds below ask only what is still open (the trap question too, unless its answers cover it).
 
 Ground yourself first, cheaply:
 - Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),

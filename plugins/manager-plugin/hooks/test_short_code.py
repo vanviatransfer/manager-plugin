@@ -38,7 +38,7 @@ class ShortCodeTest(unittest.TestCase):
     def test_prints_the_line_for_every_source_and_input(self):
         inputs = [json.dumps({"session_id": "s1", "cwd": self.tmp, "source": source,
                               "hook_event_name": "SessionStart"}).encode()
-                  for source in ("startup", "resume", "clear", "compact")]
+                  for source in ("startup", "resume", "clear", "compact", "fork")]
         for data in inputs + [b"", b"not json"]:
             self.assertEqual(self.run_hook(["-c", COMMAND], data,
                                            CLAUDE_PLUGIN_ROOT=os.path.dirname(HERE)),
@@ -77,7 +77,7 @@ class ShortCodeTest(unittest.TestCase):
         found = [(event, entry) for event, entries in hooks.items() for entry in entries
                  if any("short-code.sh" in h["command"] for h in entry["hooks"])]
         self.assertEqual(found, [("SessionStart", {
-            "matcher": "startup|resume|clear|compact",
+            "matcher": "startup|resume|clear|compact|fork",
             "hooks": [{"type": "command", "command": COMMAND, "timeout": 10,
                        "onFailure": "continue"}]})])
 

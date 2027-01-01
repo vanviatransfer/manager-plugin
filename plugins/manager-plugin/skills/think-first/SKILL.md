@@ -1,6 +1,6 @@
 ---
 name: think-first
-description: Use when the user asks for hard or open-ended work they cannot fully state (a vague goal, a fuzzy feature, "help me figure out what I want"); offer once, in one line a yes accepts, to think it through first. Never for clear requests, small tasks, lookups, a repeat offer, or during a manager run.
+description: Use when the user asks to be grilled ("beni sorgula") on an idea or plan (start at once), or for hard or open-ended work they cannot fully state (vague goal); offer once, in one line a yes accepts, to think first. Never for clear requests, small tasks, lookups, a repeat offer, or during a manager run.
 ---
 
 # Think first
@@ -16,6 +16,9 @@ builds on it and asks only what is still open.
 ## 1. Triage
 
 Read the request once and sort it:
+- **Asked for** ("grill me", "beni sorgula", "planımı sorgula"; an idea or a finished plan): go on,
+  even when it is clear. Say they can stop any time. Question what a plan assumes, leaves out or
+  contradicts; do not edit it.
 - **Clear** (the goal, the result and the limits are stated, or the task is small): say so in one
   line and stop; the session goes on with the task.
 - **A small gap** (one or two details with an obvious default): state those defaults in one line
@@ -47,11 +50,20 @@ Rank what is still open by impact times uncertainty and ask the top ones: up to 
 round through `AskUserQuestion` when it is available (else numbered text), 2-4 options each, your
 recommended option first, marked as recommended in the user's language (`(önerim)` in Turkish),
 so a yes accepts it. A question whose answer depends on another one still open waits for the next
-round. At most 2 rounds. A hard-to-reverse question (a migration, a public URL, API or stored
-format, anything published or deleted) stays numbered text: the user's own view first, no
-recommendation in it. An answer submitted by a timeout is not the user's answer: ask again.
+round. At most 2 rounds. Asked for (step 1): rounds go on until nothing that matters is open or
+the user says stop; state obvious defaults, don't ask them. A hard-to-reverse question (a
+migration, a public URL, API or stored format, anything published or deleted) stays numbered text:
+the user's own view first, no recommendation in it. An answer submitted by a timeout is not the
+user's answer: ask again.
+
+When asked for: before the next round, look up facts the answers raised. An answer that settles
+nothing, or conflicts with an earlier one or a found fact: say so and ask once more, even after the
+last round; still unsettled, it goes under Open. Differing from your recommendation is no conflict:
+record the user's answer.
 
 ## 5. Approaches and upgrades
+
+Asked for: skip the upgrades, and the approaches unless that is open.
 
 In one call: 2-3 approaches as one single-choice question (each with its cost and main risk, the
 recommended one first), and up to 3 upgrades that would make the result much better (deeper
@@ -89,7 +101,8 @@ can hide the text before it): commit and start / check it first / change somethi
 shown in chat is whole or labelled with what it is, never cut to its first words. Commit
 and start: the brief is the task's input; the session (or living-plan) goes on from it. Start the
 task only on that option. Check it first: step 8. Change or context: update the brief, fixing the
-field at fault, not adding a note under it; show that field and ask again.
+field at fault, not adding a note under it; show that field and ask again. With no task to start,
+the first choice is "this is right" and starts nothing.
 
 ## 8. Brief check (optional)
 
@@ -99,8 +112,9 @@ on the user's yes; show its gaps, ask only about those, update the brief, then s
 
 ## Limits
 
-- At most 2 option rounds plus step 5 and step 7; stop early when nothing that matters is open.
-- Never for a clear request, a small task or a lookup, never offered twice for the same request,
-  and never during a manager run.
+- At most 2 option rounds plus step 5 and step 7, unless asked for; stop early when nothing that
+  matters is open.
+- Unless asked for, never for a clear request, a small task or a lookup; never offered twice for the
+  same request, and never during a manager run.
 - If the brief still holds a costly or hard-to-reverse decision, the `second-opinion` skill may
   offer itself as usual; this skill does not offer it per round.
