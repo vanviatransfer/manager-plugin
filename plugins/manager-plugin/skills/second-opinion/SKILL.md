@@ -29,8 +29,9 @@ except as **When** says for Train.
 
 1. **Inputs as produced.** Save them to files outside the repository (the session scratchpad, or
    a temp folder): the user's words as stated, a research report as produced. Never a summary.
-2. **Sealed view.** Before dispatch, write the session's own view (its answer and why) to a
-   scratch note. It never goes into the consult brief.
+2. **Sealed view.** Before dispatch, write the session's own view (its answer and why) to a scratch
+   note in a new folder of its own, never one that holds the inputs, brief or answer. It never goes
+   into the consult brief, nor does its path: step 4 gives it first.
 3. **Consult.** Fill `references/consult-template.md` (next to this file), save it to a file next
    to the inputs, and dispatch one line, "Manual review (a consult): read the brief at <path>
    and follow it exactly.", to a fresh `manager-plugin:reviewer`, or a fresh

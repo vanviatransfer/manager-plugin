@@ -729,6 +729,12 @@ the work itself.
   if a new skill leaves out an approved example.
 - Drop the entry if new skills keep coming out right without it.
 
+### Changelog share of a skill's text — on evidence
+
+- In one project old changelog entries were 28% of all SKILL.md text, by its own report
+  (2027-01-01); the skill template names no place for old entries outside SKILL.md.
+- Trigger: a second project with a like share.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -7667,6 +7673,28 @@ Each item in its smallest form.
   call can stay hidden).
 - Tests: `Release1083Test`, the changed texts in `Release1078Test`; the 1.0.82 version pin is
   relaxed. No ceiling raised.
+
+### 205. A sealed view out of reach, skills judged as a set, replaced recipes (1.0.84)
+
+- **Why.** A field report: in one day the session's own view twice lay in the folder of the
+  consult's inputs, and one consult read it before it answered. The same project's audit judged every skill
+  alone, never said that several do one kind of work, and found one of the old recipes still
+  reachable; its owner saw both.
+- **Sealed view**: a new folder of its own, in second-opinion, project-audit and the pipeline; the
+  consult learns its path only for the reconcile. Both consult templates say to open no other file
+  outside the repository and to list no folder.
+- **The set** (`audit.md` step 4): one numbered finding per family of skills, with a proposal: one
+  skill with a reference file per case, clearer triggers, or keep apart. Nothing is joined unasked.
+- **Replaced steps** (project-audit step 1): the newest record the owner approved decides; without
+  one, a single question lists them. Scripts only as far as a skill names them.
+- The audit's consult is also asked which families and replaced steps the findings miss. That
+  question alone would not do: the consult is skipped after a no to the cost.
+- **Undo it**: cut "The set" back if its families mostly end in "keep apart".
+- **Not taken:** a target number of skills; joining skills automatically; a check of script code; a
+  hook that guards the sealed view.
+- **Not tried** in a real audit.
+- Tests: `Release1084Test`, changed pins in `test_independence_rules` and `test_view_and_consult`.
+  Ceilings raised by the exact overflow: project-audit and `audit.md`.
 
 ## Rejected
 

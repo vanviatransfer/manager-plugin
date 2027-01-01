@@ -15,6 +15,9 @@ on the web.
 
 <paths to the original inputs: retro or research outputs, the owner's idea as stated>
 
+Outside the repository, open only files this brief names (a named pattern counts) or its rules files
+import; list no folder.
+
 ## Code at
 
 <origin/main SHA>. Read files with `git show <sha>:<path>`; do not check out or modify the

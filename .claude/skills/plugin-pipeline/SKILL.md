@@ -65,7 +65,9 @@ verdict lines, the details stay in their files.
 1. Save the original inputs outside the repo: retro or research outputs as produced, the owner's
    idea as stated. With a retro output, also the `docs/TODO.md` entries that wait for a retro.
    Never substitute the orchestrator's summary.
-2. Before dispatch, write the orchestrator's own view to the private notes (the "sealed view").
+2. Before dispatch, write the orchestrator's own view to the private notes (the "sealed view"). It
+   goes in a folder of its own, never one that holds the inputs, brief or answer; Stage 2 gives its
+   path first.
 3. Dispatch a fresh researcher with `consult-template.md` (next to this file): question, input
    paths, origin/main SHA, rules files. The template has no slot for the orchestrator's view.
 4. Every consult ends with a mandatory `Strongest objection:` line ("none found" plus why, if
