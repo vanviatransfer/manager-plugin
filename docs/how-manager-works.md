@@ -507,8 +507,8 @@ nothing. The line carries only paths, no instruction about the work, so it doesn
 reviewer's independence. The rules block in `AGENTS.md`/`CLAUDE.md` keeps naming the skill, never a
 path: a plugin path is machine- and version-specific.
 
-**Short-code line** (`SessionStart` on startup, resume, clear and compact; `hooks/short-code.sh`;
-every session, in a repository or not; since 1.0.77). It adds one fixed line to the main session's
+**Short-code line** (`SessionStart` on startup, resume, clear, compact and, since 1.0.78, fork;
+`hooks/short-code.sh`; every session, in a repository or not; since 1.0.77). It adds one fixed line to the main session's
 context, for code it writes itself: the least that does the job, reuse first, nothing unrequested,
 and never a check, test, error path, security, accessibility or a hot path's speed cut to save
 lines; the user's and the project's own rules win. It is a plain shell script: no Python, nothing

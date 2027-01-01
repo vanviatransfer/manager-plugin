@@ -3774,9 +3774,8 @@ class Release1012Test(unittest.TestCase):
         self.assertNotIn("disable-model-invocation", front, "model-invoked")
         description = re.search(r"^description: (.*)$", front, re.M).group(1)
         self.assertTrue(40 <= len(description.split()) <= 56, len(description.split()))
-        for words in ("offer once, in one line a yes accepts,",
-                      "Never for clear requests, small tasks, lookups, a repeat offer, or during "
-                      "a manager run."):
+        for words in ("offer it once, in one line.",  # "a yes accepts": Limits, 1.0.78
+                      "Never for clear requests, small tasks, lookups, or during a manager run."):
             self.assertIn(words, description)
         skill = " ".join(raw.split())
         for needle in ("## 1. Triage", "## 2. Look first", "## 3. Play back and reframe",
@@ -3842,7 +3841,7 @@ class Release1013Test(unittest.TestCase):
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
         self.assertIn("First run the `think-first` skill (its triage ends it at once for a clear "
                       "request; a brief this session already confirmed for the request stands in "
-                      "for it)", plan)
+                      "for it; neither when the owner now asks to be grilled)", plan)
         think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
         self.assertNotIn("manager phase", think)
         self.assertIn("(a plan written before the template's `blocked (Dn)` status)",
@@ -8128,10 +8127,7 @@ class Release1077Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.77")
-        self.pinned(('<img alt="version 1.0.77" '
-                     'src="https://img.shields.io/badge/version-1.0.77-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1078Test
         todo = self.read("docs", "TODO.md")
         entry = "### 197. Short-code rules for every role that writes code (1.0.77)"
         self.pinned((entry, "This reopens 1.0.7's choice to leave that file unchanged",
@@ -8169,6 +8165,73 @@ class Release1077Test(unittest.TestCase):
                      "dependency or scaffolding the plan doesn't need; no denser lines or slower "
                      "hot path.",),
                     self.read(SKILLS, "manager", "references", "implementer-brief.md"))
+
+
+class Release1078Test(unittest.TestCase):
+    """1.0.78: think-first also runs as an interview the user asks for, without a round limit; the
+    unasked way stays as it was. The short-code line's `fork` source is in test_short_code.py,
+    living-plan's clause in Release1013Test."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def part(self, start, end):
+        text = self.read(SKILLS, "think-first", "SKILL.md")
+        return text[text.index(start):text.index(end)]
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.78")
+        self.pinned(('<img alt="version 1.0.78" '
+                     'src="https://img.shields.io/badge/version-1.0.78-blue">',
+                     "Asked to, it questions you on an idea or a finished plan. |"),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 198. think-first: an interview on request, without a round limit (1.0.78)"
+        self.pinned((entry, "This narrows entry 55's refusal of exhaustive interviewing to sessions "
+                     "nobody asked for"), todo)
+        self.assertLess(todo.index("### 197. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("Since 1.0.78 you can also ask to be questioned on an idea or a finished plan "
+                     "(\"grill me\", \"beni sorgula\"): it starts at once, has no round limit",),
+                    self.read("docs", "skills.md"))
+
+    def test_description(self):
+        self.pinned(("description: Use when the user asks to be grilled (\"beni sorgula\") on an "
+                     "idea or plan (start now), or for open-ended work they cannot fully state "
+                     "(a vague goal, a fuzzy feature, \"help me figure out what I want\"); offer "
+                     "it once, in one line. Never for clear requests,",), self.part("---", "# Think first"))
+
+    def test_asked_for_goes_on_before_the_clear_request_stops(self):
+        self.pinned(("sort it: - **Asked for** (\"grill me\", \"beni sorgula\", \"planımı "
+                     "sorgula\"; an idea or a finished plan; a yes to this skill's offer is "
+                     "not this): go on, even when it is clear. Question what a plan assumes, "
+                     "leaves out or contradicts; do not edit it. Say they can stop any time. A "
+                     "stop always wins: go straight to step 6, put what is unsettled under Open, "
+                     "and ask nothing before step 7's question. - **Clear**",), self.part("## 1. ", "## 2. "))
+
+    def test_rounds(self):
+        self.pinned((
+            "At most 2 rounds. A hard-to-reverse",
+            "ask again. The rest of this step holds only when asked for (step 1). No round limit: "
+            "rounds go on until nothing that matters is open or the user says stop; state obvious "
+            "defaults, don't ask them. Before the next round, look up facts the answers raised. An "
+            "answer that settles nothing, or conflicts with an earlier one or a found fact: say so "
+            "and ask once more, even after the last round but never after a stop; still unsettled, "
+            "it goes under Open. "
+            "Differing from your recommendation is no conflict: record the user's answer."),
+            self.part("## 4. ", "## 5. "))
+
+    def test_approaches_end_and_limits(self):
+        self.pinned(("Asked for: skip the upgrades, and the approaches unless that is open. In one "
+                     "call:",), self.part("## 5. ", "## 6. "))
+        self.pinned(("Asked for, with no task to start: the first choice is \"this is right\" in "
+                     "place of \"commit and start\", and starts nothing.",), self.part("## 7. ", "## 8. "))
+        self.pinned(("- At most 2 option rounds plus step 5 and step 7, unless asked for; stop "
+                     "early when nothing that matters is open. - Unless asked for, never for a "
+                     "clear request, a small task or a lookup. An offer is one line a yes accepts, "
+                     "never made twice for the same request. Never during a manager run.",),
+                    self.part("## Limits", "- If the brief still holds"))
 
 
 if __name__ == "__main__":

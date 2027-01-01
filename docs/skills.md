@@ -239,7 +239,10 @@ A Claude Code plugin with twelve skills:
   pick from, and splits the work into 2-6 goals with a done check each. It ends with one question
   on the finished brief (commit and start / check it first / change / add context); checking it
   first runs a fresh read-only agent that looks for gaps. It asks and writes the brief; it never
-  does the task itself.
+  does the task itself. Since 1.0.78 you can also ask to be questioned on an idea or a finished plan
+  ("grill me", "beni sorgula"): it starts at once, has no round limit (it ends when nothing that
+  matters is open or you say stop) and questions a plan without editing it. With no task to start,
+  a yes at the end only confirms the brief.
 - **`project-audit`** — audits a project's rules, skills and, since 1.0.75, its auto memory (since
   1.0.37). Only you start it, by typing `/manager-plugin:project-audit [max-usd]`; never inside a
   manager run. It measures (free: sizes, `skilltrain.py`, the self-training skill's Audit steps, and

@@ -7465,6 +7465,44 @@ Each item in its smallest form.
 - Tests: `test_short_code.py`, `Release1077Test` (mutation-checked); the 1.0.76 version pin is
   relaxed. No ceiling raised.
 
+### 198. think-first: an interview on request, without a round limit (1.0.78)
+
+- **Why.** The owner asked whether `think-first` covers what Matt Pocock's MIT `grill-me` and
+  `grilling` skills do. Both texts were compared step by step, by a fresh agent and then against the
+  session's own view. On a vague wish `think-first` already did as much or more: it looks first,
+  plays the goal back and leaves a brief. Missing were: starting when the user asks for it, taking a
+  finished plan, going on past two rounds, looking up facts between rounds and a rule for answers
+  that conflict. Ideas only, no text copied; the README credit stays.
+- **On request** ("grill me", "beni sorgula", "planımı sorgula"): starts at once, also on a clear
+  idea or a finished plan, which it questions and does not edit. Rounds go on until nothing that
+  matters is open or the user says stop. Obvious defaults are stated, not asked; facts the answers
+  raise are looked up between rounds; an answer that settles nothing or conflicts is asked once
+  more, then goes under Open. After a stop nothing more is asked before the closing question. No
+  upgrades, and approaches only when that is open. With no task to start, a yes at the end starts
+  nothing.
+- **Unasked**, the steps stay as they were: offered once, at most two rounds, never for a clear
+  request. Never during a manager run, asked for or not.
+- This narrows entry 55's refusal of exhaustive interviewing to sessions nobody asked for: its
+  reasons (living-plan ends in the owner's review, a manager run is autonomous) don't cover a user
+  who asks.
+- living-plan step 1: neither the triage's early end for a clear request nor a brief already
+  confirmed replaces an interview the owner now asks for.
+- The description went from 55 to 56 words, the ceiling. Its three examples stay. Cut for the new
+  trigger: "hard or" before "open-ended work", "a yes accepts" (now in the skill's Limits), "to
+  think it through first" (now "offer it"), and "a repeat offer" ("once" says it, and Limits).
+- **Not taken:** a `grill-me` skill of its own (a second text for one job); no round limit for
+  everyone (the short default is the point of the offer); asking every open question at once (their
+  users complained about ten and more; four per round stay); dropping the brief, or starting with no
+  look at the project (both are this skill's strengths); glossary and decision files (living-plan
+  and the vault hold those).
+- **Short-code line**: its `SessionStart` entry also matches `fork`, a source of its own in the
+  official hooks page (code.claude.com/docs/en/hooks, 2027-01-01); a forked session did not get it.
+- **Not tried** in any real session: whether the spoken or Turkish request starts the skill, whether
+  "never for clear requests" in the description holds it back on a clear plan, and how a long
+  interview goes. With Pocock's skills installed, "grill me" may start either one.
+- Tests: `Release1078Test`, `test_short_code.py` (mutation-checked); the 1.0.77 version pin is
+  relaxed. No ceiling raised.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
