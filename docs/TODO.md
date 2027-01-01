@@ -7646,6 +7646,28 @@ Each item in its smallest form.
 - Tests: `Release1082Test`, the changed texts in `Release1081Test`, whose version pin is relaxed. No
   ceiling raised.
 
+### 204. think-first: its typed name starts the interview, which asks on until done (1.0.83)
+
+- **Why.** The owner found that `think-first` still did not feel like `grill-me`. In the one real
+  use found since entry 198 they had typed the skill's name after an idea. Only spoken requests
+  counted as asked for, so the short path ran: four questions in one round, then the brief, which
+  settled a name, a size limit, the exclusions and a trigger rule that nobody had put to them.
+- **Typing the skill's name** now starts the interview of entry 198, also on a clear request. A yes
+  to the session's offer, and living-plan's own use, keep the short path.
+- **Between rounds** it works out which decisions the answers opened and asks those next.
+  **Before the brief** it goes through what the brief would say; a choice that matters and was neither
+  asked nor stated as a default gets another round. Both only when asked for; after a stop, neither.
+- A second opinion was asked first, blind, then compared with the session's own view. `CLAUDE.md` at
+  the root now asks for that before every new version.
+- **Not taken:** announcing "no decision is open" before the brief (a claim, not a check); questions
+  as plain text instead of the question tool (no evidence yet; the next thing to try if a typed run
+  still feels wrong).
+- **Not tried** in a real session. In the next typed one look for a second round, and whether the
+  play-back and the "you can stop" line are seen before the questions (text before a question tool
+  call can stay hidden).
+- Tests: `Release1083Test`, the changed texts in `Release1078Test`; the 1.0.82 version pin is
+  relaxed. No ceiling raised.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
