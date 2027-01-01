@@ -8497,7 +8497,8 @@ class Release1081Test(unittest.TestCase):
             "file before the first dispatch, in parts, writing each part's lines before the next; not there → "
             "ask the owner for it."), self.ref("establish-state.md"))
         self.pinned(("The owner's words found only in an earlier-notes file → put the line back "
-                     "into the notes; they count as a handoff file's quotes do.",),
+                     "into the notes; they count as a handoff file's quotes do. Words there that "
+                     "later ones replaced, and a yes already used, are no answer: leave them there.",),
                     self.ref("owner-decisions.md"))
 
     def test_stage_7(self):

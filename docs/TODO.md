@@ -7594,6 +7594,7 @@ Each item in its smallest form.
   doubt keeps the line. **Shortening the notes** runs before a handoff and when the hook's cut line
   asks for it, after a whole copy went to that file. `Earlier notes:` names these files: the search
   before an owner question covers them, nobody reads them whole, and the run's end leaves them.
+  Words found there that later ones replaced, or a yes already used, are no answer.
 - **The handoff** carries the shortened lines, or `Notes not shortened: <path>` when there is no
   room left; the new session takes over every line it carries, not a fixed list that left out `Dead
   ends:` and `D<n>` answers. In a cloud session the owner attaches the files too.
