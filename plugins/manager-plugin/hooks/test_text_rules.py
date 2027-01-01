@@ -5529,7 +5529,7 @@ class Release1037Test(unittest.TestCase):
                      "Every path ignored → no path left.",
                      "A number typed with the command is the total cap of step 2 and the yes, never "
                      "for harness-audit. Otherwise ask once: the characters to audit, memory "
-                     "apart; what was measured, no prediction (Opus 5.6, list price: `<paths>` "
+                     "apart; measured, no prediction (Opus 5.6, list price, 2027-01: `<paths>` "
                      "4.23 to 6.00 USD for 285,000 to 457,000 characters, memory 1.43 for "
                      "12,000); the consult and its resume, unmeasured; a proposed total cap, which "
                      "a run can pass slightly and which leaves out the consult; that a no still "
@@ -8247,10 +8247,8 @@ class Release1079Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.79")
-        self.pinned(('<img alt="version 1.0.79" '
-                     'src="https://img.shields.io/badge/version-1.0.79-blue">',
-                     "the implementer fixes (a small, fully named fix: the orchestrator itself) and "
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1080Test
+        self.pinned(("the implementer fixes (a small, fully named fix: the orchestrator itself) and "
                      "a new reviewer re-reviews (a small fix may get a short check by the reviewer "
                      "that refused it), until",
                      "A small fix after a refusal may get a short check, at its own exact "
@@ -8284,14 +8282,16 @@ class Release1079Test(unittest.TestCase):
             "migration, dependency, lockfile, CI or security file, no project rules file "
             "(`establish-state.md`, item 3), nothing under `.claude/`; the implementer has "
             "returned, its checkout clean, at the candidate on the PR's branch, no other "
-            "agent in it; not the third or later fix round, nor right after your own. First "
+            "agent in it; the candidate contains the default head (fetch first); "
+            "not the third or later fix round, nor right after your own. First "
             "a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. Make the "
             "shortest change that fixes it, reusing what is there, with Edit; at most one "
             "targeted test under a minute; commit; with a code map, its build and check as "
             "in `implementer-brief.md` step 5; push. At once the closing line `Own fix "
             "<phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check** if it "
-            "fits). It counts as a fix round. Any surprise → undo only your uncommitted "
-            "edits, write `Own fix <phase> r<k>: undone`, only then send the implementer. "
+            "fits). It counts as a fix round. Any surprise → take back only your uncommitted "
+            "edits and, while the PR's head is still `from <sha>` (fetch), your own commit "
+            "above it; write `Own fix <phase> r<k>: undone`, only then send the implementer. "
             "After a pushed one, its next message adds `<files> changed at <sha>: re-read "
             "them`.",),
             self.ref("dispatch.md"))
@@ -8339,8 +8339,9 @@ class Release1079Test(unittest.TestCase):
             "review's `Not checked` still counts; CHANGES REQUIRED is a fix round, and the "
             "next review is full. `FULL REVIEW` is no verdict and no ledger round: dispatch "
             "a new reviewer. Default moved → integrate, as 4a says. After a compaction, a "
-            "`Short check` line without its answer → a new reviewer, full review, whatever "
-            "the old one still returns.",
+            "`Short check` line without its answer → once the old reviewer "
+            "has ended (stop it if it still runs), a new reviewer, full review, with `-full` "
+            "before `-review.md` in its path; the old one's answer no longer counts.",
             "round always gets a reviewer: a fresh one or a **Short check** (below);",
             "A **Short check** posts the normal `round <k>` line, with one more line in the "
             "same comment: `Short check: <reviewed>..<candidate>; full review at "
@@ -8381,7 +8382,8 @@ class Release1079Test(unittest.TestCase):
                      "Only once after a full review: when it refuses, the next review is a full "
                      "one by a new reviewer.", "reviewed at its exact SHA, by a new reviewer or a "
                      "**Short check**.", "- **Own small fix (1.0.79):**",
-                     "CI, security or project rules file, nothing under `.claude/`). Never as the "
+                     "CI, security or project rules file, nothing under `.claude/`), and the "
+                     "candidate contains the default head. Never as the "
                      "third or a later fix round, nor right after one of its own. Two notes lines,",
                      "go to an agent, except an **Own small fix**'s one targeted test."),
                     works)
@@ -8394,6 +8396,35 @@ class Release1079Test(unittest.TestCase):
                      "Tool-restricted",), self.read(AGENTS, "worker.md"))
         self.pinned(("(not one the session can finish in a few calls: since 1.0.79 the worker's "
                      "description says so)",), self.read("docs", "how-manager-works.md"))
+
+
+class Release1080Test(unittest.TestCase):
+    """1.0.80: six corrections after the audits of 1.0.79. The own small fix's and the short check's
+    are pinned in Release1079Test, which holds both rules whole."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.80")
+        self.pinned(('<img alt="version 1.0.80" '
+                     'src="https://img.shields.io/badge/version-1.0.80-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 201. Six small corrections after the audits of 1.0.79 (1.0.80)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 200. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_living_plan_keeps_the_stop(self):
+        self.pinned(("unless its answers cover it); after the owner's stop ask none of these: what "
+                     "is open goes to step 4, as defaults or open decisions.",),
+                    self.read(SKILLS, "living-plan", "SKILL.md"))
+
+    def test_the_critic_drops_no_open_item(self):
+        self.pinned(("then `Ideas`. Shorten lines, never drop an open item.",),
+                    self.read(SKILLS, "final-check", "references", "critic-brief.md"))
 
 
 if __name__ == "__main__":

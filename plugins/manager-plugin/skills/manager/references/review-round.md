@@ -113,7 +113,8 @@ Its answer ends the notes line (`: <verdict | FULL REVIEW>`). Check a verdict as
 lands pinned to the candidate, the full review's `Not checked` still counts; CHANGES REQUIRED is a
 fix round, and the next review is full. `FULL REVIEW` is no verdict and no ledger round: dispatch a
 new reviewer. Default moved → integrate, as 4a says. After a compaction, a `Short check` line
-without its answer → a new reviewer, full review, whatever the old one still returns.
+without its answer → once the old reviewer has ended (stop it if it still runs), a new reviewer,
+full review, with `-full` before `-review.md` in its path; the old one's answer no longer counts.
 
 ## The verdict
 

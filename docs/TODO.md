@@ -537,8 +537,8 @@
   review." Trigger: a run on a request with several PRs starts only after one was merged.
 - Narrow research, `critic-brief.md`, Check 3: "Measure by the owner's words, not by a researcher's
   brief." Trigger: a critic accepts a limit that only a researcher's brief set.
-- The 450 words, `critic-brief.md`, Answer: "Shorten lines, never drop an open item." Trigger: an
-  answer on the shipped brief leaves out an open item to keep the limit.
+- The 450 words, `critic-brief.md`, Answer: "Shorten lines, never drop an open item." Added in
+  1.0.80 (entry 201), before its trigger.
 - One part, `critic-brief.md`, Inputs: "- Part to check: <the user's words for it; judge only that
   part; or all>" (1.0.65). By reading: no field names the part of a typed part check, so the critic
   may list the other parts as open; not seen in a run. Trigger: the next `final-check` release after
@@ -7560,6 +7560,25 @@ Each item in its smallest form.
   PASS, so no fix is checked. Their expected results stand.
 - **Not tried** in any run.
 - Tests: `Release1079Test`, `test_record_row.py` (mutation-checked). No ceiling raised.
+
+### 201. Six small corrections after the audits of 1.0.79 (1.0.80)
+
+- **Own small fix** starts only on a candidate that contains the default head, as the short check
+  asks; without it the fix was followed by an integration and a full review, and saved nothing.
+- **A surprise after the own commit but before the push**: that commit is taken back too. It was
+  recorded `undone` and stayed in the checkout, where a later agent without a report stopped the run.
+- **A short check lost to a compaction**: the old reviewer ends first, and the new review has a path
+  of its own, so that the old one cannot write over it.
+- **living-plan** asks nothing more after the owner stopped an interview they had asked for; it went
+  on with the open items and the trap question.
+- **final-check's critic**: "Shorten lines, never drop an open item." beside its 450 words.
+- **project-audit's measured costs** carry their date.
+- From the release's last review, its text audit and `/doctor prompt-audit`; found by reading, not
+  seen in a run.
+- **Not taken from `/doctor prompt-audit`:** dropping the word limits of the research and consult
+  briefs, short validation outside a phase by the orchestrator (a wider rule than the owner's small
+  fixes, unmeasured), fewer fresh agents per phase, the interim-message lines, the item limits.
+- Tests: `Release1080Test`; the 1.0.79 version pin is relaxed. No ceiling raised.
 
 ## Rejected
 

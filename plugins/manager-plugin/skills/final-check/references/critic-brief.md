@@ -47,4 +47,4 @@ a rule". No praise, no style remarks. Say so plainly if nothing is open.
 Answer in at most 450 words, in your final message (no file): `Open: <n>` on the first line, then
 the open items, worst first, each with the words of the request or the finding it comes from and the
 place you looked; then `Still to come`, one short line for each such part (not counted in `Open`);
-then `Can't tell`, then `Ideas`.
+then `Can't tell`, then `Ideas`. Shorten lines, never drop an open item.

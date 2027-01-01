@@ -196,14 +196,15 @@ change for every blocker; none is behavioural (needs a reproduction or new test)
 deleted lines in 2 files (generated code-map pages not counted), about 8 requests; `Risk: standard`;
 no migration, dependency, lockfile, CI or security file, no project rules file
 (`establish-state.md`, item 3), nothing under `.claude/`; the implementer has returned, its checkout
-clean, at the candidate on the PR's branch, no other agent in it; not the third or later fix round,
-nor right after your own. First a notes line `Own fix <phase> r<k>: from <sha>, files <paths>`. Make
-the shortest change that fixes it, reusing what is there, with Edit; at most one targeted test under
-a minute; commit; with a code map, its build and check as in `implementer-brief.md` step 5; push. At
-once the closing line `Own fix <phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check**
-if it fits). It counts as a fix round. Any surprise → undo only your uncommitted edits, write `Own
-fix <phase> r<k>: undone`, only then send the implementer. After a pushed one, its next message adds
-`<files> changed at <sha>: re-read them`.
+clean, at the candidate on the PR's branch, no other agent in it; the candidate contains the default
+head (fetch first); not the third or later fix round, nor right after your own. First a notes line
+`Own fix <phase> r<k>: from <sha>, files <paths>`. Make the shortest change that fixes it, reusing
+what is there, with Edit; at most one targeted test under a minute; commit; with a code map, its
+build and check as in `implementer-brief.md` step 5; push. At once the closing line `Own fix <phase>
+r<k>: pushed <sha>`, then step 2 and step 3 (**Short check** if it fits). It counts as a fix round.
+Any surprise → take back only your uncommitted edits and, while the PR's head is still `from <sha>`
+(fetch), your own commit above it; write `Own fix <phase> r<k>: undone`, only then send the
+implementer. After a pushed one, its next message adds `<files> changed at <sha>: re-read them`.
 
 After a compaction, only an `Own fix` line without its closing line matters; the first that fits:
 1. the PR's head is past its `from <sha>` by your commits alone, in its files and map pages only →
