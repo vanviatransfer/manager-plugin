@@ -241,9 +241,10 @@ leaving out only what **Notes are state, not a log** lets go; left any out → t
 each part's lines before the next; not there → ask the owner for it. Any file taken over in parts:
 first write `Taking over: <path>, done to line 0` as the notes' first line, raise the number once a
 part's lines are written, and remove it only after the last part; found after a compaction → go on
-after that line. A line set since the takeover began wins over the file's older one. A handoff
-before the last part carries the `Taking over:` line (cloud: the owner also gets that file, to
-attach), and the new session goes on with the file in the same way. `${CLAUDE_SESSION_ID}`
+after that line (no number → from the start). A line set since the takeover began ends with `(new)`
+until the last part, and wins over the file's older one. A handoff before the last part carries the
+`Taking over:` line (cloud: the owner also gets that file, to attach), and the new session goes on
+with the file in the same way. `${CLAUDE_SESSION_ID}`
 in these paths is the literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a
 compaction, the file name in the `~/.claude/manager-runs/active/<id>` path the compaction hook
 prints; neither available → invoke the manager skill again for the substituted id, once per
@@ -266,20 +267,22 @@ Always stay: an `Owner standing:` line, a refusal, `Dead ends:`, an open questio
 unfinished work, and a line the final report or another rule still reads (`Plugin version:`,
 `Assumed`, `Light range:`, a phase's risks or deviations, notes carried forward). Unsure → it stays.
 One line `Earlier notes: <path>, …` names the `-done.md` files, earlier sessions' included: search
-them for a word, never read them whole. The run's end leaves them, and before it removes the notes
-file it adds to the end of `<session id>-done.md` a line `Run <id> ended` and under it the `Owner
-standing:` and `Earlier notes:` lines; a later run in this session takes them from under the last
-such line, and names that file in its own `Earlier notes:`.
+them for a word, never read them whole. The run's end leaves them, removes an unfinished
+`<session id>-new.md`, and before it removes the notes file it adds to the end of `<session
+id>-done.md` a line `Run <id> ended` and under it the `Owner standing:` and `Earlier notes:` lines;
+a later run in this session takes them from under the last such line, and names that file in its own
+`Earlier notes:`.
 
 **Shortening the notes.** Before a handoff, and after a compaction whose hook line says the notes
 were cut (a `Taking over:` line there → finish that first): append the whole notes file to
 `<session id>-done.md` with the shell, then read that copy in parts and write it anew by the rule
 above, the owner's words unchanged, to `<session id>-new.md`. Its first line, `Copy: lines <a> to
 <b>, done to <n>`, is raised once a part's lines are written. A line set or changed meanwhile goes
-into both the notes file and the new one, and wins over the copy's older one. Only after the last
-part does the new file, without that first line, replace the notes file; found unfinished → go on
-after line `<n>`, with no second copy. No room left for that before a handoff → leave the notes file
-as it is; the handoff holds `Notes not shortened: <path>` instead of its lines.
+into both the notes file and the new one, ends with `(new)` in the new one until the last part, and
+wins over the copy's older one. Only after the last part does the new file, without that first line,
+replace the notes file; found unfinished → go on after line `<n>`, with no second copy. No room left
+for that before a handoff → remove the new file and leave the notes file as it is; the handoff holds
+`Notes not shortened: <path>` instead of its lines.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's

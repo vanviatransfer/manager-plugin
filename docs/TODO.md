@@ -7630,6 +7630,9 @@ Each item in its smallest form.
   zero might never end.
 - **The run's end** copies the `Owner standing:` and `Earlier notes:` lines to `-done.md` before the
   notes file goes, for a later run in the same session.
+- A line set meanwhile ends with `(new)` until the last part, so that a compaction does not hide
+  which value is the later one. A shortening given up, and the run's end, remove the unfinished
+  file: found later, it would have replaced newer notes.
 - **A cloud handoff** in the middle of a takeover also gives the owner the file still being read.
 - **Stage 7** states the time limit of plain `/doctor`.
 - From the last review and the text audit of 1.0.81; no such loss was seen in a run.

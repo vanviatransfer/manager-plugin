@@ -2023,8 +2023,8 @@ class Release0984Test(unittest.TestCase):
                       "lines verbatim from `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` "
                       "(the new session won't read it by itself), after the manager's "
                       "`references/establish-state.md`, **Shortening the notes** (cloud: also give "
-                      "the owner the files `Earlier notes:` names, and a file left unshortened, to "
-                      "attach with the handoff; no such tool → copy the notes lines verbatim), or, "
+                      "the owner the files `Earlier notes:` and `Taking over:` name, and one left "
+                      "unshortened, to attach with it; no such tool → copy the lines verbatim), or, "
                       "with no id or no such "
                       "file, as last stated in this conversation, marked `ONLY HERE` except open "
                       "questions; phase in flight", self.handoff)
@@ -8478,7 +8478,8 @@ class Release1081Test(unittest.TestCase):
             "reads (`Plugin version:`, `Assumed`, `Light range:`, a phase's risks or deviations, "
             "notes carried forward). Unsure → it stays. One line `Earlier notes: <path>, …` names "
             "the `-done.md` files, earlier sessions' included: search them for a word, never read "
-            "them whole. The run's end leaves them, and before it removes the notes file it adds to "
+            "them whole. The run's end leaves them, removes an unfinished `<session "
+            "id>-new.md`, and before it removes the notes file it adds to "
             "the end of `<session id>-done.md` a line `Run <id> ended` and under it the `Owner "
             "standing:` and `Earlier notes:` lines; a later run in this session takes them from "
             "under the last such line, and names that file in its own `Earlier notes:`.",
@@ -8494,10 +8495,12 @@ class Release1081Test(unittest.TestCase):
             "parts and write it anew by the rule above, the owner's words unchanged, to `<session "
             "id>-new.md`. Its first line, `Copy: lines <a> to <b>, done to <n>`, is raised once a "
             "part's lines are written. A line set or changed meanwhile goes into both the notes "
-            "file and the new one, and wins over the copy's older one. Only after the last part "
+            "file and the new one, ends with `(new)` in the new one until the last part, and wins "
+            "over the copy's older one. Only after the last part "
             "does the new file, without that first line, replace the notes file; found unfinished "
             "→ go on after line `<n>`, with no second copy. No room left for that before a handoff "
-            "→ leave the notes file as it is; the handoff holds `Notes not shortened: <path>` "
+            "→ remove the new file and leave the notes file as it is; the handoff holds `Notes not "
+            "shortened: <path>` "
             "instead of its lines.",
             "left any out → the file's path joins `Earlier notes:`, as does an attached "
             "`-done.md`, each by its path here. `Notes not shortened: <path>` → the same with that "
@@ -8505,7 +8508,8 @@ class Release1081Test(unittest.TestCase):
             "ask the owner for it. Any file taken over in parts: first write `Taking over: <path>, "
             "done to line 0` as the notes' first line, raise the number once a part's lines are "
             "written, and remove it only after the last part; found after a compaction → go on "
-            "after that line. A line set since the takeover began wins over the file's older one. "
+            "after that line (no number → from the start). A line set since the takeover began ends "
+            "with `(new)` until the last part, and wins over the file's older one. "
             "A handoff before the last part carries the `Taking over:` line (cloud: the owner also "
             "gets that file, to attach), and the new session goes on with the file in the same way."), self.ref("establish-state.md"))
         self.pinned(("no second copy (notes not shortened → write them out here).",),

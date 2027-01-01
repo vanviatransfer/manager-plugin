@@ -79,8 +79,8 @@ No secrets, tokens or passwords. Write it in English, quoting the owner's words 
   verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session won't read it by itself),
   after the manager's `references/establish-state.md`, **Shortening the notes** (cloud: also give
-  the owner the files `Earlier notes:` names, and a file left unshortened, to attach with the
-  handoff; no such tool → copy the notes lines verbatim), or, with no id or no such file, as last
+  the owner the files `Earlier notes:` and `Taking over:` name, and one left unshortened, to attach
+  with it; no such tool → copy the lines verbatim), or, with no id or no such file, as last
   stated in this conversation, marked `ONLY HERE` except open questions; phase in flight (PR, head
   SHA, review round, latest verdict, blockers); answered decisions and merge approvals (lines as
   above); each session-check recommendation and bracketed model-strategy item (vault, code map,
