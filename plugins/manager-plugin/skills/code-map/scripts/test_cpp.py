@@ -966,6 +966,9 @@ class MakerMacroTest(RepoCase):
                        "#define MAKE(a, b) void Host::a()\n",         # a member of a fixed class
                        "#define MAKE(a, b) a(b)\n",                   # no return type
                        "#define MAKE(a, b) INNER_(a, b, Base)\n",
+                       "#define MAKE(a, b) return a()\n",
+                       "#define MAKE(a, b) int x = a()\n",
+                       "#define MAKE(a, b) void a() && b()\n",
                        "#define MAKE(a, b) void a();\n",              # complete before the body
                        "#define MAKE (a, b) void a()\n"):             # object-like
             self.assertEqual(self.made(define), [], define)
@@ -988,7 +991,8 @@ class MakerMacroTest(RepoCase):
                      self.made(own, other + use), self.made(own, use, other)):
             self.assertEqual(made, [])
         for plain in ("#define TEST BENCH\n", "#define TEST\n", "#define TEST (a) b\n",
-                      "#ifndef TEST\n#define TEST\n#endif\n"):  # an alias or an empty one
+                      "#ifndef TEST\n#define TEST\n#endif\n",
+                      "#if 0\n#elifdef Y\n#define TEST BENCH\n#endif\n"):  # an alias or none
             for made in (self.made(own, plain + use), self.made(own, use, plain),
                          self.made(own + plain, use), self.made(plain + own, use)):
                 self.assertEqual(made, [], plain)
@@ -1003,7 +1007,10 @@ class MakerMacroTest(RepoCase):
         codemap.CppFile("m.h", "".join("#define M%d(a) void a()\n" % n for n in range(20000)))
         for body in ("a" * 1000000, "a " * 500000, "a<" * 500000, "f(" * 500000, "a::" * 333333):
             codemap.CppFile("m.h", "#define MAKE(a) %s a()\n" % body)
-        codemap.CppFile("m.h", ("#define MAKE(a) %s a()\n" % ("a::" * 90)) * 500)
+        for body in ("a::" * 90 + " a()", "f(a)" + " && HAS_X" * 28 + " && g(a)",
+                     "void a()" + " && X" * 40 + " ?", "void a()" + " &&" * 90 + " ?"):
+            codemap.CppFile("m.h", ("#define MAKE(a) %s\n" % body) * 500)
+            codemap.CppFile("m.cpp", "%s {}\n" % body)
         uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
         self.assertEqual(len(self.made("#define MAKE(name) void name()\n", uses)), 20000)
         self.assertLess(time.perf_counter() - t, 30.0)

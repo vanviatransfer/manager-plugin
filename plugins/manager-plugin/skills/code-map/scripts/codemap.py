@@ -456,6 +456,7 @@ C_BRACES = re.compile(r"[{}]")
 C_API = re.compile(r"\b[A-Z][A-Z0-9_]*_API\b")  # `class MYGAME_API AMyActor`
 C_WRAPPED_TYPE = re.compile(r"\s*([A-Z][A-Z0-9_]*)\s*\((?=[^()]*\)\s*[A-Za-z_~][^()]*\()")
 C_HEAD_LINES = 40  # a declaration longer than this is not classified (the parse lost sync)
+C_MAKER_HEAD = re.compile(r"([\w\s:<>,*&\[\]]*[\s>*&\]])([A-Za-z_]\w*)\s*$")
 C_MAKER_TAIL = 300  # characters; a macro's last declarator longer than this is not read
 UE_TAGGED = ("UCLASS", "USTRUCT", "UENUM", "UINTERFACE", "UFUNCTION", "UPROPERTY", "UDELEGATE")
 UE_EXPOSED = re.compile(r"\b(Blueprint\w*|Exec|Server|Client|NetMulticast|CallInEditor|"
@@ -497,7 +498,7 @@ C_ENUM = re.compile(r"^(typedef\s+)?enum\b\s*(class\b|struct\b)?\s*(?:\[\[.*?\]\
                     r"([A-Za-z_]\w*)?\s*(?::\s*[\w:\s]+)?$", re.S)
 C_PARENS = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"  # up to three levels deep
 C_TAIL_WORDS = (  # `\b` after each word: a macro is one word, never split (no backtracking)
-    r"(?:(?:const|volatile|noexcept|override|final|mutable|try)\b|&&|&|"
+    r"(?:(?:const|volatile|noexcept|override|final|mutable|try)\b|&&?(?!&)|"
     r"(?:throw|noexcept|asm)\s*%s|"
     r"_[A-Za-z_]\w*\b(?:\s*%s)?|\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]*\b(?:\s*%s)?)"
     % (C_PARENS, C_PARENS, C_PARENS))
@@ -805,16 +806,22 @@ def c_maker(text):
     """(number of parameters, negative when the last is variadic; the index of the one that names
     the function whose body follows the macro's call, or None) of a function-like `#define`.
     `text`: what follows the macro's `(`, as in `name) static void name(); static void name()`:
-    only what follows the last `;`, `{` or `}` is read."""
+    only what follows the last `;`, `{` or `}` is read, and without the declaration patterns:
+    they are for declarations, and this text can be any expression."""
     params, _, body = text.partition(")")
     params = [p.strip() for p in params.split(",")]
     count = -len(params) if params[-1].endswith("...") else len(params)
     tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
     if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
         return count, None
-    fn = c_function(tail, "{")
-    return count, params.index(fn[1]) if (
-        fn and fn[2] and not fn[0] and fn[1] in params) else None
+    open_ = tail.find("(")
+    close = c_close(tail, open_, "(", ")") if open_ > 0 else -1
+    head = C_MAKER_HEAD.match(tail[:max(open_, 0)])  # the return type, then the name
+    if close < 0 or not head or head.group(2) not in params or not set(
+            tail[close + 1:].split()) <= {"const", "noexcept", "override", "final"}:
+        return count, None
+    words = C_IDENT.findall(head.group(1))
+    return count, None if not words or words[0] in C_KEYWORDS else params.index(head.group(2))
 
 
 def add_maker(found, macro, count, index):
@@ -909,7 +916,7 @@ class CppFile:
                 on = value is not False or word != "if"
                 frames.append({"all": on, "first": on, "taken": on,
                                "one": word == "if" and value is True})
-            elif word in ("elif", "else") and frames:
+            elif word in ("elif", "elifdef", "elifndef", "else") and frames:
                 f = frames[-1]
                 on = not (word == "elif" and value is False)
                 f["all"] = on and not f["one"]
@@ -1461,6 +1468,9 @@ class CppIncludes:
         """The one tracked file `spec` names from the include folders of the nearest `.vcxproj`
         at or above `here` (each matching one folder, ignoring case), or None."""
         d, name = here, spec.replace("\\", "/").strip()
+        last = name.rpartition("/")[2]
+        if last not in self.ends and not (wide and last in self.gends):
+            return None  # no file so named: no folder to try
         while d not in self.projects and d:
             d = posixpath.dirname(d)
         if (d, wide) not in self.usable:  # once a project: [(folder, whether it is a guess)]
