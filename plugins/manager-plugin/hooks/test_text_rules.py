@@ -3774,9 +3774,8 @@ class Release1012Test(unittest.TestCase):
         self.assertNotIn("disable-model-invocation", front, "model-invoked")
         description = re.search(r"^description: (.*)$", front, re.M).group(1)
         self.assertTrue(40 <= len(description.split()) <= 56, len(description.split()))
-        for words in ("offer once, in one line a yes accepts,",
-                      "Never for clear requests, small tasks, lookups, a repeat offer, or during "
-                      "a manager run."):
+        for words in ("offer it once, in one line.",  # "a yes accepts": Limits, 1.0.78
+                      "Never for clear requests, small tasks, lookups, or during a manager run."):
             self.assertIn(words, description)
         skill = " ".join(raw.split())
         for needle in ("## 1. Triage", "## 2. Look first", "## 3. Play back and reframe",
@@ -3841,8 +3840,8 @@ class Release1013Test(unittest.TestCase):
                       manager_texts()["brief-owner-choice.md"])
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
         self.assertIn("First run the `think-first` skill (its triage ends it at once for a clear "
-                      "request, unless the owner asked to be grilled; a brief this session already "
-                      "confirmed for the request stands in for it)", plan)
+                      "request; a brief this session already confirmed for the request stands in "
+                      "for it; neither when the owner now asks to be grilled)", plan)
         think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
         self.assertNotIn("manager phase", think)
         self.assertIn("(a plan written before the template's `blocked (Dn)` status)",
@@ -8199,35 +8198,39 @@ class Release1078Test(unittest.TestCase):
 
     def test_description(self):
         self.pinned(("description: Use when the user asks to be grilled (\"beni sorgula\") on an "
-                     "idea or plan (start at once), or for hard or open-ended work they cannot "
-                     "fully state (vague goal); offer once, in one line a yes accepts, to think "
-                     "first. Never for clear requests,",), self.part("---", "# Think first"))
+                     "idea or plan (start now), or for open-ended work they cannot fully state "
+                     "(a vague goal, a fuzzy feature, \"help me figure out what I want\"); offer "
+                     "it once, in one line. Never for clear requests,",), self.part("---", "# Think first"))
 
     def test_asked_for_goes_on_before_the_clear_request_stops(self):
         self.pinned(("sort it: - **Asked for** (\"grill me\", \"beni sorgula\", \"planımı "
-                     "sorgula\"; an idea or a finished plan): go on, even when it is clear. Say "
-                     "they can stop any time. Question what a plan assumes, leaves out or "
-                     "contradicts; do not edit it. - **Clear**",), self.part("## 1. ", "## 2. "))
+                     "sorgula\"; an idea or a finished plan; a yes to this skill's offer is "
+                     "not this): go on, even when it is clear. Question what a plan assumes, "
+                     "leaves out or contradicts; do not edit it. Say they can stop any time. A "
+                     "stop always wins: go straight to step 6, put what is unsettled under Open, "
+                     "and ask nothing before step 7's question. - **Clear**",), self.part("## 1. ", "## 2. "))
 
     def test_rounds(self):
         self.pinned((
-            "At most 2 rounds. Asked for (step 1): rounds go on until nothing that matters is open "
-            "or the user says stop; state obvious defaults, don't ask them. A hard-to-reverse",
-            "When asked for: before the next round, look up facts the answers raised. An answer "
-            "that settles nothing, or conflicts with an earlier one or a found fact: say so and "
-            "ask once more, even after the last round; still unsettled, it goes under Open. "
+            "At most 2 rounds. A hard-to-reverse",
+            "ask again. The rest of this step holds only when asked for (step 1). No round limit: "
+            "rounds go on until nothing that matters is open or the user says stop; state obvious "
+            "defaults, don't ask them. Before the next round, look up facts the answers raised. An "
+            "answer that settles nothing, or conflicts with an earlier one or a found fact: say so "
+            "and ask once more, even after the last round but never after a stop; still unsettled, "
+            "it goes under Open. "
             "Differing from your recommendation is no conflict: record the user's answer."),
             self.part("## 4. ", "## 5. "))
 
     def test_approaches_end_and_limits(self):
         self.pinned(("Asked for: skip the upgrades, and the approaches unless that is open. In one "
                      "call:",), self.part("## 5. ", "## 6. "))
-        self.pinned(("With no task to start, the first choice is \"this is right\" and starts "
-                     "nothing.",), self.part("## 7. ", "## 8. "))
+        self.pinned(("Asked for, with no task to start: the first choice is \"this is right\" in "
+                     "place of \"commit and start\", and starts nothing.",), self.part("## 7. ", "## 8. "))
         self.pinned(("- At most 2 option rounds plus step 5 and step 7, unless asked for; stop "
                      "early when nothing that matters is open. - Unless asked for, never for a "
-                     "clear request, a small task or a lookup; never offered twice for the same "
-                     "request, and never during a manager run.",),
+                     "clear request, a small task or a lookup. An offer is one line a yes accepts, "
+                     "never made twice for the same request. Never during a manager run.",),
                     self.part("## Limits", "- If the brief still holds"))
 
 

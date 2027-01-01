@@ -7476,17 +7476,20 @@ Each item in its smallest form.
 - **On request** ("grill me", "beni sorgula", "planımı sorgula"): starts at once, also on a clear
   idea or a finished plan, which it questions and does not edit. Rounds go on until nothing that
   matters is open or the user says stop. Obvious defaults are stated, not asked; facts the answers
-  raise are looked up between rounds; an answer that settles nothing or conflicts is asked once more,
-  then goes under Open. No upgrades, and approaches only when that is open. With no task to start, a
-  yes at the end starts nothing.
-- **Unasked**, nothing changes: offered once, at most two rounds, never for a clear request. Never
-  during a manager run, asked for or not.
+  raise are looked up between rounds; an answer that settles nothing or conflicts is asked once
+  more, then goes under Open. After a stop nothing more is asked before the closing question. No
+  upgrades, and approaches only when that is open. With no task to start, a yes at the end starts
+  nothing.
+- **Unasked**, the steps stay as they were: offered once, at most two rounds, never for a clear
+  request. Never during a manager run, asked for or not.
 - This narrows entry 55's refusal of exhaustive interviewing to sessions nobody asked for: its
   reasons (living-plan ends in the owner's review, a manager run is autonomous) don't cover a user
   who asks.
-- living-plan step 1 says the triage ends at once for a clear request "unless the owner asked to be
-  grilled". The description stays at 56 words; "(a vague goal)" and "to think it through" were
-  shortened for the trigger "beni sorgula".
+- living-plan step 1: neither the triage's early end for a clear request nor a brief already
+  confirmed replaces an interview the owner now asks for.
+- The description went from 55 to 56 words, the ceiling. Its three examples stay. Cut for the new
+  trigger: "hard or" before "open-ended work", "a yes accepts" (now in the skill's Limits), "to
+  think it through first" (now "offer it"), and "a repeat offer" ("once" says it, and Limits).
 - **Not taken:** a `grill-me` skill of its own (a second text for one job); no round limit for
   everyone (the short default is the point of the offer); asking every open question at once (their
   users complained about ten and more; four per round stay); dropping the brief, or starting with no
