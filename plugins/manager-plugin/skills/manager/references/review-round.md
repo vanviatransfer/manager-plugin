@@ -89,7 +89,8 @@ refused the candidate checks the fix, in place of a new one, when all hold:
 - `Risk: standard`; its review file names place and change for every blocker; none is behavioural
   (needs a reproduction or new test);
 - `<reviewed>` is an ancestor of `<candidate>`; their `git diff --numstat` shows at most 20 added +
-  deleted lines in 2 files, no `-` row, only at those places;
+  deleted lines in 2 files, no `-` row, only at those places (generated code-map pages
+  not counted);
 - no file an **Own small fix** excludes; no plan line on objective, scope, `Depends on`, risk,
   acceptance or validation;
 - the candidate contains the default head; not the third or a later fix round;

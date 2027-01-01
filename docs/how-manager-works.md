@@ -65,7 +65,7 @@ against run records, not measurements):
   round, and its result is reviewed at its exact SHA, by a new reviewer or a **Short check**.
 - **Short check (1.0.79):** the reviewer that refused a candidate may check the fix itself, in place
   of a new full review: `Risk: standard`, place and change named for every blocker, none needs a
-  reproduction or a new test, at most 20 added + deleted lines in 2 files only at those places, no
+  reproduction or a new test, at most 20 added + deleted lines in 2 files only at those places (map pages not counted), no
   file an **Own small fix** excludes, same base, the default head contained, not the third or a
   later fix round, and its context small or warm enough to resume. It reads the fix and what it
   touches, runs the whole required validation at the new candidate and gives a verdict for that SHA;
