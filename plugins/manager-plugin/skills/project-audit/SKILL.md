@@ -25,7 +25,7 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
   only) and `.claude/{rules,skills,agents,commands}`, where they exist here or at the SHA; never
   `.claude/` whole.
 - No path left → skip the check below and the `<paths>` run, and the consult unless harness-audit
-  has findings; say so in the report.
+  has findings.
 - Check them with `git diff --stat <SHA> -- <paths>` (committed differences too) and `git status
   --ignored -- <paths>`: git-ignored files are left out and named in the report as not audited (a
   folder that holds one is listed by its other entries); any other difference, untracked files
@@ -34,19 +34,22 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
   such local folder (memory can be in the Claude account) or empty → `memory: none`, no run.
   Never guess it from the repository's path; never another project's, nor `~/.claude/CLAUDE.md`.
 - Harness: `git grep -liE
-  'claude(\.exe|\.cmd)?[^a-z0-9;&|/-]+(-[^;&|]*[^a-z0-9;&|/-])?-(p|-print)|agent[-_]sdk|anthropic|openai|"hooks"'
-  <SHA> -- ':!*.md'` at the repository's root; open the hits. It misses a call split over lines
-  and a binary in a variable: add what you know from the project's rules. The project's own hooks
-  (the settings and the scripts they run) and code that runs agents are `<those paths>`; one that
-  differs from the SHA here is left out and named. Note whether its code calls the Claude API.
-- `claude auth status` (free) says `"loggedIn": false` → the cost question adds that the paid runs
-  need `claude auth login` in a terminal first; no stop.
+  'claude(\.exe|\.cmd)?( ?[!-(][^;&|]*[!-(])?[^a-z0-9;&|/-]+(-[^;&|]*[^a-z0-9;&|/-])?-(p|-print)|agent[-_]sdk|anthropic|openai|"hooks"'
+  <SHA> -- ':!*.md'` at the repository's root; open the hits. It misses a call split over lines,
+  a binary in a variable, and `;`, `&` or `|` in a prompt before the flag: add what you know from
+  the project's rules. The project's own hooks (the settings and the scripts they run) and code that
+  runs agents are `<those paths>`; one that differs from the SHA here is left out and named. Note
+  whether its code calls the Claude API.
+- `claude auth status` (free) says `"loggedIn": false` → the cost question, or without one a chat
+  line before step 1, says that the paid runs need `claude auth login` in a terminal first; no stop.
+- No path, no memory and no harness-audit to offer → no cost question; go on as after a no (below).
+  The report names `/skill-doctor`'s limit, 0.50 USD.
 - A number typed with the command is the total cap of step 2 and the yes, never for harness-audit.
   Otherwise ask once: the characters to audit, memory apart; what was measured, no prediction (Opus
   5.6, list price: `<paths>` 4.23 to 6.00 USD for 285,000 to 457,000 characters, memory 1.43 for
   12,000); the consult and its resume, unmeasured; a proposed total cap, which a run can pass
   slightly and which leaves out the consult; that a no still runs `/skill-doctor` (0 USD in every
-  run measured); yes or no.
+  run measured, limit 0.50 USD); yes or no.
 - Only with `<those paths>` and Claude Code 2.1.335 or later, the question has one more line:
   optional harness-audit of that code, its own cap outside the total (5.27 USD, measured once), its
   own yes or no. A yes that does not name it is not its yes.
@@ -87,7 +90,7 @@ MSYS_NO_PATHCONV=1 timeout 3600 claude -p "/claude-api harness-audit <those path
 
 `<memory>` is absolute, on Windows `C:/...`. `<cap>` = the total cap minus every `total_cost_usd`
 so far (a run without one: minus its whole budget); under 2 USD → memory is `not run`. The last line
-only on harness-audit's own yes; its cost counts only against `<harness cap>`.
+only on harness-audit's own yes.
 
 A non-zero exit or `is_error: true`, even with `subtype: success` → `not run` with its message; a
 login error ends step 2: the owner runs `claude auth login`.
@@ -116,7 +119,7 @@ the repository's current files and decisions first.
 
 Second-opinion's Procedure 1-4 without an offer: one consult for all findings, harness-audit's
 too. Question per finding: fix now, later or drop; why; the smallest change. Scale the word limit to
-the count. No proposed change, or a no to the total → skip the consult and say so.
+the count. No proposed change, or a no to the total → skip the consult.
 
 Pass no model or effort: the consult inherits the session's. A model the owner named goes to the
 consult (which then runs at that model's own effort, not the session's), and to prompt-audit as
@@ -145,7 +148,7 @@ and why.
    - **Hooks and agent code** (from harness-audit): claims, each checked against the code first;
      consult (none → say they had no second opinion) and PR as for repository findings.
 3. Disagreements left after the consult, both sides; what did not run; the actual cost.
-   No remote → applying items needs one, for the PR.
+   No remote → applying repository items needs one, for the PR.
    Commands for the owner to type in the terminal or desktop app, not over Remote Control; never
    run them here:
    - The owner reports a behavior that began with a new model →
@@ -167,9 +170,10 @@ limit included. A harness item's review also covers the code and the project's t
 check that the merged tree equals the reviewed SHA's. Retro switch on → the outcome line of
 second-opinion's step 5.
 
-A chosen memory item: no PR. Copy the note and `MEMORY.md` beside the report, edit them in the
-session, keep the index line in step, show the diff. Memory text never goes into a commit or PR; a
-project rule changed because of a note is its own item, worded without the note.
+A chosen memory item: no PR. Copy the note and `MEMORY.md` beside the report as the
+backup, then edit the originals in the session, keep the index line in step, show the diff. Memory
+text never goes into a commit or PR; a project rule changed because of a note is its own item,
+worded without the note.
 
 ## Never
 

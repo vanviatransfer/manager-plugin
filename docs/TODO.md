@@ -7404,10 +7404,31 @@ Each item in its smallest form.
   Left out: `/claude-api prompt-audit`, the text `/doctor prompt-audit` already runs.
 - `docs/how-manager-works.md` no longer names a critic type for the fallback agent.
 - **Not tried**: harness-audit from this skill, and the whole skill from start to end.
-  `--disallowedTools` removes the edit tools, not the shell; `dontAsk` closes most of that, but the
-  user's own allow rules still pass.
+  `--disallowedTools` removes the edit tools, not the shell. `dontAsk`, on the memory and
+  harness-audit runs only, closes most of that, but the user's own allow rules still pass; the other
+  two runs use the user's own default mode.
 - Tests: `Release1075Test` (mutation-checked); the 1.0.74 version pin is relaxed. Ceilings raised by
   the exact overflow: `project-audit/SKILL.md` 8120 -> 11883, `audit.md` 5710 -> 5812.
+
+### 196. project-audit: seven small corrections (1.0.76)
+
+- Found by reading, in the review and the prompt audit of 1.0.75; no harm seen in a run.
+- **No remote**: only repository items need one; a memory item has no PR.
+- **Signed out**: without a cost question (a typed number), a chat line before step 1 names
+  `claude auth login`.
+- **A chosen memory note**: the copy beside the report is the backup; the originals are edited.
+- **Nothing to pay for**: no path, no memory and no harness-audit to offer → no cost question; the
+  audit goes on as after a no.
+- **`/skill-doctor`'s limit** (0.50 USD) stands in the question, without a question in the report.
+- **Harness search**: also finds a quoted prompt before `-p`. In the pattern `[!-(]` stands for
+  either quote, since a single quote would end the shell's string. A prompt with `;`, `&` or `|`
+  before the flag is still missed, and the text says so: the pattern stops there so that it does
+  not join two commands.
+- Entry 195 said of all four runs what holds only for the two with `dontAsk`; corrected there.
+- **Not tried** in any session.
+- Tests: `Release1076Test`, the pattern also through `git grep`; the 1.0.75 version pin is relaxed.
+  Ceiling raised by the exact overflow: `project-audit/SKILL.md` 11883 -> 12126, after cuts of
+  text that stands elsewhere.
 
 ## Rejected
 
