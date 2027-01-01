@@ -67,7 +67,8 @@ their trigger holds (again after compaction):
    doesn't need; no denser lines or slower hot path.
    Before changing a function, find its callers (`<code map> calls <name>`, then grep),
    keep them working; report, don't fix, a root cause outside scope (Risks or
-   `NEEDS_OWNER_DECISION`). Match the existing style; don't reformat lines you don't change; remove only what your own change left unused; report unrelated dead code, don't
+   `NEEDS_OWNER_DECISION`). Match the existing style; don't reformat lines you don't change;
+   remove only what your own change left unused; report unrelated dead code, don't
    delete it. Acceptance, the plan's `Invariants` (a `<...>` slot outside backticks binds
    nothing), project rules, required tests, validation and error handling (moved/merged code's
    too), data safety, security and accessibility always win.
