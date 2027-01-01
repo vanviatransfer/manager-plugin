@@ -188,16 +188,17 @@ A Claude Code plugin with twelve skills:
   stops at a safe point (starts and merges nothing, waits for running subagents), then writes `~/.claude/handoffs/handoff-<stamp>-<session id>.md` outside every
   repository (each item with its durable source; what only the conversation holds marked
   `ONLY HERE`, except open questions, which the new session may ask; a manager run's notes lines
-  carried over, its marker removed; with the retro switch
-  on, the run record first gets the orchestrator's `usage` line and a `summary:` line).
-  Per repository it points to the base..head range or PR and up to 5 key files; it lists the dead
-  ends (each approach tried and ruled out, with why) and the next step with its done condition and
-  the first command that checks the state. It gives the file as an attachment and ends with the
-  new-session prompt in a fence: in a local session the prompt names the file's path and you need
-  not attach it; in a cloud session it refers to the attached file and you attach it to the new
-  session's first message (without a file-sending tool, the reply also holds its contents to save
-  and attach). Since 1.0.67 that prompt first has the new session name the plugin version it runs,
-  and wait for your `devam` when it is older than the newest one the handoff saw.
+  shortened (since 1.0.81; what is settled moves to a file beside the notes, which in a cloud
+  session you attach too) and carried over, its marker removed; with the retro switch on, the run
+  record first gets the orchestrator's `usage` line and a `summary:` line). Per repository it points
+  to the base..head range or PR and up to 5 key files; it lists the dead ends (each approach tried
+  and ruled out, with why) and the next step with its done condition and the first command that
+  checks the state. It gives the file as an attachment and ends with the new-session prompt in a
+  fence: in a local session the prompt names the file's path and you need not attach it; in a cloud
+  session it refers to the attached file and you attach it to the new session's first message
+  (without a file-sending tool, the reply also holds its contents to save and attach). Since 1.0.67
+  that prompt first has the new session name the plugin version it runs, and wait for your `devam`
+  when it is older than the newest one the handoff saw.
 - **`second-opinion`** — a blind consult, offered or run as a step of another skill, before a
   costly or hard-to-reverse decision. The session offers it in one line (at most once per decision;
   never for lookups, reversible or cosmetic choices, a settled decision, a repeat consult, every
@@ -259,14 +260,15 @@ A Claude Code plugin with twelve skills:
   there is no question.
   In a project with its own hooks or code that runs agents, the same question offers
   `/claude-api harness-audit` of that code, with its own cap and its own yes; a typed number never
-  covers it. Findings on memory and on the computer stay out of the consult, commits and PRs: a
-  memory note you pick is changed in the session, after a copy, and for the computer the report only
-  names commands, always with plain `/doctor`, which the audit does not run. The report is saved under
-  `~/.claude/project-audits/`, outside the repository.
-  Where they fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one
-  for a behavior that began with a new model, one for the project's own hooks or agent code if its
-  audit did not run, and two for code that calls the Claude API (cost, latency).
-  It changes nothing until you pick items; those in the repository then land through a reviewed PR.
+  covers it: then only this is asked, in the chat, and the audit goes on meanwhile (since 1.0.81; no
+  answer by the end of the other runs: not run). Findings on memory and on the computer stay out of
+  the consult, commits and PRs: a memory note you pick is changed in the session, after a copy, and
+  for the computer the report only names commands, always with plain `/doctor`, which the audit does
+  not run. The report is saved under `~/.claude/project-audits/`, outside the repository. Where they
+  fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one for a
+  behavior that began with a new model, one for the project's own hooks or agent code if its audit
+  did not run, and two for code that calls the Claude API (cost, latency). It changes nothing until
+  you pick items; those in the repository then land through a reviewed PR.
 - **`paralel`** — turns parallel phases on or off (since 1.0.57). Only you start it, by typing
   `/manager-plugin:paralel` (or `/paralel`, unless another command has that name): alone it starts
   them, with a number (`5`) it sets how many implementers and reviewers may run at once, with

@@ -78,16 +78,18 @@ No secrets, tokens or passwords. Write it in English, quoting the owner's words 
   no decision batch open or the owner ends it): run id; the owner's model-strategy answer
   verbatim; the working-notes lines verbatim from
   `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md` (the new session won't read it by itself),
-  or, with no id or no such file, as last stated in this conversation, marked `ONLY HERE` except
-  open questions; phase in flight (PR, head SHA, review round, latest verdict,
-  blockers); answered decisions and merge approvals (lines as above); each session-check
-  recommendation and bracketed model-strategy item (vault, code map, Python, landing) and its
-  answer; pending self-training records or a due retro. With an id, `sh
+  after the manager's `references/establish-state.md`, **Shortening the notes** (cloud: also give
+  the owner the files `Earlier notes:` names, and a file left unshortened, to attach with the
+  handoff; no such tool → copy the notes lines verbatim), or, with no id or no such file, as last
+  stated in this conversation, marked `ONLY HERE` except open questions; phase in flight (PR, head
+  SHA, review round, latest verdict, blockers); answered decisions and merge approvals (lines as
+  above); each session-check recommendation and bracketed model-strategy item (vault, code map,
+  Python, landing) and its answer; pending self-training records or a due retro. With an id, `sh
   "${CLAUDE_SKILL_DIR}/../manager/scripts/retro.sh" status` printing `on` and the run's record
-  present → first append to it the `orchestrator --since <marker>` usage line and a `summary:`
-  line (manager `references/run-record.md`, **Usage lines**).
-  Then, only with an id, remove the active marker file and keep the notes file. The owner goes on
-  with the run here after all → write the marker again first.
+  present → first append to it the `orchestrator --since <marker>` usage line and a `summary:` line
+  (manager `references/run-record.md`, **Usage lines**). Then, only with an id, remove the active
+  marker file and keep the notes file. The owner goes on with the run here after all → write the
+  marker again first.
 - Work outside any manager run that is half done, with enough to resume it.
 - The language the owner wants used with them (`ONLY HERE`), e.g. Turkish.
 
@@ -120,7 +122,8 @@ Give the handoff file as a downloadable attachment (the session's file-sending t
 one) and its full path; no such tool → the path only, and in a cloud session also the handoff's full
 contents before the fence, telling the owner to save them as a file and attach it. Then one line:
 local → the owner need not attach the file, the new local session reads it from the path; cloud →
-the owner must attach the handoff file to the new session's first message. A claude.ai-synced
+the owner must attach the handoff file, and any notes file given with it, to the new session's first
+message. A claude.ai-synced
 copy found older in step 0 → one more line: the new session loads that same old copy until
 claude.ai syncs it. Never start the new session or send it this prompt yourself: the owner
 does. End the reply with only the prompt inside a four-backtick fence, nothing after it.

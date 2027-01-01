@@ -16,7 +16,8 @@
 #                 previous compaction under 3 minutes before this one (since 0.9.99, `thrash`
 #                 below), one line: tell the owner the auto-compact window is too small for a
 #                 manager run; then, with a notes file, its lines verbatim, whole lines up to
-#                 8,000 characters (a cut: one line says so and names the line to read on from).
+#                 8,000 characters (a cut: one line says so, names the line to read on from
+#                 and asks to shorten the file).
 # Without a marker, PreCompact only: when the hook input's transcript_path is a readable file
 # that dispatched one of this plugin's agents (a `"subagent_type": "manager-plugin:...` field),
 # instructions for a session that delegates without a manager run: keep the owner's decisions in
@@ -188,8 +189,10 @@ EOF
       "~/.claude/manager-runs/notes/$id.md (keep that file current; never print it):"
     printf '%s' "$kept"
     [ -z "$cut" ] ||
-      printf '%s %s\n' 'manager-plugin: the notes were cut here (8,000 characters): read the rest' \
-        "from that file, from line $((rows + 1)) on (the lines above are already here)."
+      printf '%s %s %s\n' \
+        'manager-plugin: the notes were cut here (8,000 characters): read the rest' \
+        "from that file, from line $((rows + 1)) on (the lines above are already here), then" \
+        'shorten it: references/establish-state.md, **Shortening the notes**.'
     ;;
 esac
 exit 0

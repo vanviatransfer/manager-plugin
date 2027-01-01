@@ -22,9 +22,9 @@ on an unmerged branch.
 ## Already answered?
 
 Before recording or asking any owner question (yours, from the notes or from an agent), search the
-notes file and the whole plan on the default branch for its key words (names, not `D` ids; the
-plan's language and the owner's; a word with i, ı or a non-ASCII letter spelled in each case, since
-`-i` can miss it: `şifre|Şifre|ŞİFRE`):
+notes file, the files its `Earlier notes:` line names and the whole plan on the default branch for
+its key words (names, not `D` ids; the plan's language and the owner's; a word with i, ı or a
+non-ASCII letter spelled in each case, since `-i` can miss it: `şifre|Şifre|ŞİFRE`):
 
 ```
 git show origin/<default>:<plan-path> |
@@ -34,7 +34,9 @@ git show origin/<default>:<plan-path> |
 30 lines back → more may be cut off, a later answer among them: narrow the words until fewer come.
 A hit is one line and may lack the entry's date, quote or section: open the whole entry, with its
 section heading, before judging it.
-Keep one notes line: `Searched <question>: <words> → none | <where>`.
+Keep one notes line: `Searched <question>: <words> → none | <where>`. The owner's words found only
+in an earlier-notes file → put the line back into the notes; they count as a handoff file's quotes
+do.
 
 - **Decided** or **Answered, not yet persisted** (**States**; the latter also as your notes line quotes
   the owner's words from this conversation) → don't ask: send the words as a Ruling, treat a

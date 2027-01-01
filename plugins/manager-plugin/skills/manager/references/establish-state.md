@@ -229,18 +229,45 @@ Once the strategy is settled (step 0 item 6), write the run id to this session's
 `~/.claude/manager-runs/active/${CLAUDE_SESSION_ID}`, only once (`[ -e <file> ] || echo <id> >
 <file>`; `mkdir -p` its folder; outside every repository; can't be written → go on without it). Keep
 your working-notes lines in `~/.claude/manager-runs/notes/${CLAUDE_SESSION_ID}.md`, written then
-(`mkdir -p`; a new run starts it fresh, carrying its `Owner standing:` lines over verbatim; a
-compaction keeps it); edit only the line that changed, never print the block. Can't be written →
-state each line once, when set or changed. The hooks read both. A session the owner started with a
-`/session-handoff` file writes that file's `Owner standing:`, model-strategy, `Merge approval`,
-`Landing method:`, `Plan PR:`, `Parallel phases:` and `Integration approval:` lines into its notes
-at once (the last two as `parallel-settings.md` says). `${CLAUDE_SESSION_ID}` in these paths is the
-literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a compaction, the file
-name in the `~/.claude/manager-runs/active/<id>` path the compaction hook prints; neither available
-→ invoke the manager skill again for the substituted id, once per compaction (a run already known to
-have no id skips it); an id found so: the same run (no context check; no new run id, unlike the
-no-id fallback); still empty or still in `${...}` form → the session has no id: the no-id rules of
-**Run start: the context check** apply. Never a shell variable.
+(`mkdir -p`; a new run starts it fresh, carrying its `Owner standing:` lines over verbatim, and its
+`Earlier notes:` line; a compaction keeps it); edit only the line that changed, never print the
+block (but **Shortening the notes**, below). Can't be written → state each line once, when set or
+changed. The hooks read both. A session the owner started with a `/session-handoff` file writes
+every working-notes line that file carries, and its `Merge approval` and `D<n>` lines, into its
+notes at once (`Parallel phases:` and `Integration approval:` as `parallel-settings.md` says),
+leaving out only what **Notes are state, not a log** lets go; left any out → the file's path joins
+`Earlier notes:`, as does an attached `-done.md`, each by its path here.
+`Notes not shortened: <path>` → the same with that file before the first dispatch, in parts, writing
+each part's lines before the next; not there → ask the owner for it. `${CLAUDE_SESSION_ID}` in these
+paths is the literal id: the one SKILL.md gave at load (**Run marker** paragraph); after a
+compaction, the file name in the `~/.claude/manager-runs/active/<id>` path the compaction hook
+prints; neither available → invoke the manager skill again for the substituted id, once per
+compaction (a run already known to have no id skips it); an id found so: the same run (no context
+check; no new run id, unlike the no-id fallback); still empty or still in `${...}` form → the
+session has no id: the no-id rules of **Run start: the context check** apply. Never a shell
+variable.
+
+**Notes are state, not a log.** One line per item: a new value replaces the old line, never a second
+line under it (only an `Own fix` line gets a closing line). First the `Run <id>:` lines and `Next:`,
+then the owner's lines, then the rest: after a compaction the hook prints only the first 8,000
+characters. A line that nothing will read again is moved, not deleted, to the end of
+`<session id>-done.md` beside the notes file:
+- an agent's line, once its result was acted on;
+- a PR's lines, once it landed or was closed and its ledger and record lines are written;
+- the owner's words, once they are on the default branch, or were a yes to one action that is done
+  (a merge approval whose PR landed).
+
+Always stay: an `Owner standing:` line, a refusal, `Dead ends:`, an open question, held, blocked or
+unfinished work, and a line the final report or another rule still reads (`Plugin version:`,
+`Assumed`, `Light range:`, a phase's risks or deviations, notes carried forward). Unsure → it stays.
+One line `Earlier notes: <path>, …` names the `-done.md` files, earlier sessions' included: search
+them for a word, never read them whole. The run's end leaves them.
+
+**Shortening the notes.** Before a handoff, and after a compaction whose hook line says the notes
+were cut: append the whole notes file to `<session id>-done.md` with the shell, then read it in
+parts and write it anew by the rule above, the owner's words unchanged. No room left for that before
+a handoff → leave the file as it is; the handoff holds `Notes not shortened: <path>` instead of its
+lines.
 
 **Standing owner instructions.** Every standing instruction the owner gives in chat (e.g. "don't
 dispatch without asking me") is a working-notes line of its own, written at once with the owner's
