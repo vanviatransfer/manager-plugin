@@ -27,7 +27,11 @@ A Claude Code plugin with twelve skills:
   accessibility), and a phase that changes what a person sees or does has an Acceptance case for
   that person's action. Since 1.0.77 the scope holds only what the goal, a binding decision or your
   words need; a useful extra comes to you as a question.
-- **`manager`** — runs that plan to completion.
+- **`manager`** — runs that plan to completion. Since 1.0.86 a run that completes a plan of two or
+  more phases has one fresh agent compare the whole result with the plan's goal, "Done means", scope
+  and decisions before the final report. A confirmed breach of a written line becomes a fix phase;
+  the rest is in the report. Cost: one read-only subagent per completed plan. A line like `- Manager
+  runs: no final check` in a `CLAUDE.md` or `AGENTS.md` turns it off.
 - **`create-vault`** — creates a project vault in `docs/vault/`, or adopts or refreshes an existing
   one: short linked pages of durable facts about the code (index, glossary, decision records, topic
   pages), each with its sources and a `Verified` line, landed through a reviewed PR. The plan's
@@ -220,7 +224,8 @@ A Claude Code plugin with twelve skills:
   the request had several parts or its result rests on research, or when you type
   `/manager-plugin:final-check` (after work: checks the latest work; with a new request: the work is
   done first and checked near its end); by itself never for questions, lookups, small or one-step
-  changes, plans, consults or a manager retro. A check of a retro is refused when typed too, since your
+  changes, plans, consults or a manager retro. A manager run that completes its
+  plan runs the critic once (since 1.0.86). A check of a retro is refused when typed too, since your
   words must not reach a review prompt (since 1.0.65); the retro itself runs. It comes before the PR's review when there is one,
   else before a merge, publish or send, and replaces neither that review nor a required validation. The
   agent gets your messages verbatim, the reports as produced and a list of what is still to come
@@ -256,7 +261,7 @@ A Claude Code plugin with twelve skills:
   `/skill-doctor` and `/doctor prompt-audit` runs, since 1.0.75 also one on this project's own auto
   memory), runs one `second-opinion` consult on the repository's findings, and
   ends with a report: how the second opinion came out (its first line since 1.0.43), one line per
-  project skill, then numbered findings to choose from. It can cost money, so it asks first, once,
+  project skill, then numbered findings. It can cost money, so it asks first, once,
   with one cap for all these runs (a number typed with the command is that cap and the yes; a run
   can pass it slightly, the consult is not capped); on a no, only the free steps, `/skill-doctor` (0
   USD in every run measured, limit 0.50 USD) and the report run. Since 1.0.76 the same happens
@@ -267,15 +272,20 @@ A Claude Code plugin with twelve skills:
   `/claude-api harness-audit` of that code, with its own cap and its own yes; a typed number never
   covers it: then only this is asked, in the chat, and the audit goes on meanwhile (since 1.0.81; no
   answer by the end of the other runs: not run). Findings on memory and on the computer stay out of
-  the repository's consult, commits and PRs (since 1.0.85 you can ask for a second opinion of its
-  own on notes that contradict each other, or before one is deleted or rewritten): a memory note you
-  pick is changed in the session, after a copy, and
+  the repository's consult, commits and PRs: since 1.0.86 stale notes get a consult of their own, and
+  agreed corrections are made after a copy;
   for the computer the report only names commands, always with plain `/doctor`, which the audit does
   not run. The report is saved under `~/.claude/project-audits/`, outside the repository. Where they
   fit, the report also names `/claude-api` commands for you to type (since 1.0.40): one for a
   behavior that began with a new model, one for the project's own hooks or agent code if its audit
-  did not run, and two for code that calls the Claude API (cost, latency). It changes nothing until
-  you pick items; those in the repository then land through a reviewed PR. Since 1.0.84 it also
+  did not run, and two for code that calls the Claude API (cost, latency).
+  Since 1.0.86 it fixes what the session and the consult agree on without asking: repository text
+  through one reviewed PR, memory after a copy. Disputed items, new always-loaded lines, code, and
+  archiving or joining skills wait for your pick. The PR is merged only if you typed `merge on PASS`
+  or have a line such as `- project-audit: merge on PASS` in the project's root `CLAUDE.md` or
+  `AGENTS.md` or in your own `~/.claude/CLAUDE.md`. `report only`, typed or as a line there, changes
+  nothing.
+  Since 1.0.84 it also
   looks at the project's skills as a set (which do one kind of work, and whether to join them, clear up
   their triggers or keep them apart) and for steps that still lead to a replaced script, settings
   file or recipe.

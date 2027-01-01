@@ -1,7 +1,7 @@
 ---
 name: project-audit
-description: "Audit this project's rules, skills and memory (measure, one second opinion, a numbered report)"
-argument-hint: "[max-usd]"
+description: "Audit this project's rules, skills and memory, then fix what a second opinion agrees on (a reviewed PR; memory after a copy)"
+argument-hint: "[max-usd] [report only] [merge on PASS]"
 disable-model-invocation: true
 ---
 
@@ -46,6 +46,10 @@ to type; it never stops the audit.
   line before step 1, says that the paid runs need `claude auth login` in a terminal first; no stop.
 - No path, no memory and no harness-audit to offer → no cost question; go on as after a no (below).
   The report names `/skill-doctor`'s limit, 0.50 USD.
+- Say first, in the cost question or else a chat line: what the second opinion agrees on is then
+  fixed without asking (repository text in a reviewed PR, stale memory notes after a copy), unless
+  `report only`: typed, said here, or a line in a `CLAUDE.md` or `AGENTS.md` in force, in any
+  language.
 - A number typed with the command is the total cap of step 2 and the yes, never for harness-audit:
   then ask only the harness-audit line, if due, as a chat line (no question tool), and go on without
   waiting; repeat it whenever the turn ends to wait for a run. No answer when the other runs are
@@ -130,6 +134,14 @@ Question per finding: fix now, later or drop; why; the smallest change. Ask too 
 and replaced steps the findings miss. Scale the word limit to the count. No proposed change, or a no
 to the total → skip the consult.
 
+In the reconcile both sides give, per item, apply or not and the exact final text. A question is
+only what the owner alone knows or which of two owner decisions holds; the rest is a proposal.
+
+Memory corrections (step 7) get a consult of their own, without asking: Procedure 1-4 on those items
+alone, its brief, view and answer in files of their own. It quotes only what the choice needs, and
+nothing of it goes into the repository's consult, a commit or a PR. None to make, `report only`, or
+a no to the total → skip it.
+
 Pass no model or effort: the consult inherits the session's. A model the owner named goes to the
 consult (which then runs at that model's own effort, not the session's), and to prompt-audit as
 `--model`.
@@ -150,10 +162,7 @@ and why.
    Then a section each, in the same numbering:
    - **Memory**: each finding checked against the repository and the note itself; names the note,
      quotes only what the choice needs. A note that contradicts a project rule is a question: which
-     one is right? Say that these had no second opinion. For notes that contradict each other, or an
-     item that deletes or rewrites one, the owner can ask for it: Second-opinion's Procedure 1-4 on
-     those items alone, its brief, view and answer in files of their own; it quotes only what the
-     choice needs, and nothing of it goes into the repository's consult, a commit or a PR.
+     one is right? Say how their own consult came out, or that they had none.
    - **This computer** (from `/skill-doctor`): at most one line each, with the command to type.
      Never applied here. Always name `/doctor`, to type in an interactive session in this project:
      it asks before it changes anything.
@@ -169,32 +178,34 @@ and why.
      (2.1.335 or later): it proposes a diff.
    - The project's code calls the Claude API → `/claude-api cost-optimize` (2.1.247 or later) or
      `/claude-api latency-optimize` (2.1.319 or later); cost unmeasured.
-4. Last line: the owner can add "merge on PASS" to their choice of items.
+4. Last line: with a PR left open, "merge" merges it; with picks left, the owner can name their
+   numbers and add "merge on PASS".
 
 Save it as `~/.claude/project-audits/<repo>/<date>-<sha7>.md` (taken → add `-2`): its
 first line is followed by `Repo:` (the remote URL without credentials, or the path) and `Audited
-SHA:`; raw outputs beside it. Cloud session → attach it. End the turn.
+SHA:`; raw outputs beside it. Cloud session → attach it.
+
+Save it before step 7; add what step 7 did afterwards. The chat gets one message, after step 7, that
+stands alone (a phone may not open the file): the `Second opinion:` line; done (PR link, review
+verdict, a line per item; each memory note changed and the copy's path); `Needs you:` only the
+questions, each with a recommendation; `Left alone, no reply needed:` a line each, by number; the
+last line. The skill table stays in the file. End the turn.
 
 ## 7. Apply
 
-Only the chosen items, as in `audit.md` step 6; read the Train steps it names now, their fix-round
-limit included. A harness item's review also covers the code and the project's tests. After a merge,
-check that the merged tree equals the reviewed SHA's. Retro switch on → the outcome line of
-second-opinion's step 5.
-
-A chosen memory item: no PR. Copy the note and `MEMORY.md` beside the report as the
-backup, then edit the originals in the session, keep the index line in step, show the diff. Memory
-text never goes into a commit or PR; a project rule changed because of a note is its own item,
-worded without the note.
+Read `${CLAUDE_SKILL_DIR}/references/apply.md` and follow it, now and again when the owner picks
+items or answers a question. It says what is **Agreed**: only that is applied without asking, and
+merged only on the yes it names.
 
 ## Never
 
-- Change anything, or train, rename or move a skill, before the owner picks that item.
+- Change anything before the owner picks that item, except step 7's agreed ones; never train, rename
+  or move a skill unpicked.
 - Delete a skill, or archive one except as `audit.md`'s **Retire**.
-- Touch `~/.claude` settings, any memory the owner did not pick, or plugin-owned text except by
-  running the plugin's `rules-hint`, or by hand in the repository where it refuses, for an item the
-  owner chose.
+- Touch `~/.claude` settings, any memory item neither picked nor agreed, or plugin-owned text except
+  by running the plugin's `rules-hint`, or by hand in the repository where it refuses, for an item
+  picked or agreed.
 - Call something unused without records, or remove a rule or skill only because "a good model would
   do this anyway".
-- Run paid on/off comparisons, merge unasked, force-push, or require CI.
+- Run paid on/off comparisons, merge without step 7's yes, force-push, or require CI.
 - Put the report or another project's name in the repository or a PR.

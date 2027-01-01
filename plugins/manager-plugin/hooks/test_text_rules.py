@@ -1580,8 +1580,9 @@ class Release0971Test(unittest.TestCase):
         self.assertIn("Non-blocking notes, except `pre-existing:` ones (**Fix phase** below), go "
                       "to the next relevant phase's brief", rounds)
         self.assertIn("**Fix phase.** A fix phase from a light-range note, a `pre-existing:` note "
-                      "(defects a phase review found already at its base) or an audit blocker "
-                      "is yours to add", rounds)
+                      "(defects a phase review found already at its base), an audit blocker or a "
+                      "final-check item (`references/final-report.md`, **Final check**) is yours "
+                      "to add", rounds)
         self.assertIn("A note whose defects an open fix phase of the plan already covers adds "
                       "none;", rounds)
 
@@ -3950,8 +3951,6 @@ class Release1015Test(unittest.TestCase):
         self.assertIn(line, plan)
         self.assertLess(plan.index("## 4. Review with the owner"), plan.index(line))
         self.assertLess(plan.index(line), plan.index("Show a short summary"))
-        self.assertIn("the plan changes only on the owner's pick, then the check runs again and "
-                      "this step goes on; no second consult.", plan)
         second = self.read(SKILLS, "second-opinion", "SKILL.md")
         self.assertIn("It can't run, or gives no verdict: the summary opens with `No second "
                       "opinion: <reason>`; your own reading never stands in for it. No change "
@@ -3960,7 +3959,9 @@ class Release1015Test(unittest.TestCase):
                       "change a numbered text item with your recommendation (a hard-to-reverse one: "
                       "its question only, no recommendation; a bare `evet` does not answer it), "
                       "never through the question tool; a yes takes the recommended changes and "
-                      "does not approve the plan;", plan)
+                      "does not approve the plan; the plan changes only on the owner's pick (a "
+                      "hard-to-reverse one left unanswered goes into its open decisions), then the "
+                      "check runs again and this step goes on; no second consult.", plan)
         self.assertNotIn("offer the `second-opinion` skill once", plan)
         self.assertIn("living-plan runs Procedure 1-4 as a step on each new or rebuilt plan, "
                       "without an offer; its step 4 says when not, and how to present it.", second)
@@ -5482,8 +5483,9 @@ class Release1037Test(unittest.TestCase):
             self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1038Test
         self.assertIn("| `project-audit` | Audits a project's rules, skills and saved memory when you "
                       "type it: measures, checks what is behind the plugin, runs `/doctor "
-                      "prompt-audit`, one blind consult, a numbered report. Part of it can cost "
-                      "money; it asks first. |",
+                      "prompt-audit`, one blind consult, a report, then a reviewed PR with what "
+                      "both sides agree on and corrected memory notes (`report only`: no changes). "
+                      "Part of it can cost money; it asks first. |",
                       self.read("README.md"))
         self.pinned(("Only you start it, by typing `/manager-plugin:project-audit [max-usd]`",
                      "It can cost money, so it asks first, once,"),
@@ -5503,14 +5505,15 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 13299)
+        self.assertLessEqual(len(self.raw), 14038)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
         # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12215);
         # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453);
         # 1.0.84: by that of replaced steps, the set and the sealed view's folder (-> 12901);
-        # 1.0.85: by that of the memory consult on request (-> 13299)
+        # 1.0.85: by that of the memory consult on request (-> 13299);
+        # 1.0.86: by that of fixing what both sides agree on, step 7 moved to apply.md (-> 14038)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -5520,7 +5523,7 @@ class Release1037Test(unittest.TestCase):
 
     def test_pointers_resolve(self):
         paths = re.findall(r"\$\{CLAUDE_SKILL_DIR\}/([^`\"\s]+)", self.raw)
-        self.assertEqual(len(paths), 4)
+        self.assertEqual(len(paths), 5)
         for path in paths:
             self.assertTrue(os.path.isfile(os.path.join(SKILLS, "project-audit", path)), path)
         audit = self.read(SKILLS, "self-training-skills", "references", "audit.md")
@@ -5637,25 +5640,29 @@ class Release1037Test(unittest.TestCase):
                      "in one numbering: proposed fixes; questions only the owner can answer; "
                      "findings to leave alone.",
                      "No remote → applying repository items needs one, for the PR.",
-                     "Last line: the owner can add \"merge on PASS\" to their choice of items.",
+                     "Last line: with a PR left open, \"merge\" merges it; with picks left, the "
+                     "owner can name their numbers and add \"merge on PASS\".",
                      "`~/.claude/project-audits/<repo>/<date>-<sha7>.md`", "End the turn."),
                     self.section("6. Report"))
-        self.pinned(("Only the chosen items, as in `audit.md` step 6;",
-                     "their fix-round limit included.",
+        self.pinned(("It says what is **Agreed**: only that is applied without asking, and merged "
+                     "only on the yes it names.",), self.section("7. Apply"))
+        self.pinned(("Without asking, the agreed items; of the rest only what the owner picks. "
+                     "Both as in `audit.md` step 6;", "their fix-round limit included.",
                      "After a merge, check that the merged tree equals the reviewed SHA's."),
-                    self.section("7. Apply"))
+                    Release1038Test.read(self, SKILLS, "project-audit", "references", "apply.md"))
 
     def test_never_list(self):
         self.assertEqual(self.section("Never"), " ".join((
-            "- Change anything, or train, rename or move a skill, before the owner picks that "
-            "item.",
+            "- Change anything before the owner picks that item, except step 7's agreed ones; "
+            "never train, rename or move a skill unpicked.",
             "- Delete a skill, or archive one except as `audit.md`'s **Retire**.",
-            "- Touch `~/.claude` settings, any memory the owner did not pick, or plugin-owned text "
-            "except by running the plugin's `rules-hint`, or by hand in the repository where it refuses, for an item the owner "
-            "chose.",
+            "- Touch `~/.claude` settings, any memory item neither picked nor agreed, or "
+            "plugin-owned text except by running the plugin's `rules-hint`, or by hand in the "
+            "repository where it refuses, for an item picked or agreed.",
             "- Call something unused without records, or remove a rule or skill only because \"a "
             "good model would do this anyway\".",
-            "- Run paid on/off comparisons, merge unasked, force-push, or require CI.",
+            "- Run paid on/off comparisons, merge without step 7's yes, force-push, or require "
+            "CI.",
             "- Put the report or another project's name in the repository or a PR.")))
 
     def test_audit_text_is_not_copied(self):
@@ -5743,8 +5750,9 @@ class Release1038Test(unittest.TestCase):
         self.assertLess(audit.index("No path left →"), audit.index("`git diff --stat <SHA>"),
                         "an empty path list would compare the whole tree")
         self.pinned(("The plugin's own `rules-hint` commands may update that line and block, on "
-                     "the owner's yes for that item; where they refuse, the same text goes in "
-                     "by hand (a symlink: into its target), only inside the repository.",),
+                     "the owner's yes for that item (or project-audit's agreement); where they "
+                     "refuse, the same text goes in by hand (a symlink: into its target), only "
+                     "inside the repository.",),
                     self.read(SKILLS, "self-training-skills", "references", "audit.md"))
 
     def test_pipeline_names_the_reconcile_file(self):
@@ -6092,11 +6100,11 @@ class Release1047Test(unittest.TestCase):
     def test_the_default(self):
         skill = self.skill()
         self.pinned(("improved from that evidence through reviewed changes. Use for",
-                     "Nothing is applied without the owner's choice in this conversation (one "
-                     "exception: in a training they asked for, what Train step 6's second opinion "
-                     "agrees with); nothing is merged unless the owner asks for it (in that flow, "
-                     "their standing merge rule in the default branch's root `CLAUDE.md` or "
-                     "`AGENTS.md` counts as asking).",
+                     "Nothing is applied without the owner's choice in this conversation (two "
+                     "exceptions, what the second opinion agrees with: in a training they asked "
+                     "for, Train step 6; in project-audit, its step 7); nothing is merged unless "
+                     "the owner asks for it (in those flows, the standing merge rule each names "
+                     "counts as asking).",
                      "5. **Train** (only when the owner asks, e.g. \"skill'i eğit\").",
                      "from `references/evidence-rules.md`. Then follow "
                      "`references/auto-train.md`; but inside a manager run, or when the owner "
@@ -6149,7 +6157,8 @@ class Release1047Test(unittest.TestCase):
         for pointer, parts in (
                 ("record the consult as second-opinion step 5 says, with `--owner pending`.",
                  ("self-training-skills", "references", "auto-train.md")),
-                ("the outcome line of second-opinion's step 5.", ("project-audit", "SKILL.md"))):
+                ("the outcome line of second-opinion's step 5, with `--owner pending` for what "
+                 "was applied unasked.", ("project-audit", "references", "apply.md"))):
             text = self.read(SKILLS, *parts)
             self.pinned((pointer,), text)
             self.assertNotIn("--agreed", text)
@@ -6998,7 +7007,8 @@ class Release1062Test(unittest.TestCase):
                      "a waiting turn, or work already checked."), line)
         # 1.0.64, raised by the lines it needs: the trial of finished instructions, 65 -> 78.
         # 1.0.65, after cuts nearby: the retro refusal, changes after a trial, 78 -> 79.
-        self.assertLessEqual(len(raw.splitlines()), 79)  # about 60, and the typed starts
+        # 1.0.86: the manager's step on a completed plan, 79 -> 81.
+        self.assertLessEqual(len(raw.splitlines()), 81)  # about 60, and the typed starts
 
     def test_the_skill(self):
         self.pinned((
@@ -8004,8 +8014,8 @@ class Release1075Test(unittest.TestCase):
         self.pinned(("Closed at 1.0.75, on two paid trials:",), waiting)
         self.assertNotIn("whether several paths work", waiting)
         self.pinned(("Findings on memory and on the computer stay out of the repository's consult, "
-                     "commits and PRs (since 1.0.85 you can ask for a second opinion of its own on "
-                     "notes that contradict each other, or before one is deleted or rewritten):",
+                     "commits and PRs: since 1.0.86 stale notes get a consult of their own, and "
+                     "agreed corrections are made after a copy;",
                      "with its own cap and its own yes; a typed number never covers it:",
                      "always with plain `/doctor`, which the audit does not run."),
                     self.read("docs", "skills.md"))
@@ -8102,12 +8112,8 @@ class Release1075Test(unittest.TestCase):
         self.pinned(("Then a section each, in the same numbering: - **Memory**: each finding "
                      "checked against the repository and the note itself; names the note, quotes "
                      "only what the choice needs. A note that contradicts a project rule is a "
-                     "question: which one is right? Say that these had no second opinion. For "
-                     "notes that contradict each other, or an item that deletes or rewrites one, "
-                     "the owner can ask for it: Second-opinion's Procedure 1-4 on those items "
-                     "alone, its brief, view and answer in files of their own; it quotes only "
-                     "what the choice needs, and nothing of it goes into the repository's "
-                     "consult, a commit or a PR. - **This computer** (from `/skill-doctor`): at "
+                     "question: which one is right? Say how their own consult came out, or that "
+                     "they had none. - **This computer** (from `/skill-doctor`): at "
                      "most one line each, with the command to type. Never applied here. Always "
                      "name `/doctor`, to type in an interactive session in this project: it asks "
                      "before it changes anything. - **Hooks and agent code** (from harness-audit): "
@@ -8116,11 +8122,11 @@ class Release1075Test(unittest.TestCase):
 
     def test_applying_memory_and_harness_items(self):
         self.pinned(("A harness item's review also covers the code and the project's tests.",
-                     "A chosen memory item: no PR. Copy the note and `MEMORY.md` beside the "
-                     "report as the backup, then edit the originals in the session, keep the index "
+                     "matches its checksum from step 2 → leave it out. Copy the note and "
+                     "`MEMORY.md` beside the report as the backup, then edit the originals in the session, keep the index "
                      "line in step, show the diff. Memory text never goes into a commit or PR; a "
                      "project rule changed because of a note is its own item, worded without the note."),
-                    self.part("7.", "Never"))
+                    self.read(SKILLS, "project-audit", "references", "apply.md"))
 
     def test_audit_mode_keeps_its_scope(self):
         self.pinned(("(project-audit alone also covers this project's auto memory and, on a yes, "
@@ -8674,10 +8680,7 @@ class Release1085Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.85")
-        self.pinned(('<img alt="version 1.0.85" '
-                     'src="https://img.shields.io/badge/version-1.0.85-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1086Test
         todo = self.read("docs", "TODO.md")
         entry = "### 206. The plan consult runs unasked, a memory consult on request (1.0.85)"
         self.pinned((entry,), todo)
@@ -8696,6 +8699,79 @@ class Release1085Test(unittest.TestCase):
         self.pinned(("(unless pre-authorised; `CLAUDE.md` pre-authorises Stages 1 and 2 of a new "
                      "version);",),
                     self.read(os.path.join(".claude", "skills", "plugin-pipeline"), "SKILL.md"))
+
+
+class Release1086Test(unittest.TestCase):
+    """1.0.86: one critic on a completed plan; project-audit fixes what both sides agree on; an
+    unanswered hard-to-reverse suggestion is an open decision (test_plan_consult)."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.86")
+        self.pinned(('<img alt="version 1.0.86" '
+                     'src="https://img.shields.io/badge/version-1.0.86-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 207. A completed plan is checked once, an audit fixes what both agree on (1.0.86)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 206. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        for watched in ("### Final check of a completed plan (1.0.86)",
+                        "### project-audit fixes agreed items (1.0.86)"):
+            self.assertLess(todo.index(watched), todo.index("## Done"))
+
+    def test_the_final_check_of_a_completed_plan(self):
+        final = self.read(SKILLS, "manager", "references", "final-report.md")
+        self.pinned(("**Final check.** The plan is complete (every phase `done`, or dropped by a "
+                     "Decided entry), it has two or more phases, and a phase PR landed in this run "
+                     "→ one critic, once per run, after the steps above.",
+                     "It becomes a fix phase without asking (review-round.md **Fix phase**) only "
+                     "when all hold: it quotes a line of Done means, Scope's `In`, a binding "
+                     "decision, an invariant or a Decided answer; your read confirms that the "
+                     "landed result lacks or contradicts it at a named place; no Decided entry "
+                     "dropped it; and the fix needs no owner decision",
+                     "Stop rule: after those fix phases, start this file again from the top, "
+                     "without a second final check.",
+                     "Any such line → never dispatch again in this run;",
+                     "or `no final check: <reason>` (left out when the plan is not complete);"),
+                    final)
+        self.assertLess(final.index("**Final check.**"), final.index("Improvement pass on →"))
+        self.pinned(("- In a manager run, only as the manager's step on a completed plan: its "
+                     "`references/final-report.md` says how, and replaces steps 4-6.",),
+                    self.read(SKILLS, "final-check", "SKILL.md"))
+        self.pinned(("The final check's critic: the same.",),
+                    self.read(SKILLS, "manager", "references", "run-record.md"))
+        for page in ("skills.md", "usage.md"):
+            self.pinned(("`- Manager runs: no final check`",), self.read("docs", page))
+
+    def test_an_audit_fixes_what_both_sides_agree_on(self):
+        self.pinned(("Say first, in the cost question or else a chat line: what the second "
+                     "opinion agrees on is then fixed without asking",
+                     "Memory corrections (step 7) get a consult of their own, without asking: "
+                     "Procedure 1-4 on those items alone, its brief, view and answer in files of "
+                     "their own. It quotes only what the choice needs, and nothing of it goes "
+                     "into the repository's consult, a commit or a PR. None to make, `report "
+                     "only`, or a no to the total → skip it.",
+                     "`Needs you:` only the questions, each with a recommendation;"),
+                    self.read(SKILLS, "project-audit", "SKILL.md"))
+        raw = self.read(SKILLS, "project-audit", "references", "apply.md")
+        self.pinned(("Never agreed, whatever the consult says: an item that waits on an open "
+                     "question; one against the owner's words or declined before; archiving or "
+                     "joining skills; a rule removed or moved; a new always-loaded line; code, "
+                     "hooks or settings; anything you are unsure of. `report only` or no consult "
+                     "verdict → apply nothing unasked; no remote → no repository item.",
+                     "or their standing line in the default branch's root `CLAUDE.md` or "
+                     "`AGENTS.md` or in their own `~/.claude/CLAUDE.md`. Never write that line "
+                     "unasked. Otherwise leave the PR open.",
+                     "never the owner's quoted words, a preference, a fact about a person, or "
+                     "deleting a note.",
+                     "The reviewer is new, never the consult's agent."), raw)
+        self.assertLessEqual(len(raw), 2281)
+        self.pinned(("Its typed command is the yes to applying what both sides agree on; its steps "
+                     "6 and 7 replace step 5.",), self.read(SKILLS, "second-opinion", "SKILL.md"))
 
 
 if __name__ == "__main__":

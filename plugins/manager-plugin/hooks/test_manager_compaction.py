@@ -610,9 +610,9 @@ class SizeCeilingTest(unittest.TestCase):
         """12,660 characters at 0.9.68, with the Audit mode line; 12,732 at 1.0.38 (the section
         suffix of `query`); 12,787 at 1.0.41 (its `not read:` line); 13,168 at 1.0.46 (the pointers
         to auto-train.md in the hard limit and Train steps 6 and 8, and its merge rule);
-        lowered to 13,164 at 1.0.47 (no switch)."""
+        lowered to 13,164 at 1.0.47 (no switch) and to 13,153 at 1.0.86."""
         self.assertLessEqual(
-            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 13164)
+            len(read(os.path.join(SKILLS, "self-training-skills", "SKILL.md"))), 13153)
 
     def test_self_training_references(self):
         """1.0.31: each `references/*.md` of self-training-skills pinned at its measured length,
@@ -632,9 +632,10 @@ class SizeCeilingTest(unittest.TestCase):
         the way out of a `sourced` rule (4165 -> 4160).
         1.0.54: lowered; small cuts paid for that way out's citation and entry (4160 -> 4154).
         1.0.75: raised by the exact overflow of project-audit's wider scope (audit.md 5710 ->
-        5812). 1.0.84: by that of the skills as a set (-> 6276)."""
+        5812). 1.0.84: by that of the skills as a set (-> 6276). 1.0.86: by that of project-audit's
+        agreed items (-> 6389)."""
         folder = os.path.join(SKILLS, "self-training-skills", "references")
-        ceilings = {"adopt.md": 1278, "audit.md": 6276, "auto-train.md": 4154,
+        ceilings = {"adopt.md": 1278, "audit.md": 6389, "auto-train.md": 4154,
                     "evidence-rules.md": 2429,
                     "lessons-format.md": 4541, "records-format.md": 1801,
                     "skill-template.md": 3648}
@@ -1072,8 +1073,9 @@ class LightReviewTierTest(unittest.TestCase):
     def test_the_fix_phase_and_an_unrun_audit(self):
         """Fix round 1 (N2): who adds a fix phase, and how the final report shows it."""
         self.assertIn("**Fix phase.** A fix phase from a light-range note, a `pre-existing:` "
-                      "note (defects a phase review found already at its base) or an audit "
-                      "blocker is yours to add: put it in the living plan through "
+                      "note (defects a phase review found already at its base), an audit "
+                      "blocker or a final-check item (`references/final-report.md`, **Final "
+                      "check**) is yours to add: put it in the living plan through "
                       "`references/plan-only-pr.md` (a plan-only PR whose `Plan change` is the new "
                       "phase), then run it like any phase. A note whose defects an open fix phase "
                       "of the plan already covers adds none; one it covers only in part adds a "

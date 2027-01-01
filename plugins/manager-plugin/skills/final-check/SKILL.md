@@ -21,6 +21,8 @@ the critic; using it for completeness is this plugin's own extension.
   before the final message. It replaces neither that review nor a required validation.
 - By itself never for a question or lookup, a one-step or small change, a manager run, phase or retro, a
   plan or consult answer, a turn that only waits, or a second time for the same work after its rounds.
+- In a manager run, only as the manager's step on a completed plan: its
+  `references/final-report.md` says how, and replaces steps 4-6.
 - It runs in the main session: this plugin's agents can start neither skills nor agents.
 - Cost: one fresh read-only subagent per round, one more for a trial (step 3).
 
