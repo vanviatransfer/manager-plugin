@@ -5529,10 +5529,11 @@ class Release1037Test(unittest.TestCase):
                      "Every path ignored → no path left.",
                      "A number typed with the command is the total cap of step 2 and the yes, never "
                      "for harness-audit. Otherwise ask once: the characters to audit, memory "
-                     "apart; measured, no prediction (Opus 5.6, list price, 2027-01: `<paths>` "
+                     "apart; measured 2026-12 to 2027-01, no prediction "
+                     "(Opus 5.6, list price: `<paths>` "
                      "4.23 to 6.00 USD for 285,000 to 457,000 characters, memory 1.43 for "
-                     "12,000); the consult and its resume, unmeasured; a proposed total cap, which "
-                     "a run can pass slightly and which leaves out the consult; that a no still "
+                     "12,000); the consult and its resume, unmeasured; a proposed total cap, the "
+                     "consult not in it, which a run can pass slightly; that a no still "
                      "runs `/skill-doctor` (0 USD in every run measured, limit 0.50 USD); yes or "
                      "no.",
                      "No to the total → of step 2 only `/skill-doctor` (and harness-audit on its "
@@ -8289,22 +8290,22 @@ class Release1079Test(unittest.TestCase):
             "targeted test under a minute; commit; with a code map, its build and check as "
             "in `implementer-brief.md` step 5; push. At once the closing line `Own fix "
             "<phase> r<k>: pushed <sha>`, then step 2 and step 3 (**Short check** if it "
-            "fits). It counts as a fix round. Any surprise → take back only your uncommitted "
-            "edits and, while the PR's head is still `from <sha>` (fetch), your own commit "
-            "above it; write `Own fix <phase> r<k>: undone`, only then send the implementer. "
-            "After a pushed one, its next message adds `<files> changed at <sha>: re-read "
+            "fits). It counts as a fix round. Any surprise → the list below. After a pushed "
+            "fix, the implementer's next message adds `<files> changed at <sha>: re-read "
             "them`.",),
             self.ref("dispatch.md"))
 
     def test_after_a_compaction(self):
         self.pinned((
-            "After a compaction, only an `Own fix` line without its closing line matters; the "
-            "first that fits: 1. the PR's head is past its `from <sha>` by your commits "
-            "alone, in its files and map pages only → write the `pushed` line, step 2; 2. the "
-            "head is still `from <sha>`, here and on the PR, no agent was dispatched after "
-            "that line, and nothing but its files and generated code-map pages has changed → "
-            "undo those changes, write `undone`, send the implementer: never finish the fix "
-            "from memory; 3. anything else → touch nothing: treat it as another agent's work "
+            "After a surprise, and after a compaction that left an `Own fix` line without "
+            "its closing line, fetch; the first that fits: 1. the PR's head is past the "
+            "line's `from <sha>` by your commits alone, in its files and map pages only → "
+            "write the `pushed` line, step 2; 2. the PR's head is still `from <sha>`, no "
+            "agent was dispatched after that line, and the checkout holds nothing above it "
+            "but changes, committed or not, to its files and generated code-map pages → "
+            "take the checkout back to `from <sha>`, write `Own fix <phase> r<k>: undone`, "
+            "only then send the implementer: after a compaction never finish the fix from "
+            "memory; 3. anything else → touch nothing: treat it as another agent's work "
             "(`no-report.md`, its checkout check).",),
             self.ref("dispatch.md"))
         self.pinned(("## Item 5: in-flight work - an `Own fix` notes line without its closing line "
@@ -8418,8 +8419,8 @@ class Release1080Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
 
     def test_living_plan_keeps_the_stop(self):
-        self.pinned(("unless its answers cover it); after the owner's stop ask none of these: what "
-                     "is open goes to step 4, as defaults or open decisions.",),
+        self.pinned(("unless its answers cover it); after the owner's stop ask and offer "
+                     "nothing more before step 4: what is open goes there, as defaults or open decisions.",),
                     self.read(SKILLS, "living-plan", "SKILL.md"))
 
     def test_the_critic_drops_no_open_item(self):

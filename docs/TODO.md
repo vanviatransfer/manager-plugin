@@ -7565,12 +7565,13 @@ Each item in its smallest form.
 
 - **Own small fix** starts only on a candidate that contains the default head, as the short check
   asks; without it the fix was followed by an integration and a full review, and saved nothing.
-- **A surprise after the own commit but before the push**: that commit is taken back too. It was
-  recorded `undone` and stayed in the checkout, where a later agent without a report stopped the run.
+- **A surprise during an own fix** follows the same list as a compaction: pushed by then → go on to
+  the review; not pushed → the own commit and edits are taken back; anything else → touch nothing. A
+  commit that was not pushed stayed in the checkout under `undone` and could stop the run later.
 - **A short check lost to a compaction**: the old reviewer ends first, and the new review has a path
   of its own, so that the old one cannot write over it.
-- **living-plan** asks nothing more after the owner stopped an interview they had asked for; it went
-  on with the open items and the trap question.
+- **living-plan** asks and offers nothing more before its step 4 once the owner has stopped an
+  interview they had asked for; it went on with the open items, the trap question and the prior art.
 - **final-check's critic**: "Shorten lines, never drop an open item." beside its 450 words.
 - **project-audit's measured costs** carry their date.
 - From the release's last review, its text audit and `/doctor prompt-audit`; found by reading, not
