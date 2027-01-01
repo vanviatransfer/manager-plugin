@@ -114,7 +114,8 @@ lands pinned to the candidate, the full review's `Not checked` still counts; CHA
 fix round, and the next review is full. `FULL REVIEW` is no verdict and no ledger round: dispatch a
 new reviewer. Default moved → integrate, as 4a says. After a compaction, a `Short check` line
 without its answer → once the old reviewer has ended (stop it if it still runs), a new reviewer,
-full review, with `-full` before `-review.md` in its path; the old one's answer no longer counts.
+full review, with `-full` before `-review.md` in its path, and `: lost` ends the line at its
+dispatch; the old one's answer no longer counts.
 
 ## The verdict
 

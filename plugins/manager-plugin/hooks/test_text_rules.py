@@ -8009,7 +8009,7 @@ class Release1075Test(unittest.TestCase):
                      """whether its code calls the Claude API.""",
                      "Only with `<those paths>` and Claude Code 2.1.335 or later, the question "
                      "has one more line: optional harness-audit of that code, its own cap outside "
-                     "the total (5.27 USD, measured once), its own "
+                     "the total (5.27 USD, once, 2026-12), its own "
                      "yes or no. A yes that does not name it is not its yes."),
                     self.part("0.", "1."))
         self.pinned(("The last line only on harness-audit's own yes.",), self.part("2.", "3."))
@@ -8343,7 +8343,8 @@ class Release1079Test(unittest.TestCase):
             "a new reviewer. Default moved → integrate, as 4a says. After a compaction, a "
             "`Short check` line without its answer → once the old reviewer "
             "has ended (stop it if it still runs), a new reviewer, full review, with `-full` "
-            "before `-review.md` in its path; the old one's answer no longer counts.",
+            "before `-review.md` in its path, and `: lost` ends the line at its dispatch; "
+            "the old one's answer no longer counts.",
             "round always gets a reviewer: a fresh one or a **Short check** (below);",
             "A **Short check** posts the normal `round <k>` line, with one more line in the "
             "same comment: `Short check: <reviewed>..<candidate>; full review at "
@@ -8420,8 +8421,9 @@ class Release1080Test(unittest.TestCase):
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
 
     def test_living_plan_keeps_the_stop(self):
-        self.pinned(("unless its answers cover it); after the owner's stop ask and offer "
-                     "nothing more before step 4: what is open goes there, as defaults or open decisions.",),
+        self.pinned(("unless its answers cover it); after the owner's stop only think-first's "
+                     "closing question is left before step 4: ask and offer nothing else; what is "
+                     "open goes there, as defaults or open decisions.",),
                     self.read(SKILLS, "living-plan", "SKILL.md"))
 
     def test_the_critic_drops_no_open_item(self):

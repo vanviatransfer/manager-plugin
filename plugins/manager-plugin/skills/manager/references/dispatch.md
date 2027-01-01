@@ -211,8 +211,8 @@ fetch; the first that fits:
    only → write the `pushed` line, step 2;
 2. the PR's head is still `from <sha>`, no agent was dispatched after that line, and the checkout
    holds nothing above it but your own changes, committed or not, to its files and generated
-   code-map pages (one you can't account for → 3) → take the checkout back to `from <sha>`, write `Own
-   fix <phase> r<k>: undone`, only then send the implementer: after a compaction never finish the fix
-   from memory;
+   code-map pages (one you can't account for → 3) → take the checkout back to `from <sha>`, write
+   `Own fix <phase> r<k>: undone`, only then send the implementer: after a compaction never finish
+   the fix from memory;
 3. anything else → touch nothing: treat it as another agent's work (`no-report.md`, its checkout
    check).

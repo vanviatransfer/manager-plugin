@@ -7569,9 +7569,11 @@ Each item in its smallest form.
   the review; not pushed → the own commit and edits are taken back; anything else → touch nothing. A
   commit that was not pushed stayed in the checkout under `undone` and could stop the run later.
 - **A short check lost to a compaction**: the old reviewer ends first, and the new review has a path
-  of its own, so that the old one cannot write over it.
-- **living-plan** asks and offers nothing more before its step 4 once the owner has stopped an
-  interview they had asked for; it went on with the open items, the trap question and the prior art.
+  of its own, so that the old one cannot write over it. The lost line is closed, so that a second
+  compaction does not ask for yet another review.
+- **living-plan** asks and offers nothing more before its step 4, think-first's closing question
+  aside, once the owner has stopped an interview they had asked for; it went on with the open
+  items, the trap question and the prior art.
 - **final-check's critic**: "Shorten lines, never drop an open item." beside its 450 words.
 - **project-audit's measured costs** carry their date.
 - From the release's last review, its text audit and `/doctor prompt-audit`; found by reading, not

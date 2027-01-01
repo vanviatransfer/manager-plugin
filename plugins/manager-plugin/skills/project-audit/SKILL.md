@@ -52,7 +52,7 @@ the cap is reported as `not run` or `partial`, with the command to type; it neve
   not in it, which a run can pass slightly; that a no still runs `/skill-doctor` (0 USD in every
   run measured, limit 0.50 USD); yes or no.
 - Only with `<those paths>` and Claude Code 2.1.335 or later, the question has one more line:
-  optional harness-audit of that code, its own cap outside the total (5.27 USD, measured once), its
+  optional harness-audit of that code, its own cap outside the total (5.27 USD, once, 2026-12), its
   own yes or no. A yes that does not name it is not its yes.
 - No to the total → of step 2 only `/skill-doctor` (and harness-audit on its own yes), no consult;
   the free steps and the report still run.
