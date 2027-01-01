@@ -466,7 +466,8 @@ C_PREFIX = re.compile(
     r"|(?P<generated>GENERATED_\w*BODY\w*\s*\(\s*\))"
     r"|(?P<ue>(?:%s)\s*\()" % "|".join(UE_TAGGED) +
     r"|(?P<declare>(?:DECLARE_\w*(?:DELEGATE|EVENT)\w*|DECLARE_LOG_CATEGORY_(?:EXTERN|CLASS)|"
-    r"DEFINE_LOG_CATEGORY(?:_STATIC)?)\s*\()"
+    r"DEFINE_LOG_CATEGORY(?:_STATIC)?|UE_DEFINE_GAMEPLAY_TAG(?:_COMMENT|_STATIC)?|"
+    r"UE_DECLARE_GAMEPLAY_TAG_EXTERN|IMPLEMENT_(?:SIMPLE|COMPLEX)_AUTOMATION_TEST)\s*\()"
     r"|(?P<template>template\s*<)"
     r"|(?P<requires>requires\b)"
     r"|(?P<export>[A-Z_][A-Z0-9_]*\s+(?=(?:template|class|struct|union|enum|namespace|inline|"
@@ -517,6 +518,7 @@ C_KEYWORDS = {
     "defined", "_Static_assert", "typedef", "using", "namespace", "template", "operator"}
 C_ARGUMENT = re.compile(r"^\s*(?:[-+!~&*]?\s*\d|[\"'{]|(?:nullptr|true|false|this|NULL)\b)")
 C_IDENT = re.compile(r"[A-Za-z_]\w*")
+C_LITERAL = re.compile(r"\s*(?:TEXT\s*\(\s*\"[^\"\n]*\"\s*\)|\"[^\"\n]*\")\s*")  # blanked code
 C_PAREN_NAME = re.compile(r"\(\s*((?:[A-Za-z_]\w*\s*::\s*)*[A-Za-z_]\w*)\s*(\))(?=\s*\()")
 C_PTR_RETURN = re.compile(r"\(\s*\*\s*((?:[A-Za-z_]\w*\s*::\s*)*[A-Za-z_]\w*)\s*\(")
 C_FUNCPTR = re.compile(r"\(\s*(?:[A-Za-z_]\w*\s*::\s*)*\*\s*([A-Za-z_]\w*)\s*\)")
@@ -843,8 +845,12 @@ class CppFile:
                 symbols, self.live, ok, self.stopped = again, live_first, ok2, stopped
         self.clean = ok
         self.blocks = [s for s in symbols if s["kind"] == "macro block"]
-        self.symbols = sorted([s for s in symbols if s["kind"] != "macro block"] + macros,
-                              key=lambda s: (s["line"], s["start"]))
+        tests = {tuple(s["qual"]): s["text"] for s in symbols if s["kind"] == "test text"}
+        self.symbols = sorted([s for s in symbols if s["kind"] not in ("macro block", "test text")]
+                              + macros, key=lambda s: (s["line"], s["start"]))
+        for s in self.symbols if tests else ():
+            if s["name"] == "RunTest" and tuple(s["qual"][:-1]) in tests:
+                s["text"] = tests[tuple(s["qual"][:-1])]
 
     def name_blocks(self, makers):
         """Add the function each `MACRO(args) {` defines, for the macros of `cpp_makers`."""
@@ -929,6 +935,7 @@ class CppFile:
         rows = [c if ok else "" for c, ok in zip(self.code, live)]
         s = "\n".join(rows)
         starts = list(itertools.accumulate((len(r) + 1 for r in rows[:-1]), initial=0))
+        self.starts = starts
 
         def line(pos):
             return bisect.bisect_right(starts, pos)
@@ -1040,23 +1047,34 @@ class CppFile:
         return h[k:], head + k, attach, tag
 
     def declare(self, call, at, line, scope, found, tag, attach):
-        """An Unreal `DECLARE_*DELEGATE*`, `DECLARE_EVENT`, `DECLARE_LOG_CATEGORY_EXTERN` or
-        `DEFINE_LOG_CATEGORY` call: the type or category it names is a symbol."""
+        """An Unreal `DECLARE_*DELEGATE*`, `DECLARE_EVENT`, `DECLARE_LOG_CATEGORY_EXTERN`,
+        `DEFINE_LOG_CATEGORY` or `UE_DEFINE_GAMEPLAY_TAG` call: the type, category or tag it names
+        is a symbol. An automation test's is no symbol: its text goes to the class's `RunTest`."""
         macro = call.split("(")[0].strip()
         args = c_split(call[call.index("(") + 1:-1])
         index = 1 if {"EVENT", "RetVal"} & set(macro.split("_")) else 0  # (RetVal, Name, ...)
         if len(args) <= index or not C_IDENT.fullmatch(args[index].strip()):
             return
         name = args[index].strip()
-        kind = c_delegate_kind(macro)
+        kind = "test text" if macro.startswith("IMPLEMENT") else (
+            "gameplay tag" if "GAMEPLAY_TAG" in macro else c_delegate_kind(macro))
         offset = at + call.index(args[index].strip(), call.index("("))
         n, first = line(offset), line(attach if attach is not None else at)
         names, parent, in_class, _ = scope
         sym = self.symbol(name, kind, n, first, line(at + len(call) - 1),
                           line(at + len(call) - 1), names + [name],
-                          decl=macro == "DECLARE_LOG_CATEGORY_EXTERN",
+                          decl=macro in ("DECLARE_LOG_CATEGORY_EXTERN",
+                                         "UE_DECLARE_GAMEPLAY_TAG_EXTERN"),
                           tag=tag, parent=parent if in_class else None)
-        self.add(sym, found)
+        if kind in ("test text", "gameplay tag") and len(args) > 1 and C_LITERAL.fullmatch(args[1]):
+            first = at + call.index("(") + len(args[0]) + 2 + args[1].index('"') + 1
+            n = line(first) - 1
+            col = first - self.starts[n]
+            sym["text"] = self.lines[n][col:col + args[1].rindex('"') - args[1].index('"') - 1]
+        if kind != "test text":
+            self.add(sym, found)
+        elif sym.get("text"):
+            found.append(sym)
 
     def add(self, sym, found):
         found.append(sym)
@@ -1081,7 +1099,8 @@ class CppFile:
             sym = None
             if parts:
                 sym = self.symbol(parts[-1], "namespace", line(base + t.find(parts[0])), start,
-                                  None, line(at), names + parts, display="::".join(parts))
+                                  None, line(at), names + parts, tag=tag,
+                                  display="::".join(parts))
                 found.append(sym)
             stack.append(("namespace", parts, sym, {}))
             return at + 1, at + 1, True
@@ -1191,8 +1210,8 @@ class CppFile:
                                  line(at), line(at), names + [m.group(1)], parent=member), found)
             return
         if re.match(r"^(?:using|namespace|static_assert|return)\b", text) or \
-                C_FRIEND.match(text) or \
-                re.match(r"^(?:class|struct|union|enum)\b[^(]*$", text):
+                C_FRIEND.match(text) or (not tag.startswith("UPROPERTY") and re.match(
+                    r"^(?:class|struct|union|enum)\b[^(]*$", text)):
             return
         fn = c_function(text, ";")
         if fn:
@@ -1223,7 +1242,7 @@ class CppFile:
 
 C_ROOT_NAMES = ("include", "Include", "inc", "src", "Src", "source", "Source")
 UE_RPC_BODY = re.compile(r"^(\w+)_(?:Implementation|Validate)$")
-C_FUNCTIONS = ("function", "method", "log category")  # kinds a declaration pairs with
+C_NAMED = ("log category", "gameplay tag")  # each pairs only with a declaration of its kind
 UE_GENERATED = ("Binaries", "Intermediate", "Saved", "DerivedDataCache", ".vs")
 UE_ASSETS = (".uasset", ".umap")
 UE_DEPENDENCIES = re.compile(
@@ -1490,8 +1509,8 @@ def cpp_ends(qual, tail):
 
 
 def cpp_link(cfiles):
-    """Pair each function, method or log category definition with its declarations (the same
-    name, the declaration's qualified name ending the definition's (the same one for a
+    """Pair each function, method, log category or gameplay tag definition with its declarations
+    (the same name, the declaration's qualified name ending the definition's (the same one for a
     definition inside its class body), the longest such first;
     then the same number of parameters, or the only candidate left; the same file first):
     `declared` on the definition, `defined` on the declaration, the
@@ -1524,13 +1543,14 @@ def cpp_link(cfiles):
 
     for path in sorted(cfiles):
         for s in cfiles[path].symbols:
-            if s["decl"] or s["kind"].split(" ")[0] not in ("function", "method", "log"):
+            named = s["kind"] if s["kind"] in C_NAMED else None
+            if s["decl"] or not named and s["kind"].split(" ")[0] not in ("function", "method"):
                 continue
             if s.get("qualified") and s["kind"] == "function" and len(s["qual"]) > 1 and any(
                     cpp_suffix(tuple(s["qual"][:-1]), q) for q in by_last.get(s["qual"][-2], ())):
                 s["kind"] = "method"
             cands = [c for c in matching(s["name"], s["qual"])
-                     if c["kind"].startswith("log") == s["kind"].startswith("log")
+                     if (c["kind"] if c["kind"] in C_NAMED else None) == named
                      and (s["parent"] is None or c["qual"] == s["qual"])]  # in a class: its own
             rpc = UE_RPC_BODY.match(s["name"])
             if rpc and not cands:  # `Fire_Implementation` / `Fire_Validate` of `UFUNCTION Fire`
@@ -1566,10 +1586,10 @@ def cpp_parse(root, files):
 
 
 def cpp_page(cf):
-    """The symbols a C or C++ file lists on the map, [(name, line)] in line order (macros, then
-    namespaces last), with {(name, line): reflection tag} and {(name, line): kind and tag}
-    (`query`): the namespace-level ones (one per name, a definition before a declaration) and
-    the Unreal members that Blueprints may use (`UFUNCTION`; `UPROPERTY` with a `Blueprint`
+    """The symbols a C or C++ file lists on the map, [(name, line)] in line order (macros and
+    gameplay tags, then namespaces last), with {(name, line): reflection tag}, {(name, line): kind,
+    tag and quoted text} (`query`) and {(name, line): text} (a gameplay tag's or a test's): the
+    namespace-level ones (one per name, a definition before a declaration) and the Unreal members that Blueprints may use (`UFUNCTION`; `UPROPERTY` with a `Blueprint`
     specifier)."""
     chosen = {}
     for s in cf.symbols:
@@ -1584,14 +1604,15 @@ def cpp_page(cf):
         if best is None or (best["decl"] and not s["decl"]):
             chosen[name] = s
     order = sorted(chosen.items(), key=lambda x: (
-        {"macro": 1, "namespace": 2}.get(x[1]["kind"], 0), x[1]["line"], x[0]))
+        {"macro": 1, "gameplay tag": 1, "namespace": 2}.get(x[1]["kind"], 0), x[1]["line"], x[0]))
     symbols = [(name, s["line"]) for name, s in order]
     tags = {(name, s["line"]): " [%s]" % s["tag"] for name, s in order
             if s["tag"].split(" ")[0] in UE_TAGGED}
+    texts = {(name, s["line"]): s["text"] for name, s in order if s.get("text")}
     notes = {(name, s["line"]): " (%s)" % "; ".join(
-        [s["kind"]] + [x for x in (s["tag"] or s.get("inherited", ""),) if x])
-        for name, s in order}
-    return symbols, tags, notes
+        [s["kind"]] + [x for x in (s["tag"] or s.get("inherited", ""),) if x]
+        + ['"%s"' % x for x in (s.get("text"),) if x]) for name, s in order}
+    return symbols, tags, notes, texts
 
 
 def unreal_filter(tracked):
@@ -1785,7 +1806,8 @@ def scan(root, out_rel, tracked, gone=()):
                                   for kind, spec in info[path]["unresolved"] if near[spec]]
     cpp_link(cfiles)
     for path, cf in cfiles.items():
-        info[path]["symbols"], info[path]["tags"], info[path]["notes"] = cpp_page(cf)
+        for key, value in zip(("symbols", "tags", "notes", "texts"), cpp_page(cf)):
+            info[path][key] = value
         if cf.stopped is not None:
             info[path]["stopped"] = cf.stopped
     importers = {}
@@ -3135,6 +3157,18 @@ def path_block(p, info, importers, possible, mentions):
         cut_list("    mentioned in %s:%d", mentions_of(mentions, p), "mentions")
 
 
+def query_names(term, info):
+    """[(path, name, line, note, quoted text)] of the definitions `query` lists, in path order: a
+    name holding `term` (lower case); by its quoted text (an Unreal gameplay tag or automation
+    test) only when `term` holds a dot or no name matches."""
+    def found(quoted):
+        return [(p, n, ln, d.get("notes", {}).get((n, ln), ""), d.get("texts", {}).get((n, ln), ""))
+                for p, d in sorted(info.items()) for n, ln in d["symbols"]
+                if term in n.lower()
+                or quoted and term in d.get("texts", {}).get((n, ln), "").lower()]
+    return "." not in term and found(False) or found(True)
+
+
 def query_unread(files, info):
     """[`query`'s last line] when `scan` could not read some of its source files, else []."""
     unread = sum(1 for f in files if f not in info
@@ -3160,12 +3194,9 @@ def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
     line. `unread` (`query_unread`) comes last and counts towards the budget."""
     items = []  # (rank, section, lines)
     possible = possible_importers(info)
-    for p, d in sorted(info.items()):
-        for n, ln in d["symbols"]:
-            if term in n.lower():
-                rank = (n.lower() != term, -len(importers.get(p, ())), 0, len(items))
-                note = d.get("notes", {}).get((n, ln), "")
-                items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
+    for p, n, ln, note, text in query_names(term, info):
+        rank = (term not in (n.lower(), text.lower()), -len(importers.get(p, ())), 0, len(items))
+        items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
     for p in sorted(info):
         if term in p.lower():
             block = path_block(p, info, importers, possible, mentions)
@@ -6046,11 +6077,10 @@ def run_action(argv=None):
                 print(line)
             return 0
         possible = possible_importers(info)
-        hits = [(p, n, ln, d.get("notes", {}).get((n, ln), ""))
-                for p, d in sorted(info.items()) for n, ln in d["symbols"] if term in n.lower()]
+        hits = query_names(term, info)
         paths = [p for p in sorted(info) if term in p.lower()]
         print("defined:" if hits else "defined: none")
-        for p, n, ln, note in hits[:50]:
+        for p, n, ln, note, _ in hits[:50]:
             print("  %s:%d %s%s" % (p, ln, n, note))
         if len(hits) > 50:
             print("  (%d more)" % (len(hits) - 50))

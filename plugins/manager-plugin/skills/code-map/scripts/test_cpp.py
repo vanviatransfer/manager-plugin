@@ -941,7 +941,7 @@ class MakerMacroTest(RepoCase):
         out = self.run_ok("calls", "wakes_up")
         self.assertIn("tests/alpha.cpp:3 suite::wakes_up (C++ function) [UNIT_TEST]", out)
         cfiles = codemap.cpp_parse(self.root, list(self.files))[0]
-        symbols, tags, _ = codemap.cpp_page(cfiles["tests/alpha.cpp"])
+        symbols, tags = codemap.cpp_page(cfiles["tests/alpha.cpp"])[:2]
         self.assertEqual([n for n, _ in symbols], ["wakes_up", "falls_asleep", "plain", "suite"])
         self.assertEqual(tags, {})  # a macro starting with U is no Unreal tag
 
@@ -1084,6 +1084,97 @@ class ProjectFoldersTest(RepoCase):
                      "<AdditionalIncludeDirectories>" + "a;" * 240000):
             codemap.vcx_folders(text, "")
         self.assertLess(time.perf_counter() - t, 10.0)
+
+
+class UnrealTextsTest(RepoCase):
+    """Gameplay tags are symbols; their texts and automation tests' are found by `query`."""
+
+    files = {
+        "Source/Game/Tags.h":
+            "#pragma once\nnamespace GameTags {\n"
+            "GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Jump);\n"
+            "UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Fire);\nvoid Ability_Fly();\n}\n",
+        "Source/Game/Tags.cpp":
+            "#include \"Tags.h\"\nnamespace GameTags {\n"
+            "UE_DEFINE_GAMEPLAY_TAG(Ability_Jump, \"Ability.Jump\");\n"
+            "UE_DEFINE_GAMEPLAY_TAG_COMMENT(\n    Ability_Fire,\n"
+            "    TEXT( \"Ability.Fire.Hot\" ),\n    \"A, comment\");\n"
+            "UE_DEFINE_GAMEPLAY_TAG_STATIC(Ability_Fly, MakeText(\"Ability.Fly\"));\n}\n",
+        "Source/Game/SaveTest.cpp":
+            "IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSaveTest, \"Game.Saving.Round/*Trip\",\n"
+            "    EFlags::A | EFlags::B)\n\n"
+            "bool FSaveTest::RunTest(const FString& P)\n{\n    return true;\n}\n"
+            "namespace Inner {\nIMPLEMENT_COMPLEX_AUTOMATION_TEST(\n    FLoadTest, // a \"note\"\n"
+            "    TEXT(\"Game.Loading\"), 1);\n"
+            "void FLoadTest::GetTests(TArray<FString>& N) const {}\n"
+            "bool FLoadTest::RunTest(const FString& P) { return true; }\n}\n"
+            "bool FOther::RunTest(const FString& P) { return true; }\n",
+    }
+
+    def found(self, *args):
+        """The `defined:` lines of `query`, the same with and without `--budget`."""
+        plain = self.run_ok("query", *args).split("paths:")[0]
+        ranked = self.run_ok("query", *args, "--budget", "4000").split("paths:")[0]
+        self.assertEqual(sorted(plain.split("\n")), sorted(ranked.split("\n")))
+        return plain.split("\n")[1:-1]
+
+    def test_tags_and_their_declarations(self):
+        cfiles = codemap.cpp_parse(self.root, list(self.files))[0]
+        tags = [("::".join(s["qual"]), s["line"], s["end"], s.get("text"),
+                 [d["line"] for d in s.get("declared", ())])
+                for s in cfiles["Source/Game/Tags.cpp"].symbols if s["kind"] == "gameplay tag"]
+        self.assertEqual(tags, [
+            ("GameTags::Ability_Jump", 3, 3, "Ability.Jump", [3]),
+            ("GameTags::Ability_Fire", 5, 7, "Ability.Fire.Hot", [4]),
+            ("GameTags::Ability_Fly", 8, 8, None, [])])  # not with the function of that name
+        self.assertEqual([n for n, _ in codemap.cpp_page(cfiles["Source/Game/Tags.h"])[0]],
+                         ["Ability_Fly", "Ability_Jump", "Ability_Fire", "GameTags"])
+
+    def test_query_by_text(self):
+        fire = "  Source/Game/Tags.cpp:5 Ability_Fire (gameplay tag; \"Ability.Fire.Hot\")"
+        save = ("  Source/Game/SaveTest.cpp:4 FSaveTest::RunTest (function; "
+                "\"Game.Saving.Round/*Trip\")")
+        self.assertEqual(self.found("ability.fire"), [fire])
+        self.assertEqual(self.found("Saving.Round"), [save])
+        self.assertEqual(self.found("Hot"), [fire])        # no name holds it
+        self.assertEqual(self.found("saving"), [save])
+        self.assertEqual(self.found("Game.Loading"), [
+            "  Source/Game/SaveTest.cpp:13 FLoadTest::RunTest (function; \"Game.Loading\")"])
+        self.assertEqual([x.split()[1] for x in self.found("game")],
+                         ["GameTags", "GameTags"])         # names hold it: no text is added
+        self.assertEqual(self.found("note"), [])
+        self.assertEqual(self.found("FOther"), [
+            "  Source/Game/SaveTest.cpp:15 FOther::RunTest (function)"])
+
+    def test_exact_text_first_in_a_budget(self):
+        write(self.root, "Source/Game/A.cpp",
+              "UE_DEFINE_GAMEPLAY_TAG(A_B, \"Ability.Jump.Far\");\n")
+        self.git("add", "-A")
+        out = self.run_ok("query", "Ability.Jump", "--budget", "4000")
+        self.assertLess(out.index("Tags.cpp:3 "), out.index("A.cpp:1 "))
+
+    def test_tagged_namespace_and_class_pointer_property(self):
+        cf = codemap.CppFile("a.h", "UENUM(BlueprintType)\nnamespace EState\n{\n"
+                             "  enum Type { One };\n}\nUCLASS()\nclass AShip : public AActor {\n"
+                             "  UPROPERTY(BlueprintReadOnly)\n  class AStation* Station;\n"
+                             "  UPROPERTY()\n  struct FPart Part;\n  class AStation* Hidden;\n"
+                             "  class AForward;\n};\n")
+        self.assertEqual([(s["name"], s["kind"], s["tag"]) for s in cf.symbols], [
+            ("EState", "namespace", "UENUM BlueprintType"), ("Type", "enum", ""),
+            ("AShip", "class", "UCLASS"), ("Station", "property", "UPROPERTY BlueprintReadOnly"),
+            ("Part", "property", "UPROPERTY")])
+        self.assertIn((("EState", 2), " [UENUM BlueprintType]"),
+                      codemap.cpp_page(cf)[1].items())
+
+    def test_long_input_is_linear(self):
+        t = time.perf_counter()
+        for end in (";\n", "\n"):
+            tags = "".join("UE_DEFINE_GAMEPLAY_TAG(T%d, \"A.B%d\")%s" % (n, n, end)
+                           for n in range(20000))
+            self.assertEqual(len(codemap.CppFile("t.cpp", tags + ";").symbols), 20000)
+        for arg in ("\"" * 1000000, " " * 1000000, "TEXT(" * 200000, "\"" + "a" * 1000000 + "\""):
+            codemap.CppFile("t.cpp", "UE_DEFINE_GAMEPLAY_TAG(T, %s);\n" % arg)
+        self.assertLess(time.perf_counter() - t, 30.0)
 
 
 class IncludeRootsTest(unittest.TestCase):

@@ -30,6 +30,9 @@ before a keyword or type (`MYLIB_EXPORT template <...> class X`, `class MYLIB_EX
 name (`static void PRINTF_FUNC(7, 8) log_msg(...)`: the name is `log_msg`; not when what follows
 is `__declspec(...)`, `noexcept(...)` or another upper-case macro, which are tail words).
 
+The macros that `CppFile.declare` reads (Unreal delegates, events, log categories, gameplay tags,
+automation tests) are taken off in the same place, whatever follows them on the line.
+
 ## Function-making macros
 
 `c_maker` reads a function-like `#define` in any scanned file: its replacement text after the last

@@ -76,6 +76,14 @@ declaration; macros, then namespaces last) and the Unreal members that Blueprint
   tag and the declaration's location; the declaration says `(bodies: X_Implementation,
   X_Validate)`.
 - Log categories: `DECLARE_LOG_CATEGORY_EXTERN(LogMyGame, ...)` and `DEFINE_LOG_CATEGORY(...)`.
+- Gameplay tags: `UE_DEFINE_GAMEPLAY_TAG(Tag_Fire, "Ability.Fire")`, also `_COMMENT` and
+  `_STATIC`, is a `gameplay tag`, `UE_DECLARE_GAMEPLAY_TAG_EXTERN(Tag_Fire)` its declaration.
+- Automation tests: `IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMyTest, "Game.Save.Load", ...)` and
+  `IMPLEMENT_COMPLEX_...` are no symbols; their text belongs to `FMyTest::RunTest` in the same
+  file.
+- `query` prints these texts after the kind (`(method; "Game.Save.Load")`) and finds them by a
+  part of them that holds a dot (`query Save.Load`), or by any part when no symbol name holds the
+  term. A text that is not one plain literal (`"..."` or `TEXT("...")`) is not read.
 - On the map page, members tagged `UFUNCTION`, and `UPROPERTY` with a `Blueprint` specifier,
   are listed after their class (`AMyActor::Fire [UFUNCTION BlueprintCallable]`).
 - The map page's **Unreal Engine** section names the `.uproject` and `.uplugin` files and lists
