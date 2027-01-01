@@ -37,12 +37,13 @@ automation tests) are taken off in the same place, whatever follows them on the 
 
 `c_maker` reads a function-like `#define` in any scanned file: its replacement text after the last
 `;`, `{` or `}` (at most 1,000 characters) must be a function head with a return type, no `##`, no
-`X::`, and a name equal to one parameter. `cpp_makers` joins the files' tables; a macro naming
-different parameters in two definitions is dropped. Only then does a block head that is exactly
-`MACRO(args)` (upper-case, not in a class), whose argument there is a plain identifier, become a
-function, in `cpp_link`: an unknown `MACRO(args) {` stays no symbol, so `SLATE_BEGIN_ARGS(...)` or
-a pasted name is never misread. `changed` reads both versions of a file with the working tree's
-table.
+`X::`, and a name equal to one parameter. `cpp_makers` joins the files' tables by macro and number
+of parameters; where two definitions of one number differ (another parameter, or no function made),
+that number is dropped. Only then does a block head that is exactly `MACRO(args)` (upper-case, not
+in a class), with that number of arguments (a variadic macro's: at least the named ones) and a plain
+identifier there, become a function, in `cpp_link`: an unknown `MACRO(args) {` stays no symbol, so
+`SLATE_BEGIN_ARGS(...)` or a pasted name is never misread. `changed` reads both versions of a file
+with the working tree's table.
 
 ## Include roots, in order
 

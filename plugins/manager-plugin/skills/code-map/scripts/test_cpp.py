@@ -977,8 +977,25 @@ class MakerMacroTest(RepoCase):
                     "MAKE(a::b) {}\n", "MAKE() {}\n", "OTHER(a) {}\n", "TEST(Suite, Case) {}\n"):
             self.assertEqual(self.made(define, use), [], use)
 
+    def test_a_macro_of_the_same_name_that_makes_none(self):
+        own, use = "#define TEST(name) static void name()\n", "TEST(a) {}\nTEST(Suite, Case) {}\n"
+        self.assertEqual(self.made(own, use), [("a", 1, 1)])  # a framework's, defined elsewhere
+        pasted = "#define TEST(s, c) static void s##_##c()\n"
+        self.assertEqual(self.made(own, pasted + use), [("a", 2, 2)])
+        self.assertEqual(self.made(own, use, pasted), [("a", 1, 1)])
+        other = "#undef TEST\n#define TEST(n) namespace n\n"  # one parameter too: unknown
+        for made in (self.made(own + other, use), self.made(other + own, use),
+                     self.made(own, other + use), self.made(own, use, other)):
+            self.assertEqual(made, [])
+        for rest in ("...", "args...", "b, ..."):
+            define = "#define MAKE(a, %s) void a()\n" % rest
+            self.assertEqual(self.made(define), [("alpha", 1, 2)], rest)
+            self.assertEqual(self.made(define, "MAKE(x) {}\n"),
+                             [] if rest == "b, ..." else [("x", 1, 1)], rest)
+
     def test_long_input_is_linear(self):
         t = time.perf_counter()
+        codemap.CppFile("m.h", "".join("#define M%d(a) void a()\n" % n for n in range(20000)))
         for body in ("a" * 1000000, "a " * 500000, "a<" * 500000, "f(" * 500000, "a::" * 333333):
             codemap.CppFile("m.h", "#define MAKE(a) %s a()\n" % body)
         uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
@@ -1071,6 +1088,17 @@ class ProjectFoldersTest(RepoCase):
         files["DEEP/one/other.h"] = ""  # two folders so named
         self.assertIsNone(codemap.CppIncludes(sorted(files), os.path.join(self.root, "other"))
                           .resolve(path, '"', "h.h"))
+
+    def test_many_folders_are_matched_once(self):
+        files = {"p/a.vcxproj": vcxproj(";".join("none%d" % n for n in range(40000)), "inc"),
+                 "p/x.cpp": "", "p/inc/h.h": ""}
+        for rel, data in files.items():
+            write(self.root, "many/" + rel, data)
+        incs = codemap.CppIncludes(sorted(files), os.path.join(self.root, "many"))
+        t = time.perf_counter()
+        for n in range(1000):
+            self.assertIsNone(incs.resolve("p/x.cpp", '"', "gone%d.h" % n))
+        self.assertLess(time.perf_counter() - t, 5.0)
 
     def test_a_project_file_is_map_input(self):
         for path, needed in (("prog/Prog.vcxproj", True), ("build/Common.props", False)):

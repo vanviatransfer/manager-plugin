@@ -802,23 +802,34 @@ def c_delegate_kind(macro):
 
 
 def c_maker(text):
-    """The index of the parameter that names the function whose body follows a function-like
-    macro's call, or None. `text`: its `#define` after the macro's `(`, as in `name) static void
-    name(); static void name()`: only what follows the last `;`, `{` or `}` is read."""
+    """(number of parameters, negative when the last is variadic; the index of the one that names
+    the function whose body follows the macro's call, or None) of a function-like `#define`.
+    `text`: what follows the macro's `(`, as in `name) static void name(); static void name()`:
+    only what follows the last `;`, `{` or `}` is read."""
     params, _, body = text.partition(")")
+    params = [p.strip() for p in params.split(",")]
+    count = -len(params) if params[-1].endswith("...") else len(params)
     tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
     if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
-        return None
-    fn, params = c_function(tail, "{"), [p.strip() for p in params.split(",")]
-    return params.index(fn[1]) if fn and fn[2] and not fn[0] and fn[1] in params else None
+        return count, None
+    fn = c_function(tail, "{")
+    return count, params.index(fn[1]) if (
+        fn and fn[2] and not fn[0] and fn[1] in params) else None
+
+
+def add_maker(found, macro, count, index):
+    """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ."""
+    counts = found.setdefault(macro, {})
+    counts[count] = index if counts.get(count, index) == index else None
 
 
 def cpp_makers(tables):
-    """One {macro: index} of the files' `makers`; None for a macro that differs between two."""
+    """The files' `makers` as one table."""
     found = {}
     for table in tables:
-        for macro, index in table.items():
-            found[macro] = index if found.get(macro, index) == index else None
+        for macro, counts in table.items():
+            for count, index in counts.items():
+                add_maker(found, macro, count, index)
     return found
 
 
@@ -826,8 +837,8 @@ class CppFile:
     """One C or C++ file as line patterns see it: `symbols` (dicts: name, qual (scope parts and
     the name), kind, line, start, end, sig, decl, tag, members, parent, params, display) in line
     order, `includes` [(line, `<` or `"`, path)] and `computed` (`#include MACRO` lines);
-    `makers`: {function-making macro defined here: `c_maker`}; `blocks`: the `MACRO(args) {`
-    heads, symbols only after `name_blocks`;
+    `makers`: {function-like macro defined here: {parameter count: `c_maker`'s index}};
+    `blocks`: the `MACRO(args) {` heads, symbols only after `name_blocks`;
     `clean`: whether its braces balance, so that the ranges are exact; `stopped`: the line
     where the scan gave up (a `{` or `(` never closed inside a declaration), or None."""
 
@@ -855,8 +866,11 @@ class CppFile:
     def name_blocks(self, makers):
         """Add the function each `MACRO(args) {` defines, for the macros of `cpp_makers`."""
         for s in self.blocks:
-            index = makers.get(s["name"])
-            arg = s["args"][index] if index is not None and index < len(s["args"]) else None
+            n = len(s["args"])  # a variadic macro's last parameter may get no argument
+            fits = {index for count, index in makers.get(s["name"], {}).items()
+                    if count == n or count < 0 and n >= -count - 1}
+            index = fits.pop() if len(fits) == 1 else None
+            arg = s["args"][index] if index is not None and index < n else None
             if arg:
                 self.symbols.append(self.symbol(
                     arg[0], "function", arg[1], s["start"], s["end"], s["sig"],
@@ -908,9 +922,8 @@ class CppFile:
                 if d and not (guard == d.group(1) and not d.group(3).strip()):
                     macros.append(self.symbol(d.group(1), "macro", i + 1, i + 1, j + 1, j + 1,
                                               [d.group(1)]))
-                    index = c_maker(d.group(3)) if d.group(2) else None
-                    if index is not None:
-                        self.makers = cpp_makers([self.makers, {d.group(1): index}])
+                    if d.group(2):
+                        add_maker(self.makers, d.group(1), *c_maker(d.group(3)))
             elif word in ("include", "import", "include_next") and not dead_all:
                 inc = C_INCLUDE.match(self.lines[i])
                 if inc:
@@ -1380,12 +1393,12 @@ class CppIncludes:
                 for x, guess in vcx_folders(read_text(root, f) or "", d).items():
                     folders[x] = guess and folders.get(x, True)
         self.folders = folders_of(files) if self.projects else {}
-        self.gone_folders = {}
+        self.gone_folders, self.usable = {}, {}
 
     def deleted(self, paths):
         """Paths a diff deleted, for `resolve(..., wide=True)`: their own path-ending index."""
         self.gone = set(paths) - self.known
-        self.gone_folders = folders_of(self.gone) if self.projects else {}
+        self.gone_folders, self.usable = folders_of(self.gone) if self.projects else {}, {}
         for f in self.gone:
             parts = f.split("/")
             for i in range(len(parts)):
@@ -1448,14 +1461,15 @@ class CppIncludes:
         d, name = here, spec.replace("\\", "/").strip()
         while d not in self.projects and d:
             d = posixpath.dirname(d)
+        if (d, wide) not in self.usable:  # once a project: [(folder, whether it is a guess)]
+            self.usable[d, wide] = [(next(iter(folders)), guess) for folders, guess in (
+                (self.folders.get(x, set()) | (self.gone_folders.get(x, set()) if wide else set()),
+                 guess) for x, guess in self.projects.get(d, {}).items()) if len(folders) == 1]
         found = {}
-        for x, guess in self.projects.get(d, {}).items():
-            folders = self.folders.get(x, set()) | (
-                self.gone_folders.get(x, set()) if wide else set())
-            if len(folders) == 1:
-                c = posixpath.normpath(posixpath.join(next(iter(folders)), name))
-                if c in self.known or wide and c in self.gone:
-                    found[c] = guess and found.get(c, True)
+        for folder, guess in self.usable[d, wide]:
+            c = posixpath.normpath(posixpath.join(folder, name))
+            if c in self.known or wide and c in self.gone:
+                found[c] = guess and found.get(c, True)
         if len(found) != 1:
             return None
         (c, guess), = found.items()
