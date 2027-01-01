@@ -2183,9 +2183,9 @@ class Release0987Test(unittest.TestCase):
     def test_independence_rules(self):
         sealed = self.skill.index("**Sealed view.** Before dispatch, write the session's own view")
         self.assertLess(sealed, self.skill.index("**Consult.**"), "sealed before dispatch")
-        for words in ("to a scratch note in a new folder of its own, never one that holds the "
-                      "inputs, brief or answer. It never goes into the consult brief, nor does "
-                      "its path: step 4 gives it first.",
+        for words in ("to a scratch note in a new folder of its own outside the "
+                      "repository, never one that holds the inputs, brief or answer. It never "
+                      "goes into the consult brief, nor does its path: step 4 gives it first.",
                       "save it to a file next to the inputs, and dispatch one line, \"Manual "
                       "review (a consult): read the brief at <path> and follow it exactly.\", to "
                       "a fresh `manager-plugin:reviewer`, or a fresh `manager-plugin:researcher` "
@@ -3939,18 +3939,31 @@ class Release1015Test(unittest.TestCase):
         plan = self.read(SKILLS, "living-plan", "SKILL.md")
         line = ("**Plan consult** (only when a plan is created or rebuilt, never per run or "
                 "update: not for an in-place update, a status line, a Plan records edit or a "
-                "plan-only PR; also after a no-plan handover from the manager). Once `plan.py "
-                "check` prints `ok:` and before the summary, offer the `second-opinion` skill "
-                "once, in a line of its own, apart from the approval question (a yes to it "
-                "approves nothing).")
+                "plan-only PR; also after a no-plan handover from the manager). Rebuilt: the owner "
+                "asked to plan the remaining work anew. Once `plan.py check` prints `ok:` and "
+                "before the summary, run the `second-opinion` skill's Procedure 1-4 once, as a "
+                "step, without an offer. Skip it when the owner says so in this conversation, or "
+                "a `CLAUDE.md` or `AGENTS.md` in force does, in any wording, e.g. `- Living plans: "
+                "no second opinion`. First say in one line, not a question, that it runs, its "
+                "cost (one fresh subagent, one resume) and that the owner can skip it; a skip "
+                "while it runs ends it.")
         self.assertIn(line, plan)
         self.assertLess(plan.index("## 4. Review with the owner"), plan.index(line))
         self.assertLess(plan.index(line), plan.index("Show a short summary"))
         self.assertIn("the plan changes only on the owner's pick, then the check runs again and "
                       "this step goes on; no second consult.", plan)
         second = self.read(SKILLS, "second-opinion", "SKILL.md")
-        self.assertIn("(living-plan offers it once on each new or rebuilt plan, before the "
-                      "owner's review.)", second)
+        self.assertIn("It can't run, or gives no verdict: the summary opens with `No second "
+                      "opinion: <reason>`; your own reading never stands in for it. No change "
+                      "suggested: the summary opens with that. Otherwise present and record it as "
+                      "its step 5 says, in a message of its own before the summary: each suggested "
+                      "change a numbered text item with your recommendation, never through the "
+                      "question tool; a yes takes the recommended changes and does not approve the "
+                      "plan;", plan)
+        self.assertNotIn("offer the `second-opinion` skill once", plan)
+        self.assertIn("living-plan runs Procedure 1-4 as a step on each new or rebuilt plan, "
+                      "without an offer; its step 4 says when not, and how to present it.", second)
+        self.assertNotIn("offers it once", second)
 
     def test_think_first_message_parts(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")
@@ -5489,13 +5502,14 @@ class Release1037Test(unittest.TestCase):
                          "no model and no effort: agents inherit the session's")
         self.assertIn("\nname: project-audit\n", front)
         self.assertIn("\ndisable-model-invocation: true\n", front)
-        self.assertLessEqual(len(self.raw), 12901)
+        self.assertLessEqual(len(self.raw), 13299)
         # 1.0.43: 7630 + the report's first line (7857); 1.0.74: raised by the exact overflow of
         # the `earlier_results` rule and the named model's effort (7857 -> 8120);
         # 1.0.75: by that of the memory and harness-audit runs (8120 -> 11883);
         # 1.0.76: by that of seven small corrections, after cuts (11883 -> 12215);
         # 1.0.81: by that of the harness-audit line with a typed number, after cuts (-> 12453);
-        # 1.0.84: by that of replaced steps, the set and the sealed view's folder (-> 12901)
+        # 1.0.84: by that of replaced steps, the set and the sealed view's folder (-> 12901);
+        # 1.0.85: by that of the memory consult on request (-> 13299)
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^## (.*)$", self.raw, re.M),
@@ -7988,8 +8002,10 @@ class Release1075Test(unittest.TestCase):
         waiting = todo[:todo.index("## Done")]
         self.pinned(("Closed at 1.0.75, on two paid trials:",), waiting)
         self.assertNotIn("whether several paths work", waiting)
-        self.pinned(("Findings on memory and on the computer stay out of the consult, commits and "
-                     "PRs:", "with its own cap and its own yes; a typed number never covers it:",
+        self.pinned(("Findings on memory and on the computer stay out of the repository's consult, "
+                     "commits and PRs (since 1.0.85 you can ask for a second opinion of its own on "
+                     "notes that contradict each other, or before one is deleted or rewritten):",
+                     "with its own cap and its own yes; a typed number never covers it:",
                      "always with plain `/doctor`, which the audit does not run."),
                     self.read("docs", "skills.md"))
 
@@ -8079,13 +8095,18 @@ class Release1075Test(unittest.TestCase):
 
     def test_memory_and_computer_stay_apart(self):
         self.pinned(("Memory and computer findings (step 6) go to a separate file, never "
-                     "to the sealed view, the consult, a PR or a commit. The consult gets this "
-                     "findings file, no raw output; memory quoted in it is cut first.",),
+                     "to the sealed view, the repository's consult, a PR or a commit. The consult "
+                     "gets this findings file, no raw output; memory quoted in it is cut first.",),
                     self.part("3.", "4."))
         self.pinned(("Then a section each, in the same numbering: - **Memory**: each finding "
                      "checked against the repository and the note itself; names the note, quotes "
                      "only what the choice needs. A note that contradicts a project rule is a "
-                     "question: which one is right? - **This computer** (from `/skill-doctor`): at "
+                     "question: which one is right? Say that these had no second opinion. For "
+                     "notes that contradict each other, or an item that deletes or rewrites one, "
+                     "the owner can ask for it: Second-opinion's Procedure 1-4 on those items "
+                     "alone, its brief, view and answer in files of their own; it quotes only "
+                     "what the choice needs, and nothing of it goes into the repository's "
+                     "consult, a commit or a PR. - **This computer** (from `/skill-doctor`): at "
                      "most one line each, with the command to type. Never applied here. Always "
                      "name `/doctor`, to type in an interactive session in this project: it asks "
                      "before it changes anything. - **Hooks and agent code** (from harness-audit): "
@@ -8605,10 +8626,7 @@ class Release1084Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.84")
-        self.pinned(('<img alt="version 1.0.84" '
-                     'src="https://img.shields.io/badge/version-1.0.84-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1085Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 205. A sealed view out of reach, skills judged as a set, replaced recipes "
                  "(1.0.84)")
@@ -8641,9 +8659,42 @@ class Release1084Test(unittest.TestCase):
                      "the skills and their references for the scripts, settings files, tools and "
                      "recipes they name (scripts only that far). Where the project holds another "
                      "for the same job, the newest record the owner approved decides; without one, "
-                     "a single question lists them.",
+                     "a single question in the report lists them.",
                      "the smallest change. Ask too which skill families and replaced steps the "
                      "findings miss."), self.read(SKILLS, "project-audit", "SKILL.md"))
+
+
+class Release1085Test(unittest.TestCase):
+    """1.0.85: the plan consult runs unasked (test_plan_consult), memory findings get a consult of
+    their own on request (test_memory_and_computer_stay_apart), who asks for a version's consult."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.85")
+        self.pinned(('<img alt="version 1.0.85" '
+                     'src="https://img.shields.io/badge/version-1.0.85-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 206. The plan consult runs unasked, a memory consult on request (1.0.85)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 205. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.assertLess(todo.index("### Plan consult without an offer (1.0.85)"),
+                        todo.index("## Done"))
+        self.pinned(("Since 1.0.85 it runs without asking first (one fresh subagent plus one "
+                     "resume): say skip, or put a line like `- Living plans: no second opinion` in "
+                     "a `CLAUDE.md` or `AGENTS.md`, to go without it.",),
+                    self.read("docs", "skills.md"))
+
+    def test_who_asks_for_a_versions_second_opinion(self):
+        self.pinned(("The main session does this; a dispatched agent takes it as done.",),
+                    self.read("CLAUDE.md"))
+        self.pinned(("(unless pre-authorised; `CLAUDE.md` pre-authorises Stages 1 and 2 of a new "
+                     "version);",),
+                    self.read(os.path.join(".claude", "skills", "plugin-pipeline"), "SKILL.md"))
 
 
 if __name__ == "__main__":

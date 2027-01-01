@@ -42,9 +42,9 @@ verdict lines, the details stay in their files.
   outside the repo (for example `~/.claude/manager-runs/notes/pipeline-<session id>.md`, never
   `<session id>.md`, a manager run's notes file), never in the repo. If the notes are lost, ask
   again.
-- Always owner-gated: starting a pipeline and its scope (unless pre-authorised); design changes a
-  consult raises beyond the authorised scope; every paid eval and its cap; anything the owner
-  reserved.
+- Always owner-gated: starting a pipeline and its scope (unless pre-authorised; `CLAUDE.md`
+  pre-authorises Stages 1 and 2 of a new version); design changes a consult raises beyond the
+  authorised scope; every paid eval and its cap; anything the owner reserved.
 - Items a consult (after its reconcile) places in a release are built without a further owner gate
   within the authorised scope (the gates above still apply), in sequential releases of at most 3 new
   items each, highest value per cost first; each release goes through Stage 3 and Stage 5 on its

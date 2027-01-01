@@ -510,9 +510,10 @@ last question and offers the brief check there as "check it first".
 
 Since 1.0.15 `calls` and `explore` read JavaScript and TypeScript callers by relative import
 binding, under `possible:` only. living-plan offers a `second-opinion` consult once on a new or
-rebuilt plan, apart from the approval question. `think-first` keeps only the ask under Request
-(feedback, constraints and background each under its own label), fixes the field at fault on a
-change, and never cuts a quote shown in chat to its first words.
+rebuilt plan, apart from the approval question (since 1.0.85 it runs without the offer).
+`think-first` keeps only the ask under Request (feedback, constraints and background each under its
+own label), fixes the field at fault on a change, and never cuts a quote shown in chat to its first
+words.
 
 Since 1.0.16 living-plan's plan consult also reads the plan as each person who will use the
 result, Binding decisions also hold the product-wide rules no single phase would state, and a

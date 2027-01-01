@@ -181,15 +181,22 @@ Then check it, before the owner review and before the plan's PR:
 
 **Plan consult** (only when a plan is created or rebuilt, never per run or update: not for an
 in-place update, a status line, a Plan records edit or a plan-only PR; also after a no-plan
-handover from the manager). Once `plan.py check` prints `ok:` and before the summary, offer the
-`second-opinion` skill once, in a line of its own, apart from the approval question (a yes to it
-approves nothing). No: go on. Yes: run its procedure with the question "Do the plan's phase split,
+handover from the manager). Rebuilt: the owner asked to plan the remaining work anew. Once `plan.py
+check` prints `ok:` and before the summary, run the `second-opinion` skill's Procedure 1-4 once, as
+a step, without an offer. Skip it when the owner says so in this conversation, or a `CLAUDE.md` or
+`AGENTS.md` in force does, in any wording, e.g. `- Living plans: no second opinion`. First say in
+one line, not a question, that it runs, its cost (one fresh subagent, one resume) and that the
+owner can skip it; a skip while it runs ends it. Its question: "Do the plan's phase split,
 dependency order, risk marks and acceptance serve its goal and done? What would you change or add?
 Read it too as each person who will use the result: which of them cannot finish, and which state,
 limit or product-wide rule has no acceptance?"; inputs saved outside the repository as produced: a
 copy of the plan file, the think-first brief if any, the owner's answers verbatim, the prior-art
 report if any; sealed view: the session's reasons for the split and the alternatives it rejected.
-Each suggested change goes to the owner as an item; the plan changes only on the owner's pick, then
+It can't run, or gives no verdict: the summary opens with `No second opinion: <reason>`; your own
+reading never stands in for it. No change suggested: the summary opens with that. Otherwise present
+and record it as its step 5 says, in a message of its own before the summary: each suggested change
+a numbered text item with your recommendation, never through the question tool; a yes takes the
+recommended changes and does not approve the plan; the plan changes only on the owner's pick, then
 the check runs again and this step goes on; no second consult.
 
 Show a short summary, not the whole file: goal, number of phases with their titles, the first two

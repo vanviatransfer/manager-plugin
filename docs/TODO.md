@@ -735,6 +735,12 @@ the work itself.
   (2027-01-01); the skill template names no place for old entries outside SKILL.md.
 - Trigger: a second project with a like share.
 
+### Plan consult without an offer (1.0.85) — on evidence
+
+- Its cost for other users and its value are unmeasured; the opt-out is a line in `CLAUDE.md`.
+- Trigger: recorded plan consults mostly end with no change picked, or owners often skip it → back
+  to an offer, or exempt small plans.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -7695,6 +7701,27 @@ Each item in its smallest form.
 - **Not tried** in a real audit.
 - Tests: `Release1084Test`, changed pins in `test_independence_rules` and `test_view_and_consult`.
   Ceilings raised by the exact overflow: project-audit and `audit.md`.
+
+### 206. The plan consult runs unasked, a memory consult on request (1.0.85)
+
+- **living-plan**: a new or rebuilt plan gets its `second-opinion` consult as a step. Before, one
+  line offered it, and an owner who missed that line had a plan nobody else had read. It says that
+  it runs and what it costs; a skip, or a line in `CLAUDE.md` or `AGENTS.md`, goes without it.
+  Suggested changes come in a message of their own before the summary; their yes does not approve
+  the plan.
+- **project-audit**: memory findings still stay out of the repository's consult, commits and PRs.
+  The report says that they had no second opinion; for notes that contradict each other, or one to
+  be deleted or rewritten, the owner can ask for one, with files of its own.
+- **`CLAUDE.md`**: the main session asks for a version's second opinion, a dispatched agent takes
+  it as done; the pipeline's Authority names that standing yes.
+- From the last review: the sealed view's folder is outside the repository, and the question about
+  replaced steps stands in the report.
+- **Not taken:** a size under which a plan gets no consult ("small" would be self-judged, and
+  nothing was measured); applying agreed changes unasked; suggestions in the summary's message
+  (the owner would approve a plan that the picks then change); a memory consult in every audit.
+- **Not tried** in a session; no consult on a plan has a measured value.
+- Tests: `Release1085Test`, `test_plan_consult` and the memory pins. project-audit's ceiling
+  raised by the exact overflow.
 
 ## Rejected
 
