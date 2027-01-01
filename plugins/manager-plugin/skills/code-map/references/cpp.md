@@ -24,6 +24,9 @@ Recognised at file and namespace level, kind-tagged (`query` prints the kind):
 - `class`, `struct`, `union`, `enum`, `enum class`, `namespace` (nested, and `namespace a::b`),
   `typedef` (also `typedef struct {...} Name;` and function pointer types), `using X = ...`;
 - `#define` macros, object-like and function-like (not include guards);
+- functions made by the project's own macros: after `#define UNIT_TEST(name) ... static void name()`
+  in any C/C++ file read, `UNIT_TEST(wakes_up) {` at file or namespace level is the function
+  `wakes_up`, its macro printed beside the kind (`function; UNIT_TEST`);
 - class members, for `explore`'s member lists: methods (declared or defined in the body),
   constructors, destructors, operators (conversion operators too), and Unreal `UPROPERTY`
   fields; `X() = default;` and `X(const X&) = delete;` are `defaulted` / `deleted` members,
@@ -158,7 +161,11 @@ importers (the count `imported by N` leaves them out). When several files match,
   source files, and the Claude Code commit check runs a full `check`: on a large repository,
   time one `build` before offering the hook.
 - Macros are not expanded: a declaration produced by a macro (`DECLARE_CLASS(...)`, X-macros) is
-  not seen, and a macro that opens or closes a brace unbalances the file (approximate ranges).
+  not seen, and a macro that opens or closes a brace unbalances the file (approximate ranges). The
+  one exception is the function-making macro above, and only when its name is upper-case, its last
+  declarator is named by one parameter alone, without `##`, and every such `#define` of it in the
+  project names the same parameter. Test frameworks' macros (GoogleTest's `TEST(Suite, Name)`,
+  Catch2's `TEST_CASE("text")`) give no symbol: grep for those names.
 - A function whose body never closes in the text keeps an unknown end; definitions after it, inside
   the unclosed brace, are not seen.
 - Template specialisations and overloads with the same name are separate entries; which one a

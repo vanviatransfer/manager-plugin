@@ -30,6 +30,17 @@ before a keyword or type (`MYLIB_EXPORT template <...> class X`, `class MYLIB_EX
 name (`static void PRINTF_FUNC(7, 8) log_msg(...)`: the name is `log_msg`; not when what follows
 is `__declspec(...)`, `noexcept(...)` or another upper-case macro, which are tail words).
 
+## Function-making macros
+
+`c_maker` reads a function-like `#define` in any scanned file: its replacement text after the last
+`;`, `{` or `}` (at most 1,000 characters) must be a function head with a return type, no `##`, no
+`X::`, and a name equal to one parameter. `cpp_makers` joins the files' tables; a macro naming
+different parameters in two definitions is dropped. Only then does a block head that is exactly
+`MACRO(args)` (upper-case, not in a class), whose argument there is a plain identifier, become a
+function, in `cpp_link`: an unknown `MACRO(args) {` stays no symbol, so `SLATE_BEGIN_ARGS(...)` or
+a pasted name is never misread. `changed` reads both versions of a file with the working tree's
+table.
+
 ## Include roots, in order
 
 `#include "..."` is resolved to a tracked file: relative to the including file, then the include

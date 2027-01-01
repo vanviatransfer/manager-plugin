@@ -456,6 +456,7 @@ C_BRACES = re.compile(r"[{}]")
 C_API = re.compile(r"\b[A-Z][A-Z0-9_]*_API\b")  # `class MYGAME_API AMyActor`
 C_WRAPPED_TYPE = re.compile(r"\s*([A-Z][A-Z0-9_]*)\s*\((?=[^()]*\)\s*[A-Za-z_~][^()]*\()")
 C_HEAD_LINES = 40  # a declaration longer than this is not classified (the parse lost sync)
+C_MAKER_TAIL = 1000  # characters; a macro's last declarator longer than this is not read
 UE_TAGGED = ("UCLASS", "USTRUCT", "UENUM", "UINTERFACE", "UFUNCTION", "UPROPERTY", "UDELEGATE")
 UE_EXPOSED = re.compile(r"\b(Blueprint\w*|Exec|Server|Client|NetMulticast|CallInEditor|"
                         r"Abstract|MinimalAPI)\b")
@@ -798,10 +799,33 @@ def c_delegate_kind(macro):
         " " if any(w in words for w in ("dynamic", "multicast", "sparse")) else "") + kind
 
 
+def c_maker(text):
+    """The index of the parameter that names the function whose body follows a function-like
+    macro's call, or None. `text`: its `#define` after the macro's `(`, as in `name) static void
+    name(); static void name()`: only what follows the last `;`, `{` or `}` is read."""
+    params, _, body = text.partition(")")
+    tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
+    if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
+        return None
+    fn, params = c_function(tail, "{"), [p.strip() for p in params.split(",")]
+    return params.index(fn[1]) if fn and fn[2] and not fn[0] and fn[1] in params else None
+
+
+def cpp_makers(tables):
+    """One {macro: index} of the files' `makers`; None for a macro that differs between two."""
+    found = {}
+    for table in tables:
+        for macro, index in table.items():
+            found[macro] = index if found.get(macro, index) == index else None
+    return found
+
+
 class CppFile:
     """One C or C++ file as line patterns see it: `symbols` (dicts: name, qual (scope parts and
     the name), kind, line, start, end, sig, decl, tag, members, parent, params, display) in line
     order, `includes` [(line, `<` or `"`, path)] and `computed` (`#include MACRO` lines);
+    `makers`: {function-making macro defined here: `c_maker`}; `blocks`: the `MACRO(args) {`
+    heads, symbols only after `name_blocks`;
     `clean`: whether its braces balance, so that the ranges are exact; `stopped`: the line
     where the scan gave up (a `{` or `(` never closed inside a declaration), or None."""
 
@@ -809,7 +833,7 @@ class CppFile:
         text = text[1:] if text.startswith("\ufeff") else text
         self.path, self.lines = path, text.split("\n")
         self.code = C_TOKEN.sub(c_blank, text).split("\n")
-        self.includes, self.computed, macros = [], 0, []
+        self.includes, self.computed, self.makers, macros = [], 0, {}, []
         live_all, live_first = self.directives(macros)
         self.live = live_all
         symbols, ok, self.stopped = self.scan(live_all)
@@ -818,7 +842,20 @@ class CppFile:
             if ok2 or (self.stopped is not None and (stopped is None or stopped > self.stopped)):
                 symbols, self.live, ok, self.stopped = again, live_first, ok2, stopped
         self.clean = ok
-        self.symbols = sorted(symbols + macros, key=lambda s: (s["line"], s["start"]))
+        self.blocks = [s for s in symbols if s["kind"] == "macro block"]
+        self.symbols = sorted([s for s in symbols if s["kind"] != "macro block"] + macros,
+                              key=lambda s: (s["line"], s["start"]))
+
+    def name_blocks(self, makers):
+        """Add the function each `MACRO(args) {` defines, for the macros of `cpp_makers`."""
+        for s in self.blocks:
+            index = makers.get(s["name"])
+            arg = s["args"][index] if index is not None and index < len(s["args"]) else None
+            if arg:
+                self.symbols.append(self.symbol(
+                    arg[0], "function", arg[1], s["start"], s["end"], s["sig"],
+                    s["qual"][:-1] + [arg[0]], tag=s["name"]))
+        self.symbols.sort(key=lambda s: (s["line"], s["start"]))
 
     def directives(self, macros):
         """(live lines with every branch, live lines with the first branch of each `#if`): a
@@ -865,6 +902,9 @@ class CppFile:
                 if d and not (guard == d.group(1) and not d.group(3).strip()):
                     macros.append(self.symbol(d.group(1), "macro", i + 1, i + 1, j + 1, j + 1,
                                               [d.group(1)]))
+                    index = c_maker(d.group(3)) if d.group(2) else None
+                    if index is not None:
+                        self.makers = cpp_makers([self.makers, {d.group(1): index}])
             elif word in ("include", "import", "include_next") and not dead_all:
                 inc = C_INCLUDE.match(self.lines[i])
                 if inc:
@@ -1099,6 +1139,16 @@ class CppFile:
                                   parent=member, display="::".join(quals + [name]))
                 sym["qualified"] = bool(quals)
                 self.add(sym, found)
+            elif macro_block and not fn[5]:  # `MACRO(args) {`: a function if MACRO makes one
+                sym = self.symbol(name, "macro block", line(base), start,
+                                  line(end) if end >= 0 else None, line(at), names + [name])
+                k, sym["args"] = t.index("(") + 1, []  # [(identifier, line) or None]
+                for part in c_split(t[k:t.rindex(")")]):
+                    word, lead = part.strip(), len(part) - len(part.lstrip())
+                    sym["args"].append((word, line(base + k + lead))
+                                       if C_IDENT.fullmatch(word) else None)
+                    k += len(part) + 1
+                found.append(sym)
             if end < 0:  # its body never closes: kept, its end left unknown
                 return at + 1, at + 1, False
             return end + 1, end + 1, True
@@ -1373,7 +1423,11 @@ def cpp_link(cfiles):
     then the same number of parameters, or the only candidate left; the same file first):
     `declared` on the definition, `defined` on the declaration, the
     declaration's Unreal tag as `inherited`. A definition `X::f` outside its class is a method
-    when a class `X` is known. Classes: {qualified name: symbol}."""
+    when a class `X` is known. First the functions that the files' own macros make get their
+    names. Classes: {qualified name: symbol}."""
+    makers = cpp_makers(cf.makers for cf in cfiles.values())
+    for cf in cfiles.values() if makers else ():
+        cf.name_blocks(makers)
     classes, decls, by_last, order = {}, {}, {}, {}  # decls: {(name, scope's last part): [...]}
     for path in sorted(cfiles):
         for s in cfiles[path].symbols:
@@ -1459,7 +1513,8 @@ def cpp_page(cf):
     order = sorted(chosen.items(), key=lambda x: (
         {"macro": 1, "namespace": 2}.get(x[1]["kind"], 0), x[1]["line"], x[0]))
     symbols = [(name, s["line"]) for name, s in order]
-    tags = {(name, s["line"]): " [%s]" % s["tag"] for name, s in order if s["tag"][:1] == "U"}
+    tags = {(name, s["line"]): " [%s]" % s["tag"] for name, s in order
+            if s["tag"].split(" ")[0] in UE_TAGGED}
     notes = {(name, s["line"]): " (%s)" % "; ".join(
         [s["kind"]] + [x for x in (s["tag"] or s.get("inherited", ""),) if x])
         for name, s in order}
@@ -1632,6 +1687,7 @@ def scan(root, out_rel, tracked, gone=()):
             found = [incs.resolve(path, kind, spec) is not None for _, kind, spec in cf.includes]
             info[path].update(resolved=sum(found), computed=cf.computed, unresolved=[
                 (kind, spec) for (_, kind, spec), ok in zip(cf.includes, found) if not ok])
+            info[path]["makers"] = cf.makers
             near = {}  # unresolved spec: the tracked files whose path ends with it
             for kind, spec in info[path]["unresolved"]:
                 key = posixpath.normpath(spec.replace("\\", "/").strip())
@@ -2544,12 +2600,12 @@ def diff_entries(root, base, head):
     return found
 
 
-def definitions(path, data):
+def definitions(path, data, makers=None):
     """{name: text} of the top-level definitions in a source file's bytes (None: none), to compare
     two versions of it. One runs from the comment and decorator lines right above it up to the
     next one's, so a change between two counts for the first; Python's private ones are included.
     Under MODULE_LEVEL: the text above the first one (all of it when there is none), without its
-    empty lines.
+    empty lines. `makers`: the `cpp_makers` of the working tree.
     """
     if data is None or len(data) > MAX_BYTES or b"\0" in data[:8192]:
         return {}
@@ -2557,7 +2613,9 @@ def definitions(path, data):
     ext = posixpath.splitext(path)[1].lower()
     key = PATTERN_KEY.get(ext)
     if ext in C_EXT:
-        symbols = sorted(cpp_page(CppFile(path, text))[0], key=lambda x: (x[1], x[0]))
+        cf = CppFile(path, text)
+        cf.name_blocks(makers or {})
+        symbols = sorted(cpp_page(cf)[0], key=lambda x: (x[1], x[0]))
     else:
         symbols = pattern_info(text, key)[0] if key else python_info(text, private=True)[0]
     lines, starts = text.split("\n"), []
@@ -2597,10 +2655,11 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
     if len(set(git_lines(root, ["rev-parse", "HEAD", head + "^{commit}"], nul=False))) > 1:
         lines.append("note: HEAD is not %s; importers, tests and vault pages are the working "
                      "tree's" % head)
+    makers = cpp_makers(d.get("makers", {}) for d in info.values())
     for status, path, old, new in entries:
         lines.append("%s %s" % (status, path))
-        before = definitions(path, data.get(old) if parsed(path) else None)
-        after = definitions(path, data.get(new) if parsed(path) else None)
+        before = definitions(path, data.get(old) if parsed(path) else None, makers)
+        after = definitions(path, data.get(new) if parsed(path) else None, makers)
         above = (before.pop(MODULE_LEVEL, None), after.pop(MODULE_LEVEL, None))
         new_mark, gone_mark = (" (new)", " (removed)") if status == "M" else ("", "")
         names = [MODULE_LEVEL] if None not in above and above[0] != above[1] else []
@@ -3079,7 +3138,8 @@ CALLS_COVERAGE = ("coverage: static Python calls only; not seen: implicit calls 
 CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from line patterns and "
                 "possible lists every whole-word occurrence in the C/C++ files read; not seen: "
                 "code outside the repository (the engine, system headers, other projects), "
-                "names made by macros, calls by reflection or from Blueprint assets, untracked "
+                "names made by macros (other than the functions that the project's own upper-case "
+                "macros define), calls by reflection or from Blueprint assets, untracked "
                 "files, submodules, and tracked files it skips or can't read (counted on the text "
                 "line); before changing this function's signature or behaviour, also grep for the "
                 "name.")

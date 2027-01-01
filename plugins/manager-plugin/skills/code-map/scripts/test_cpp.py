@@ -886,6 +886,106 @@ GOLDEN = {  # a Python, JavaScript and TypeScript project; its output under 0.9.
 GOLDEN_SHA256 = "01867c31d39d8215adc2a51a362fc8487d6d8137b4f7074d0206ea5c7ce80fe4"
 
 
+class RepoCase(unittest.TestCase):
+    """A git repository of `self.files`, each text written and added."""
+
+    files = {}
+
+    def setUp(self):
+        tmp = portability.temp_dir()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        for rel, data in self.files.items():
+            write(self.root, rel, data)
+        subprocess.run(["git", "init", "-q", self.root], check=True)
+        self.git("add", "-A")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", self.root, "-c", "user.name=t", "-c",
+                        "user.email=t@example.com"] + list(args), check=True, capture_output=True)
+
+    def run_ok(self, *args):
+        code, out = run(*args, "--root", self.root)
+        self.assertEqual(code, 0, out)
+        return out
+
+
+class MakerMacroTest(RepoCase):
+    """`MACRO(name) {` is the function `name` when the project's own `#define` says so."""
+
+    files = {
+        "tests/harness.hpp":
+            "#pragma once\n#define UNIT_TEST(name)                    \\\n"
+            "    static void name();                     \\\n"
+            "    static const Entry name##_entry(#name, &name); \\\n    static void name()\n",
+        "tests/alpha.cpp":
+            "#include \"harness.hpp\"\nnamespace suite {\nUNIT_TEST(wakes_up) {\n  check(1);\n}\n"
+            "UNIT_TEST(\n    falls_asleep)\n{\n  check(2);\n}\n}\nvoid plain() {}\n",
+    }
+
+    @staticmethod
+    def made(define, use="MAKE(alpha, beta) {\n}\n", *more):
+        """The functions of a file using the macros that other files define."""
+        cfiles = {"use.cpp": codemap.CppFile("use.cpp", use)}
+        for n, text in enumerate((define,) + more):
+            cfiles["m%d.h" % n] = codemap.CppFile("m%d.h" % n, text)
+        codemap.cpp_link(cfiles)
+        return [("::".join(s["qual"]), s["line"], s["end"]) for s in cfiles["use.cpp"].symbols
+                if s["kind"] == "function"]
+
+    def test_defined_in_another_file(self):
+        out = self.run_ok("query", "wakes_up")
+        self.assertIn("  tests/alpha.cpp:3 wakes_up (function; UNIT_TEST)\n", out)
+        out = self.run_ok("explore", "suite::falls_asleep")
+        self.assertIn("tests/alpha.cpp:6-10 function suite::falls_asleep [UNIT_TEST]", out)
+        out = self.run_ok("calls", "wakes_up")
+        self.assertIn("tests/alpha.cpp:3 suite::wakes_up (C++ function) [UNIT_TEST]", out)
+        cfiles = codemap.cpp_parse(self.root, list(self.files))[0]
+        symbols, tags, _ = codemap.cpp_page(cfiles["tests/alpha.cpp"])
+        self.assertEqual([n for n, _ in symbols], ["wakes_up", "falls_asleep", "plain", "suite"])
+        self.assertEqual(tags, {})  # a macro starting with U is no Unreal tag
+
+    def test_changed_names_only_the_edited_one(self):
+        self.git("commit", "-qm", "one")
+        write(self.root, "tests/alpha.cpp",
+              self.files["tests/alpha.cpp"].replace("check(2)", "check(3)"))
+        self.git("commit", "-qam", "two")
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        self.assertIn("M tests/alpha.cpp\n  definitions: falls_asleep\n", out)
+
+    def test_which_macros_make_a_function(self):
+        second = "#define MAKE(kind, name) int kind##_id; static void name(int a)\n"
+        self.assertEqual(self.made(second), [("beta", 1, 2)])
+        self.assertEqual(self.made(second, "MAKE(alpha, beta) {\n}\n", second), [("beta", 1, 2)])
+        for other in ("#define MAKE(name, kind) void name()\n",):  # another parameter: unknown
+            self.assertEqual(self.made(second, "MAKE(alpha, beta) {\n}\n", other), [])
+            self.assertEqual(self.made(second + other), [])
+        for define in ("#define MAKE(a, b) void run()\n",             # no parameter's name
+                       "#define MAKE(a, b) void a##b()\n",            # pasted
+                       "#define MAKE(a, b) void X_##a::b()\n",
+                       "#define MAKE(a, b) void Host::a()\n",         # a member of a fixed class
+                       "#define MAKE(a, b) a(b)\n",                   # no return type
+                       "#define MAKE(a, b) INNER_(a, b, Base)\n",
+                       "#define MAKE(a, b) void a();\n",              # complete before the body
+                       "#define MAKE (a, b) void a()\n"):             # object-like
+            self.assertEqual(self.made(define), [], define)
+
+    def test_which_uses_count(self):
+        define = "#define MAKE(name) void name()\n"
+        self.assertEqual(self.made(define, "extern \"C\" {\nMAKE(a) {}\n}\n"), [("a", 2, 2)])
+        for use in ("MAKE(a);\n", "struct S {\n  MAKE(a) {}\n};\n", "MAKE(\"a b\") {}\n",
+                    "MAKE(a::b) {}\n", "MAKE() {}\n", "OTHER(a) {}\n", "TEST(Suite, Case) {}\n"):
+            self.assertEqual(self.made(define, use), [], use)
+
+    def test_long_input_is_linear(self):
+        t = time.perf_counter()
+        for body in ("a" * 1000000, "a " * 500000, "a<" * 500000, "f(" * 500000, "a::" * 333333):
+            codemap.CppFile("m.h", "#define MAKE(a) %s a()\n" % body)
+        uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
+        self.assertEqual(len(self.made("#define MAKE(name) void name()\n", uses)), 20000)
+        self.assertLess(time.perf_counter() - t, 30.0)
+
+
 class IncludeRootsTest(unittest.TestCase):
     """A module's own folder, its parent and its `Build.cs` include paths are include roots;
     an include found under none of them that ends one tracked file's path is a possible
