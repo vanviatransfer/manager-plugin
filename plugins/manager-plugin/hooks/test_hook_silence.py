@@ -1,7 +1,7 @@
 """The hooks' silence contract, for every command hooks.json registers, run as Claude Code runs it
 (`sh -c <command>` with CLAUDE_PLUGIN_ROOT set): with an input its guard does not act on, no
-stdout, no stderr, exit 0 (short-code.sh alone always prints its one line); a hook that can block (its script exits 2) blocks one input with exit 2
-and a message; and no agent-visible text (any probe's output, the blocking messages in the hook
+stdout, no stderr, exit 0 (short-code.sh alone always prints its one line); a hook that can block
+(its script exits 2) blocks one input with exit 2 and a message; and no agent-visible text (any probe's output, the blocking messages in the hook
 sources) names an environment variable, config key or setting that turns a guard off.
 python3 -m unittest discover -s <this folder>"""
 import ast

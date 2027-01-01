@@ -7453,7 +7453,7 @@ Each item in its smallest form.
   compact), so that users need not edit their own rules. Off with `MANAGER_SHORT_CODE=off`, as the
   other default-on hints. Plain stdout of a `SessionStart` hook that exits 0 is added to the context,
   and with several such hooks Claude receives every one's (code.claude.com/docs/en/hooks,
-  2027-01-01). Cost: about 80 words per start and compaction.
+  2027-01-01). Cost: 68 words per start and compaction.
 - **Not taken:** a third-party skill (the rule is a few lines, and its code and text would need
   review at each update); a whole-project rewrite tool (a large diff no one asked for, with no result
   for it in the sources read); a skill for old code (the built-in `/simplify <path>` does it); excess
