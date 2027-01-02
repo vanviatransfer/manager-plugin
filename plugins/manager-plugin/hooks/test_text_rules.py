@@ -1116,7 +1116,8 @@ class Release0966Test(unittest.TestCase):
         # raised (1.0.91) by the exact overflow of the work that exists only on this computer, after
         # cuts nearby (9272 -> 9428).
         # raised (1.0.93) by the exact overflow of how each done item was checked (9428 -> 9501).
-        self.assertLessEqual(len(self.raw), 9501)
+        # raised (1.0.94) by the exact overflow of unpushed work in a cloud session (9501 -> 9675).
+        self.assertLessEqual(len(self.raw), 9675)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -8918,7 +8919,12 @@ class Release1091Test(unittest.TestCase):
                      "`git checkout --no-overwrite-ignore -B <branch> origin/<branch>`, then "
                      "`brief-integration.md`'s **Ignored files** check, then `git merge "
                      "origin/<default>` and push normally",
-                     "Git refuses, or the check prints a path → report it; don't move the file."),
+                     "Git refuses the checkout → `brief-integration.md`'s **Ignored files**, its "
+                     "rule for a refused checkout; where it says `BLOCKED`, leave the file and "
+                     "report it.",
+                     "Git refuses the merge → report it. Git refuses the checkout, or the check "
+                     "prints a path → as **Ignored files** says; where it says `BLOCKED`, leave "
+                     "the file and report it."),
                     self.read(self.refs, "github-backends.md"))
 
     def test_every_checkout_that_resets_a_branch_has_the_flag(self):
@@ -9049,10 +9055,7 @@ class Release1093Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.93")
-        self.pinned(('<img alt="version 1.0.93" '
-                     'src="https://img.shields.io/badge/version-1.0.93-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])
         todo = self.read("docs", "TODO.md")
         entry = ("### 213. Vault decisions keep their reason, handoffs say how work was checked "
                  "(1.0.93)")
@@ -9068,8 +9071,8 @@ class Release1093Test(unittest.TestCase):
             "Never deleted, and never rewritten because the code differs (a renamed path is "
             "updated): a later decision gets a new record, and the old one `Superseded by "
             "[[NNNN-<slug>]], <date>` under its title. Name the files the decision governs in code "
-            "spans, by full path, a folder ending in `/` (a path with a space: its nearest "
-            "folder without one). A decision record binds no phase",
+            "spans, by path from the repository root, a folder ending in `/` (a path with a space: "
+            "its nearest folder without one). A decision record binds no phase",
             "correct what changed (a decision record the code departs from: tell the owner "
             "instead)",
             "every fact matches the code at the candidate (a decision record: its source);",
@@ -9088,8 +9091,9 @@ class Release1093Test(unittest.TestCase):
                 "in step 5's search too: name the departure under Deviations. Update only a "
                 "renamed path. A later decision (the plan's decisions or the owner's words in "
                 "`Rulings`, "
-                "nothing else) gets a new record, and the old one `Superseded by [[<new page>]], "
-                "<date>` under its title.")
+                "nothing else) gets a new record, the files it governs in code spans by path from "
+                "the repository root, and the old one `Superseded by [[<new page>]], <date>` under "
+                "its title.")
         self.pinned((first, rule,
                      "must match the code at the candidate (a decision record: its source). "
                      "Blocker: a decision record changed against the rule above;",
@@ -9102,6 +9106,43 @@ class Release1093Test(unittest.TestCase):
         self.pinned(("- Goal and what is done; per item, how it was checked (command, result, "
                      "commit) or `not checked`.",),
                     self.read(SKILLS, "session-handoff", "SKILL.md"))
+
+
+class Release1094Test(unittest.TestCase):
+    """1.0.94: last corrections of 1.0.87 to 1.0.93."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.94")
+        self.pinned(('<img alt="version 1.0.94" '
+                     'src="https://img.shields.io/badge/version-1.0.94-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 214. Last corrections of 1.0.87 to 1.0.93 (1.0.94)"
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 213. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_manager_leaves_an_ignored_file(self):
+        self.pinned(("you can repair (never an ignored local file in an integration's way: leave "
+                     "it): repair once",),
+                    self.read(SKILLS, "manager", "references", "verify-candidate.md"))
+
+    def test_a_cloud_handoff_asks_about_unpushed_work(self):
+        text = self.read(SKILLS, "session-handoff", "SKILL.md")
+        ask = ("Cloud (`CLAUDE_CODE_REMOTE` is `true`) and work not pushed (changes, stashes, "
+               "commits): the new session won't have it → name it and ask whether to push it to a "
+               "branch first.")
+        self.pinned((ask,), text)
+        self.assertLess(text.index(ask), text.index("## 2. Handoff file"))
+
+    def test_both_endings_of_the_ufunction_line(self):
+        self.pinned(("`may be called by reflection or from Blueprints (assets are not read)`, or "
+                     "`(blueprints: lists saved references)` at its end when they were.",),
+                    self.read(SKILLS, "code-map", "references", "calls.md"))
 
 
 if __name__ == "__main__":

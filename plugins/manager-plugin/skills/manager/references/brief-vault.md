@@ -16,7 +16,8 @@ owner's standing policy; owner quotes stay verbatim, in the owner's words); don'
 unchanged text unless the phase says so. A decision record binds no phase and is never rewritten
 because the code differs, in step 5's search too: name the departure under Deviations. Update only a
 renamed path. A later decision (the plan's decisions or the owner's words in `Rulings`, nothing
-else) gets a new record, and the old one `Superseded by [[<new page>]], <date>` under its title.
+else) gets a new record, the files it governs in code spans by path from the repository root, and
+the old one `Superseded by [[<new page>]], <date>` under its title.
 
 **Reviewer.** Vault updates the diff requires are in scope; changed vault content must match the
 code at the candidate (a decision record: its source). Blocker: a decision record changed against

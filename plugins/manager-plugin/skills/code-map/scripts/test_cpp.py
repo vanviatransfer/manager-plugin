@@ -1104,7 +1104,8 @@ class BlueprintCallsTest(RepoCase):
 
     def test_removed_names_as_typed(self):
         module = "/Script/MyGame"
-        self.put(B=asset(1012, [(module, "Item", "Use"), (module, "AmmoGone__DelegateSignature")]),
+        self.put(B=asset(1012, [(module, "Item", "Use"), (module, "AmmoGone__DelegateSignature"),
+                                (module, "Gun", "AmmoOut__DelegateSignature")]),
                  A=asset(1012, [(module, "Item", "Use")], words=["light"]))
         for name in ("Item::Use", "UItem::Use"):  # the owner as stored, and as in C++
             self.assertEqual(self.blueprints(name)[1:-1], [
@@ -1112,6 +1113,8 @@ class BlueprintCallsTest(RepoCase):
         for name in ("AmmoGone", "FAmmoGone"):
             self.assertEqual(self.blueprints(name)[1:-1], [
                 "  Content/B.uasset refers to MyGame.AmmoGone__DelegateSignature"], name)
+        self.assertEqual(self.blueprints("AGun::AmmoOut")[1:-1], [
+            "  Content/B.uasset refers to MyGame.Gun.AmmoOut__DelegateSignature"])
         self.assertIn("in 1 more", self.blueprints("Flight")[-1])  # a class `light`
         self.assertEqual(self.blueprints("AGun::Flight")[-1], "blueprint files: 2 read")
         with mock.patch.object(codemap, "CALLS_LIMIT", 1):  # the kept lines are the first
