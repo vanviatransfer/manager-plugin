@@ -1638,6 +1638,138 @@ def cpp_page(cf):
     return symbols, tags, notes, texts
 
 
+# C#: the same idea with its own reader. `cs_mask` blanks strings, comments and directives in one
+# pass from left to right (the code inside `$"{...}"` stays); `CsFile` then walks the declarations
+# of each namespace and type once, jumping over bodies by their matched brackets, so its time
+# grows with the text whatever the text holds.
+CS_START = re.compile(r"[\"'/@$#]")
+CS_HOLE = re.compile(r"[\"'/@$(){}\[\]:;]")  # inside an interpolation's `{...}`
+CS_COMMENT = re.compile(r"//[^\n]*(?:\n[ \t]*//[^\n]*)*")
+CS_CHAR = re.compile(r"'(?:[^'\\\n]|\\[^\n][^'\n]{0,9})'")
+CS_OPEN = re.compile(r"([$@]*)(\"*)")
+# Each pattern below cannot fail, so it never goes back: the text up to the string's end or hole.
+CS_PLAIN = re.compile(r"(?:[^\"\\\n]+|\\.)*\"?")
+CS_VERBATIM = re.compile(r"(?:[^\"]+|\"\")*\"?")
+CS_TEXT = re.compile(r"(?:[^\"\\\n{}]+|\\.|\{\{|\}+)*")
+CS_VERBATIM_TEXT = re.compile(r"(?:[^\"{}]+|\"\"|\{\{|\}+)*")
+CS_RAW_STOP = re.compile(r"\"+|\{+")
+CS_QUOTES = re.compile(r"\"*")
+CS_FORMAT = re.compile(r"[^}\"\n]*")
+CS_DIRECTIVE = re.compile(r"#[ \t]*(\w*)([^\n]*)")
+
+
+def cs_blank(s):
+    return " " * len(s) if "\n" not in s else "\n".join([" " * len(x) for x in s.split("\n")])
+
+
+def cs_string_text(text, i, kind, quotes, dollars):
+    """(where an interpolated string's text from i ends, whether a hole starts there, its braces
+    passed). `kind`: `plain`, `@` or `raw` (closed by `quotes` quotes, a hole opened by `dollars`
+    braces)."""
+    if kind == "raw":
+        while True:
+            m = CS_RAW_STOP.search(text, i)
+            if not m:
+                return len(text), False
+            i, run = m.end(), m.end() - m.start()
+            if run >= (quotes if text[m.start()] == '"' else dollars):
+                return i, text[m.start()] == "{"
+    i = (CS_TEXT if kind == "plain" else CS_VERBATIM_TEXT).match(text, i).end()
+    c = text[i:i + 1]
+    return i + (c != "\n" and c != ""), c == "{"  # a line break ends a plain string never closed
+
+
+def cs_mask(text):
+    """(the text with its strings, character literals, comments and directives blanked, line and
+    column kept, [(start, end, word, rest)] of the directives). In an interpolation's hole the code
+    stays, its braces and semicolons blanked."""
+    out, directives, holes = [], [], []  # holes: [kind, quotes, dollars, open brackets]
+    i = last = 0
+
+    def blank(a, b):
+        nonlocal i, last
+        out.append(text[last:a])
+        out.append(cs_blank(text[a:b]))
+        i = last = b
+
+    def string(start, at, kind, quotes, dollars):
+        end, hole = cs_string_text(text, at, kind, quotes, dollars)
+        if hole:
+            holes.append([kind, quotes, dollars, 0])
+        blank(start, end)
+    while True:
+        m = (CS_HOLE if holes else CS_START).search(text, i)
+        if not m:
+            break
+        k = m.start()
+        c = text[k]
+        if c == "/":
+            if text.startswith("//", k):
+                blank(k, CS_COMMENT.match(text, k).end())
+            elif text.startswith("/*", k):
+                end = text.find("*/", k + 2)
+                blank(k, end + 2 if end >= 0 else len(text))
+            else:
+                i = k + 1
+        elif c in "\"@$":
+            m = CS_OPEN.match(text, k)
+            prefix, quotes = m.group(1), len(m.group(2))
+            if not quotes:  # `@name`
+                i = m.end()
+                continue
+            kind = "@" if "@" in prefix else "raw" if quotes > 2 else "plain"
+            inside = m.end() if kind == "raw" else m.end(1) + 1
+            if "$" in prefix:
+                string(k, inside, kind, quotes, prefix.count("$"))
+            elif kind == "raw":
+                end = text.find('"' * quotes, inside)
+                blank(k, CS_QUOTES.match(text, end).end() if end >= 0 else len(text))
+            else:
+                blank(k, (CS_PLAIN if kind == "plain" else CS_VERBATIM).match(text, inside).end())
+        elif c == "'":
+            m = CS_CHAR.match(text, k)
+            if m:
+                blank(k, m.end())
+            else:
+                i = k + 1
+        elif c == "#":
+            j = k
+            while j and text[j - 1] in " \t":
+                j -= 1
+            if j and text[j - 1] != "\n":
+                i = k + 1
+                continue
+            m = CS_DIRECTIVE.match(text, k)
+            directives.append((k, m.end(), m.group(1), m.group(2)))
+            blank(k, m.end())
+        else:  # in a hole
+            hole = holes[-1]
+            kind, quotes, dollars, depth = hole
+            if c in "([{":
+                hole[3] += 1
+            elif c == "}" and not depth:
+                holes.pop()
+                string(k, k + dollars, kind, quotes, dollars)
+                continue
+            elif c in ")]}":
+                hole[3] = max(depth - 1, 0)
+            elif c == ":" and not depth:
+                if text.startswith("::", k):
+                    i = k + 2
+                    continue
+                end = CS_FORMAT.match(text, k).end()  # `{x:N2}`: a format, up to the `}`
+                holes.pop()
+                string(k, end + dollars if text.startswith("}", end) else end, kind, quotes,
+                       dollars)
+                continue
+            if c in "{};":
+                blank(k, k + 1)
+            else:
+                i = k + 1
+    out.append(text[last:])
+    return "".join(out), directives
+
+
 def unreal_filter(tracked):
     """(the tracked files without an Unreal project's generated and cache folders, how many were
     left out): only when a `.uproject` is tracked, its folder's and every `.uplugin` folder's
