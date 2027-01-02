@@ -3813,7 +3813,8 @@ def query_names(term, info):
     term with a dot: by `Type.Member`); with one among them: exact names first, then types, those
     of generated files last."""
     def named(d, n):
-        return term in (n.rsplit(".", 1)[-1] if d["lang"] == "C#" and "." not in term else n).lower()
+        own = d["lang"] == "C#" and "." not in term
+        return term in (n.rsplit(".", 1)[-1] if own else n).lower()
 
     def found(quoted):
         return [(p, n, ln, d.get("notes", {}).get((n, ln), ""), d.get("texts", {}).get((n, ln), ""))
@@ -3858,7 +3859,8 @@ def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
     items = []  # (rank, section, lines)
     possible = possible_importers(info)
     for p, n, ln, note, text in query_names(term, info):
-        rank = (not query_exact(term, info, p, n) and term != text.lower(), -len(importers.get(p, ())), 0, len(items))
+        rank = (not query_exact(term, info, p, n) and term != text.lower(),
+                -len(importers.get(p, ())), 0, len(items))
         items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
     for p in sorted(info):
         if term in p.lower():
@@ -3967,10 +3969,10 @@ PATTERN_COVERAGE = ("coverage: calls in Go, Java, Kotlin, C#, Scala, Rust, PHP, 
                     "signature or behaviour, also grep for the name.")
 
 
-CS_UNLISTED = ("fields other than const, enum members, positional record parameters, locals, local "
-               "functions and top-level statements")
-CS_COVERAGE = ("coverage: C# calls are not resolved: definitions are types and members read from the "
-               "text, possible lists the whole-word occurrences in C# code outside comments and "
+CS_UNLISTED = ("fields other than const, enum members, positional record parameters, locals, "
+               "local functions and top-level statements")
+CS_COVERAGE = ("coverage: C# calls are not resolved: definitions are types and members read from "
+               "the text, possible lists the whole-word occurrences in C# code outside comments and "
                "strings; not listed as definitions: " + CS_UNLISTED + "; not seen: a constructor "
                "called as `new()`, operators, calls by reflection, dependency injection or from "
                "Razor and XAML files, code outside the repository (packages), untracked files, "
@@ -4577,8 +4579,9 @@ def cpp_calls(found, target, cfiles):
 
 
 def cs_kind(code, start, end):
-    """What a masked C# line does with the name at code[start:end], by the text around it."""
-    before, after = code[:start].rstrip(), code[end:].lstrip()
+    """What a masked C# line does with the name at code[start:end], by the text around it (300
+    characters each way: a line can be a whole generated file)."""
+    before, after = code[max(0, start - 300):start].rstrip(), code[end:end + 300].lstrip()
     i = before.rfind("[")
     head, inside = before[:i].rstrip(), before[i + 1:]
     if i >= 0 and not re.search(r"[\](]", inside) and after[:1] in ("]", "(", ",", "") and (
@@ -4609,12 +4612,12 @@ def cs_calls(found, target, csfiles, elsewhere):
         return False
     for s in matches:
         found.definitions.add((s["path"], s["line"], "%s (C# %s)" % (s["display"], s["kind"])))
-    size = len(found.possible)
+    known, size = {id(s) for s in matches}, len(found.possible)
     short = found.name[:-len("Attribute")] if found.name.endswith("Attribute") else ""
     short = short and name_word(short)  # `[X]` names the class `XAttribute`
     for path in sorted(csfiles):
         cf = csfiles[path]
-        defined = {s["line"]: s in matches for s in cf.symbols if s["name"] == found.name}
+        defined = {s["line"]: id(s) in known for s in cf.symbols if s["name"] == found.name}
         for n, code in enumerate(cf.code, 1):
             m = found.word.search(code)
             if m and not defined.get(n):
@@ -5294,7 +5297,8 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         js_only = bool(langs) and langs <= JS_LANGS
         if langs & JS_LANGS:
             js_callers(found, target, pfiles, known, jcache)
-        c_coverage = cpp_only and not pattern_only and not cs  # not for C/C++ call sites of a JS/TS name
+        # Not for C/C++ call sites of a JS/TS name.
+        c_coverage = cpp_only and not pattern_only and not cs
         all_cpp = c_coverage if target == targets[0] else all_cpp and c_coverage
         all_pattern = pattern_only if target == targets[0] else all_pattern and pattern_only
         all_js = js_only if target == targets[0] else all_js and js_only

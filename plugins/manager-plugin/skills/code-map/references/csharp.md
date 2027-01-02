@@ -1,0 +1,50 @@
+# C# in the code map
+
+Read by the code-map skill when the repository holds C# (`.cs`).
+
+Strings (verbatim, raw, interpolated), character literals, comments and preprocessor lines are
+blanked first; the code inside `$"{...}"` is kept. Then the declarations are read from left to
+right, standard library only: no compiler, nothing is built, run or downloaded.
+
+## What is listed
+
+- Types, nested ones too: `class`, `struct`, `interface`, `enum`, `record`, `record struct`,
+  `delegate`.
+- Members, with their type (`Orders.Place`): `method`, `constructor`, `finalizer`
+  (`Orders.~Orders`), `operator` (`operator+`, `operator int`), `indexer` (`this[]`), `property`,
+  `event`, `const`. An explicit interface member (`int IStock.Count()`) is `Type.Count`. Members of
+  an `extension(...)` block belong to its static class.
+- Not listed: other fields, enum members, positional record parameters, locals, local functions,
+  top-level statements. Grep for those.
+
+A range runs from the first attribute line to the closing brace or `;`. It is exact when the file's
+braces balance; else `explore` says `(end approximate: braces do not balance in this file)`, and a
+body that never closes ends the scan (`scan stopped at line N`).
+
+`#if`: every branch is read, except `#if false` ones. When the braces then don't balance, only the
+first branch of each `#if` is read: a symbol in another branch is not listed.
+
+## What the commands say
+
+- `query <term>` prints `Type.Member (kind)`. A term finds a definition by its own name; with a dot,
+  by the whole (`query Orders.Place`). Exact names come first, then types, then members; generated
+  files (`*.Designer.cs`, `*.g.cs`) last.
+- `explore`: every part of a `partial` type; above three files headers only, so qualify the name.
+- `calls`: definitions and possible uses, never callers (`calls.md`).
+- `changed`: the innermost type or member holding each changed line (a comment right above one
+  counts for it; `(module level)`: usings and namespaces). When the braces of one version don't
+  balance: the types only, approximate.
+- The map page lists types: top-level ones first, then nested ones that are not `private` or
+  `protected` (`Outer.Inner`), six names a file.
+
+## No file dependencies
+
+A `using` names a namespace, not a file, so no importer is ever claimed. `impact <path>` lists, as
+`referenced:`, the other C# files whose code holds the name of one of its types (the first 20).
+- It is by name only: another type of the same name counts too; open the file.
+- It misses what does not write the name: `var`, calls of extension methods, reflection, dependency
+  injection, Razor and XAML files, and `[Mark]` for `MarkAttribute` (`calls MarkAttribute` has it).
+- A widely used type shows six files, then `(+<k> more)`: grep for its name to see all.
+
+`.cs` files in an `obj/` or `bin/` folder beside a tracked `.csproj` are not scanned; the page
+counts them. Files over 512 KB are not read.

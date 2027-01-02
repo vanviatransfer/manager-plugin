@@ -13,9 +13,11 @@ map parses, compact and in a fixed order:
   named after it (`test_<name>`, `<name>_test`, ...) that don't import it.
 - `referenced: <definition>: <files>`: per top-level definition (the first 20), the other source
   files of its language (JavaScript and TypeScript count as one, C and C++ too) whose text holds
-  its name as a whole word, outside strings and comments for Python; its importers first.
+  its name as a whole word, outside strings and comments for Python and C#; its importers first.
   Name-based: anything else of the same name counts too, so it may include false matches; open
   the file before relying on one.
+- C#: `imports: not parsed for C#; referenced: is by name only`, and when nothing is found `no other
+  C# file names its types (not proof of none)` (`references/csharp.md`).
 - Importer lists show 10 files, `referenced` lists 6, then `(+<k> more)`; at most 60 lines, then a
   count of the cut. Paths the map doesn't parse (another file type, a skipped or deleted file) are
   named on one line at the end. It writes nothing.

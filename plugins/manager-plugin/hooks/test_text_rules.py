@@ -8824,10 +8824,7 @@ class Release1088Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.88")
-        self.pinned(('<img alt="version 1.0.88" '
-                     'src="https://img.shields.io/badge/version-1.0.88-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1089Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 209. Names made by macros, .vcxproj include folders, Unreal tags and test "
                  "names (1.0.88)")
@@ -8850,6 +8847,35 @@ class Release1088Test(unittest.TestCase):
                           'upper-case "', fh.read())
         self.pinned(("## Function-making macros", "`vcx_folders` reads the text, no XML parser"),
                     self.read("docs", "cpp-parser.md"))
+
+
+class Release1089Test(unittest.TestCase):
+    """1.0.89: C# types and members with exact ranges; the behaviour is tested in the code-map
+    skill's test_csharp.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.89")
+        self.pinned(('<img alt="version 1.0.89" '
+                     'src="https://img.shields.io/badge/version-1.0.89-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 210. C# types and members with exact ranges (1.0.89)"
+        self.pinned((entry, "- **Not built: file dependencies (release B).**",
+                     "- **Condition to build it, both**"), todo)
+        self.assertLess(todo.index("### 209. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_limits_are_stated(self):
+        self.pinned(("C#: read `references/csharp.md` first",),
+                    self.read(SKILLS, "code-map", "SKILL.md"))
+        self.pinned(("A `using` names a namespace, not a file, so no importer is ever claimed.",
+                     "definitions and possible uses, never callers",
+                     "It is by name only: another type of the same name counts too"),
+                    self.read(SKILLS, "code-map", "references", "csharp.md"))
 
 
 if __name__ == "__main__":

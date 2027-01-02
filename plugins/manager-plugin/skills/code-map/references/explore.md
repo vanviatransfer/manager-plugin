@@ -39,7 +39,7 @@ Ranges:
   found too (`outer.inner`, `Box.size`), and every definition of one name is printed:
   `@overload` stubs and the implementation, a property's getter and setter, a `def` in each
   branch of an `if`.
-- **Other languages the map lists symbols for** (JavaScript, TypeScript, Go, Java, Kotlin, C#,
+- **Other languages the map lists symbols for** (JavaScript, TypeScript, Go, Java, Kotlin,
   Rust, PHP, Ruby, Swift, Scala) and **Python files that do not parse**: the map's line-pattern
   symbols (for a Python file, its column-0 `def` and `class` only: its methods are not seen); the
   range runs from the definition line to the line before the next symbol at the same or lower
@@ -56,6 +56,8 @@ Ranges:
   braces do not balance in this file)`. The header adds the Unreal tag (`[UFUNCTION
   BlueprintCallable]`) and, for a definition, `(declared <path>:<line>)`; a class's members add
   where an out-of-class definition is (`(defined <path>:a-b)`).
+- **C#** (`csharp.md`): from the first attribute line to the closing brace or `;`, exact when the
+  file's braces balance, else approximate as above. Every part of a `partial` type is printed.
 
 A definition larger than the budget left:
 - a class: its signature lines (from its first line, its own decorators included, to the line

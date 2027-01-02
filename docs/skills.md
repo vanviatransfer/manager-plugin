@@ -90,7 +90,7 @@ A Claude Code plugin with twelve skills:
     read by relative import binding (named, default and namespace imports, `require`,
     re-exports up to 5 levels) and listed under `possible:` only, never as confident callers.
   - **`explore <name>`.** A definition's line-numbered source (exact `ast` range for Python,
-    brace-matched for C/C++; marked approximate for other languages and for Python files that
+    brace-matched for C/C++ and C#; marked approximate for other languages and for Python files that
     fail to parse) and its callers, within a character budget; what is cut is listed with ranges
     to read. Live, writes nothing; the implementer brief points to it.
   - **C, C++ and Unreal Engine.** Line-pattern symbols with `UCLASS`/`UFUNCTION` tags, resolved
@@ -103,6 +103,10 @@ A Claude Code plugin with twelve skills:
     `node_modules`) are not scanned in any language, and the map page now says so on a `Not
     scanned: vendored folders (...)` line with the count of tracked files left out (outside git,
     the files on disk; only in a repository that has such folders).
+  - **C#.** Since 1.0.89 types and members (`Orders.Place`) with their exact range, read by the
+    script's own parser: `query` and `explore` find them, `changed` names the member a changed line
+    is in, `calls` lists uses without claiming a caller. File dependencies are not resolved (a
+    `using` names a namespace); `impact` lists the files that name a type, and says so.
   - **Rules block.** Sessions don't use the map unless told, so the setup PR adds a short marked
     block to `AGENTS.md` and `CLAUDE.md` (`codemap.py rules-hint`; created if missing; when
     `CLAUDE.md` imports `@AGENTS.md`, only a marker line there). It tells every session to read the

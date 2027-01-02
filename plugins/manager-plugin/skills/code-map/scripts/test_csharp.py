@@ -315,7 +315,8 @@ class CommandsTest(RepoCase):
                       "types)\n", out)
         self.assertIn("defined:\n  src/Orders.cs:11 Orders.Place (method)\npaths:",
                       self.run_ok("query", "orders.place"))
-        self.assertIn("  src/Orders.cs:17 Orders.Secret.Deep (class)\n", self.run_ok("query", "deep"))
+        self.assertIn("  src/Orders.cs:17 Orders.Secret.Deep (class)\n",
+                      self.run_ok("query", "deep"))
         self.assertTrue(self.run_ok("query", "order", "--budget", "40").startswith(
             "defined:\n  src/Orders.cs:20 Order (record)\n"))
         none = ("C#: fields other than const, enum members, positional record parameters, locals, "
@@ -376,6 +377,10 @@ class CommandsTest(RepoCase):
                            ("F(nameof(A), X)", "reference")):
             at = re.search(r"\bX\b", line)
             self.assertEqual(codemap.cs_kind(line, at.start(), at.end()), kind, line)
+        write(self.root, "src/Lone.cs", "class Lone { void M() {" + " Mark(1);" * 50000 + " } }")
+        t = time.perf_counter()
+        self.assertIn("  src/Use.cs:2 attribute\n", self.run_ok("calls", "MarkAttribute"))
+        self.assertLess(time.perf_counter() - t, 20)  # one long line: 50,000 uses on it
 
     def test_changed(self):
         self.git("commit", "-qm", "one")
