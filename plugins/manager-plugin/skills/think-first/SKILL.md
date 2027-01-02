@@ -10,8 +10,8 @@ better prompt written from it. This skill asks and writes; it never does the tas
 the main session: the question tool does not work in subagents. Talk to the user in their language;
 write the brief in it too.
 
-When the `living-plan` skill runs it first, stop after step 7 and hand the brief back: living-plan
-builds on it and asks only what is still open.
+When the `living-plan` skill runs it first, start at once with step 1, without an offer, and stop
+after step 7 and hand the brief back: living-plan builds on it and asks only what is still open.
 
 ## 1. Triage
 

@@ -7973,6 +7973,7 @@ reconcile. Nothing new was added; none of the gaps was seen in a run.
 - **Done checks** name something other than the user's or the session's judgement where possible.
 - **living-plan** does the same look for a new or rebuilt plan when the request is clear; its
   question joins the first batch.
+- **living-plan runs think-first without an offer**, after a session advised its user against it.
 - **researcher**: short, broad web queries first, then narrow; the primary source before a
   retelling.
 - **Evidence.** In a simulated study (arXiv 2503.16789) rewritten prompts mostly won, but about 19%

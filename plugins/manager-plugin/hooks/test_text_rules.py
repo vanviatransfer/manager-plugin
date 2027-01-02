@@ -3855,9 +3855,10 @@ class Release1013Test(unittest.TestCase):
                       "pick: it stays `NEEDS_OWNER_DECISION`.",
                       manager_texts()["brief-owner-choice.md"])
         plan = self.read("plugins", "manager-plugin", "skills", "living-plan", "SKILL.md")
-        self.assertIn("First run the `think-first` skill (its triage ends it at once for a clear "
-                      "request; a brief this session already confirmed for the request stands in "
-                      "for it; neither when the owner now asks to be grilled)", plan)
+        self.assertIn("First run the `think-first` skill yourself, as part of this step: never "
+                      "offer it, ask whether to run it or advise skipping it (its triage ends it "
+                      "at once for a clear request; a brief this session already confirmed "
+                      "for the request stands in for it; neither when the owner now asks to be grilled)", plan)
         think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
         self.assertNotIn("manager phase", think)
         self.assertIn("(a plan written before the template's `blocked (Dn)` status)",
@@ -9163,7 +9164,8 @@ class Release1095Test(unittest.TestCase):
         todo = self.read("docs", "TODO.md")
         entry = ("### 215. think-first ends in a better prompt; a \"deeper, not bigger\" look "
                  "(1.0.95)")
-        self.pinned((entry,), todo)
+        self.pinned((entry, "- **living-plan runs think-first without an offer**, after a session "
+                     "advised its user against it."), todo)
         self.assertLess(todo.index("### 214. "), todo.index(entry))
         self.assertLess(todo.index(entry), todo.index("## Rejected"))
         self.pinned(("Since 1.0.95 it also looks for what would make the result deeper, not "
@@ -9206,6 +9208,14 @@ class Release1095Test(unittest.TestCase):
                 "Acceptance, a method nobody has verified into `Notes: research:`.")
         self.pinned((rule,), text)
         self.assertLess(text.index(rule), text.index("Ground yourself first, cheaply:"))
+
+    def test_living_plan_runs_it_without_an_offer(self):
+        self.pinned(("First run the `think-first` skill yourself, as part of this step: never offer "
+                     "it, ask whether to run it or advise skipping it (its triage ends it at once",),
+                    self.read(SKILLS, "living-plan", "SKILL.md"))
+        self.pinned(("When the `living-plan` skill runs it first, start at once with step 1, "
+                     "without an offer, and stop after step 7 and hand the brief back:",),
+                    self.part("# Think first", "## 1. "))
 
     def test_the_researcher_starts_broad_and_prefers_the_source(self):
         self.pinned(("- On the web, start with short, broad queries, then narrow. Prefer the "
