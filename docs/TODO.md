@@ -7874,7 +7874,8 @@ Each item in its smallest form.
     without one in the measured projects, or one real fault such a check would have caught.
 - **Known limits:** the check compares two end states, so a path that only a middle commit of a
   rebase adds is not seen; nor is a name that git prints in quotes (one with `"`, `\` or a tab), nor
-  an ignored link whose target is gone.
+  an ignored link whose target is gone. It also stops for a file that the branch itself stopped
+  tracking: a merge keeps that one only if the default branch left it unchanged.
 - **Not tried** in a live agent run.
 - Tests: `Release1091Test`. Ceilings, by the exact overflow: session-handoff 9,272 -> 9,428 after
   cuts, `brief-parallel.md` 3,971 -> 4,029.
