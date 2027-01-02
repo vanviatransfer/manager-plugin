@@ -30,6 +30,22 @@ before a keyword or type (`MYLIB_EXPORT template <...> class X`, `class MYLIB_EX
 name (`static void PRINTF_FUNC(7, 8) log_msg(...)`: the name is `log_msg`; not when what follows
 is `__declspec(...)`, `noexcept(...)` or another upper-case macro, which are tail words).
 
+The macros that `CppFile.declare` reads (Unreal delegates, events, log categories, gameplay tags,
+automation tests) are taken off in the same place, whatever follows them on the line.
+
+## Function-making macros
+
+`c_maker` reads a function-like `#define` in any scanned file: its replacement text after the last
+`;`, `{` or `}` (at most 300 characters) must be a function head with a return type, no `##`, no
+`X::`, and a name equal to one parameter. `cpp_makers` joins the files' tables by macro and number
+of parameters; where two definitions of one number differ (another parameter, or no function made),
+that number is dropped, and one `#define` of the name without parameters (an alias, an empty one)
+drops the macro. Only then does a block head that is exactly `MACRO(args)` (upper-case, not in a
+class), with that number of arguments (a variadic macro's: at least the named ones) and a plain
+identifier there, become a function, in `cpp_link`: an unknown `MACRO(args) {` stays no symbol, so
+`SLATE_BEGIN_ARGS(...)` or a pasted name is never misread. `changed` reads both versions of a file
+with the working tree's table.
+
 ## Include roots, in order
 
 `#include "..."` is resolved to a tracked file: relative to the including file, then the include
@@ -46,3 +62,12 @@ case. `#include <...>` is followed only under those roots other than the reposit
 such as a tracked `include/string.h`, is then taken for `<string.h>`); the repository root
 counts for it when the path's first folder is a top-level folder holding headers
 (`<Phys/Phys.h>` to `Phys/Phys.h`). Each folder, form and path is resolved once per run.
+
+Only when all of this finds nothing, and only for `"..."`, `CppIncludes.project` tries the include
+folders of the nearest `.vcxproj` at or above the including file (several in one folder: joined),
+so it never changes an include resolved above. `vcx_folders` reads the text, no XML parser and no
+MSBuild evaluation: comments out, every `AdditionalIncludeDirectories` in any condition, split at
+`;`. Left out: an unknown property alone, a second `$(`, `%(` or `@(`, absolute paths. An entry
+counts when one folder holding tracked files has its path, ignoring case; the include, when one
+file is found. Entries after an unknown property are kept as guesses (`CppIncludes.guesses`), which
+the output marks.

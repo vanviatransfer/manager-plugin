@@ -886,6 +886,348 @@ GOLDEN = {  # a Python, JavaScript and TypeScript project; its output under 0.9.
 GOLDEN_SHA256 = "01867c31d39d8215adc2a51a362fc8487d6d8137b4f7074d0206ea5c7ce80fe4"
 
 
+class RepoCase(unittest.TestCase):
+    """A git repository of `self.files`, each text written and added."""
+
+    files = {}
+
+    def setUp(self):
+        tmp = portability.temp_dir()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        for rel, data in self.files.items():
+            write(self.root, rel, data)
+        subprocess.run(["git", "init", "-q", self.root], check=True)
+        self.git("add", "-A")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", self.root, "-c", "user.name=t", "-c",
+                        "user.email=t@example.com"] + list(args), check=True, capture_output=True)
+
+    def run_ok(self, *args):
+        code, out = run(*args, "--root", self.root)
+        self.assertEqual(code, 0, out)
+        return out
+
+
+class MakerMacroTest(RepoCase):
+    """`MACRO(name) {` is the function `name` when the project's own `#define` says so."""
+
+    files = {
+        "tests/harness.hpp":
+            "#pragma once\n#define UNIT_TEST(name)                    \\\n"
+            "    static void name();                     \\\n"
+            "    static const Entry name##_entry(#name, &name); \\\n    static void name()\n",
+        "tests/alpha.cpp":
+            "#include \"harness.hpp\"\nnamespace suite {\nUNIT_TEST(wakes_up) {\n  check(1);\n}\n"
+            "UNIT_TEST(\n    falls_asleep)\n{\n  check(2);\n}\n}\nvoid plain() {}\n",
+    }
+
+    @staticmethod
+    def made(define, use="MAKE(alpha, beta) {\n}\n", *more):
+        """The functions of a file using the macros that other files define."""
+        cfiles = {"use.cpp": codemap.CppFile("use.cpp", use)}
+        for n, text in enumerate((define,) + more):
+            cfiles["m%d.h" % n] = codemap.CppFile("m%d.h" % n, text)
+        codemap.cpp_link(cfiles)
+        return [("::".join(s["qual"]), s["line"], s["end"]) for s in cfiles["use.cpp"].symbols
+                if s["kind"] == "function"]
+
+    def test_defined_in_another_file(self):
+        out = self.run_ok("query", "wakes_up")
+        self.assertIn("  tests/alpha.cpp:3 wakes_up (function; UNIT_TEST)\n", out)
+        out = self.run_ok("explore", "suite::falls_asleep")
+        self.assertIn("tests/alpha.cpp:6-10 function suite::falls_asleep [UNIT_TEST]", out)
+        out = self.run_ok("calls", "wakes_up")
+        self.assertIn("tests/alpha.cpp:3 suite::wakes_up (C++ function) [UNIT_TEST]", out)
+        cfiles = codemap.cpp_parse(self.root, list(self.files))[0]
+        symbols, tags = codemap.cpp_page(cfiles["tests/alpha.cpp"])[:2]
+        self.assertEqual([n for n, _ in symbols], ["wakes_up", "falls_asleep", "plain", "suite"])
+        self.assertEqual(tags, {})  # a macro starting with U is no Unreal tag
+
+    def test_changed_names_only_the_edited_one(self):
+        self.git("commit", "-qm", "one")
+        write(self.root, "tests/alpha.cpp",
+              self.files["tests/alpha.cpp"].replace("check(2)", "check(3)"))
+        self.git("commit", "-qam", "two")
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        self.assertIn("M tests/alpha.cpp\n  definitions: falls_asleep\n", out)
+
+    def test_which_macros_make_a_function(self):
+        second = "#define MAKE(kind, name) int kind##_id; static void name(int a)\n"
+        self.assertEqual(self.made(second), [("beta", 1, 2)])
+        self.assertEqual(self.made(second, "MAKE(alpha, beta) {\n}\n", second), [("beta", 1, 2)])
+        for other in ("#define MAKE(name, kind) void name()\n",):  # another parameter: unknown
+            self.assertEqual(self.made(second, "MAKE(alpha, beta) {\n}\n", other), [])
+            self.assertEqual(self.made(second + other), [])
+        for define in ("#define MAKE(a, b) void run()\n",             # no parameter's name
+                       "#define MAKE(a, b) void a##b()\n",            # pasted
+                       "#define MAKE(a, b) void X_##a::b()\n",
+                       "#define MAKE(a, b) void Host::a()\n",         # a member of a fixed class
+                       "#define MAKE(a, b) void Host:: a()\n",
+                       "#define MAKE(a, b) void Host::\\\na()\n",
+                       "#define MAKE(a, b) a(b)\n",                   # no return type
+                       "#define MAKE(a, b) INNER_(a, b, Base)\n",
+                       "#define MAKE(a, b) return a()\n",
+                       "#define MAKE(a, b) int x = a()\n",
+                       "#define MAKE(a, b) void a() && b()\n",
+                       "#define MAKE(a, b) void a();\n",              # complete before the body
+                       "#define MAKE (a, b) void a()\n"):             # object-like
+            self.assertEqual(self.made(define), [], define)
+
+    def test_every_form_of_a_function_head(self):
+        for head in ("extern \"C\" void b()", "static void b() __attribute__((unused))",
+                     "static void b() MAYBE_UNUSED", "void b() noexcept(true)", "auto b() -> int",
+                     "void (b)()", "MYLIB_API(int) b()", "[[maybe_unused]] static void b()",
+                     "std::vector<int> *b(void (*done)(int))"):
+            self.assertEqual(self.made("#define MAKE(a, b) %s\n" % head), [("beta", 1, 2)], head)
+
+    def test_which_uses_count(self):
+        define = "#define MAKE(name) void name()\n"
+        self.assertEqual(self.made(define, "extern \"C\" {\nMAKE(a) {}\n}\n"), [("a", 2, 2)])
+        for use in ("MAKE(a);\n", "struct S {\n  MAKE(a) {}\n};\n", "MAKE(\"a b\") {}\n",
+                    "MAKE(a::b) {}\n", "MAKE() {}\n", "OTHER(a) {}\n", "TEST(Suite, Case) {}\n"):
+            self.assertEqual(self.made(define, use), [], use)
+
+    def test_a_macro_of_the_same_name_that_makes_none(self):
+        own, use = "#define TEST(name) static void name()\n", "TEST(a) {}\nTEST(Suite, Case) {}\n"
+        self.assertEqual(self.made(own, use), [("a", 1, 1)])  # a framework's, defined elsewhere
+        pasted = "#define TEST(s, c) static void s##_##c()\n"
+        self.assertEqual(self.made(own, pasted + use), [("a", 2, 2)])
+        self.assertEqual(self.made(own, use, pasted), [("a", 1, 1)])
+        other = "#undef TEST\n#define TEST(n) namespace n\n"  # one parameter too: unknown
+        for made in (self.made(own + other, use), self.made(other + own, use),
+                     self.made(own, other + use), self.made(own, use, other)):
+            self.assertEqual(made, [])
+        for plain in ("#define TEST BENCH\n", "#define TEST\n", "#define TEST (a) b\n",
+                      "#ifndef TEST\n#define TEST\n#endif\n",
+                      "#if 0\n#elifdef Y\n#define TEST BENCH\n#endif\n"):  # an alias or none
+            for made in (self.made(own, plain + use), self.made(own, use, plain),
+                         self.made(own + plain, use), self.made(plain + own, use)):
+                self.assertEqual(made, [], plain)
+        for rest in ("...", "args...", "b, ..."):
+            define = "#define MAKE(a, %s) void a()\n" % rest
+            self.assertEqual(self.made(define), [("alpha", 1, 2)], rest)
+            self.assertEqual(self.made(define, "MAKE(x) {}\n"),
+                             [] if rest == "b, ..." else [("x", 1, 1)], rest)
+
+    def test_long_input_is_linear(self):
+        t = time.perf_counter()
+        codemap.CppFile("m.h", "".join("#define M%d(a) void a()\n" % n for n in range(20000)))
+        for body in ("a" * 1000000, "a " * 500000, "a<" * 500000, "f(" * 500000, "a::" * 333333):
+            codemap.CppFile("m.h", "#define MAKE(a) %s a()\n" % body)
+        for body in ("a::" * 90 + " a()", "f(a)" + " && HAS_X" * 28 + " && g(a)",
+                     ":: a " * 45 + " a()", "void a()" + " && X" * 40 + " ?",
+                     "void a()" + " &&" * 90 + " ?"):
+            codemap.CppFile("m.h", ("#define MAKE(a) %s\n" % body) * 500)
+            codemap.CppFile("m.cpp", "%s {}\n" % body)
+        uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
+        self.assertEqual(len(self.made("#define MAKE(name) void name()\n", uses)), 20000)
+        self.assertLess(time.perf_counter() - t, 30.0)
+
+
+def vcxproj(*lists):
+    return "<Project>\n%s</Project>\n" % "".join(
+        "<ClCompile><AdditionalIncludeDirectories>%s</AdditionalIncludeDirectories></ClCompile>\n"
+        % x for x in lists)
+
+
+class ProjectFoldersTest(RepoCase):
+    """A `"..."` include nothing else finds is looked up in the `.vcxproj` include folders."""
+
+    files = {
+        "prog/Prog.vcxproj": vcxproj(
+            "$(MSBuildThisFileDirectory)own;$(RepoRoot)lib\\core;%(AdditionalIncludeDirectories)"),
+        "prog/unit/t.cpp": "#include \"core.h\"\n#include \"own.h\"\n",
+        "prog/unit/test_twice.cpp": "#include \"core.h\"\n#include \"../../lib/core/core.h\"\n",
+        "prog/own/own.h": "#pragma once\n",
+        "prog/unit/again.cpp": "#include \"t.cpp\"\n",
+        "lib/core/core.h": "#pragma once\nint core();\n",
+        "app/main.cpp": "#include \"core.h\"\n",  # in no project
+    }
+
+    def test_entries(self):
+        def folders(*lists, **extra):
+            return codemap.vcx_folders(vcxproj(*lists) + extra.get("more", ""), "app/gui")
+        for name in ("MSBuildThisFileDirectory", "MSBuildProjectDirectory", "ProjectDir",
+                     "PROJECTDIR"):
+            self.assertEqual(folders("$(%s);$(%s)inc;$(%s)\\..\\Lib" % (name, name, name)),
+                             {"app/gui": False, "app/gui/inc": False, "app/lib": False}, name)
+        self.assertEqual(folders("inc;.;..\\..\\ext"),
+                         {"app/gui/inc": False, "app/gui": False, "ext": False})
+        self.assertEqual(folders("$(SolutionDir)src;$(Other)\\Include\\"),
+                         {"src": True, "include": True})
+        self.assertEqual(folders(
+            "$(SolutionDir);$(IntDir);%(AdditionalIncludeDirectories);@(Dirs);C:\\sdk;"
+            "\\\\share\\x;/opt;$(A)$(B)x;a\\$(Cfg);$(A.Trim())x; ;"), {})
+        self.assertEqual(folders("$(SolutionDir)app/gui/inc", "inc"), {"app/gui/inc": False})
+        self.assertEqual(folders(more="<!-- %s --><AdditionalIncludeDirectories Condition=\""
+                                      "'$(V)'>'3'\">\n  a;\n  b\n</AdditionalIncludeDirectories>"
+                                      % vcxproj("gone")),
+                         {"app/gui/a": False, "app/gui/b": False})
+
+    def test_a_guess_is_marked(self):
+        mark = " (include folder guessed)"
+        out = self.run_ok("query", "lib/core/core.h")
+        self.assertIn("  lib/core/core.h (imported by 2 local files)\n    <- prog/unit/t.cpp"
+                      + mark + "\n    <- prog/unit/test_twice.cpp\n"  # also included for sure
+                      "    possibly imported by app/main.cpp", out)
+        out = self.run_ok("impact", "lib/core/core.h")
+        self.assertIn("  imported by: prog/unit/t.cpp%s\n" % mark, out)
+        self.assertIn("  depth 2: prog/unit/again.cpp%s\n" % mark, out)
+        self.assertIn("  tests: prog/unit/test_twice.cpp\n", out)
+        self.assertNotIn(mark, self.run_ok("query", "prog/own/own.h"))  # the project's folder
+        self.run_ok("build")
+        with open(os.path.join(self.root, "docs", "code-map.md"), encoding="utf-8") as fh:
+            self.assertIn(" 2 of the resolved lines were found only by a guess: ", fh.read())
+
+    def test_a_deleted_header_in_changed(self):
+        self.git("commit", "-qm", "one")
+        self.git("rm", "-q", "lib/core/core.h")
+        self.git("commit", "-qm", "two")
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        self.assertIn("  imported by: prog/unit/t.cpp (include folder guessed)\n"
+                      "  tests: prog/unit/test_twice.cpp\n", out)
+
+    def resolve(self, files, path, kind, spec):
+        root = os.path.join(self.root, "other")
+        for rel, data in files.items():
+            write(root, rel, data)
+        return codemap.CppIncludes(sorted(files), root).resolve(path, kind, spec)
+
+    def test_lookup(self):
+        files = {"p/a.vcxproj": vcxproj("$(Top)DEEP\\one"), "p/b.vcxproj": vcxproj("..\\deep\\two"),
+                 "p/q/x.cpp": "", "deep/One/h.h": "", "deep/two/both.h": "", "deep/One/both.h": "",
+                 "deep/two/src/near.h": "", "p/q/r/c.vcxproj": vcxproj("none"), "p/q/r/y.cpp": "",
+                 "deep/two/near.h": "", "z/w.cpp": ""}
+        path = "p/q/x.cpp"
+        self.assertEqual(self.resolve(files, path, '"', "h.h"), "deep/One/h.h")  # ignoring case
+        self.assertIsNone(self.resolve(files, path, '"', "both.h"))              # two files
+        self.assertIsNone(self.resolve(files, path, "<", "h.h"))
+        self.assertIsNone(self.resolve(files, "p/q/r/y.cpp", '"', "h.h"))  # the nearest project's
+        self.assertIsNone(self.resolve(files, "z/w.cpp", '"', "h.h"))
+        # resolved before the project is asked (`src` is an include root): the target stays
+        self.assertEqual(self.resolve(files, path, '"', "near.h"), "deep/two/src/near.h")
+        files["DEEP/one/other.h"] = ""  # two folders so named
+        self.assertIsNone(codemap.CppIncludes(sorted(files), os.path.join(self.root, "other"))
+                          .resolve(path, '"', "h.h"))
+
+    def test_many_folders_are_matched_once(self):
+        files = {"p/a.vcxproj": vcxproj(";".join("none%d" % n for n in range(40000)), "inc"),
+                 "p/x.cpp": "", "p/inc/h.h": ""}
+        for rel, data in files.items():
+            write(self.root, "many/" + rel, data)
+        incs = codemap.CppIncludes(sorted(files), os.path.join(self.root, "many"))
+        t = time.perf_counter()
+        for n in range(1000):
+            self.assertIsNone(incs.resolve("p/x.cpp", '"', "gone%d.h" % n))
+        self.assertLess(time.perf_counter() - t, 5.0)
+
+    def test_a_project_file_is_map_input(self):
+        for path, needed in (("prog/Prog.vcxproj", True), ("build/Common.props", False)):
+            self.assertEqual(codemap.needs_build([("M", path)], None, "docs/code-map.md"), needed)
+
+    def test_long_input_is_linear(self):
+        t = time.perf_counter()
+        for text in ("<!--" * 120000, "<AdditionalIncludeDirectories " * 17000,
+                     "<AdditionalIncludeDirectories \"" * 17000,
+                     "<AdditionalIncludeDirectories " + "'\"" * 240000,
+                     "<AdditionalIncludeDirectories>" + "a;" * 240000):
+            codemap.vcx_folders(text, "")
+        self.assertLess(time.perf_counter() - t, 10.0)
+
+
+class UnrealTextsTest(RepoCase):
+    """Gameplay tags are symbols; their texts and automation tests' are found by `query`."""
+
+    files = {
+        "Source/Game/Tags.h":
+            "#pragma once\nnamespace GameTags {\n"
+            "GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Jump);\n"
+            "UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Fire);\nvoid Ability_Fly();\n}\n",
+        "Source/Game/Tags.cpp":
+            "#include \"Tags.h\"\nnamespace GameTags {\n"
+            "UE_DEFINE_GAMEPLAY_TAG(Ability_Jump, \"Ability.Jump\");\n"
+            "UE_DEFINE_GAMEPLAY_TAG_COMMENT(\n    Ability_Fire,\n"
+            "    TEXT( \"Ability.Fire.Hot\" ),\n    \"A, comment\");\n"
+            "UE_DEFINE_GAMEPLAY_TAG_STATIC(Ability_Fly, MakeText(\"Ability.Fly\"));\n}\n",
+        "Source/Game/SaveTest.cpp":
+            "IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSaveTest, \"Game.Saving.Round/*Trip\",\n"
+            "    EFlags::A | EFlags::B)\n\n"
+            "bool FSaveTest::RunTest(const FString& P)\n{\n    return true;\n}\n"
+            "namespace Inner {\nIMPLEMENT_COMPLEX_AUTOMATION_TEST(\n    FLoadTest, // a \"note\"\n"
+            "    TEXT(\"Game.Loading\"), 1);\n"
+            "void FLoadTest::GetTests(TArray<FString>& N) const {}\n"
+            "bool FLoadTest::RunTest(const FString& P) { return true; }\n}\n"
+            "bool FOther::RunTest(const FString& P) { return true; }\n",
+    }
+
+    def found(self, *args):
+        """The `defined:` lines of `query`, the same with and without `--budget`."""
+        plain = self.run_ok("query", *args).split("paths:")[0]
+        ranked = self.run_ok("query", *args, "--budget", "4000").split("paths:")[0]
+        self.assertEqual(sorted(plain.split("\n")), sorted(ranked.split("\n")))
+        return plain.split("\n")[1:-1]
+
+    def test_tags_and_their_declarations(self):
+        cfiles = codemap.cpp_parse(self.root, list(self.files))[0]
+        tags = [("::".join(s["qual"]), s["line"], s["end"], s.get("text"),
+                 [d["line"] for d in s.get("declared", ())])
+                for s in cfiles["Source/Game/Tags.cpp"].symbols if s["kind"] == "gameplay tag"]
+        self.assertEqual(tags, [
+            ("GameTags::Ability_Jump", 3, 3, "Ability.Jump", [3]),
+            ("GameTags::Ability_Fire", 5, 7, "Ability.Fire.Hot", [4]),
+            ("GameTags::Ability_Fly", 8, 8, None, [])])  # not with the function of that name
+        self.assertEqual([n for n, _ in codemap.cpp_page(cfiles["Source/Game/Tags.h"])[0]],
+                         ["Ability_Fly", "Ability_Jump", "Ability_Fire", "GameTags"])
+
+    def test_query_by_text(self):
+        fire = "  Source/Game/Tags.cpp:5 Ability_Fire (gameplay tag; \"Ability.Fire.Hot\")"
+        save = ("  Source/Game/SaveTest.cpp:4 FSaveTest::RunTest (function; "
+                "\"Game.Saving.Round/*Trip\")")
+        self.assertEqual(self.found("ability.fire"), [fire])
+        self.assertEqual(self.found("Saving.Round"), [save])
+        self.assertEqual(self.found("Hot"), [fire])        # no name holds it
+        self.assertEqual(self.found("saving"), [save])
+        self.assertEqual(self.found("Game.Loading"), [
+            "  Source/Game/SaveTest.cpp:13 FLoadTest::RunTest (function; \"Game.Loading\")"])
+        self.assertEqual([x.split()[1] for x in self.found("game")],
+                         ["GameTags", "GameTags"])         # names hold it: no text is added
+        self.assertEqual(self.found("note"), [])
+        self.assertEqual(self.found("FOther"), [
+            "  Source/Game/SaveTest.cpp:15 FOther::RunTest (function)"])
+
+    def test_exact_text_first_in_a_budget(self):
+        write(self.root, "Source/Game/A.cpp",
+              "UE_DEFINE_GAMEPLAY_TAG(A_B, \"Ability.Jump.Far\");\n")
+        self.git("add", "-A")
+        out = self.run_ok("query", "Ability.Jump", "--budget", "4000")
+        self.assertLess(out.index("Tags.cpp:3 "), out.index("A.cpp:1 "))
+
+    def test_tagged_namespace_and_class_pointer_property(self):
+        cf = codemap.CppFile("a.h", "UENUM(BlueprintType)\nnamespace EState\n{\n"
+                             "  enum Type { One };\n}\nUCLASS()\nclass AShip : public AActor {\n"
+                             "  UPROPERTY(BlueprintReadOnly)\n  class AStation* Station;\n"
+                             "  UPROPERTY()\n  struct FPart Part;\n  class AStation* Hidden;\n"
+                             "  class AForward;\n};\n")
+        self.assertEqual([(s["name"], s["kind"], s["tag"]) for s in cf.symbols], [
+            ("EState", "namespace", "UENUM BlueprintType"), ("Type", "enum", ""),
+            ("AShip", "class", "UCLASS"), ("Station", "property", "UPROPERTY BlueprintReadOnly"),
+            ("Part", "property", "UPROPERTY")])
+        self.assertIn((("EState", 2), " [UENUM BlueprintType]"),
+                      codemap.cpp_page(cf)[1].items())
+
+    def test_long_input_is_linear(self):
+        t = time.perf_counter()
+        for end in (";\n", "\n"):
+            tags = "".join("UE_DEFINE_GAMEPLAY_TAG(T%d, \"A.B%d\")%s" % (n, n, end)
+                           for n in range(20000))
+            self.assertEqual(len(codemap.CppFile("t.cpp", tags + ";").symbols), 20000)
+        for arg in ("\"" * 1000000, " " * 1000000, "TEXT(" * 200000, "\"" + "a" * 1000000 + "\""):
+            codemap.CppFile("t.cpp", "UE_DEFINE_GAMEPLAY_TAG(T, %s);\n" % arg)
+        self.assertLess(time.perf_counter() - t, 30.0)
+
+
 class IncludeRootsTest(unittest.TestCase):
     """A module's own folder, its parent and its `Build.cs` include paths are include roots;
     an include found under none of them that ends one tracked file's path is a possible

@@ -24,6 +24,9 @@ Recognised at file and namespace level, kind-tagged (`query` prints the kind):
 - `class`, `struct`, `union`, `enum`, `enum class`, `namespace` (nested, and `namespace a::b`),
   `typedef` (also `typedef struct {...} Name;` and function pointer types), `using X = ...`;
 - `#define` macros, object-like and function-like (not include guards);
+- functions made by the project's own macros: after `#define UNIT_TEST(name) ... static void name()`
+  in any C/C++ file read, `UNIT_TEST(wakes_up) {` at file or namespace level is the function
+  `wakes_up`, its macro printed beside the kind (`function; UNIT_TEST`);
 - class members, for `explore`'s member lists: methods (declared or defined in the body),
   constructors, destructors, operators (conversion operators too), and Unreal `UPROPERTY`
   fields; `X() = default;` and `X(const X&) = delete;` are `defaulted` / `deleted` members,
@@ -53,8 +56,8 @@ stopped, `explore` (on its no-match line) and `calls` (a line of its own) say `s
 <file> (line N), before a line naming it`.
 
 The map page lists namespace-level symbols per file (one per name, a definition before a
-declaration; macros, then namespaces last) and the Unreal members that Blueprints may use.
-`changed` compares the text between those symbols, as for other languages (approximate).
+declaration; macros and gameplay tags, then namespaces last) and the Unreal members that Blueprints
+may use. `changed` compares the text between those symbols, as for other languages (approximate).
 
 ## Unreal Engine
 
@@ -73,6 +76,14 @@ declaration; macros, then namespaces last) and the Unreal members that Blueprint
   tag and the declaration's location; the declaration says `(bodies: X_Implementation,
   X_Validate)`.
 - Log categories: `DECLARE_LOG_CATEGORY_EXTERN(LogMyGame, ...)` and `DEFINE_LOG_CATEGORY(...)`.
+- Gameplay tags: `UE_DEFINE_GAMEPLAY_TAG(Tag_Fire, "Ability.Fire")`, also `_COMMENT` and
+  `_STATIC`, is a `gameplay tag`, `UE_DECLARE_GAMEPLAY_TAG_EXTERN(Tag_Fire)` its declaration.
+- Automation tests: `IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMyTest, "Game.Save.Load", ...)` and
+  `IMPLEMENT_COMPLEX_...` are no symbols; their text belongs to `FMyTest::RunTest` in the same
+  file.
+- `query` prints these texts after the kind (`(method; "Game.Save.Load")`) and finds them by a
+  part of them that holds a dot (`query Save.Load`), or by any part when no symbol name holds the
+  term. A text that is not one plain literal (`"..."` or `TEXT("...")`) is not read.
 - On the map page, members tagged `UFUNCTION`, and `UPROPERTY` with a `Blueprint` specifier,
   are listed after their class (`AMyActor::Fire [UFUNCTION BlueprintCallable]`).
 - The map page's **Unreal Engine** section names the `.uproject` and `.uplugin` files and lists
@@ -106,6 +117,16 @@ these the root nearest the including file wins: two files equally near leave the
 unresolved. Last, a single tracked file matching ignoring case. `#include <...>` gets neither the
 including file's folder nor the case pass, and the repository root only when the path's first
 folder is a top-level folder holding headers (`<Phys/Phys.h>`).
+Visual Studio: a `"..."` include that none of this finds is looked up in the
+`AdditionalIncludeDirectories` of the nearest `.vcxproj` at or above the including file (all of
+its conditions) and followed when they give exactly one tracked file. Nothing is evaluated. A
+folder written plainly or after `$(ProjectDir)`, `$(MSBuildThisFileDirectory)` or
+`$(MSBuildProjectDirectory)` is relative to the project. One after any other property
+(`$(SolutionDir)src`) is taken from the repository root: a guess, wrong when the property names
+another place (`$(SomeSdk)include` while the repository has its own `include/`). An importer
+found only that way is marked `(include folder guessed)` in `query`, `impact` and `changed`, and
+the page counts such lines: read the include before relying on one. Folders set in a `.props`
+file are not read.
 `Build.cs` include paths other than string literals and `Path.Combine(ModuleDirectory, "X")` are
 not read; a tracked header named like a system one (`include/string.h`) is taken for `<string.h>`.
 Resolved includes are imports: `query` paths, the page's "Most imported", `impact` and
@@ -115,7 +136,7 @@ Counted, never followed, and named on the page's **C and C++ includes** section:
 includes, `"..."` includes not found among the tracked files (engine headers such as
 `CoreMinimal.h`, system and generated headers, `*.generated.h`), and computed ones
 (`#include MACRO`). `query` adds `<k> of its includes not followed` to a path. Compiler include
-paths (`-I`, CMake, `.vcxproj`) are not read, so a header found only through them is unresolved.
+paths (`-I`, CMake, `.props`) are not read, so a header found only through them is unresolved.
 An unresolved include (either form) whose path ends a tracked file's path (whole folder names:
 `"gtest/gtest.h"` ends `test/gtest/gtest/gtest.h`) is counted apart on the page, not as an
 engine or system header; when only one tracked file matches, `impact` on it says `not followed:
@@ -157,8 +178,14 @@ importers (the count `imported by N` leaves them out). When several files match,
   (nothing is cached). The git pre-commit hook runs a full `build` on most commits that touch
   source files, and the Claude Code commit check runs a full `check`: on a large repository,
   time one `build` before offering the hook.
-- Macros are not expanded: a declaration produced by a macro (`DECLARE_CLASS(...)`, X-macros) is
-  not seen, and a macro that opens or closes a brace unbalances the file (approximate ranges).
+- Macros are not expanded: a declaration produced by a macro (`DECLARE_CLASS(...)`, X-macros) is not
+  seen, and a macro that opens or closes a brace unbalances the file (approximate ranges). The one
+  exception is the function-making macro above, and only when its name is upper-case, its last
+  declarator is named by one parameter alone, without `##`, and every `#define` of it in the project
+  with that number of parameters names the same one; the call must have that many arguments, and no
+  `#define` of it may be without parameters (`#define TEST OTHER`). Test frameworks' macros
+  (GoogleTest's `TEST(Suite, Name)`, Catch2's `TEST_CASE("text")`) give no symbol: grep for those
+  names.
 - A function whose body never closes in the text keeps an unknown end; definitions after it, inside
   the unclosed brace, are not seen.
 - Template specialisations and overloads with the same name are separate entries; which one a

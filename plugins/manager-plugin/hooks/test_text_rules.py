@@ -8787,10 +8787,7 @@ class Release1087Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.87")
-        self.pinned(('<img alt="version 1.0.87" '
-                     'src="https://img.shields.io/badge/version-1.0.87-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1088Test
         todo = self.read("docs", "TODO.md")
         entry = "### 208. Seven corrections of the final check and project-audit (1.0.87)"
         self.pinned((entry,), todo)
@@ -8816,6 +8813,43 @@ class Release1087Test(unittest.TestCase):
                     self.read(SKILLS, "project-audit", "references", "apply.md"))
         self.pinned(("computer items apart, each with the command to type;",),
                     self.read(SKILLS, "project-audit", "SKILL.md"))
+
+
+class Release1088Test(unittest.TestCase):
+    """1.0.88: C/C++ names made by macros, .vcxproj include folders, Unreal tags and test names;
+    the behaviour is tested in the code-map skill's test_cpp.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.88")
+        self.pinned(('<img alt="version 1.0.88" '
+                     'src="https://img.shields.io/badge/version-1.0.88-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 209. Names made by macros, .vcxproj include folders, Unreal tags and test "
+                 "names (1.0.88)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 208. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_limits_are_stated(self):
+        self.pinned(("is taken from the repository root: a guess, wrong when the property names "
+                     "another place",
+                     "is marked `(include folder guessed)` in `query`, `impact` and `changed`",
+                     "Folders set in a `.props` file are not read.",
+                     "Compiler include paths (`-I`, CMake, `.props`) are not read",
+                     "Test frameworks' macros (GoogleTest's `TEST(Suite, Name)`, Catch2's "
+                     "`TEST_CASE(\"text\")`) give no symbol: grep for those names."),
+                    self.read(SKILLS, "code-map", "references", "cpp.md"))
+        with open(os.path.join(SKILLS, "code-map", "scripts", "codemap.py"),
+                  encoding="utf-8") as fh:
+            self.assertIn('"names made by macros (other than the functions that the project\'s own '
+                          'upper-case "', fh.read())
+        self.pinned(("## Function-making macros", "`vcx_folders` reads the text, no XML parser"),
+                    self.read("docs", "cpp-parser.md"))
 
 
 if __name__ == "__main__":

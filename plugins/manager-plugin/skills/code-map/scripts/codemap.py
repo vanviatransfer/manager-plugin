@@ -456,6 +456,7 @@ C_BRACES = re.compile(r"[{}]")
 C_API = re.compile(r"\b[A-Z][A-Z0-9_]*_API\b")  # `class MYGAME_API AMyActor`
 C_WRAPPED_TYPE = re.compile(r"\s*([A-Z][A-Z0-9_]*)\s*\((?=[^()]*\)\s*[A-Za-z_~][^()]*\()")
 C_HEAD_LINES = 40  # a declaration longer than this is not classified (the parse lost sync)
+C_MAKER_TAIL = 300  # characters; a macro's last declarator longer than this is not read
 UE_TAGGED = ("UCLASS", "USTRUCT", "UENUM", "UINTERFACE", "UFUNCTION", "UPROPERTY", "UDELEGATE")
 UE_EXPOSED = re.compile(r"\b(Blueprint\w*|Exec|Server|Client|NetMulticast|CallInEditor|"
                         r"Abstract|MinimalAPI)\b")
@@ -465,7 +466,8 @@ C_PREFIX = re.compile(
     r"|(?P<generated>GENERATED_\w*BODY\w*\s*\(\s*\))"
     r"|(?P<ue>(?:%s)\s*\()" % "|".join(UE_TAGGED) +
     r"|(?P<declare>(?:DECLARE_\w*(?:DELEGATE|EVENT)\w*|DECLARE_LOG_CATEGORY_(?:EXTERN|CLASS)|"
-    r"DEFINE_LOG_CATEGORY(?:_STATIC)?)\s*\()"
+    r"DEFINE_LOG_CATEGORY(?:_STATIC)?|UE_DEFINE_GAMEPLAY_TAG(?:_COMMENT|_STATIC)?|"
+    r"UE_DECLARE_GAMEPLAY_TAG_EXTERN|IMPLEMENT_(?:SIMPLE|COMPLEX)_AUTOMATION_TEST)\s*\()"
     r"|(?P<template>template\s*<)"
     r"|(?P<requires>requires\b)"
     r"|(?P<export>[A-Z_][A-Z0-9_]*\s+(?=(?:template|class|struct|union|enum|namespace|inline|"
@@ -495,7 +497,7 @@ C_ENUM = re.compile(r"^(typedef\s+)?enum\b\s*(class\b|struct\b)?\s*(?:\[\[.*?\]\
                     r"([A-Za-z_]\w*)?\s*(?::\s*[\w:\s]+)?$", re.S)
 C_PARENS = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"  # up to three levels deep
 C_TAIL_WORDS = (  # `\b` after each word: a macro is one word, never split (no backtracking)
-    r"(?:(?:const|volatile|noexcept|override|final|mutable|try)\b|&&|&|"
+    r"(?:(?:const|volatile|noexcept|override|final|mutable|try)\b|&&?(?!&)|"
     r"(?:throw|noexcept|asm)\s*%s|"
     r"_[A-Za-z_]\w*\b(?:\s*%s)?|\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]*\b(?:\s*%s)?)"
     % (C_PARENS, C_PARENS, C_PARENS))
@@ -504,11 +506,11 @@ C_TAIL_DEF = re.compile(r"^(?:(?:%s|->\s*(?:[^{;:]|::)+?|requires\b[^{;]*)\s*)*(
 C_TAIL_DECL = re.compile(r"^(?:(?:%s|->\s*[^;=]+?|requires\b[^;=]*)\s*)*"
                          r"(?:=\s*(?:0|default|delete)\s*)?$" % C_TAIL_WORDS.replace("|try", ""),
                          re.S)
-C_NAME_BEFORE = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s)?\s*::\s*)*)(~?\s*[A-Za-z_]\w*)\s*$"
+C_NAME_BEFORE = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s\s*)?::\s*)*)(~?\s*[A-Za-z_]\w*)\s*$"
                            % C_ANGLES)
 C_OPERATOR = re.compile(r"\s*(\(\s*\)|\[\s*\]|(?:new|delete)\s*(?:\[\s*\])?|\"\s*\"\s*\w+|"
                         r"[^\s\w(]+|[A-Za-z_][\w\s:<>*&]*?)\s*\(")
-C_QUALIFIER = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s)?\s*::\s*)*)$" % C_ANGLES)
+C_QUALIFIER = re.compile(r"((?:[A-Za-z_]\w*\s*(?:%s\s*)?::\s*)*)$" % C_ANGLES)
 C_KEYWORDS = {
     "if", "for", "while", "switch", "return", "sizeof", "alignof", "decltype", "static_assert",
     "typeid", "new", "delete", "throw", "case", "catch", "do", "else", "goto", "noexcept",
@@ -516,6 +518,7 @@ C_KEYWORDS = {
     "defined", "_Static_assert", "typedef", "using", "namespace", "template", "operator"}
 C_ARGUMENT = re.compile(r"^\s*(?:[-+!~&*]?\s*\d|[\"'{]|(?:nullptr|true|false|this|NULL)\b)")
 C_IDENT = re.compile(r"[A-Za-z_]\w*")
+C_LITERAL = re.compile(r"\s*(?:TEXT\s*\(\s*\"[^\"\n]*\"\s*\)|\"[^\"\n]*\")\s*")  # blanked code
 C_PAREN_NAME = re.compile(r"\(\s*((?:[A-Za-z_]\w*\s*::\s*)*[A-Za-z_]\w*)\s*(\))(?=\s*\()")
 C_PTR_RETURN = re.compile(r"\(\s*\*\s*((?:[A-Za-z_]\w*\s*::\s*)*[A-Za-z_]\w*)\s*\(")
 C_FUNCPTR = re.compile(r"\(\s*(?:[A-Za-z_]\w*\s*::\s*)*\*\s*([A-Za-z_]\w*)\s*\)")
@@ -798,10 +801,45 @@ def c_delegate_kind(macro):
         " " if any(w in words for w in ("dynamic", "multicast", "sparse")) else "") + kind
 
 
+def c_maker(text):
+    """(number of parameters, negative when the last is variadic; the index of the one that names
+    the function whose body follows the macro's call, or None) of a function-like `#define`.
+    `text`: what follows the macro's `(`, as in `name) static void name(); static void name()`:
+    only what follows the last `;`, `{` or `}` is read."""
+    params, _, body = text.partition(")")
+    params = [p.strip() for p in params.split(",")]
+    count = -len(params) if params[-1].endswith("...") else len(params)
+    tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
+    if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
+        return count, None
+    fn = c_function(tail, "{")
+    return count, params.index(fn[1]) if (
+        fn and fn[2] and not fn[0] and fn[1] in params) else None
+
+
+def add_maker(found, macro, count, index):
+    """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ. Count 0:
+    a `#define` without parameters (`#define TEST OTHER`): what `TEST(a) {` means is unknown."""
+    counts = found.setdefault(macro, {})
+    counts[count] = index if counts.get(count, index) == index else None
+
+
+def cpp_makers(tables):
+    """The files' `makers` as one table."""
+    found = {}
+    for table in tables:
+        for macro, counts in table.items():
+            for count, index in counts.items():
+                add_maker(found, macro, count, index)
+    return found
+
+
 class CppFile:
     """One C or C++ file as line patterns see it: `symbols` (dicts: name, qual (scope parts and
     the name), kind, line, start, end, sig, decl, tag, members, parent, params, display) in line
     order, `includes` [(line, `<` or `"`, path)] and `computed` (`#include MACRO` lines);
+    `makers`: {macro defined here: {parameter count: `c_maker`'s index}}, see `add_maker`;
+    `blocks`: the `MACRO(args) {` heads, symbols only after `name_blocks`;
     `clean`: whether its braces balance, so that the ranges are exact; `stopped`: the line
     where the scan gave up (a `{` or `(` never closed inside a declaration), or None."""
 
@@ -809,7 +847,7 @@ class CppFile:
         text = text[1:] if text.startswith("\ufeff") else text
         self.path, self.lines = path, text.split("\n")
         self.code = C_TOKEN.sub(c_blank, text).split("\n")
-        self.includes, self.computed, macros = [], 0, []
+        self.includes, self.computed, self.makers, macros = [], 0, {}, []
         live_all, live_first = self.directives(macros)
         self.live = live_all
         symbols, ok, self.stopped = self.scan(live_all)
@@ -818,7 +856,27 @@ class CppFile:
             if ok2 or (self.stopped is not None and (stopped is None or stopped > self.stopped)):
                 symbols, self.live, ok, self.stopped = again, live_first, ok2, stopped
         self.clean = ok
-        self.symbols = sorted(symbols + macros, key=lambda s: (s["line"], s["start"]))
+        self.blocks = [s for s in symbols if s["kind"] == "macro block"]
+        tests = {tuple(s["qual"]): s["text"] for s in symbols if s["kind"] == "test text"}
+        self.symbols = sorted([s for s in symbols if s["kind"] not in ("macro block", "test text")]
+                              + macros, key=lambda s: (s["line"], s["start"]))
+        for s in self.symbols if tests else ():
+            if s["name"] == "RunTest" and tuple(s["qual"][:-1]) in tests:
+                s["text"] = tests[tuple(s["qual"][:-1])]
+
+    def name_blocks(self, makers):
+        """Add the function each `MACRO(args) {` defines, for the macros of `cpp_makers`."""
+        for s in self.blocks:
+            n, counts = len(s["args"]), makers.get(s["name"], {})
+            fits = {index for count, index in counts.items()  # `...` may get no argument
+                    if count == n or count < 0 and n >= -count - 1} if 0 not in counts else ()
+            index = fits.pop() if len(fits) == 1 else None
+            arg = s["args"][index] if index is not None and index < n else None
+            if arg:
+                self.symbols.append(self.symbol(
+                    arg[0], "function", arg[1], s["start"], s["end"], s["sig"],
+                    s["qual"][:-1] + [arg[0]], tag=s["name"]))
+        self.symbols.sort(key=lambda s: (s["line"], s["start"]))
 
     def directives(self, macros):
         """(live lines with every branch, live lines with the first branch of each `#if`): a
@@ -851,7 +909,7 @@ class CppFile:
                 on = value is not False or word != "if"
                 frames.append({"all": on, "first": on, "taken": on,
                                "one": word == "if" and value is True})
-            elif word in ("elif", "else") and frames:
+            elif word in ("elif", "elifdef", "elifndef", "else") and frames:
                 f = frames[-1]
                 on = not (word == "elif" and value is False)
                 f["all"] = on and not f["one"]
@@ -862,6 +920,9 @@ class CppFile:
                 frames.pop()
             elif word == "define" and not dead_all:
                 d = C_DEFINE.match(rest)
+                if d:
+                    add_maker(self.makers, d.group(1),
+                              *(c_maker(d.group(3)) if d.group(2) else (0, None)))
                 if d and not (guard == d.group(1) and not d.group(3).strip()):
                     macros.append(self.symbol(d.group(1), "macro", i + 1, i + 1, j + 1, j + 1,
                                               [d.group(1)]))
@@ -889,6 +950,7 @@ class CppFile:
         rows = [c if ok else "" for c, ok in zip(self.code, live)]
         s = "\n".join(rows)
         starts = list(itertools.accumulate((len(r) + 1 for r in rows[:-1]), initial=0))
+        self.starts = starts
 
         def line(pos):
             return bisect.bisect_right(starts, pos)
@@ -1000,23 +1062,34 @@ class CppFile:
         return h[k:], head + k, attach, tag
 
     def declare(self, call, at, line, scope, found, tag, attach):
-        """An Unreal `DECLARE_*DELEGATE*`, `DECLARE_EVENT`, `DECLARE_LOG_CATEGORY_EXTERN` or
-        `DEFINE_LOG_CATEGORY` call: the type or category it names is a symbol."""
+        """An Unreal `DECLARE_*DELEGATE*`, `DECLARE_EVENT`, `DECLARE_LOG_CATEGORY_EXTERN`,
+        `DEFINE_LOG_CATEGORY` or `UE_DEFINE_GAMEPLAY_TAG` call: the type, category or tag it names
+        is a symbol. An automation test's is no symbol: its text goes to the class's `RunTest`."""
         macro = call.split("(")[0].strip()
         args = c_split(call[call.index("(") + 1:-1])
         index = 1 if {"EVENT", "RetVal"} & set(macro.split("_")) else 0  # (RetVal, Name, ...)
         if len(args) <= index or not C_IDENT.fullmatch(args[index].strip()):
             return
         name = args[index].strip()
-        kind = c_delegate_kind(macro)
+        kind = "test text" if macro.startswith("IMPLEMENT") else (
+            "gameplay tag" if "GAMEPLAY_TAG" in macro else c_delegate_kind(macro))
         offset = at + call.index(args[index].strip(), call.index("("))
         n, first = line(offset), line(attach if attach is not None else at)
         names, parent, in_class, _ = scope
         sym = self.symbol(name, kind, n, first, line(at + len(call) - 1),
                           line(at + len(call) - 1), names + [name],
-                          decl=macro == "DECLARE_LOG_CATEGORY_EXTERN",
+                          decl=macro in ("DECLARE_LOG_CATEGORY_EXTERN",
+                                         "UE_DECLARE_GAMEPLAY_TAG_EXTERN"),
                           tag=tag, parent=parent if in_class else None)
-        self.add(sym, found)
+        if kind in ("test text", "gameplay tag") and len(args) > 1 and C_LITERAL.fullmatch(args[1]):
+            first = at + call.index("(") + len(args[0]) + 2 + args[1].index('"') + 1
+            n = line(first) - 1
+            col = first - self.starts[n]
+            sym["text"] = self.lines[n][col:col + args[1].rindex('"') - args[1].index('"') - 1]
+        if kind != "test text":
+            self.add(sym, found)
+        elif sym.get("text"):
+            found.append(sym)
 
     def add(self, sym, found):
         found.append(sym)
@@ -1041,7 +1114,8 @@ class CppFile:
             sym = None
             if parts:
                 sym = self.symbol(parts[-1], "namespace", line(base + t.find(parts[0])), start,
-                                  None, line(at), names + parts, display="::".join(parts))
+                                  None, line(at), names + parts, tag=tag,
+                                  display="::".join(parts))
                 found.append(sym)
             stack.append(("namespace", parts, sym, {}))
             return at + 1, at + 1, True
@@ -1099,6 +1173,16 @@ class CppFile:
                                   parent=member, display="::".join(quals + [name]))
                 sym["qualified"] = bool(quals)
                 self.add(sym, found)
+            elif macro_block and not fn[5]:  # `MACRO(args) {`: a function if MACRO makes one
+                sym = self.symbol(name, "macro block", line(base), start,
+                                  line(end) if end >= 0 else None, line(at), names + [name])
+                k, sym["args"] = t.index("(") + 1, []  # [(identifier, line) or None]
+                for part in c_split(t[k:t.rindex(")")]):
+                    word, lead = part.strip(), len(part) - len(part.lstrip())
+                    sym["args"].append((word, line(base + k + lead))
+                                       if C_IDENT.fullmatch(word) else None)
+                    k += len(part) + 1
+                found.append(sym)
             if end < 0:  # its body never closes: kept, its end left unknown
                 return at + 1, at + 1, False
             return end + 1, end + 1, True
@@ -1141,8 +1225,8 @@ class CppFile:
                                  line(at), line(at), names + [m.group(1)], parent=member), found)
             return
         if re.match(r"^(?:using|namespace|static_assert|return)\b", text) or \
-                C_FRIEND.match(text) or \
-                re.match(r"^(?:class|struct|union|enum)\b[^(]*$", text):
+                C_FRIEND.match(text) or (not tag.startswith("UPROPERTY") and re.match(
+                    r"^(?:class|struct|union|enum)\b[^(]*$", text)):
             return
         fn = c_function(text, ";")
         if fn:
@@ -1173,7 +1257,7 @@ class CppFile:
 
 C_ROOT_NAMES = ("include", "Include", "inc", "src", "Src", "source", "Source")
 UE_RPC_BODY = re.compile(r"^(\w+)_(?:Implementation|Validate)$")
-C_FUNCTIONS = ("function", "method", "log category")  # kinds a declaration pairs with
+C_NAMED = ("log category", "gameplay tag")  # each pairs only with a declaration of its kind
 UE_GENERATED = ("Binaries", "Intermediate", "Saved", "DerivedDataCache", ".vs")
 UE_ASSETS = (".uasset", ".umap")
 UE_DEPENDENCIES = re.compile(
@@ -1230,6 +1314,44 @@ def cpp_roots(files, root=None):
     return modules, other
 
 
+VCX_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+VCX_INCLUDES = re.compile(
+    r"<AdditionalIncludeDirectories(?=[\s>])(?:[^<>\"']|\"[^\"<]*\"|'[^'<]*')*>([^<]*)")
+VCX_ENTRY = re.compile(r"\$\((\w+)\)(.*)$", re.S)
+VCX_OWN = ("msbuildthisfiledirectory", "msbuildprojectdirectory", "projectdir")
+
+
+def vcx_folders(text, folder):
+    """{include folder, lower case: whether it is a guess} of a `.vcxproj` in `folder`, whatever
+    the condition: relative to that folder (`VCX_OWN` too); after any other `$(Name)`, which is
+    not evaluated, to the repository root, a guess. Other expressions and absolute paths: left
+    out."""
+    found = {}
+    for entries in VCX_INCLUDES.findall(VCX_COMMENT.sub("", text)):
+        for entry in entries.split(";"):
+            rest, base, guess = entry.strip().replace("\\", "/"), folder, False
+            m = VCX_ENTRY.match(rest)
+            if m:
+                rest = m.group(2).lstrip("/")
+                guess = m.group(1).lower() not in VCX_OWN
+                base = "" if guess else folder
+            if (not rest and (guess or not m)) or re.match(r"/|[A-Za-z]:", rest) or any(
+                    x in rest for x in ("$(", "%(", "@(")):
+                continue
+            path = posixpath.normpath(posixpath.join(base, rest)).lower()
+            path = "" if path == "." else path
+            found[path] = guess and found.get(path, True)
+    return found
+
+
+def folders_of(files):
+    """{folder, lower case: the folders so named that hold these files, at any depth}."""
+    found = {}
+    for d in {"/".join(f.split("/")[:i]) for f in files for i in range(f.count("/") + 1)}:
+        found.setdefault(d.lower(), set()).add(d)
+    return found
+
+
 def tree_distance(a, b):
     """Folder steps from folder `a` to folder `b` (up to their common folder, then down)."""
     pa, pb = a.split("/") if a else [], b.split("/") if b else []
@@ -1247,7 +1369,9 @@ class CppIncludes:
     Last, when one tracked file matches ignoring case, that one. `<spec>`: the same without the
     including file's folder, the case-insensitive pass and the repository root, except that the
     root counts when the first folder of `spec` is a top-level folder holding headers
-    (`<Lib/x.h>` from `Lib/x.h`). `ends`: {every path suffix (whole folder names): files}."""
+    (`<Lib/x.h>` from `Lib/x.h`). A `"spec"` that none of this finds goes to `project`; `guesses`:
+    {(folder, spec): the files} found there only by a guess. `ends`: {every path suffix (whole
+    folder names): files}."""
 
     def __init__(self, files, root=None):
         self.files, self.known = files, set(files)
@@ -1263,10 +1387,20 @@ class CppIncludes:
         self.top = {f.split("/")[0] for f in files
                     if "/" in f and f.lower().endswith(C_HEADERS)}
         self.up, self.gone, self.gends = {}, set(), {}
+        self.projects, self.guesses = {}, {}  # {folder holding a .vcxproj: `vcx_folders`}
+        for f in files if root is not None else ():
+            if f.lower().endswith(".vcxproj"):
+                d = posixpath.dirname(f)
+                folders = self.projects.setdefault(d, {})
+                for x, guess in vcx_folders(read_text(root, f) or "", d).items():
+                    folders[x] = guess and folders.get(x, True)
+        self.folders = folders_of(files) if self.projects else {}
+        self.gone_folders, self.usable = {}, {}
 
     def deleted(self, paths):
         """Paths a diff deleted, for `resolve(..., wide=True)`: their own path-ending index."""
         self.gone = set(paths) - self.known
+        self.gone_folders, self.usable = folders_of(self.gone) if self.projects else {}, {}
         for f in self.gone:
             parts = f.split("/")
             for i in range(len(parts)):
@@ -1317,9 +1451,38 @@ class CppIncludes:
         if not wide and key in self.cache:
             return self.cache[key]
         found = self.lookup(here, kind == "<", spec, wide)
+        if found is None and kind == '"' and self.projects:
+            found = self.project(here, spec, wide)
         if not wide:
             self.cache[key] = found
         return found
+
+    def project(self, here, spec, wide):
+        """The one tracked file `spec` names from the include folders of the nearest `.vcxproj`
+        at or above `here` (each matching one folder, ignoring case), or None."""
+        d, name = here, spec.replace("\\", "/").strip()
+        last = name.rpartition("/")[2]
+        if last not in self.ends and not (wide and last in self.gends):
+            return None  # no file so named: no folder to try
+        while d not in self.projects and d:
+            d = posixpath.dirname(d)
+        if (d, wide) not in self.usable:  # once a project: [(folder, whether it is a guess)]
+            self.usable[d, wide] = [(next(iter(folders)), guess) for folders, guess in (
+                (self.folders.get(x, set()) | (self.gone_folders.get(x, set()) if wide else set()),
+                 guess) for x, guess in self.projects.get(d, {}).items()) if len(folders) == 1]
+        found, name = {}, posixpath.normpath(name)
+        plain = not name.startswith(("../", "/"))
+        for folder, guess in self.usable[d, wide]:
+            c = folder + "/" + name if plain and folder else posixpath.normpath(
+                posixpath.join(folder, name))
+            if c in self.known or wide and c in self.gone:
+                found[c] = guess and found.get(c, True)
+        if len(found) != 1:
+            return None
+        (c, guess), = found.items()
+        if guess:
+            self.guesses.setdefault((here, spec), set()).add(c)
+        return c
 
     def lookup(self, here, angle, spec, wide):
         spec = spec.replace("\\", "/").strip()
@@ -1367,13 +1530,17 @@ def cpp_ends(qual, tail):
 
 
 def cpp_link(cfiles):
-    """Pair each function, method or log category definition with its declarations (the same
-    name, the declaration's qualified name ending the definition's (the same one for a
+    """Pair each function, method, log category or gameplay tag definition with its declarations
+    (the same name, the declaration's qualified name ending the definition's (the same one for a
     definition inside its class body), the longest such first;
     then the same number of parameters, or the only candidate left; the same file first):
     `declared` on the definition, `defined` on the declaration, the
     declaration's Unreal tag as `inherited`. A definition `X::f` outside its class is a method
-    when a class `X` is known. Classes: {qualified name: symbol}."""
+    when a class `X` is known. First the functions that the files' own macros make get their
+    names. Classes: {qualified name: symbol}."""
+    makers = cpp_makers(cf.makers for cf in cfiles.values())
+    for cf in cfiles.values() if makers else ():
+        cf.name_blocks(makers)
     classes, decls, by_last, order = {}, {}, {}, {}  # decls: {(name, scope's last part): [...]}
     for path in sorted(cfiles):
         for s in cfiles[path].symbols:
@@ -1397,13 +1564,14 @@ def cpp_link(cfiles):
 
     for path in sorted(cfiles):
         for s in cfiles[path].symbols:
-            if s["decl"] or s["kind"].split(" ")[0] not in ("function", "method", "log"):
+            named = s["kind"] if s["kind"] in C_NAMED else None
+            if s["decl"] or not named and s["kind"].split(" ")[0] not in ("function", "method"):
                 continue
             if s.get("qualified") and s["kind"] == "function" and len(s["qual"]) > 1 and any(
                     cpp_suffix(tuple(s["qual"][:-1]), q) for q in by_last.get(s["qual"][-2], ())):
                 s["kind"] = "method"
             cands = [c for c in matching(s["name"], s["qual"])
-                     if c["kind"].startswith("log") == s["kind"].startswith("log")
+                     if (c["kind"] if c["kind"] in C_NAMED else None) == named
                      and (s["parent"] is None or c["qual"] == s["qual"])]  # in a class: its own
             rpc = UE_RPC_BODY.match(s["name"])
             if rpc and not cands:  # `Fire_Implementation` / `Fire_Validate` of `UFUNCTION Fire`
@@ -1439,11 +1607,11 @@ def cpp_parse(root, files):
 
 
 def cpp_page(cf):
-    """The symbols a C or C++ file lists on the map, [(name, line)] in line order (macros, then
-    namespaces last), with {(name, line): reflection tag} and {(name, line): kind and tag}
-    (`query`): the namespace-level ones (one per name, a definition before a declaration) and
-    the Unreal members that Blueprints may use (`UFUNCTION`; `UPROPERTY` with a `Blueprint`
-    specifier)."""
+    """The symbols a C or C++ file lists on the map, [(name, line)] in line order (macros and
+    gameplay tags, then namespaces last), with {(name, line): reflection tag}, {(name, line): kind,
+    tag and quoted text} (`query`) and {(name, line): text} (a gameplay tag's or a test's): the
+    namespace-level ones (one per name, a definition before a declaration) and the Unreal members
+    that Blueprints may use (`UFUNCTION`; `UPROPERTY` with a `Blueprint` specifier)."""
     chosen = {}
     for s in cf.symbols:
         if s["parent"] is None:
@@ -1457,13 +1625,15 @@ def cpp_page(cf):
         if best is None or (best["decl"] and not s["decl"]):
             chosen[name] = s
     order = sorted(chosen.items(), key=lambda x: (
-        {"macro": 1, "namespace": 2}.get(x[1]["kind"], 0), x[1]["line"], x[0]))
+        {"macro": 1, "gameplay tag": 1, "namespace": 2}.get(x[1]["kind"], 0), x[1]["line"], x[0]))
     symbols = [(name, s["line"]) for name, s in order]
-    tags = {(name, s["line"]): " [%s]" % s["tag"] for name, s in order if s["tag"][:1] == "U"}
+    tags = {(name, s["line"]): " [%s]" % s["tag"] for name, s in order
+            if s["tag"].split(" ")[0] in UE_TAGGED}
+    texts = {(name, s["line"]): s["text"] for name, s in order if s.get("text")}
     notes = {(name, s["line"]): " (%s)" % "; ".join(
-        [s["kind"]] + [x for x in (s["tag"] or s.get("inherited", ""),) if x])
-        for name, s in order}
-    return symbols, tags, notes
+        [s["kind"]] + [x for x in (s["tag"] or s.get("inherited", ""),) if x]
+        + ['"%s"' % x for x in (s.get("text"),) if x]) for name, s in order}
+    return symbols, tags, notes, texts
 
 
 def unreal_filter(tracked):
@@ -1539,13 +1709,19 @@ def cpp_sections(info, unreal, vendored=(0, [])):
                   "includes not found there, %d `\"...\"` includes not found among the "
                   "tracked files (engine, system or generated headers), %d computed "
                   "(`#include MACRO`)." % (resolved, system, sum(missing.values()), computed)]
+        guesses = sum(info[p].get("guesses", 0) for p in cfiles)
+        if guesses:
+            lines[-1] += (" %d of the resolved lines were found only by a guess: a `.vcxproj` "
+                          "include folder after a property this tool does not evaluate, taken from "
+                          "the repository root (`query`, `impact` and `changed` mark such an "
+                          "importer `(include folder guessed)`)." % guesses)
         if top:
             lines[-1] += " Not found most often: %s." % ", ".join(
                 "`%s` (%d)" % (k.replace("`", "'"), v) for k, v in top)
         if tree:
             lines[-1] += (" %d more name a path that ends a tracked file's path but is under no "
-                          "include folder this tool reads (CMake, Makefile and compiler include "
-                          "paths are not read; `impact` and `query` list each file such an "
+                          "include folder this tool reads (CMake, Makefile, `.props` and compiler "
+                          "include paths are not read; `impact` and `query` list each file such an "
                           "include may name, when only one matches, as a possible importer)."
                           % tree)
         lines.append("Symbols come from line patterns: macros, templates and overloads are not "
@@ -1632,6 +1808,16 @@ def scan(root, out_rel, tracked, gone=()):
             found = [incs.resolve(path, kind, spec) is not None for _, kind, spec in cf.includes]
             info[path].update(resolved=sum(found), computed=cf.computed, unresolved=[
                 (kind, spec) for (_, kind, spec), ok in zip(cf.includes, found) if not ok])
+            info[path]["makers"] = cf.makers
+            if incs.guesses:
+                here = posixpath.dirname(path)
+                guess = [kind == '"' and (here, spec) in incs.guesses for kind, spec in raw]
+                sure = {incs.resolve(path, *item) or (incs.resolve(path, *item, True)
+                                                      if gone else None)
+                        for item, x in zip(raw, guess) if not x}
+                info[path]["guesses"] = sum(x and ok for x, ok in zip(guess, found))
+                info[path]["guessed"] = {t for (_, spec), x in zip(raw, guess) if x
+                                         for t in incs.guesses[here, spec]} - sure
             near = {}  # unresolved spec: the tracked files whose path ends with it
             for kind, spec in info[path]["unresolved"]:
                 key = posixpath.normpath(spec.replace("\\", "/").strip())
@@ -1641,7 +1827,8 @@ def scan(root, out_rel, tracked, gone=()):
                                   for kind, spec in info[path]["unresolved"] if near[spec]]
     cpp_link(cfiles)
     for path, cf in cfiles.items():
-        info[path]["symbols"], info[path]["tags"], info[path]["notes"] = cpp_page(cf)
+        for key, value in zip(("symbols", "tags", "notes", "texts"), cpp_page(cf)):
+            info[path][key] = value
         if cf.stopped is not None:
             info[path]["stopped"] = cf.stopped
     importers = {}
@@ -2157,6 +2344,7 @@ def is_map_page(path, out_rel):
 def is_content_input(path, vault):
     """A tracked file whose content (not only its path) can change the map."""
     return (posixpath.splitext(path)[1].lower() in LANG or path == "package.json"
+            or path.lower().endswith(".vcxproj")
             or bool(vault and is_page(path, vault)))
 
 
@@ -2544,12 +2732,12 @@ def diff_entries(root, base, head):
     return found
 
 
-def definitions(path, data):
+def definitions(path, data, makers=None):
     """{name: text} of the top-level definitions in a source file's bytes (None: none), to compare
     two versions of it. One runs from the comment and decorator lines right above it up to the
     next one's, so a change between two counts for the first; Python's private ones are included.
     Under MODULE_LEVEL: the text above the first one (all of it when there is none), without its
-    empty lines.
+    empty lines. `makers`: the `cpp_makers` of the working tree.
     """
     if data is None or len(data) > MAX_BYTES or b"\0" in data[:8192]:
         return {}
@@ -2557,7 +2745,9 @@ def definitions(path, data):
     ext = posixpath.splitext(path)[1].lower()
     key = PATTERN_KEY.get(ext)
     if ext in C_EXT:
-        symbols = sorted(cpp_page(CppFile(path, text))[0], key=lambda x: (x[1], x[0]))
+        cf = CppFile(path, text)
+        cf.name_blocks(makers or {})
+        symbols = sorted(cpp_page(cf)[0], key=lambda x: (x[1], x[0]))
     else:
         symbols = pattern_info(text, key)[0] if key else python_info(text, private=True)[0]
     lines, starts = text.split("\n"), []
@@ -2597,10 +2787,11 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
     if len(set(git_lines(root, ["rev-parse", "HEAD", head + "^{commit}"], nul=False))) > 1:
         lines.append("note: HEAD is not %s; importers, tests and vault pages are the working "
                      "tree's" % head)
+    makers = cpp_makers(d.get("makers", {}) for d in info.values())
     for status, path, old, new in entries:
         lines.append("%s %s" % (status, path))
-        before = definitions(path, data.get(old) if parsed(path) else None)
-        after = definitions(path, data.get(new) if parsed(path) else None)
+        before = definitions(path, data.get(old) if parsed(path) else None, makers)
+        after = definitions(path, data.get(new) if parsed(path) else None, makers)
         above = (before.pop(MODULE_LEVEL, None), after.pop(MODULE_LEVEL, None))
         new_mark, gone_mark = (" (new)", " (removed)") if status == "M" else ("", "")
         names = [MODULE_LEVEL] if None not in above and above[0] != above[1] else []
@@ -2612,8 +2803,10 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
         named = tests.get(stem, []) if ext in LANG and not is_test(path) else []
         for label, items in (
                 ("definitions", names),
-                ("imported by", [user for user in users if not is_test(user)]),
-                ("tests", sorted(set(named) | {user for user in users if is_test(user)})),
+                ("imported by", [mark_guess(info, user, path) for user in users
+                                 if not is_test(user)]),
+                ("tests", [mark_guess(info, user, path) for user in
+                           sorted(set(named) | {user for user in users if is_test(user)})]),
                 ("vault", ["%s:%d" % where for where in mentions_of(mentions, path)])):
             if items:
                 more = len(items) - (MAX_CHANGED_NAMES if label == "definitions" else MAX_SYMBOLS)
@@ -2854,6 +3047,13 @@ def short_list(items, limit=IMPACT_NAMES):
     return ", ".join(items[:limit]) + (" (+%d more)" % more if more > 0 else "")
 
 
+GUESSED = " (include folder guessed)"  # `vcx_folders`: after a property that is not evaluated
+
+
+def mark_guess(info, user, path):
+    return user + (GUESSED if path in info[user].get("guessed", ()) else "")
+
+
 def impact_lines(root, targets, depth, info, importers, out_rel):
     """The lines `impact` prints: per target file the map knows, its importers (import-based,
     each file once: direct, then each further level up to `depth`), the tests among them and
@@ -2888,23 +3088,30 @@ def impact_lines(root, targets, depth, info, importers, out_rel):
              % (len(known), "" if len(known) == 1 else "s")]
     for path in known:
         lines.append(path)
-        found, seen = set(), {path}
+        found, seen, doubt = set(), {path}, set()  # doubt: reached only through a guess
         if info[path]["lang"] not in IMPORT_LANGS:
             lines.append("  imports: not parsed for %s" % info[path]["lang"])
         else:
             level = [path]
+
+            def marked(users):
+                return [u + (GUESSED if u in doubt else "") for u in users]
             for n in range(1, depth + 1):
-                level = sorted({u for p in level for u in importers.get(p, ())} - seen)
+                near, level = level, sorted({u for p in level for u in importers.get(p, ())}
+                                            - seen)
                 if not level:
                     break
                 seen.update(level)
+                sure = {u for p in near if p not in doubt for u in importers.get(p, ())
+                        if p not in info[u].get("guessed", ())}
+                doubt.update(u for u in level if u not in sure)
                 found.update(u for u in level if is_test(u))
                 rest = [u for u in level if not is_test(u)]
                 if rest:
                     lines.append("  %s: %s" % ("imported by" if n == 1 else "depth %d" % n,
-                                               short_list(rest)))
+                                               short_list(marked(rest))))
             if found:
-                lines.append("  tests: %s" % short_list(sorted(found)))
+                lines.append("  tests: %s" % short_list(marked(sorted(found))))
             maybe = [u for u in possible.get(path, ()) if u not in seen]
             if maybe:  # found through include paths this tool doesn't read: not followed
                 lines.append("  not followed: possibly imported by %s (an `#include` path found "
@@ -2965,9 +3172,22 @@ def path_block(p, info, importers, possible, mentions):
         head = "  %s (imported by %d local files%s)" % (p, len(users), not_followed(info[p]))
     else:
         head = "  %s (imports not parsed for %s)" % (p, info[p]["lang"])
-    return [head] + cut_list("    <- %s", users, "importers") + \
+    return [head] + cut_list(
+        "    <- %s", [mark_guess(info, u, p) for u in users], "importers") + \
         cut_list(MAYBE_LINE, possible.get(p, ()), "possible importers") + \
         cut_list("    mentioned in %s:%d", mentions_of(mentions, p), "mentions")
+
+
+def query_names(term, info):
+    """[(path, name, line, note, quoted text)] of the definitions `query` lists, in path order: a
+    name holding `term` (lower case); by its quoted text (an Unreal gameplay tag or automation
+    test) only when `term` holds a dot or no name matches."""
+    def found(quoted):
+        return [(p, n, ln, d.get("notes", {}).get((n, ln), ""), d.get("texts", {}).get((n, ln), ""))
+                for p, d in sorted(info.items()) for n, ln in d["symbols"]
+                if term in n.lower()
+                or quoted and term in d.get("texts", {}).get((n, ln), "").lower()]
+    return "." not in term and found(False) or found(True)
 
 
 def query_unread(files, info):
@@ -2995,12 +3215,9 @@ def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
     line. `unread` (`query_unread`) comes last and counts towards the budget."""
     items = []  # (rank, section, lines)
     possible = possible_importers(info)
-    for p, d in sorted(info.items()):
-        for n, ln in d["symbols"]:
-            if term in n.lower():
-                rank = (n.lower() != term, -len(importers.get(p, ())), 0, len(items))
-                note = d.get("notes", {}).get((n, ln), "")
-                items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
+    for p, n, ln, note, text in query_names(term, info):
+        rank = (term not in (n.lower(), text.lower()), -len(importers.get(p, ())), 0, len(items))
+        items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
     for p in sorted(info):
         if term in p.lower():
             block = path_block(p, info, importers, possible, mentions)
@@ -3079,7 +3296,8 @@ CALLS_COVERAGE = ("coverage: static Python calls only; not seen: implicit calls 
 CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from line patterns and "
                 "possible lists every whole-word occurrence in the C/C++ files read; not seen: "
                 "code outside the repository (the engine, system headers, other projects), "
-                "names made by macros, calls by reflection or from Blueprint assets, untracked "
+                "names made by macros (other than the functions that the project's own upper-case "
+                "macros define), calls by reflection or from Blueprint assets, untracked "
                 "files, submodules, and tracked files it skips or can't read (counted on the text "
                 "line); before changing this function's signature or behaviour, also grep for the "
                 "name.")
@@ -5880,11 +6098,10 @@ def run_action(argv=None):
                 print(line)
             return 0
         possible = possible_importers(info)
-        hits = [(p, n, ln, d.get("notes", {}).get((n, ln), ""))
-                for p, d in sorted(info.items()) for n, ln in d["symbols"] if term in n.lower()]
+        hits = query_names(term, info)
         paths = [p for p in sorted(info) if term in p.lower()]
         print("defined:" if hits else "defined: none")
-        for p, n, ln, note in hits[:50]:
+        for p, n, ln, note, _ in hits[:50]:
             print("  %s:%d %s%s" % (p, ln, n, note))
         if len(hits) > 50:
             print("  (%d more)" % (len(hits) - 50))
