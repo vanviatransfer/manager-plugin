@@ -29,7 +29,7 @@ one-line title and blank line, or the blank line (or missing final newline) befo
 block (any other change in them, or in the living plan, is a
 blocker); if `"commit_check": true` appears without
 `+ commit check` in `Setup`; or if `<code map> check` fails. New or changed vault pages get
-`create-vault`'s review checks (facts match the code at the candidate, sources exist, no plan
-content, status, secrets or personal data, the index lists every page, every hand-written page
-ends with a `Verified` line). Required validation: that `check`, plus any validation the project
-rules require for every PR.
+`create-vault`'s review checks (facts match the code at the candidate (a decision record: its
+source), sources exist, no plan content, status, secrets or personal data, the index lists every
+page, every hand-written page ends with a `Verified` line). Required validation: that `check`, plus
+any validation the project rules require for every PR.

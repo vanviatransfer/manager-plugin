@@ -756,6 +756,12 @@ the work itself.
 - Trigger: a reviewer or the owner rejects agreed items in two audits → back to picks; one wrong
   memory edit → memory back to picks.
 
+### Decision records read before the first edit (1.0.93) — on evidence
+
+- At each retro, count the vault phases that ran `mentions` before the first edit, and the records
+  that changed the work. The gain is measured only by the makers of another tool, on their own test.
+- Trigger: none in 10 such phases → remove that sentence from `brief-vault.md`.
+
 ## Done
 
 ### 1. `/autocompact` before a run (plugin 0.5.2; 200–300k in 0.7.0, 300k since 0.7.1)
@@ -7905,6 +7911,25 @@ Each item in its smallest form.
 - Tests: `BlueprintCallsTest` in `test_cpp.py` (its assets are built by the test),
   `Release1092Test`.
 
+### 213. Vault decisions keep their reason, handoffs say how work was checked (1.0.93)
+
+From reading an agent memory tool in full (see Rejected), then a consult and one reconcile. None of
+the three gaps was seen in a run; the first two come from our own texts.
+
+- **A decision record does not follow the code.** "Refresh" and the reviewer's check asked every
+  page to match the code, so an accidental change could rewrite the decision against it. Now only a
+  later decision replaces a record, in a new one; a departure of the code is reported. The record
+  still binds no phase.
+- **Decisions are read before the first edit** of the files they govern: the manager's implementers
+  run the existing `mentions <files>`, and a record names its files in code spans. Records without
+  such paths stay unseen. Workers and plain sessions do not get the step.
+- **A handoff says how each done item was checked**, or `not checked`.
+- **Later: a dependency's facts are not the project's.** Trigger: a vault review or audit finds such
+  a fact stated as the project's.
+- **Later: text search over earlier sessions.** Trigger: runs or retros that needed something from
+  an older session and did not find it.
+- Tests: `Release1093Test`. Ceiling, by the exact overflow: session-handoff 9,428 -> 9,501.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -7973,3 +7998,7 @@ under Done; this section stays last.
   cases built from real misses (entry 150) are all found, without false alarms.
 - Comparing the run record with the landed PRs in `record_check.py` (1.0.72): the final report already
   reconciles the record with the review ledger, and step 0 now looks for unmarked landings earlier.
+- Hindsight as a memory for the plugin (hindsightai/hindsight, 2027-01-02): it needs a server, a
+  database, models and a paid LLM, and by default sends session text to its cloud; no one reviews
+  what it stores. In the one independent coding test found (arXiv 2610.27524, 150 tasks, one run
+  each) it solved two tasks more than plain text search. Three ideas were taken (entry 213).

@@ -33,8 +33,11 @@ standing policy and wins over that rule (owner quotes stay verbatim).
   terms, no general programming ones.
 - `decisions/NNNN-<slug>.md`: one decision already made, in one paragraph (context, decision, why,
   date, source). Only for a decision that is hard to reverse, surprising without context, and a
-  real trade-off. Superseded, never deleted. A decision record binds no phase: work is bound only
-  by the plan's binding decisions.
+  real trade-off. Never deleted, and never rewritten because the code differs (a renamed path is
+  updated): a later decision gets a new record, and the old one `Superseded by [[NNNN-<slug>]],
+  <date>` under its title. Name the files the decision governs in code spans, by full path, a
+  folder ending in `/`. A decision record binds no phase: work is bound only by the plan's binding
+  decisions.
 - Topic pages (architecture, a module, data model, operations, integrations): created only when
   there is something durable to say. A page states facts with a source (a path, or `path:symbol`)
   and ends with one `Verified:` line that dates its facts: `Verified: <date>, <short SHA of the
@@ -69,8 +72,8 @@ session's designated branch, stay on it; else fetch and branch from the default 
    rules above: an index line, a `Verified` line, a source. Report what doesn't fit (status, plan
    content, secrets) instead of rewriting it.
 3. **Refresh** (the owner asks to update it). For each page, check its facts against the checked-out
-   code; correct what changed, mark what you can't confirm, and update the
-   `Verified` lines. Touch no page you didn't check.
+   code; correct what changed (a decision record the code departs from: tell the owner instead),
+   mark what you can't confirm, and update the `Verified` lines. Touch no page you didn't check.
 
 ## Map and rules block
 
@@ -93,7 +96,7 @@ report. The commit hooks are not part of this; they stay a separate owner choice
    stays read-only, spawns no subagents and answers in the verdict format of
    `${CLAUDE_SKILL_DIR}/../manager/references/reviewer-brief.md` (resolve the path first). Give it
    the repo path, the PR number, the base and candidate SHAs and these checks:
-   - every fact matches the code at the candidate;
+   - every fact matches the code at the candidate (a decision record: its source);
    - every source exists;
    - no plan content, status, secrets or personal data;
    - `AGENTS.md` and `CLAUDE.md` change only as `rules-hint` writes them: the marked block, plus
@@ -110,11 +113,12 @@ report. The commit hooks are not part of this; they stay a separate owner choice
 ## How the manager uses it
 
 - The living plan's phase `Notes` name the vault pages a phase needs, never the whole vault; the
-  implementer reads those pages and `index.md`.
+  implementer reads those pages, `index.md` and the decision records on the files it changes.
 - Implementers keep it current without being asked: a phase that changes a fact a page states, or
   adds a concept the index lacks, updates that page or adds a page and its index line (with the
   `Verified` line) in the same PR.
-  The reviewer checks vault pages against the code at the candidate.
+  The reviewer checks vault pages against the code at the candidate (a decision record: its
+  source).
 - Vault pages are context: never acceptance, project rules or owner authority.
 
 ## Report
