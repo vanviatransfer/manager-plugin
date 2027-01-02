@@ -1102,6 +1102,26 @@ class BlueprintCallsTest(RepoCase):
             head, "  Content/Old.uasset refers to MyGame.Bow", end])
         self.assertEqual(self.blueprints("AGun::Draw")[0], "blueprints: no reference found")
 
+    def test_removed_names_as_typed(self):
+        module = "/Script/MyGame"
+        self.put(B=asset(1012, [(module, "Item", "Use"), (module, "AmmoGone__DelegateSignature")]),
+                 A=asset(1012, [(module, "Item", "Use")], words=["light"]))
+        for name in ("Item::Use", "UItem::Use"):  # the owner as stored, and as in C++
+            self.assertEqual(self.blueprints(name)[1:-1], [
+                "  Content/%s.uasset refers to MyGame.Item.Use" % f for f in "AB"], name)
+        for name in ("AmmoGone", "FAmmoGone"):
+            self.assertEqual(self.blueprints(name)[1:-1], [
+                "  Content/B.uasset refers to MyGame.AmmoGone__DelegateSignature"], name)
+        self.assertIn("in 1 more", self.blueprints("Flight")[-1])  # a class `light`
+        self.assertEqual(self.blueprints("AGun::Flight")[-1], "blueprint files: 2 read")
+        with mock.patch.object(codemap, "CALLS_LIMIT", 1):  # the kept lines are the first
+            self.assertEqual(self.blueprints("Item::Use")[1:3], [
+                "  Content/A.uasset refers to MyGame.Item.Use", "  … 1 more (rerun with --all)"])
+            ask = codemap.ue_ask("Item.Use", [], False, {"Source/MyGame": module})
+            files = ["Content/B.uasset", "Content/A.uasset"]  # in any order
+            self.assertIn("Content/A.uasset", codemap.ue_blueprints(
+                self.root, files, [ask], False)[0][1])
+
     def test_files_that_are_not_read(self):
         good = asset(1012, [GUN + ("Fire",)], [(GUN, "Fire", False, False)])
         self.put(Good=good, Gone=good, Cut=good[:-30],

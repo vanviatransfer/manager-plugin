@@ -61,7 +61,7 @@ summary (first try the `recall.py` command, if given one) are marked `(paraphras
 approval is an open question, never an approval line.
 No secrets, tokens or passwords. Write it in English, quoting the owner's words unchanged. Sections:
 
-- Goal and what is done.
+- Goal and what is done; per item, how it was checked (command, result, commit) or `not checked`.
 - Current state per repository: branch, open PRs with head SHAs, uncommitted changes, stashes,
   an unfinished merge or rebase, commits on no remote (`git log HEAD --branches --not --remotes
   --simplify-by-decoration --format='%h %D'`; skip branches whose PR merged), in flight;

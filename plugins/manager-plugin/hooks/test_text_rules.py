@@ -1115,7 +1115,8 @@ class Release0966Test(unittest.TestCase):
         # the handoff (8945 -> 9272).
         # raised (1.0.91) by the exact overflow of the work that exists only on this computer, after
         # cuts nearby (9272 -> 9428).
-        self.assertLessEqual(len(self.raw), 9428)
+        # raised (1.0.93) by the exact overflow of how each done item was checked (9428 -> 9501).
+        self.assertLessEqual(len(self.raw), 9501)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -9021,10 +9022,7 @@ class Release1092Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.92")
-        self.pinned(('<img alt="version 1.0.92" '
-                     'src="https://img.shields.io/badge/version-1.0.92-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1093Test
         todo = self.read("docs", "TODO.md")
         entry = "### 212. Unreal Blueprints that refer to a C++ name (1.0.92)"
         self.pinned((entry, "listing inside `impact`: decide after use",
@@ -9040,6 +9038,70 @@ class Release1092Test(unittest.TestCase):
         self.pinned(("saved references, not calls proven to run",),
                     self.read(SKILLS, "code-map", "references", "calls.md"))
         self.pinned(("references, never proven calls",), self.read("docs", "skills.md"))
+
+
+class Release1093Test(unittest.TestCase):
+    """1.0.93: a vault decision record does not follow the code and is read before an edit of its
+    files; a handoff says how each done item was checked."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.93")
+        self.pinned(('<img alt="version 1.0.93" '
+                     'src="https://img.shields.io/badge/version-1.0.93-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 213. Vault decisions keep their reason, handoffs say how work was checked "
+                 "(1.0.93)")
+        self.pinned((entry, "### Decision records read before the first edit (1.0.93)",
+                     "- Hindsight as a memory for the plugin (hindsightai/hindsight, 2027-01-02):"),
+                    todo)
+        self.assertLess(todo.index("### 212. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_a_decision_record_does_not_follow_the_code(self):
+        vault = self.read(SKILLS, "create-vault", "SKILL.md")
+        self.pinned((
+            "Never deleted, and never rewritten because the code differs (a renamed path is "
+            "updated): a later decision gets a new record, and the old one `Superseded by "
+            "[[NNNN-<slug>]], <date>` under its title. Name the files the decision governs in code "
+            "spans, by full path, a folder ending in `/` (a path with a space: its nearest "
+            "folder without one). A decision record binds no phase",
+            "correct what changed (a decision record the code departs from: tell the owner "
+            "instead)",
+            "every fact matches the code at the candidate (a decision record: its source);",
+            "reads those pages, `index.md` and the decision records on the files it changes",
+            "checks vault pages against the code at the candidate (a decision record: its source)"),
+            vault)
+        self.assertNotIn("Superseded, never deleted", vault)
+        self.pinned(("facts match the code at the candidate (a decision record: its source)",),
+                    self.read(SKILLS, "manager", "references", "brief-code-map-setup.md"))
+
+    def test_the_brief_reads_and_keeps_decision_records(self):
+        brief = self.read(SKILLS, "manager", "references", "brief-vault.md")
+        first = ("before the first edit: `<code map> mentions <files you will change>`, and read "
+                 "the decision records it lists.")
+        rule = ("A decision record binds no phase and is never rewritten because the code differs, "
+                "in step 5's search too: name the departure under Deviations. Update only a "
+                "renamed path. A later decision (the plan's decisions or the owner's words in "
+                "`Rulings`, "
+                "nothing else) gets a new record, and the old one `Superseded by [[<new page>]], "
+                "<date>` under its title.")
+        self.pinned((first, rule,
+                     "must match the code at the candidate (a decision record: its source). "
+                     "Blocker: a decision record changed against the rule above;",
+                     "renames or removes (never a decision record: a departure from one is a "
+                     "note)"), brief)
+        self.assertLess(brief.index(first), brief.index("Phase PRs only"))
+        self.assertLess(brief.index(rule), brief.index("**Reviewer.**"))
+
+    def test_a_handoff_says_how_work_was_checked(self):
+        self.pinned(("- Goal and what is done; per item, how it was checked (command, result, "
+                     "commit) or `not checked`.",),
+                    self.read(SKILLS, "session-handoff", "SKILL.md"))
 
 
 if __name__ == "__main__":
