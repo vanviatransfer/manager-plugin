@@ -4736,8 +4736,8 @@ def ue_header(b):
 
     def text():
         nonlocal o
-        n = ints()[0]
-        o += n if n >= 0 else -2 * n
+        n = struct.unpack_from("<i", b, o)[0]
+        o += 4 + (n if n >= 0 else -2 * n)
         if not -1024 <= n <= 1024 or o > len(b):  # the longest name Unreal has
             raise Unread("damaged")
         return (b[o - n:o].decode("latin-1") if n >= 0 else
@@ -4773,7 +4773,7 @@ def ue_header(b):
     o, names = table(count, at, 8), []
     for _ in range(count):
         names.append(text())
-        ints()  # two hashes
+        o += 4  # two hashes
     size, imports = 40 if v5 >= 1003 else 36, []
     for at in range(table(many, start, size), start + many * size, size):
         entry = struct.unpack_from("<3i", b, at + 16)
@@ -4883,8 +4883,8 @@ def ue_asset(root, path, asks, hits):
             b += fh.read(min(size, UE_READ[1]))  # tables past the first read
             head = ue_header(b)
         names, imports, listed, lines = set(head[1]), head[2], set(), set()
-        near = [i for i, ask in enumerate(asks) if any(
-            x in names or re.sub(r"_\d+$", "", x) in names for x in ask[0])]
+        stems = [{y for x in ask[0] for y in (x, re.sub(r"_\d+$", "", x))} for ask in asks]
+        near = [i for i, stem in enumerate(stems) if not names.isdisjoint(stem)]
 
         def seen(what, own=False):
             for i in near:
@@ -4902,8 +4902,10 @@ def ue_asset(root, path, asks, hits):
                 if len(lines) > 1000:  # a name in that many classes: a made-up file
                     raise Unread("damaged")
         words = {x for i in near for x in asks[i][0]}
+        stem = {x for i in near for x in stems[i]}
+        at = {i for i, name in enumerate(head[1]) if name in stem}
         for k, (_, index, number) in enumerate(imports):
-            if ue_name(head[1], index, number) in words:
+            if index in at and ue_name(head[1], index, number) in words:
                 seen(ue_path(head[1], imports, -k - 1))
         if near and "MemberName" in names:
             if size > UE_READ[2]:
