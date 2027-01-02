@@ -129,7 +129,7 @@ PATTERNS = {
 }
 PATTERN_KEY = {
     ".js": "js", ".jsx": "js", ".mjs": "js", ".cjs": "js", ".ts": "js", ".tsx": "js",
-    ".go": "go", ".java": "jvm", ".kt": "jvm", ".kts": "jvm", ".cs": "jvm", ".scala": "jvm",
+    ".go": "go", ".java": "jvm", ".kt": "jvm", ".kts": "jvm", ".scala": "jvm",
     ".rs": "rs", ".php": "php", ".rb": "rb", ".swift": "swift",
 }
 JS_IMPORT = re.compile(r"""(?:\bfrom\s+|\bimport\s+|\brequire\s*\(\s*|\bimport\s*\(\s*)['"](\.{1,2}/[^'"]+)['"]""")
@@ -487,12 +487,13 @@ for _ in range(5):
 C_ANGLES = r"<(?:[^<>;{}()]|%s)*>" % C_ARG_PARENS
 for _ in range(5):  # template arguments six levels deep; one character or one group per step
     C_ANGLES = r"<(?:[^<>;{}()]|%s|%s)*>" % (C_ARG_PARENS, C_ANGLES)
-C_CLASS = re.compile(
+C_CLASS = re.compile(  # one way only to read each attribute and each space (no backtracking)
     r"^(typedef\s+)?(?:(?:static|extern|const|constexpr|inline)\s+)*(class|struct|union)\b\s*"
-    r"(?:(?:\[\[.*?\]\]|alignas\s*\([^)]*\)|__declspec\s*\([^)]*\)|__attribute__\s*\(\(.*?\)\)"
+    r"(?:(?:\[\[(?:[^\[\]]|\[[^\[\]]*\])*\]\]|alignas\s*\([^)]*\)|__declspec\s*\([^)]*\)"
+    r"|__attribute__\s*(?=\(\()%s"
     r"|[A-Z][A-Z0-9_]*(?=\s+(?!final\b)[A-Za-z_]))"  # an export macro: `class MYLIB_EXPORT Name`
-    r"\s*)*([A-Za-z_]\w*(?:\s*%s)?(?:\s*::\s*[A-Za-z_]\w*(?:\s*%s)?)*)?\s*(?:final\s*)?"
-    r"(?::(?!:)(.*))?$" % (C_ANGLES, C_ANGLES), re.S)
+    r"\s*)*(?:([A-Za-z_]\w*(?:\s*%s)?(?:\s*::\s*[A-Za-z_]\w*(?:\s*%s)?)*)\s*)?(?:final\s*)?"
+    r"(?::(?!:)(.*))?$" % (C_ARG_PARENS, C_ANGLES, C_ANGLES), re.S)
 C_ENUM = re.compile(r"^(typedef\s+)?enum\b\s*(class\b|struct\b)?\s*(?:\[\[.*?\]\]\s*)?"
                     r"([A-Za-z_]\w*)?\s*(?::\s*[\w:\s]+)?$", re.S)
 C_PARENS = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"  # up to three levels deep
@@ -808,7 +809,7 @@ def c_maker(text):
     only what follows the last `;`, `{` or `}` is read."""
     params, _, body = text.partition(")")
     params = [p.strip() for p in params.split(",")]
-    count = -len(params) if params[-1].endswith("...") else len(params)
+    count = -len(params) if params[-1].endswith("...") else len(params) if params[0] else 0
     tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
     if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
         return count, None
@@ -817,9 +818,33 @@ def c_maker(text):
         fn and fn[2] and not fn[0] and fn[1] in params) else None
 
 
+def c_branch(frames, word, rest):
+    """Whether the directive `#word rest` opens, continues or ends an `#if`; `frames`, one per open
+    `#if`, then say whether its branch is read: `all` (every branch), `first` (the first only)."""
+    const = C_ZERO.match(rest)
+    value = None if not const else const.group(1) in ("1", "true")
+    if word in ("if", "ifdef", "ifndef"):
+        on = value is not False or word != "if"
+        frames.append({"all": on, "first": on, "taken": on,
+                       "one": word == "if" and value is True})
+    elif word in ("elif", "elifdef", "elifndef", "else") and frames:
+        f = frames[-1]
+        on = not (word == "elif" and value is False)
+        f["all"] = on and not f["one"]
+        f["first"] = on and not f["taken"]
+        f["taken"] = f["taken"] or f["first"]
+        f["one"] = f["one"] or (word == "elif" and value is True)
+    elif word == "endif" and frames:
+        frames.pop()
+    else:
+        return False
+    return True
+
+
 def add_maker(found, macro, count, index):
     """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ. Count 0:
-    a `#define` without parameters (`#define TEST OTHER`): what `TEST(a) {` means is unknown."""
+    `#define TEST()`. Count None: no parameter list (`#define TEST OTHER`): what `TEST(a) {` means
+    is unknown."""
     counts = found.setdefault(macro, {})
     counts[count] = index if counts.get(count, index) == index else None
 
@@ -842,6 +867,7 @@ class CppFile:
     `blocks`: the `MACRO(args) {` heads, symbols only after `name_blocks`;
     `clean`: whether its braces balance, so that the ranges are exact; `stopped`: the line
     where the scan gave up (a `{` or `(` never closed inside a declaration), or None."""
+    tops = None  # `cpp_entry`
 
     def __init__(self, path, text):
         text = text[1:] if text.startswith("\ufeff") else text
@@ -864,12 +890,17 @@ class CppFile:
             if s["name"] == "RunTest" and tuple(s["qual"][:-1]) in tests:
                 s["text"] = tests[tuple(s["qual"][:-1])]
 
+    @staticmethod
+    def label(s):
+        """A symbol's name as `calls` and `explore` print it."""
+        return "::".join(s["qual"])
+
     def name_blocks(self, makers):
         """Add the function each `MACRO(args) {` defines, for the macros of `cpp_makers`."""
         for s in self.blocks:
             n, counts = len(s["args"]), makers.get(s["name"], {})
             fits = {index for count, index in counts.items()  # `...` may get no argument
-                    if count == n or count < 0 and n >= -count - 1} if 0 not in counts else ()
+                    if count == n or count < 0 and n >= -count - 1} if None not in counts else ()
             index = fits.pop() if len(fits) == 1 else None
             arg = s["args"][index] if index is not None and index < n else None
             if arg:
@@ -903,26 +934,13 @@ class CppFile:
             word = m.group(1) or ""
             rest = " ".join([m.group(2).rstrip().rstrip("\\")] + [
                 self.code[k].rstrip().rstrip("\\") for k in range(i + 1, j + 1)]).strip()
-            const = C_ZERO.match(rest)
-            value = None if not const else const.group(1) in ("1", "true")
-            if word in ("if", "ifdef", "ifndef"):
-                on = value is not False or word != "if"
-                frames.append({"all": on, "first": on, "taken": on,
-                               "one": word == "if" and value is True})
-            elif word in ("elif", "elifdef", "elifndef", "else") and frames:
-                f = frames[-1]
-                on = not (word == "elif" and value is False)
-                f["all"] = on and not f["one"]
-                f["first"] = on and not f["taken"]
-                f["taken"] = f["taken"] or f["first"]
-                f["one"] = f["one"] or (word == "elif" and value is True)
-            elif word == "endif" and frames:
-                frames.pop()
+            if c_branch(frames, word, rest):
+                pass
             elif word == "define" and not dead_all:
                 d = C_DEFINE.match(rest)
                 if d:
                     add_maker(self.makers, d.group(1),
-                              *(c_maker(d.group(3)) if d.group(2) else (0, None)))
+                              *(c_maker(d.group(3)) if d.group(2) else (None, None)))
                 if d and not (guard == d.group(1) and not d.group(3).strip()):
                     macros.append(self.symbol(d.group(1), "macro", i + 1, i + 1, j + 1, j + 1,
                                               [d.group(1)]))
@@ -1592,16 +1610,23 @@ def cpp_link(cfiles):
     return classes
 
 
-def cpp_parse(root, files):
-    """({path: CppFile} of the C and C++ files, how many could not be read)."""
+def parse_files(root, files, extensions, reader):
+    """({path: reader(path, text)} of the files with these extensions, how many could not be
+    read)."""
     parsed, unread = {}, 0
     for path in files:
-        if posixpath.splitext(path)[1].lower() in C_EXT:
+        if posixpath.splitext(path)[1].lower() in extensions:
             text = read_text(root, path)
             if text is None:
                 unread += 1
             else:
-                parsed[path] = CppFile(path, text)
+                parsed[path] = reader(path, text)
+    return parsed, unread
+
+
+def cpp_parse(root, files):
+    """`parse_files` of the C and C++ files, as `CppFile`s, linked."""
+    parsed, unread = parse_files(root, files, C_EXT, CppFile)
     cpp_link(parsed)
     return parsed, unread
 
@@ -1634,6 +1659,644 @@ def cpp_page(cf):
         [s["kind"]] + [x for x in (s["tag"] or s.get("inherited", ""),) if x]
         + ['"%s"' % x for x in (s.get("text"),) if x]) for name, s in order}
     return symbols, tags, notes, texts
+
+
+# C#: the same idea with its own reader. `cs_mask` blanks strings, comments and directives in one
+# pass from left to right (the code inside `$"{...}"` stays); `CsFile` then walks the declarations
+# of each namespace and type once, jumping over bodies by their matched brackets, so its time
+# grows with the text whatever the text holds.
+CS_START = re.compile(r"[\"'/@$#]")
+CS_HOLE = re.compile(r"[\"'/@$(){}\[\]:;]")  # inside an interpolation's `{...}`
+CS_COMMENT = re.compile(r"//[^\n]*(?:\n[ \t]*//[^\n]*)*")
+CS_CHAR = re.compile(r"'(?:[^'\\\n]|\\[^\n][^'\n]{0,9})'")
+CS_OPEN = re.compile(r"([$@]*)(\"*)")
+# Each pattern below cannot fail, so it never goes back: the text up to the string's end or hole.
+CS_PLAIN = re.compile(r"(?:[^\"\\\n]+|\\.)*\"?")
+CS_VERBATIM = re.compile(r"(?:[^\"]+|\"\")*\"?")
+CS_TEXT = re.compile(r"(?:[^\"\\\n{}]+|\\.|\{\{|\}+)*")
+CS_VERBATIM_TEXT = re.compile(r"(?:[^\"{}]+|\"\"|\{\{|\}+)*")
+CS_RAW_STOP = re.compile(r"\"+|\{+")
+CS_QUOTES = re.compile(r"\"*")
+CS_FORMAT = re.compile(r"(?:\\[\\\"]|[^}\"\n])*")
+CS_DIRECTIVE = re.compile(r"#[ \t]*(\w*)([^\n]*)")
+
+
+def cs_blank(s):
+    return " " * len(s) if "\n" not in s else "\n".join([" " * len(x) for x in s.split("\n")])
+
+
+def cs_string_text(text, i, kind, quotes, dollars):
+    """(where an interpolated string's text from i ends, whether a hole starts there, its braces
+    passed). `kind`: `plain`, `@` or `raw` (closed by `quotes` quotes, a hole opened by `dollars`
+    braces)."""
+    if kind == "raw":
+        while True:
+            m = CS_RAW_STOP.search(text, i)
+            if not m:
+                return len(text), False
+            i, run = m.end(), m.end() - m.start()
+            if run >= (quotes if text[m.start()] == '"' else dollars):
+                return i, text[m.start()] == "{"
+    i = (CS_TEXT if kind == "plain" else CS_VERBATIM_TEXT).match(text, i).end()
+    c = text[i:i + 1]
+    return i + (c != "\n" and c != ""), c == "{"  # a line break ends a plain string never closed
+
+
+def cs_mask(text):
+    """(the text with its strings, character literals, comments and directives blanked, line and
+    column kept, [(start, end, word, rest)] of the directives). In an interpolation's hole the code
+    stays, its braces and semicolons blanked."""
+    out, directives, holes = [], [], []  # holes: [kind, quotes, dollars, open brackets]
+    i = last = 0
+
+    def blank(a, b):
+        nonlocal i, last
+        out.append(text[last:a])
+        out.append(cs_blank(text[a:b]))
+        i = last = b
+
+    def string(start, at, kind, quotes, dollars):
+        end, hole = cs_string_text(text, at, kind, quotes, dollars)
+        if hole:
+            holes.append([kind, quotes, dollars, 0])
+        blank(start, end)
+    while True:
+        m = (CS_HOLE if holes else CS_START).search(text, i)
+        if not m:
+            break
+        k = m.start()
+        c = text[k]
+        if c == "/":
+            if text.startswith("//", k):
+                blank(k, CS_COMMENT.match(text, k).end())
+            elif text.startswith("/*", k):
+                end = text.find("*/", k + 2)
+                blank(k, end + 2 if end >= 0 else len(text))
+            else:
+                i = k + 1
+        elif c in "\"@$":
+            m = CS_OPEN.match(text, k)
+            prefix, quotes = m.group(1), len(m.group(2))
+            if not quotes:  # `@name`
+                i = m.end()
+                continue
+            kind = "@" if "@" in prefix else "raw" if quotes > 2 else "plain"
+            inside = m.end() if kind == "raw" else m.end(1) + 1
+            if "$" in prefix:
+                string(k, inside, kind, quotes, prefix.count("$"))
+            elif kind == "raw":
+                end = text.find('"' * quotes, inside)
+                blank(k, CS_QUOTES.match(text, end).end() if end >= 0 else len(text))
+            else:
+                blank(k, (CS_PLAIN if kind == "plain" else CS_VERBATIM).match(text, inside).end())
+        elif c == "'":
+            m = CS_CHAR.match(text, k)
+            if m:
+                blank(k, m.end())
+            else:
+                i = k + 1
+        elif c == "#":
+            j = k
+            while j and text[j - 1] in " \t":
+                j -= 1
+            if j and text[j - 1] != "\n":
+                i = k + 1
+                continue
+            m = CS_DIRECTIVE.match(text, k)
+            directives.append((k, m.end(), m.group(1), m.group(2)))
+            blank(k, m.end())
+        else:  # in a hole
+            hole = holes[-1]
+            kind, quotes, dollars, depth = hole
+            if c in "([{":
+                hole[3] += 1
+            elif c == "}" and not depth:
+                holes.pop()
+                string(k, k + dollars, kind, quotes, dollars)
+                continue
+            elif c in ")]}":
+                hole[3] = max(depth - 1, 0)
+            elif c == ":" and not depth:
+                if text.startswith("::", k):
+                    i = k + 2
+                    continue
+                end = CS_FORMAT.match(text, k).end()  # `{x:N2}`: a format, up to the `}`
+                holes.pop()
+                string(k, end + dollars if text.startswith("}", end) else end, kind, quotes,
+                       dollars)
+                continue
+            if c in "{};":
+                blank(k, k + 1)
+            else:
+                i = k + 1
+    out.append(text[last:])
+    return "".join(out), directives
+
+
+CS_TOKEN = re.compile(r"\s*(?:@?([^\W\d]\w*)|(::|=>|\S))")
+CS_BRACKET = re.compile(r"[()\[\]{}]")
+CS_ELSE = "\x01"  # stands where an `#else` or `#elif` was
+CS_STOP = re.compile(r"[(\[{;}\x01]|=>")  # the brackets are jumped over
+CS_LIST_STOP = re.compile(r"[(\[{;},]")  # also each comma
+CS_VALUE = re.compile(r"[(\[{;}\x01]|=>|(?<![-+*/%&|^<>=!])=(?!=)")  # also a value's `=`
+CS_ANGLE = re.compile(r"[<>(\[{;}]|=>")
+CS_OPERATOR = re.compile(r"\s*(?:checked\b\s*)?([-+*/%&|^!~=<>]+|(?:true|false)\b(?=\s*\())?")
+CS_NEXT_NAME = re.compile(r",\s*@?([^\W\d]\w*)\s*(=(?![=>])|[,;])")
+CS_INITIAL = re.compile(r"[\s\x01]*=(?![=>])")
+CS_RECORD = re.compile(r"\s*(?:(class|struct)\b\s*)?(?!with\b)@?[^\W\d]")
+CS_TARGET = re.compile(r"\[\s*(?:assembly|module)\s*:(?!:)")  # an attribute of no declaration
+CS_ATTRIBUTE = re.compile(r"[\[,]\s*(?:\w+\s*:(?!:)\s*)?(?:@?\w+\s*(?:\.|::)\s*)*@?(\w+)")
+CS_ITEM = re.compile(r"[,(\[{]")
+CS_DEPTH = 64  # open scopes; deeper, the scan stops (the time and the names grow with each)
+CS_NAME = 1000  # the characters kept of a name: a file's symbols all repeat the names around them
+CS_PARTNER = {")": "(", "]": "[", "}": "{"}
+CS_TYPES = ("class", "struct", "interface", "enum", "record", "record struct", "delegate")
+CS_MODIFIERS = {
+    "public", "private", "protected", "internal", "static", "sealed", "abstract", "partial",
+    "readonly", "ref", "file", "unsafe", "new", "virtual", "override", "extern", "async",
+    "volatile", "required", "scoped", "fixed", "const", "event", "delegate", "implicit",
+    "explicit"}
+CS_HEADS = CS_MODIFIERS | {"class", "struct", "interface", "record"}
+
+
+def cs_pairs(code):
+    """({an opening bracket's index: its closing one's}, whether every brace has its partner). A
+    `}` also ends the parentheses left open since its `{`."""
+    close, stack, braces, ok = {}, [], 0, True
+    for m in CS_BRACKET.finditer(code):
+        c = m.group()
+        if c in "([{":
+            stack.append((c, m.start()))
+            braces += c == "{"
+            continue
+        if c == "}":
+            if not braces:
+                ok = False
+                continue
+            while stack[-1][0] != "{":
+                stack.pop()
+            braces -= 1
+        elif not stack or stack[-1][0] != CS_PARTNER[c]:
+            continue
+        close[stack.pop()[1]] = m.start()
+    return close, ok and not braces
+
+
+class CsFile(CppFile):
+    """One C# file: the attributes and symbols of `CppFile` that do not belong to the C
+    preprocessor. Kinds: `CS_TYPES`, method, constructor, finalizer, operator, indexer, property,
+    event, const. A symbol's `hidden`: it, or a type around it, is private or protected."""
+
+    def __init__(self, path, text):
+        text = text[1:] if text.startswith("\ufeff") else text
+        self.path, self.lines = path, text.split("\n")
+        code, directives = cs_mask(text)
+        self.code = code.split("\n")
+        self.starts = list(itertools.accumulate((len(r) + 1 for r in self.code[:-1]), initial=0))
+        symbols, ok, self.stopped = self.scan(self.live(code, directives, "all"))
+        first = False
+        if not ok and any(d[2] == "if" for d in directives):  # as in `CppFile`
+            again, ok2, stopped = self.scan(self.live(code, directives, "first"))
+            if ok2 or (self.stopped is not None and (stopped is None or stopped > self.stopped)):
+                symbols, ok, self.stopped, first = again, ok2, stopped, True
+        self.clean = ok
+        self.partial = ", ".join(
+            (["scan stopped at line %d" % self.stopped] if self.stopped else
+             [] if ok else ["braces do not balance"])
+            + ["only the first branch of each #if read"] * first)  # "": read whole
+        self.symbols = sorted(symbols, key=lambda s: (s["line"], s["start"]))
+
+    def live(self, code, directives, which):
+        """The code of the branches read (`c_branch`): `all`, or the `first` one of each `#if`.
+        `branches`: {the index of a CS_ELSE: [its `#if`, the end of its branch]}."""
+        out, frames, above, last, dead = [], [], [], 0, False
+        self.branches, opened = {}, []
+        for at, _, word, rest in directives:
+            if not c_branch(frames, word, rest.split("//")[0].strip()):
+                continue
+            out.append(cs_blank(code[last:at]) if dead else code[last:at])
+            last = at
+            if word == "if":
+                above.append(dead)
+                opened.append([at, len(code)])
+            else:
+                opened[-1][1] = at
+                opened[-1] = [opened[-1][0], len(code)]
+            if word == "endif":
+                opened.pop()
+                dead = above.pop()
+                continue
+            dead = above[-1] or not frames[-1][which]
+            if word != "if" and not dead:
+                out.append(CS_ELSE)
+                self.branches[at] = opened[-1]
+                last += 1
+        return "".join(out) + code[last:] if out else code
+
+    @staticmethod
+    def label(s):
+        return s["display"]
+
+    def line(self, at):
+        return bisect.bisect_right(self.starts, at)
+
+    def scan(self, code):
+        """(symbols, whether the braces balanced, the line of a body that never closes or None)."""
+        self.text, self.found, self.failed = code, [], None
+        self.close, ok = cs_pairs(code)
+        self.stack, i = [(None, [])], 0  # the open scopes: (type symbol or None, names)
+        self.heads, self.more = [], False  # `branch`
+        self.begun, self.read = [], []  # `rest`
+        while i is not None:
+            if len(self.stack) > CS_DEPTH:
+                self.failed = self.line(i)
+                break
+            m = CS_TOKEN.match(code, i)
+            if not m:
+                break
+            i = m.end()
+            if m.group(2) == "}":
+                if len(self.stack) > 1:
+                    self.stack.pop()
+            elif m.group(2) == "{":  # no declaration's: its `}` closes no scope
+                i = self.close.get(i - 1, i - 1) + 1
+            elif m.group(2) == CS_ELSE:
+                i = self.rest(i)
+            elif m.group(1) or m.group(2) in "[(~":
+                at = m.start(m.lastindex)
+                if CS_TARGET.match(code, at):
+                    i = self.close.get(at, at) + 1
+                    continue
+                at, n = at - (at > 0 and m.lastindex == 1 and code[at - 1] == "@"), len(self.found)
+                i = self.declaration(at)
+                self.begun.append(at)
+                self.read.append([i, self.found[n:], self.stack[-1], None])
+        return self.found, ok, self.failed
+
+    def rest(self, i):
+        """The index to go on from after the CS_ELSE before i: when a declaration began before its
+        `#if` and ended in an earlier branch, this branch holds another rest of it, not a new one
+        (`int P => #if A 1; #else 2; #endif`)."""
+        text, (opened, end) = self.text, self.branches.get(i - 1, (0, 0))  # a stray \x01: none
+        k = bisect.bisect_left(self.begun, opened) - 1
+        first = self.skip_space(i)
+        if k < 0 or first >= end or self.read[k][0] <= opened:
+            return i
+        after, symbols, scope, value = self.read[k]
+        if value is None:
+            at = self.stop(self.begun[k], CS_VALUE)
+            value = self.read[k][3] = at < opened and text[at] == "="
+        if symbols[-1]["line"] > self.line(opened) if symbols else not value:
+            return i  # each branch has a name of its own
+        if value or text[first] == "=":
+            end = self.semicolon(i)
+            after = end + (text[end:end + 1] == ";")
+        elif text[after - 1] == "{":  # a type: the members of this branch too
+            at = self.stop(i)
+            if text[at:at + 1] != "{":
+                return at
+            self.stack.append(scope)
+            end, after = self.close.get(at), at + 1
+        else:
+            end, after = self.body(i)[1:]
+        if end != -1:
+            for sym in symbols:
+                sym["end"] = None if end is None else self.line(end)
+        if after is not None:
+            self.read[k][0] = after
+        return after
+
+    def add_named(self, name, kind, at, start, sig, end, flags):
+        """Add the symbol whose name is at index `at`, its text from `start` to `end` (None: it
+        never closes), its head up to `sig`."""
+        parent, names = self.stack[-1]
+        name = name[:CS_NAME]
+        display = (parent["display"] + "." if parent else "") + name
+        sym = self.symbol(name, kind, self.line(at), self.line(start),
+                          None if end is None else self.line(end), self.line(sig), names + [name],
+                          parent=parent, display=display[-CS_NAME:])
+        sym["hidden"] = "private" in flags or "protected" in flags or bool(
+            parent and parent["hidden"])
+        self.add(sym, self.found)
+        return sym
+
+    def stop(self, i, pattern=CS_STOP):
+        """The index of the next `{`, `;`, `}` or `=>` from i on, parentheses jumped over."""
+        while True:
+            m = pattern.search(self.text, i)
+            if not m:
+                return len(self.text)
+            i = m.start()
+            if self.text[i] not in "([":
+                return i
+            i = self.close.get(i, i) + 1
+
+    def branch(self, i, words=None):
+        """(the index `stop` finds, whether another head starts there): after `#else`, a second
+        head of one body (`void M(int a) #else void M(long a) #endif { ... }`). `words`: what it
+        starts with (None: any name)."""
+        while True:
+            at = self.stop(i)
+            if self.text[at:at + 1] != CS_ELSE:
+                return at, False
+            if self.starts_head(at + 1, words):
+                return at, True
+            i = at + 1
+
+    def starts_head(self, i, words=None):
+        m = CS_TOKEN.match(self.text, i)
+        word = m and m.group(1)
+        if word and self.text[m.start(1) - 1:m.start(1)] == "@":
+            return words is None
+        return bool(m) and (m.group(2) == "[" or word not in (None, "where") and (
+            words is None or word in words))
+
+    def head(self, name, kind, at, start, flags, i):
+        """Keep a head whose body follows the next one; `kind` None: the next one's."""
+        self.heads.append((name, kind, at, start, flags))
+        self.more = True
+        return i
+
+    def add_heads(self, kind, sig, end):
+        for name, own, at, start, flags in self.heads:
+            self.add_named(name, own or kind, at, start, sig, end, flags)
+
+    def semicolon(self, i, names=None):
+        """The index of the `;` that ends an expression from i on (a `}` before it: of that);
+        `names`: gets the (name, index) of each declarator after a comma."""
+        text = self.text
+        while True:
+            m = CS_LIST_STOP.search(text, i) if names is not None else CS_STOP.search(text, i)
+            if not m:
+                return len(text)
+            i = m.start()
+            c = text[i]
+            if c in ";}":
+                return i
+            if c == ",":
+                name = CS_NEXT_NAME.match(text, i)
+                if name and (names[0] or name.group(2)[0] == "="):
+                    names.append((name.group(1), name.start(1)))
+            i = self.close.get(i, i) + 1 if c in "([{" else m.end()  # `=>`, CS_ELSE
+
+    def angle(self, i):
+        """The index after the `>` that closes the `<` at i; the next `;` or brace without one."""
+        depth = 0
+        while True:
+            i = self.stop(i, CS_ANGLE)
+            c = self.text[i:i + 1]
+            if c == "<":
+                depth += 1
+            elif c == ">":
+                depth -= 1
+                if not depth:
+                    return i + 1
+            elif c != "=":
+                return i
+            i += 1
+
+    def body(self, i):
+        """(the end of a member's signature, the end of the member, the index to go on from) for
+        what follows its parameters or name, from i on. The end: None when its `{` never closes,
+        -1 when it has no end."""
+        at = self.branch(i)[0]
+        c = self.text[at:at + 1]
+        if c == "{":
+            end = self.close.get(at)
+            if end is None:
+                self.failed = self.failed or self.line(at)
+            return at, end, None if end is None else end + 1
+        if c == "=":
+            end = self.semicolon(at + 2)
+            return (at, end, end + 1) if self.text[end:end + 1] == ";" else (at, -1, end)
+        return (at, at, at + 1) if c == ";" else (at, -1, at)
+
+    def declaration(self, start):
+        """Read the declaration at index `start`; returns the index after it (after the `{` of a
+        namespace or type, whose scope is pushed), or None when its body never closes."""
+        text, close = self.text, self.close
+        owner = self.stack[-1][0]
+        self.heads, self.more = self.heads if self.more else [], False
+        i, flags, name, at, typed, chained = start, set(), None, 0, False, False
+        while True:
+            m = CS_TOKEN.match(text, i)
+            if not m:
+                return len(text)
+            word, mark = m.groups()
+            i = m.end()
+            if word:
+                # `@class`: a name, never the keyword
+                key = "" if text[m.start(1) - 1:m.start(1)] == "@" else word
+                if not typed and name is None:
+                    if key in ("class", "struct", "interface", "enum") or (
+                            key == "record" and CS_RECORD.match(text, i)):
+                        return self.type(word, i, start, flags)
+                    if key == "delegate" and CS_TOKEN.match(text, i) and \
+                            CS_TOKEN.match(text, i).group(2) == "*":
+                        typed = True  # a function pointer
+                        continue
+                    if key in CS_MODIFIERS:
+                        flags.add(word)
+                        continue
+                    if key == "namespace" and owner is None:
+                        return self.namespace(i)
+                    if key == "extension" and owner and owner["name"] != word and \
+                            text[i:i + 1].strip() in ("(", "<", ""):
+                        at = self.stop(i)
+                        if text[at:at + 1] == "{":  # its members are the static class's
+                            self.stack.append(self.stack[-1])
+                            return at + 1
+                    if owner is None and "delegate" not in flags:  # a statement, a `using`
+                        at = self.stop(i)
+                        return close.get(at, at) + 1 if text[at:at + 1] == "{" else \
+                            at + (text[at:at + 1] in (";", "="))
+                if key == "operator":
+                    return self.operator(i, m.start(1), start, flags)
+                if key == "this" and text[i:i + 1].strip() in ("", "["):
+                    j = self.skip_space(i)
+                    if text[j:j + 1] == "[" and j in close:
+                        return self.member("this[]", "indexer", m.start(1), close[j] + 1, start,
+                                           flags)
+                typed = typed or (name is not None and not chained)
+                name, at, chained = word, m.start(1), False
+                continue
+            if mark in (".", "::"):
+                chained = True
+            elif mark == "<":
+                i = self.angle(m.start(2))
+            elif mark == "[":
+                i = close.get(m.start(2), m.start(2)) + 1
+            elif mark == "(":
+                end = close.get(m.start(2))
+                if end is None:
+                    continue
+                i = end + 1
+                if name is None:  # a tuple: the type
+                    typed = True
+                    continue
+                if "delegate" in flags:
+                    kind = "delegate"
+                elif "~" in flags:
+                    name, at, kind = "~" + name, at, "finalizer"
+                elif typed:
+                    kind = "method"
+                else:
+                    kind = "constructor" if owner and name == owner["name"] else None
+                i, more = self.branch(i)
+                if more:
+                    return self.head(name, kind, at, start, flags, i + 1) if kind else i + 1
+                return self.member(name, kind, at, i, start, flags)
+            elif mark == "~":
+                flags.add("~")
+            elif mark in ("{", "=>"):
+                kind = "event" if "event" in flags else "property"
+                return self.member(name, kind if typed and name else None, at, m.start(2), start,
+                                   flags)
+            elif mark in ("=", ";", ","):
+                event = "event" in flags
+                if not typed or not name or not (event or "const" in flags):
+                    end = self.semicolon(m.start(2))
+                    return end + (text[end:end + 1] == ";")
+                names = [event, (name, at)]
+                end = self.semicolon(m.start(2), names)
+                if text[end:end + 1] != ";":
+                    return end
+                for name, at in names[1:]:
+                    self.add_named(name, "event" if event else "const", at, start, end, end, flags)
+                return end + 1
+            elif mark == "}":
+                return m.start(2)
+            elif mark == CS_ELSE and typed and name and self.starts_head(i):
+                return self.head(name, None, at, start, flags, i)
+
+    def skip_space(self, i):
+        return C_SPACE.match(self.text, i).end()
+
+    def member(self, name, kind, at, i, start, flags):
+        """Add a member (`kind` None: only pass it), and the heads that share its body; the body,
+        or the `;`, is looked for from i on. Returns the index after it, None: it never closes."""
+        sig, end, after = self.body(i)
+        if kind in ("property", "indexer") and end is not None and self.text[end:end + 1] == "}":
+            m = CS_INITIAL.match(self.text, after)  # `{ get; } = 1;`
+            if m:
+                end = self.semicolon(m.end())
+                after = end + 1
+        if kind and end != -1 and (self.stack[-1][0] or kind == "delegate"):
+            self.add_heads(kind, sig, end)
+            self.add_named(name, kind, at, start, sig, end, flags)
+        return after
+
+    def operator(self, i, at, start, flags):
+        m = CS_OPERATOR.match(self.text, i)
+        i = j = m.end()
+        name = m.group(1)
+        if not name:  # a conversion, named by its type
+            if self.text[i:i + 1] == "(":  # a tuple
+                i = self.close.get(i, i) + 1
+            while self.text[i:i + 1] not in ("(", ";", "{", "}", ""):
+                i = self.angle(i) if self.text[i] == "<" else i + 1
+            name = C_WS.sub(" ", self.text[j:i]).strip()
+        else:
+            i = self.skip_space(i)
+        if self.text[i:i + 1] != "(" or i not in self.close or not name:
+            return i
+        name = "operator" + (" " + name if name[0].isalpha() or name[0] in "_(@" else name)
+        return self.member(name, "operator", at, self.close[i] + 1, start, flags)
+
+    def namespace(self, i):
+        at = self.stop(i)
+        c = self.text[at:at + 1]
+        names = [x[:CS_NAME] for x in re.findall(r"[^\W\d]\w*", self.text[i:at])]
+        if c == ";":  # file-scoped
+            self.stack[-1] = (None, names[-CS_DEPTH:])
+        elif c == "{":
+            self.stack.append((None, (self.stack[-1][1] + names)[-CS_DEPTH:]))
+        return at + (c in ("{", ";"))
+
+    def type(self, kind, i, start, flags):
+        """A type's head from i on, after its keyword: its symbol is added, its scope pushed."""
+        m = CS_RECORD.match(self.text, i) if kind == "record" else None
+        if m and m.group(1):
+            kind += " struct" if m.group(1) == "struct" else ""
+            i = m.end(1)
+        m = CS_TOKEN.match(self.text, i)
+        at, more = self.branch(i, CS_HEADS)
+        if more and m.group(1):
+            return self.head(m.group(1), kind, m.start(1), start, flags, at + 1)
+        c = self.text[at:at + 1]
+        if not m or not m.group(1) or c in ("", "}", "="):
+            end = self.close.get(at, at) if c == "{" else at
+            return end + (c != "}")
+        end = self.close.get(at) if c == "{" else at
+        self.add_heads(kind, at, end)
+        sym = self.add_named(m.group(1), kind, m.start(1), start, at, end, flags)
+        if c == "{" and kind != "enum":
+            self.stack.append((sym, sym["qual"]))
+            return at + 1
+        if end is None:
+            self.failed = self.failed or self.line(at)
+        return None if end is None else end + 1
+
+
+def cs_page(cf):
+    """(the types a C# file lists on the map, [(name, line)]: the top-level ones, then the nested
+    ones that are not private or protected, one per name; its other types and its members, which
+    only `query` lists; {(name, line): kind} of both)."""
+    chosen = {}
+    for s in sorted(cf.symbols, key=lambda s: s["parent"] is not None):
+        if s["kind"] in CS_TYPES and not s["hidden"]:
+            chosen.setdefault(s["display"], s)
+    page = [(name, s["line"]) for name, s in chosen.items()]
+    rest = [(s["display"], s["line"]) for s in cf.symbols if s is not chosen.get(s["display"])]
+    return page, rest, {(s["display"], s["line"]): " (%s)" % s["kind"] for s in cf.symbols}
+
+
+def cs_owned(cf):
+    """`definitions` of a C# file whose braces balance: {name: the lines whose innermost symbol it
+    is}, a comment right above one included; under MODULE_LEVEL the lines in none. Empty lines
+    count inside a member only. Each line is looked at once, however many symbols it is in."""
+    begins, last = {}, 0  # the line where its comment or itself begins -> the symbols
+    for s in sorted(cf.symbols, key=lambda s: (s["start"], -s["end"])):
+        start = s["start"]
+        while last < start - 1 and cf.lines[start - 2].lstrip()[:1] in ("/", "*"):
+            start -= 1
+        begins.setdefault(start, []).append(s)
+        last = s["start"]
+    found = {MODULE_LEVEL: []}
+    found.update((s["display"], []) for s in cf.symbols)
+    inside = []
+    for n, line in enumerate(cf.lines, 1):
+        inside += begins.get(n, ())
+        while inside and inside[-1]["end"] < n:
+            inside.pop()
+        s = inside[-1] if inside else None
+        if line.strip() or s and s["kind"] not in CS_TYPES:
+            found[s["display"] if s else MODULE_LEVEL].append(line.rstrip() + "\n")
+    return {name: "".join(text) for name, text in found.items()}
+
+
+def cs_note(files):
+    """The line every command prints when a C# scan it rests on was not whole, or "". `files`:
+    [(what to call it, its `CsFile.partial`)]."""
+    partial = ["%s (%s)" % item for item in files if item[1]]
+    return "C# not read whole: %s; definitions may be missing, ranges approximate" % \
+        short_list(partial) if partial else ""
+
+
+def cs_naming(csfiles, word):
+    """`cs_note` for the files that hold a name."""
+    return cs_note([(p, cf.partial) for p, cf in sorted(csfiles.items())
+                    if cf.partial and any(word.search(line) for line in cf.lines)])
+
+
+def cs_filter(tracked):
+    """(the tracked files without the `.cs` files in an `obj/` or `bin/` folder beside a tracked
+    `.csproj`: a build wrote them; how many were left out)."""
+    cut = {(d + "/" if d else "") + x for f in tracked if f.endswith(".csproj")
+           for d in (posixpath.dirname(f),) for x in ("obj/", "bin/")}
+    kept = [f for f in tracked if not (cut and f.endswith(".cs") and any(
+        f[:m.end()] in cut for m in re.finditer("/", f)))]
+    return kept, len(tracked) - len(kept)
 
 
 def unreal_filter(tracked):
@@ -1788,6 +2451,9 @@ def scan(root, out_rel, tracked, gone=()):
             symbols, raw = python_info(text)
         elif ext in PATTERN_KEY:
             symbols, raw = pattern_info(text, PATTERN_KEY[ext])
+        elif ext == ".cs":
+            cf = CsFile(path, text)
+            (symbols, members, notes), raw = cs_page(cf), []
         elif ext in C_EXT:
             cfiles[path] = CppFile(path, text)
             symbols, raw = [], [(kind, spec) for _, kind, spec in cfiles[path].includes]
@@ -1803,6 +2469,8 @@ def scan(root, out_rel, tracked, gone=()):
         deps -= {d for d in deps if d.endswith("/__init__.py")
                  and any(x != d and x.startswith(d[: -len("__init__.py")]) for x in deps)}
         info[path] = {"lang": LANG[ext], "symbols": symbols, "deps": sorted(deps)}
+        if ext == ".cs":
+            info[path].update(members=members, notes=notes, partial=cf.partial)
         if path in cfiles:  # includes counted, not followed: `<...>`, not found, computed
             cf = cfiles[path]
             found = [incs.resolve(path, kind, spec) is not None for _, kind, spec in cf.includes]
@@ -1868,6 +2536,8 @@ def file_lines(info, paths, cmd):
         more = " (+%d more)" % (len(names) - MAX_SYMBOLS) if len(names) > MAX_SYMBOLS else ""
         stop = info[path].get("stopped")  # C/C++: nothing after this line was read
         stop = " (scan stopped at line %d: a bracket never closes)" % stop if stop else ""
+        if info[path].get("partial"):
+            stop = " (%s)" % cs_note([("this file", info[path]["partial"])])
         lines.append("- `%s`%s%s" % (path, " — " + shown + more if shown else "", stop))
     return lines
 
@@ -1925,7 +2595,17 @@ def header(title, cmd):
     ]
 
 
-def render(info, importers, entries, cmd, out_rel, vault=None, unreal=None, vendored=(0, [])):
+def cs_section(info, built, counted):
+    """The map page's lines about C#; `built`: how many files `cs_filter` left out."""
+    lines = ["", "C#: file dependencies are not resolved (a using names a namespace, not a file); "
+             "impact <path> lists files naming its types."] \
+        if any(d["lang"] == "C#" for d in info.values()) else []
+    return lines + (["", "Not scanned: `.cs` files in `obj/` and `bin/` beside a `.csproj` (%d %s)."
+                     % (built, counted)] if built else [])
+
+
+def render(info, importers, entries, cmd, out_rel, vault=None, unreal=None, vendored=(0, []),
+           built=0):
     """Return {relative path: text}: the map page, plus group pages if the repo is large."""
     by_dir = {}
     for path in info:
@@ -1957,6 +2637,7 @@ def render(info, importers, entries, cmd, out_rel, vault=None, unreal=None, vend
         lines += ["- `%s` — imported by %d files" % (p, len(importers[p]))
                   for p in ranked[:TOP_IMPORTED]]
     lines += cpp_sections(info, unreal, vendored)
+    lines += cs_section(info, built, vendored[2] if len(vendored) > 2 else "tracked files")
     if vault is not None:
         lines += ["", "## Vault", "",
                   "%d pages; %d broken links; %d orphan pages (no page links to them)."
@@ -2732,34 +3413,46 @@ def diff_entries(root, base, head):
     return found
 
 
-def definitions(path, data, makers=None):
+def source_text(data):
+    """A source file's bytes as text, or None when it is too large or not text."""
+    if data is None or len(data) > MAX_BYTES or b"\0" in data[:8192]:
+        return None
+    return data.replace(b"\r\n", b"\n").decode("utf-8", "replace")
+
+
+def definitions(path, data, makers=None, cs=None):
     """{name: text} of the top-level definitions in a source file's bytes (None: none), to compare
     two versions of it. One runs from the comment and decorator lines right above it up to the
     next one's, so a change between two counts for the first; Python's private ones are included.
     Under MODULE_LEVEL: the text above the first one (all of it when there is none), without its
-    empty lines. `makers`: the `cpp_makers` of the working tree.
+    empty lines. `makers`: the `cpp_makers` of the working tree. C#: members too, by `cs_owned`
+    of its `CsFile` `cs`; without it (the braces of one version do not balance) only its types,
+    by line pattern.
     """
-    if data is None or len(data) > MAX_BYTES or b"\0" in data[:8192]:
+    text = source_text(data)
+    if text is None:
         return {}
-    text = data.replace(b"\r\n", b"\n").decode("utf-8", "replace")
     ext = posixpath.splitext(path)[1].lower()
     key = PATTERN_KEY.get(ext)
     if ext in C_EXT:
         cf = CppFile(path, text)
         cf.name_blocks(makers or {})
         symbols = sorted(cpp_page(cf)[0], key=lambda x: (x[1], x[0]))
+    elif cs:
+        return cs_owned(cs)
+    elif ext == ".cs":
+        symbols = pattern_info(text, "jvm")[0]
     else:
         symbols = pattern_info(text, key)[0] if key else python_info(text, private=True)[0]
-    lines, starts = text.split("\n"), []
-    for _, start in symbols:
-        while start > 1 and lines[start - 2].lstrip()[:1] in ("@", "#", "/", "*"):
-            start -= 1
-        starts.append(start)
-    starts.append(len(lines) + 1)
+    lines, first = text.split("\n"), [0, 1]  # per line: the first of the marked ones above it
+    for n, line in enumerate(lines[:-1], 2):
+        first.append(first[-1] if line.lstrip()[:1] in ("@", "#", "/", "*") else n)
+    starts = [first[start] for _, start in symbols] + [len(lines) + 1]
     found = {MODULE_LEVEL: "\n".join(line for line in lines[:starts[0] - 1] if line.strip())}
+    parts = {}  # a name's definitions are joined once
     for (name, _), start, end in zip(symbols, starts, starts[1:]):
-        found[name] = found.get(name, "") + "\n".join(lines[start - 1:end - 1]).rstrip() + "\n"
-    return found
+        parts.setdefault(name, []).append("\n".join(lines[start - 1:end - 1]).rstrip() + "\n")
+    return dict(found, **{name: "".join(texts) for name, texts in parts.items()})
 
 
 def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
@@ -2772,7 +3465,8 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
     may hold secrets are never read."""
     def parsed(path):
         ext = posixpath.splitext(path)[1].lower()
-        return (ext == ".py" or ext in PATTERN_KEY or ext in C_EXT) and not skipped(path, out_rel)
+        return (ext in (".py", ".cs") or ext in PATTERN_KEY or ext in C_EXT) \
+            and not skipped(path, out_rel)
 
     entries = [e for e in diff if not is_map_page(e[1], out_rel)]
     blobs = sorted({blob for _, path, old, new in entries if parsed(path)
@@ -2790,8 +3484,14 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
     makers = cpp_makers(d.get("makers", {}) for d in info.values())
     for status, path, old, new in entries:
         lines.append("%s %s" % (status, path))
-        before = definitions(path, data.get(old) if parsed(path) else None, makers)
-        after = definitions(path, data.get(new) if parsed(path) else None, makers)
+        cs = path.lower().endswith(".cs")
+        texts = [source_text(data.get(blob)) if cs and parsed(path) else None
+                 for blob in (old, new)]
+        versions = [text is not None and CsFile(path, text) or None for text in texts]
+        whole = all(cf.clean for cf in versions if cf)
+        before, after = [
+            definitions(path, data.get(blob) if parsed(path) else None, makers, whole and cf)
+            for blob, cf in zip((old, new), versions)]
         above = (before.pop(MODULE_LEVEL, None), after.pop(MODULE_LEVEL, None))
         new_mark, gone_mark = (" (new)", " (removed)") if status == "M" else ("", "")
         names = [MODULE_LEVEL] if None not in above and above[0] != above[1] else []
@@ -2808,7 +3508,11 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
                 ("tests", [mark_guess(info, user, path) for user in
                            sorted(set(named) | {user for user in users if is_test(user)})]),
                 ("vault", ["%s:%d" % where for where in mentions_of(mentions, path)])):
-            if items:
+            if label == "imported by" and cs:
+                note = cs_note([(name, cf.partial) for name, cf in zip(
+                    ("base version", "head version"), versions) if cf])
+                lines += ["  " + note] * bool(note) + ["  imported by: not resolved for C#"]
+            elif items:
                 more = len(items) - (MAX_CHANGED_NAMES if label == "definitions" else MAX_SYMBOLS)
                 lines.append("  %s: %s%s" % (label, ", ".join(items[:len(items) - max(more, 0)]),
                                              " (+%d more)" % more if more > 0 else ""))
@@ -3036,7 +3740,10 @@ def lang_family(lang):
 
 
 def impact_word(name, lang):
-    """The word a definition's name is found by: C/C++ `AMyActor::Fire` by `Fire`."""
+    """The word a definition's name is found by: C/C++ `AMyActor::Fire` by `Fire`, C#
+    `Outer.Inner` by `Inner`."""
+    if lang == "C#":
+        return name.split(".")[-1]
     if lang in C_LANGS:
         return name.split("::")[-1].lstrip("~")
     return name.rstrip("?!")
@@ -3080,6 +3787,8 @@ def impact_lines(root, targets, depth, info, importers, out_rel):
                 part, state = code_part(line, state)
                 code.append(part)
             text = "\n".join(code)
+        elif info[p]["lang"] == "C#":
+            text = cs_mask(text)[0]
         for word in wanted.intersection(WORD.findall(text)):
             users_of.setdefault(word, []).append(p)
     possible = possible_importers(info)
@@ -3090,7 +3799,8 @@ def impact_lines(root, targets, depth, info, importers, out_rel):
         lines.append(path)
         found, seen, doubt = set(), {path}, set()  # doubt: reached only through a guess
         if info[path]["lang"] not in IMPORT_LANGS:
-            lines.append("  imports: not parsed for %s" % info[path]["lang"])
+            lines.append("  imports: not parsed for %s%s" % (info[path]["lang"], (
+                "; referenced: is by name only" if info[path]["lang"] == "C#" else "")))
         else:
             level = [path]
 
@@ -3123,12 +3833,19 @@ def impact_lines(root, targets, depth, info, importers, out_rel):
                  and lang_family(info[t]["lang"]) == family]
         if named and not is_test(path):
             lines.append("  tests by name: %s" % short_list(named))
+        unnamed = info[path]["lang"] == "C#"
         for name in names[:MAX_CHANGED_NAMES]:
             users = [u for u in users_of.get(impact_word(name, info[path]["lang"]), [])
                      if u != path and lang_family(info[u]["lang"]) == family]
             users.sort(key=lambda u: u not in seen)  # importers first, each part sorted
             if users:
                 lines.append("  referenced: %s: %s" % (name, short_list(users, MAX_SYMBOLS)))
+                unnamed = False
+        if unnamed:
+            lines.append("  no other C# file names its types (not proof of none)")
+        note = cs_note([("this file", info[path].get("partial"))])
+        if note:
+            lines.append("  " + note)
         if len(names) > MAX_CHANGED_NAMES:
             lines.append("  (+%d more definitions)" % (len(names) - MAX_CHANGED_NAMES))
     other = [p for p in paths if p not in info and not is_map_page(p, out_rel)]
@@ -3171,31 +3888,58 @@ def path_block(p, info, importers, possible, mentions):
     if info[p]["lang"] in IMPORT_LANGS:
         head = "  %s (imported by %d local files%s)" % (p, len(users), not_followed(info[p]))
     else:
-        head = "  %s (imports not parsed for %s)" % (p, info[p]["lang"])
+        head = "  %s (imports not parsed for %s%s)" % (p, info[p]["lang"], (
+            "; impact lists files naming its types" if info[p]["lang"] == "C#" else ""))
     return [head] + cut_list(
         "    <- %s", [mark_guess(info, u, p) for u in users], "importers") + \
         cut_list(MAYBE_LINE, possible.get(p, ()), "possible importers") + \
         cut_list("    mentioned in %s:%d", mentions_of(mentions, p), "mentions")
 
 
+def query_exact(term, info, p, n):
+    """Whether `term` is this definition's name; in C# also without the types around it."""
+    return term == n.lower() or info[p]["lang"] == "C#" and term == n.rsplit(".", 1)[-1].lower()
+
+
 def query_names(term, info):
     """[(path, name, line, note, quoted text)] of the definitions `query` lists, in path order: a
     name holding `term` (lower case); by its quoted text (an Unreal gameplay tag or automation
-    test) only when `term` holds a dot or no name matches."""
+    test) only when `term` holds a dot or no name matches. C#: members too, by their own name (a
+    term with a dot: by `Type.Member`); with one among them: exact names first, then types, those
+    of generated files last."""
+    def named(d, n):
+        own = d["lang"] == "C#" and "." not in term
+        return term in (n.rsplit(".", 1)[-1] if own else n).lower()
+
     def found(quoted):
         return [(p, n, ln, d.get("notes", {}).get((n, ln), ""), d.get("texts", {}).get((n, ln), ""))
-                for p, d in sorted(info.items()) for n, ln in d["symbols"]
-                if term in n.lower()
+                for p, d in sorted(info.items()) for n, ln in d["symbols"] + d.get("members", [])
+                if named(d, n)
                 or quoted and term in d.get("texts", {}).get((n, ln), "").lower()]
-    return "." not in term and found(False) or found(True)
+    hits = "." not in term and found(False) or found(True)
+    if any(info[h[0]]["lang"] == "C#" for h in hits):
+        hits.sort(key=lambda h: (
+            h[0].lower().endswith((".designer.cs", ".g.cs")), not query_exact(term, info, *h[:2]),
+            info[h[0]]["lang"] == "C#" and h[3].strip(" ()") not in CS_TYPES))
+    return hits
 
 
-def query_unread(files, info):
-    """[`query`'s last line] when `scan` could not read some of its source files, else []."""
+def query_unread(root, term, files, info, hits):
+    """`query`'s last lines: what C# names are not listed when it found no definition (`hits`),
+    `cs_note` for the files that hold the term, and how many source files `scan` could not read,
+    if any."""
     unread = sum(1 for f in files if f not in info
                  and posixpath.splitext(f)[1].lower() in LANG)
-    return ["not read: %d source file%s (missing, too large, symlink or not text); "
-            "grep for the term" % (unread, "" if unread == 1 else "s")] if unread else []
+    lines = ["not read: %d source file%s (missing, too large, symlink or not text); "
+             "grep for the term" % (unread, "" if unread == 1 else "s")] if unread else []
+    word = term if "/" in term else term.rsplit(".", 1)[-1]
+    note = cs_note([(p, d["partial"]) for p, d in sorted(info.items()) if d.get("partial")
+                    and (term in p.lower() or word in (read_text(root, p) or "").lower())])
+    if note:
+        lines.insert(0, note)
+    if not hits and any(d["lang"] == "C#" for d in info.values()):
+        lines.insert(0, "C#: %s are not listed; grep for them" % CS_UNLISTED)
+    return lines
 
 
 def ranked_cut(cut, over):
@@ -3216,7 +3960,8 @@ def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
     items = []  # (rank, section, lines)
     possible = possible_importers(info)
     for p, n, ln, note, text in query_names(term, info):
-        rank = (term not in (n.lower(), text.lower()), -len(importers.get(p, ())), 0, len(items))
+        rank = (not query_exact(term, info, p, n) and term != text.lower(),
+                -len(importers.get(p, ())), 0, len(items))
         items.append((rank, 0, ["  %s:%d %s%s" % (p, ln, n, note)]))
     for p in sorted(info):
         if term in p.lower():
@@ -3274,7 +4019,7 @@ def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
 CALLS_LIMIT = 40  # the lines of one section of one name; `--all`: no cap
 CALLS_NAME = re.compile(  # `A::f` is `A.f`; C/C++ destructors and operators last
     r"^(?:[A-Za-z_]\w*(?:\.|::))*(?:[A-Za-z_]\w*|~\s*[A-Za-z_]\w*|"
-    r"operator\s*(?:\(\s*\)|\[\s*\]|[-+*/%^&|~!=<>,]+|(?:new|delete)(?:\s*\[\s*\])?|"
+    r"this\[\]|operator\s*(?:\(\s*\)|\[\s*\]|[-+*/%^&|~!=<>,]+|(?:new|delete)(?:\s*\[\s*\])?|"
     r"\s[A-Za-z_][\w\s:<>*&]*))$")
 ATTR_CALLS = ("getattr", "setattr", "hasattr", "delattr")
 CONSTRUCTORS = ("__init__", "__new__", "__post_init__")  # run by a call of their class
@@ -3323,6 +4068,17 @@ PATTERN_COVERAGE = ("coverage: calls in Go, Java, Kotlin, C#, Scala, Rust, PHP, 
                     "frameworks), untracked files, submodules, and tracked files it skips or "
                     "can't read (counted on the text line); before changing this function's "
                     "signature or behaviour, also grep for the name.")
+
+
+CS_UNLISTED = ("fields other than const, enum members, positional record parameters, locals, "
+               "local functions and top-level statements")
+CS_COVERAGE = ("coverage: C# calls are not resolved: definitions are types and members read from "
+               "the text, possible lists the whole-word occurrences in C# code outside comments and "
+               "strings; not listed as definitions: " + CS_UNLISTED + "; not seen: a constructor "
+               "called as `new()`, operators, calls by reflection, dependency injection or from "
+               "Razor and XAML files, code outside the repository (packages), untracked files, "
+               "submodules, and tracked files it skips or can't read (counted on the text line); "
+               "before changing this member's signature or behaviour, also grep for the name.")
 
 
 def module_name(path):
@@ -3921,6 +4677,82 @@ def cpp_calls(found, target, cfiles):
         reasons.append("UFUNCTION: may be called by reflection or from Blueprints (assets are "
                        "not read)")
     return named, reasons
+
+
+def cs_attributes(code):
+    """The indexes of the attribute names in masked C# code: every one of a `[A(1), N.B]` list,
+    over any number of lines. A list stands where a declaration, a parameter or a lambda can
+    begin, and one of those follows it (an index or a collection expression has neither)."""
+    found, last, close = set(), None, cs_pairs(code)[0]
+    for i in sorted(close):
+        end = close[i]
+        start = max(0, i - 300)
+        head = code[start:i].rstrip()
+        after = code[end + 1:end + 300].lstrip()[:1]
+        if code[i] != "[" or not (head[-1:] in "(,<{};=" or last == start + len(head) - 1) or \
+                not (after.isalpha() or after in "_@[(~"):
+            continue
+        last, j = end, i
+        while j < end:
+            m = CS_ATTRIBUTE.match(code, j)
+            if m:
+                found.add(m.start(1))
+            m = CS_ITEM.search(code, m.end() if m else j + 1, end)
+            while m and m.group() != ",":
+                m = CS_ITEM.search(code, close.get(m.start(), m.start()) + 1, end)
+            j = m.start() if m else end
+    return found
+
+
+def cs_kind(code, start, end):
+    """What a masked C# line does with the name at code[start:end], by the text around it (300
+    characters each way: a line can be a whole generated file)."""
+    before, after = code[max(0, start - 300):start].rstrip(), code[end:end + 300].lstrip()
+    words = before.split()[-2:]  # `new Name(`, `new Space.Name(`
+    if len(words) == 2 and re.fullmatch(r"(?:\w+\.)+", words[1]):
+        words.pop()
+    if words and re.search(r"(?:^|\W)new$", words[-1]):
+        return "new"
+    i = before.rfind("(")
+    if i >= 0 and before[:i].rstrip().endswith("nameof") and re.fullmatch(r"[\w.\s]*",
+                                                                          before[i + 1:]):
+        return "nameof"
+    if after.startswith("<"):  # `Name<T>(`
+        after = after[c_angle_close(after, 0) + 1:].lstrip()
+    if after.startswith("("):
+        return "member call" if before.endswith(".") else "call"
+    return "reference"
+
+
+def cs_calls(found, target, csfiles, elsewhere):
+    """Add the C# definitions and uses of a name to a `Calls` result, nothing resolved; returns
+    whether there are any. `elsewhere`: another language defines it: without a C# definition its
+    C# uses are then left out."""
+    matches = cpp_matches(target, csfiles)
+    if elsewhere and not matches:
+        return False
+    for s in matches:
+        found.definitions.add((s["path"], s["line"], "%s (C# %s)" % (s["display"], s["kind"])))
+    known, size = {id(s) for s in matches}, len(found.possible)
+    short = found.name[:-len("Attribute")] if found.name.endswith("Attribute") else ""
+    short = short and name_word(short)  # `[X]` names the class `XAttribute`
+    for path in sorted(csfiles):
+        cf = csfiles[path]
+        defined = {s["line"]: id(s) in known for s in cf.symbols if s["name"] == found.name}
+        marks = None  # `cs_attributes`, read for a file that holds the name
+        for n, code in enumerate(cf.code, 1):
+            m = found.word.search(code)
+            uses = [m] if m else list(short.finditer(code)) if short else []
+            if not uses or defined.get(n):
+                continue
+            if marks is None:
+                marks = cs_attributes("\n".join(cf.code))
+            kind = "other definition" if n in defined else "attribute" if any(
+                cf.starts[n - 1] + x.start() in marks for x in uses) else \
+                m and cs_kind(code, m.start(), m.end())
+            if kind:
+                found.possible.add((path, n, kind))
+    return bool(matches) or len(found.possible) > size
 
 
 def pattern_kind(line):
@@ -4563,6 +5395,8 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 unread += 1
     out, deep, bad = [], set(), dict(failed)  # bad: Python files, counted on their own
     cfiles = cpp_parse(root, files)[0] if any(f.lower().endswith(C_EXT) for f in files) else {}
+    csfiles = parse_files(root, files, (".cs",), CsFile)[0]
+    any_cs, all_cs = False, bool(targets)
     pfiles = {}  # path -> (pattern key, lines, symbols): JavaScript, TypeScript, Go, ...
     jcache = {}  # path -> JsFile, read once for every name
     for path in texts:
@@ -4582,15 +5416,20 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         # only for a name with no Python or C/C++ definition: their results stay as they were
         langs, group, more = pattern_calls(found, target, pfiles) \
             if pfiles and not found.definitions else (set(), (), [])
+        cs = bool(csfiles) and cs_calls(found, target, csfiles, bool(found.definitions))
+        cs_only = cs and not (python_defs or extra or langs)
+        any_cs, all_cs = any_cs or cs, all_cs and cs_only
         pattern_only = bool(langs)
         js_only = bool(langs) and langs <= JS_LANGS
         if langs & JS_LANGS:
             js_callers(found, target, pfiles, known, jcache)
-        c_coverage = cpp_only and not pattern_only  # not for C/C++ call sites of a JS/TS name
+        # Not for C/C++ call sites of a JS/TS name.
+        c_coverage = cpp_only and not pattern_only and not cs
         all_cpp = c_coverage if target == targets[0] else all_cpp and c_coverage
         all_pattern = pattern_only if target == targets[0] else all_pattern and pattern_only
         all_js = js_only if target == targets[0] else all_js and js_only
-        extra = list(extra) + more
+        extra = list(extra) + more + ([
+            "C# not resolved: overloads, interfaces, extension methods, delegates"] if cs else [])
         listed, capped = set(named), False
         out.append("calls %s" % typed(target))
         code_first = sorted(found.possible, key=lambda i: (
@@ -4599,6 +5438,10 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 ("definitions", sorted(found.definitions), lambda i: "%s:%d %s" % i),
                 ("callers", sorted(found.callers), lambda i: "%s:%d in %s" % i),
                 ("possible", code_first, lambda i: "%s:%d %s" % i)):
+            if head == "callers" and cs:
+                out.append("callers: not resolved for C#; %s" % grep_hint(found.name))
+                if cs_only:
+                    continue
             if head == "callers" and langs & JS_LANGS:  # JS/TS: possible only (1.0.15)
                 out.append(JS_CALLERS)
                 if langs - JS_LANGS:
@@ -4634,19 +5477,20 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                 if hits and (path, n) in listed:
                     shown += hits
                 if not python and not (cpp_only and path in cfiles) and \
-                        not (pattern_only and path in group):
+                        not (pattern_only and path in group) and not (cs and path in csfiles):
                     other += hits
         out.append(text_line(found, total, shown, len(failed) + len(found.failed), capped,
                              unread, other, list(extra) + (
                                  [implicit] if implicit and implicit not in extra else []),
-                             cpp_only or pattern_only))
-        stopped = cpp_stopped_note(cfiles, found.word)
-        if stopped:
-            out.append(stopped)
+                             cpp_only or pattern_only or cs_only))
+        out += [note for note in (cpp_stopped_note(cfiles, found.word),
+                                  cs_naming(csfiles, found.word)) if note]
     failed = failed + [(path, "nested too deeply") for path in sorted(deep)]
     if failed:
         out.append("not parsed: " + ", ".join("%s (%s)" % item for item in sorted(failed)))
-    out.append(CPP_COVERAGE if targets and all_cpp else
+    if any_cs and not all_cs:
+        out.append(CS_COVERAGE)
+    out.append(CS_COVERAGE if all_cs else CPP_COVERAGE if targets and all_cpp else
                JS_COVERAGE if targets and all_js else
                PATTERN_COVERAGE if targets and all_pattern else CALLS_COVERAGE)
     return out
@@ -4666,7 +5510,7 @@ EXPLORE_CURRENT = ("the source above is the working tree now: Read a range again
 EXPLORE_INEXACT = ("the source above is the working tree now, but not byte-exact (bytes that "
                    "are not UTF-8 or control characters print as U+FFFD or ?): Read the range "
                    "before an Edit of it")
-NO_SYMBOLS = (set(LANG) - set(PATTERN_KEY) - {".py"} - set(C_EXT)) | {".pyi"}  # grep them
+NO_SYMBOLS = (set(LANG) - set(PATTERN_KEY) - {".py", ".cs"} - set(C_EXT)) | {".pyi"}  # grep them
 SOURCE_LINE = re.compile(r"^ *\d+\t")  # a line of `explore_source`
 KIND_WORD = re.compile(r"\b(function|class|interface|type|enum|const|let|var|func|struct|trait|"
                        r"fn|mod|module|def|protocol|actor|object|record)\b")
@@ -4682,20 +5526,25 @@ def qualifies(target, path, qual):
         target == qual.split(".")[-1] or full == target or full.endswith("." + target))
 
 
-def approx_end(lines, symbols, line, cap=EXPLORE_APPROX):
+def approx_end(lines, symbols, line, cap=EXPLORE_APPROX, solid=None):
     """(end, capped) of a definition found by line pattern: the line before the next symbol of
-    its file at the same or lower indentation, or the end of the file, trailing blank lines
-    left out; capped: no end within `cap` lines (end is then the last of those)."""
+    its file (`symbols`: in line order) at the same or lower indentation, or the end of the file,
+    trailing blank lines left out; capped: no end within `cap` lines (end is then the last of
+    those). `solid`: keeps, for the next call, each end without its blank lines."""
     def indent(n):
-        text = lines[n - 1] if n - 1 < len(lines) else ""
-        return len(text) - len(text.lstrip())
+        return C_SPACE.match(lines[n - 1] if n - 1 < len(lines) else "").end()
+    solid = {} if solid is None else solid
     end = len(lines)
-    for _, other in sorted(symbols, key=lambda s: s[1]):
+    for _, other in symbols:
         if other > line and indent(other) <= indent(line):
             end = other - 1
             break
-    while end > line and not lines[end - 1].strip():
-        end -= 1
+    if end not in solid:
+        last = end
+        while last and not lines[last - 1].strip():
+            last -= 1
+        solid[end] = last
+    end = max(line, solid[end])
     return (line + cap - 1, True) if end - line + 1 > cap else (end, False)
 
 
@@ -4740,7 +5589,7 @@ def member_nodes(node):
 
 
 def pattern_entry(path, lang, lines, symbols, name, line, note=""):
-    end, capped = approx_end(lines, symbols, line)
+    end, capped = approx_end(lines, sorted(symbols, key=lambda s: s[1]), line)
     kind = pattern_kind(lines[line - 1]) if line - 1 < len(lines) else "definition"
     note = "end approximate%s%s" % (
         "; end not found within %d lines" % EXPLORE_APPROX if capped else "", note)
@@ -4750,12 +5599,15 @@ def pattern_entry(path, lang, lines, symbols, name, line, note=""):
 
 
 def cpp_entry(cf, s):
-    """The `explore` entry of a C/C++ symbol: its brace-matched range, or an approximate one
+    """The `explore` entry of a C/C++ or C# symbol: its brace-matched range, or an approximate one
     (as `pattern_entry`) when the file's braces don't balance."""
     note, end, capped, members = cpp_note(s), s["end"], False, []
     if not cf.clean or end is None:
-        tops = [(x["name"], x["line"]) for x in cf.symbols if x["parent"] is None]
-        end, capped = approx_end(cf.lines, tops, s["line"])
+        if cf.tops is None:  # kept: a name can have very many definitions in one file
+            cf.tops, cf.solid = sorted(x["line"] for x in cf.symbols if x["parent"] is None), {}
+        k = bisect.bisect_right(cf.tops, s["line"])
+        end, capped = approx_end(cf.lines, ((None, cf.tops[i]) for i in range(k, len(cf.tops))),
+                                 s["line"], solid=cf.solid)
         note += " (end approximate: braces do not balance in this file%s%s)" % (
             "; scan stopped at line %d" % cf.stopped if cf.stopped else "",
             "; end not found within %d lines" % EXPLORE_APPROX if capped else "")
@@ -4764,11 +5616,11 @@ def cpp_entry(cf, s):
             where = "; ".join("defined %s:%d-%d" % (d["path"], d["start"], d["end"] or d["line"])
                               for d in m.get("defined", ())[:3])
             members.append({"start": m["start"], "end": m["end"], "kind": m["kind"],
-                            "name": "::".join(m["qual"]),
+                            "name": cf.label(m),
                             "note": " (%s)" % where if where else ""})
     sig = min(max(s["sig"], s["start"]), end)
     return {"path": cf.path, "start": s["start"], "end": end, "kind": s["kind"],
-            "name": "::".join(s["qual"]), "lines": cf.lines, "sig": sig, "members": members,
+            "name": cf.label(s), "lines": cf.lines, "sig": sig, "members": members,
             "note": note, "lang": LANG[posixpath.splitext(cf.path)[1].lower()],
             "body": min(sig + 1, end), "capped": capped}
 
@@ -4781,11 +5633,17 @@ def explore_header(e):
                                                   e["name"], note)).replace("\t", "?")
 
 
-def explore_source(e, first, last):
-    """Lines first..last as `<number>\\t<line>` (`cat -n`, padded to the range's widest)."""
-    width = len(str(e["end"]))
-    return ["%*d\t%s" % (width, n, CONTROL.sub("?", e["lines"][n - 1].rstrip("\r")))
-            for n in range(first, last + 1) if n - 1 < len(e["lines"])]
+def explore_source(e, left):
+    """A definition's lines as `<number>\\t<line>` (`cat -n`, padded to the range's widest); none
+    after the one that goes over `left` characters, itself cut there: it can't be shown."""
+    width, lines = len(str(e["end"])), []
+    for n in range(e["start"], min(e["end"], len(e["lines"])) + 1):
+        if left < 0:
+            break
+        text = e["lines"][n - 1].rstrip("\r")[:left + 1]
+        lines.append("%*d\t%s" % (width, n, CONTROL.sub("?", text)))
+        left -= len(lines[-1]) + 1
+    return lines
 
 
 def explore_pointer(e, first):
@@ -4802,7 +5660,7 @@ def chars(lines):
 
 def explore_fit(e, left):
     """The lines one definition prints within `left` characters, or None (cut)."""
-    source = explore_source(e, e["start"], e["end"])
+    source = explore_source(e, max(left, 0))
     full = [explore_header(e)] + source
     if e["capped"]:  # all its lines shown, its end still unknown
         full.append("end not found within %d lines: read %s from line %d" % (
@@ -4810,7 +5668,7 @@ def explore_fit(e, left):
     if chars(full) <= left:
         return full
     if e["members"]:  # a class: its signature, its members' ranges, a pointer
-        lines = [explore_header(e)] + explore_source(e, e["start"], e["sig"])
+        lines = [explore_header(e)] + source[:e["sig"] - e["start"] + 1]
         for m in e["members"][:EXPLORE_MEMBERS]:
             lines.append(CONTROL.sub("?", "  %d-%d %s %s%s" % (
                 m["start"], m["end"], m["kind"], m["name"], m.get("note", ""))))
@@ -4840,7 +5698,7 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
 
     def source_file(path):
         ext = posixpath.splitext(path)[1].lower()
-        return ext in (".py", ".pyw") or ext in PATTERN_KEY or ext in C_EXT
+        return ext in (".py", ".pyw", ".cs") or ext in PATTERN_KEY or ext in C_EXT
     unread = sum(1 for f in tracked if skipped(f, out_rel) and source_file(f)
                  and not is_map_page(f, out_rel))  # secrets, vendored or skipped folders
     others = []  # (path, language, lines, symbols, note) found by line pattern
@@ -4865,9 +5723,10 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
         others.append((path, "Python", text.split("\n"), python_info(text, True)[0],
                        "; not parsed: %s" % why))
     cfiles, c_unread = cpp_parse(root, files)
-    unread += c_unread
+    csfiles, cs_unread = parse_files(root, files, (".cs",), CsFile)
+    unread += c_unread + cs_unread
     mapped = sorted({lang for _, lang, _, _, note in others if not note}
-                    | ({"C/C++"} if cfiles else set()))
+                    | ({"C/C++"} if cfiles else set()) | ({"C#"} if csfiles else set()))
     bare = sum(1 for f in files if posixpath.splitext(f)[1].lower() in NO_SYMBOLS)
     split = {}  # path -> its lines as `ast` counts them
 
@@ -4894,11 +5753,12 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
             for name, line in symbols:
                 if qualifies(target, path, name):
                     entries.append(pattern_entry(path, lang, lines, symbols, name, line, note))
-        entries += [cpp_entry(cfiles[s["path"]], s) for s in cpp_matches(target, cfiles)]
+        for group in (cfiles, csfiles):
+            entries += [cpp_entry(group[s["path"]], s) for s in cpp_matches(target, group)]
         entries.sort(key=lambda e: (e["path"], e["start"]))
         if not entries:
             blocks.append((explore_near(target, parsed, others, unread, bare, unparsed,
-                                        mapped, cfiles), [], False, []))
+                                        mapped, cfiles, csfiles), [], False, []))
             continue
         paths = {e["path"] for e in entries}
         head = ["explore %s: %d definition%s in %d file%s" % (
@@ -4938,7 +5798,8 @@ def explore_lines(root, targets, tracked, out_rel, budget=EXPLORE_BUDGET):
         if any(e["note"] and e["lang"] == "Python" for e in entries):
             after.append("callers: not resolved in Python files not parsed; %s"
                          % grep_hint(target.split(".")[-1]))
-        blocks.append((head, entries, many, after))
+        note = cs_naming(csfiles, name_word(re.split(r"\.|::", target)[-1]))
+        blocks.append((head, entries, many, after + [note] * bool(note)))
     left = budget - sum(chars(head) + chars(after) for head, _, _, after in blocks)
     out, cut, shown, inexact = [], [], False, False
     for head, entries, many, after in blocks:
@@ -4993,14 +5854,15 @@ def cpp_stopped_note(cfiles, word):
             "after that line are not read)" % short_list(stopped)) if stopped else ""
 
 
-def explore_near(target, parsed, others, unread=0, bare=0, unparsed=0, mapped=(), cfiles=None):
+def explore_near(target, parsed, others, unread=0, bare=0, unparsed=0, mapped=(), cfiles=None,
+                 csfiles=None):
     """No definition: at most EXPLORE_NEAR `query`-style near matches (`file:line name`)."""
     term = target.split(".")[-1].lower()
     defs = sorted({(path, line, qual) for path, f in parsed.items()
                    for qual, line in f.defs.items()} | {
         (path, line, name) for path, _, _, symbols, _ in others for name, line in symbols} | {
-        (path, s["line"], "::".join(s["qual"])) for path, cf in (cfiles or {}).items()
-        for s in cf.symbols})
+        (path, s["line"], cf.label(s)) for group in (cfiles or {}, csfiles or {})
+        for path, cf in group.items() for s in cf.symbols})
     last = lambda name: re.split(r"\.|::", name)[-1].lower()  # noqa: E731
     near = [d for d in defs if term in last(d[2])]
     if not near:
@@ -5017,9 +5879,9 @@ def explore_near(target, parsed, others, unread=0, bare=0, unparsed=0, mapped=()
     if bare:  # C, C++, shell, Vue, stubs...: the map lists no symbols for them
         notes.append("%d file%s in languages without symbols: grep them" % (
             bare, "" if bare == 1 else "s"))
-    stopped = cpp_stopped_note(cfiles or {}, name_word(re.split(r"\.|::", target)[-1]))
-    if stopped:
-        notes.append(stopped)
+    word = name_word(re.split(r"\.|::", target)[-1])
+    notes += [note for note in (cpp_stopped_note(cfiles or {}, word),
+                                cs_naming(csfiles or {}, word)) if note]
     lines = ["explore %s: no definition named %s%s; near matches:%s" % (
         typed(target), typed(target), " (%s)" % "; ".join(notes) if notes else "",
         "" if near else " none found")]
@@ -5977,6 +6839,7 @@ def run_action(argv=None):
         args.terms = [re.sub(r"\boperator\s+(?=\w)", "operator ", re.sub(
             r"\boperator\s+(?=[^\w\s])", "operator", re.sub(r"~\s+", "~", t)))
             for t in args.terms]
+        args.terms = [re.sub(r"(^|[.:])@(?=\w)", r"\1", t) for t in args.terms]  # C#: `@class`
     if args.action == "explore" and (not args.terms or not all(CALLS_NAME.match(t)
                                                                for t in args.terms)):
         ap.error("explore needs NAME... (a function or class, `module.name` or `Class.method`)")
@@ -6031,6 +6894,7 @@ def run_action(argv=None):
         print("error: %s" % exc, file=sys.stderr)
         return 2
     tracked, excluded = unreal_filter(tracked)  # an Unreal project's generated folders
+    tracked, built = cs_filter(tracked)
     redetect = args.redetect and args.action == "build"
     old_cfg = None
     try:
@@ -6091,14 +6955,16 @@ def run_action(argv=None):
         if len(args.terms) != 1:
             ap.error("query needs one TERM")
         term = args.terms[0].lower()
-        unread = query_unread(without_submodules(files, index), info)
+        if re.match(r"(?:@?\w+\.)*@?\w+$", term) and any(p.endswith(".cs") for p in info):
+            term = term.replace("@", "")  # C#: `@class` is the name `class`
+        hits = query_names(term, info)
+        unread = query_unread(root, term, without_submodules(files, index), info, hits)
         if args.budget is not None:
             for line in query_ranked(term, args.budget, info, importers, mentions, vault,
                                      unread):
                 print(line)
             return 0
         possible = possible_importers(info)
-        hits = query_names(term, info)
         paths = [p for p in sorted(info) if term in p.lower()]
         print("defined:" if hits else "defined: none")
         for p, n, ln, note, _ in hits[:50]:
@@ -6192,7 +7058,7 @@ def run_action(argv=None):
 
     pages = render(info, importers, entries, cmd, out_rel, vault,
                    unreal_info(root, files, excluded),
-                   vendored_info(tracked, None if index is not None else (root, walked)))
+                   vendored_info(tracked, None if index is not None else (root, walked)), built)
     stale_extra = sorted(existing - set(pages))
     if args.action == "check":
         bad = []

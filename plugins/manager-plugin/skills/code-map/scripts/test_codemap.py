@@ -1789,7 +1789,7 @@ class ChangedTest(unittest.TestCase):
         line, `where`, `rescue`, a label, a comment, the text of a template literal."""
         layouts = (
             ("brace.cs", "namespace App;\n\npublic class First\n{\n    int One() { return 1; }\n"
-                         "}\n\npublic class Other\n{\n    int Two() { return %d; }\n}\n", "Other"),
+                         "}\n\npublic class Other\n{\n    int Two() { return %d; }\n}\n", "Other.Two"),
             ("brace.php", "<?php\n\nfunction first_helper($a)\n{\n    return $a + 1;\n}\n\n"
                           "function second_helper($a)\n{\n    return $a + %d;\n}\n\n"
                           "class Greeter\n{\n    public function greet()\n    {\n"
@@ -1814,7 +1814,9 @@ class ChangedTest(unittest.TestCase):
             self.write("lay/" + name, text % ((2,) * text.count("%d")))
         two = self.commit("layouts, after")
         self.assertEqual(self.changed(one, two), "changed: %d files\n" % len(layouts) + "".join(
-            "M lay/%s\n  definitions: %s\n" % (name, names) for name, _, names in layouts))
+            "M lay/%s\n  definitions: %s\n%s" % (name, names, "  imported by: not resolved for C#\n"
+                                                * name.endswith(".cs"))
+            for name, _, names in layouts))
 
     def test_a_change_above_the_first_definition_is_module_level(self):
         """Above the first definition, or in a file without one, a change is named

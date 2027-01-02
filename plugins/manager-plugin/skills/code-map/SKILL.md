@@ -18,7 +18,7 @@ targeted `grep` instead of exploring. It contains:
 - symbols are top-level definitions from line patterns (approximate, the same on every Python
   version); none for tests;
 - imports are local, parsed for Python, JavaScript, TypeScript and C/C++ (C, C++ or Unreal:
-  read `references/cpp.md` first);
+  read `references/cpp.md` first; C#: read `references/csharp.md` first);
 - files must be tracked: if `git ls-files` fails in a repository (e.g. Windows "dubious
   ownership"), it stops with an error instead of guessing;
 - files that may hold secrets (`.env`, keys, `secrets` or `credentials` paths) are never read;
@@ -78,7 +78,7 @@ No Python → read `references/python-install.md` first (the install offer).
   used file; `query <term> --budget <n>`: a ranked, cut query, when a query is long. Using
   either: read `references/impact-budget.md` first.
 - `<cmd> calls <name>...`: who calls a Python function, before changing it (JavaScript and
-  TypeScript: callers by relative import, under possible: only; C/C++ and other mapped
+  TypeScript: callers by relative import, under possible: only; C/C++, C# and other mapped
   languages: definitions and text occurrences, callers not resolved); using it: read
   `references/calls.md` first.
 - `<cmd> explore <name>...`: a definition's source and callers, before reading it; using it:

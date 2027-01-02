@@ -1005,6 +1005,9 @@ class MakerMacroTest(RepoCase):
             for made in (self.made(own, plain + use), self.made(own, use, plain),
                          self.made(own + plain, use), self.made(plain + own, use)):
                 self.assertEqual(made, [], plain)
+        for stub in ("#define TEST()\n", "#define TEST( ) void run()\n"):  # a count of its own
+            self.assertEqual(self.made(own, stub + use), [("a", 2, 2)], stub)
+            self.assertEqual(self.made(stub + own, use), [("a", 1, 1)], stub)
         for rest in ("...", "args...", "b, ..."):
             define = "#define MAKE(a, %s) void a()\n" % rest
             self.assertEqual(self.made(define), [("alpha", 1, 2)], rest)
@@ -1024,6 +1027,21 @@ class MakerMacroTest(RepoCase):
         uses = "".join("MAKE(t%d) {}\n" % n for n in range(20000))
         self.assertEqual(len(self.made("#define MAKE(name) void name()\n", uses)), 20000)
         self.assertLess(time.perf_counter() - t, 30.0)
+
+
+class ClassHeadTest(unittest.TestCase):
+    """`C_CLASS` reads each attribute in one way: time grows with the text, not doubling."""
+
+    def test_many_attributes(self):
+        for part in ("__attribute__((x)) ", "[[x]] ", "__declspec(x) ", "alignas(8) ", "MY_API ",
+                     "__attribute__((aligned(4))) ", "[[a::b(c[0])]]", " "):
+            t = time.perf_counter()
+            for n in (20, 400):
+                self.assertEqual(codemap.CppFile("a.h", "struct %s? {\n};\n" % (part * n)).symbols,
+                                 [], part)
+            self.assertLess(time.perf_counter() - t, 1.0, part)
+            found = codemap.CppFile("a.h", "struct %sBox final : Base {\n};\n" % (part * 9)).symbols
+            self.assertEqual([(s["name"], s["end"]) for s in found], [("Box", 2)], part)
 
 
 def vcxproj(*lists):
