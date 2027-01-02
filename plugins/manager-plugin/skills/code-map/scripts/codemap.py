@@ -487,12 +487,13 @@ for _ in range(5):
 C_ANGLES = r"<(?:[^<>;{}()]|%s)*>" % C_ARG_PARENS
 for _ in range(5):  # template arguments six levels deep; one character or one group per step
     C_ANGLES = r"<(?:[^<>;{}()]|%s|%s)*>" % (C_ARG_PARENS, C_ANGLES)
-C_CLASS = re.compile(
+C_CLASS = re.compile(  # one way only to read each attribute and each space (no backtracking)
     r"^(typedef\s+)?(?:(?:static|extern|const|constexpr|inline)\s+)*(class|struct|union)\b\s*"
-    r"(?:(?:\[\[.*?\]\]|alignas\s*\([^)]*\)|__declspec\s*\([^)]*\)|__attribute__\s*\(\(.*?\)\)"
+    r"(?:(?:\[\[(?:[^\[\]]|\[[^\[\]]*\])*\]\]|alignas\s*\([^)]*\)|__declspec\s*\([^)]*\)"
+    r"|__attribute__\s*(?=\(\()%s"
     r"|[A-Z][A-Z0-9_]*(?=\s+(?!final\b)[A-Za-z_]))"  # an export macro: `class MYLIB_EXPORT Name`
-    r"\s*)*([A-Za-z_]\w*(?:\s*%s)?(?:\s*::\s*[A-Za-z_]\w*(?:\s*%s)?)*)?\s*(?:final\s*)?"
-    r"(?::(?!:)(.*))?$" % (C_ANGLES, C_ANGLES), re.S)
+    r"\s*)*(?:([A-Za-z_]\w*(?:\s*%s)?(?:\s*::\s*[A-Za-z_]\w*(?:\s*%s)?)*)\s*)?(?:final\s*)?"
+    r"(?::(?!:)(.*))?$" % (C_ARG_PARENS, C_ANGLES, C_ANGLES), re.S)
 C_ENUM = re.compile(r"^(typedef\s+)?enum\b\s*(class\b|struct\b)?\s*(?:\[\[.*?\]\]\s*)?"
                     r"([A-Za-z_]\w*)?\s*(?::\s*[\w:\s]+)?$", re.S)
 C_PARENS = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"  # up to three levels deep
@@ -808,7 +809,7 @@ def c_maker(text):
     only what follows the last `;`, `{` or `}` is read."""
     params, _, body = text.partition(")")
     params = [p.strip() for p in params.split(",")]
-    count = -len(params) if params[-1].endswith("...") else len(params)
+    count = -len(params) if params[-1].endswith("...") else len(params) if params[0] else 0
     tail = body[max(body.rfind(c) for c in ";{}") + 1:].strip()
     if not tail or len(tail) > C_MAKER_TAIL or "##" in tail:
         return count, None
@@ -819,7 +820,8 @@ def c_maker(text):
 
 def add_maker(found, macro, count, index):
     """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ. Count 0:
-    a `#define` without parameters (`#define TEST OTHER`): what `TEST(a) {` means is unknown."""
+    `#define TEST()`. Count None: no parameter list (`#define TEST OTHER`): what `TEST(a) {` means
+    is unknown."""
     counts = found.setdefault(macro, {})
     counts[count] = index if counts.get(count, index) == index else None
 
@@ -869,7 +871,7 @@ class CppFile:
         for s in self.blocks:
             n, counts = len(s["args"]), makers.get(s["name"], {})
             fits = {index for count, index in counts.items()  # `...` may get no argument
-                    if count == n or count < 0 and n >= -count - 1} if 0 not in counts else ()
+                    if count == n or count < 0 and n >= -count - 1} if None not in counts else ()
             index = fits.pop() if len(fits) == 1 else None
             arg = s["args"][index] if index is not None and index < n else None
             if arg:
@@ -922,7 +924,7 @@ class CppFile:
                 d = C_DEFINE.match(rest)
                 if d:
                     add_maker(self.makers, d.group(1),
-                              *(c_maker(d.group(3)) if d.group(2) else (0, None)))
+                              *(c_maker(d.group(3)) if d.group(2) else (None, None)))
                 if d and not (guard == d.group(1) and not d.group(3).strip()):
                     macros.append(self.symbol(d.group(1), "macro", i + 1, i + 1, j + 1, j + 1,
                                               [d.group(1)]))
