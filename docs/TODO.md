@@ -7879,6 +7879,31 @@ Each item in its smallest form.
 - Tests: `Release1091Test`. Ceilings, by the exact overflow: session-handoff 9,272 -> 9,428 after
   cuts, `brief-parallel.md` 3,971 -> 4,029.
 
+### 212. Unreal Blueprints that refer to a C++ name (1.0.92)
+
+- `calls <name>` lists the tracked `.uasset` and `.umap` files whose saved references name that C++
+  name: the header's import table and the member references of Blueprint nodes. Asked only for a name
+  with a reflection tag, a delegate, or a name no file defines any more (renamed or removed).
+  Settled in a consult and one reconcile.
+- **References, never proven calls**, and none found is no proof that a name has no use: about a
+  third of the function names in the measured assets' name tables had no proven reference. They are
+  only counted (`the bare name is in <n> more`).
+- **The files are untrusted**: every count, offset and index is checked, a name's text is built only
+  when it is looked up, and a file that cannot be read is counted with its reason. 87,000 damaged or
+  cut copies of 264 real assets gave no traceback and took at most 0.12 s each.
+- `impact` and `changed` only point to `calls`; `query`, `build` and `check` are as before, so no
+  commit hook reads an asset.
+- **Open: listing inside `impact`: decide after use.** It costs one pass over the assets.
+- **The format limit (UE5 1018, as saved by 5.9) is raised only after a real sample** of a newer
+  format has been read; until then such files count as `newer format <n>`.
+- **Known limits:** old names kept by Core Redirects, default values, names in strings and unsaved
+  changes are not followed; a removed name that an asset uses on itself is only counted; no UE4 file
+  with a member reference was at hand, so that case rests on a made-up one.
+- **Not taken:** a scan of raw strings, listing bare names, decoding pins and wiring, a cache,
+  `git lfs pull`.
+- Tests: `BlueprintCallsTest` in `test_cpp.py` (its assets are built by the test),
+  `Release1092Test`.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
