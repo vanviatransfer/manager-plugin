@@ -230,6 +230,42 @@ class DeclarationTest(unittest.TestCase):
                    "    : base(a)\n#else\n    : base()\n#endif\n  { }\n}\n"),
             ["class A 1-16", "constructor A.A 9-15"])
 
+    def test_a_rest_for_each_branch(self):
+        """`#else` after a member that ended in an earlier branch: its other rest, no new one."""
+        for member, want in (
+                ("T N<T>(T v)\n#if A\n where T : I<T>\n { }\n#else\n where T : struct, C<T>\n { }"
+                 "\n#endif", ["method A.N 2-8"]),
+                ("int V =>\n#if A\n F();\n#elif B\n (long)Get(1);\n#else\n throw new Bad();\n"
+                 "#endif", ["property A.V 2-8"]),
+                ("A V =>\n#if A\n new A(1);\n#else\n new A(2) { P = 1 }.Go(x => { y(); });\n#endif",
+                 ["property A.V 2-6"]),
+                ("A f =\n#if A\n new A(1);\n#else\n new A(2);\n#endif", []),
+                ("int P { get; }\n#if A\n = 1;\n#else\n = B(2);\n#endif", ["property A.P 2-6"]),
+                ("int P { get; }\n#if A\n#else\n = new A(2);\n#endif", ["property A.P 2-5"]),
+                ("int P\n#if A\n => 1;\n#else\n { get { return new A(2); } }\n#endif",
+                 ["property A.P 2-6"]),
+                ("const int C =\n#if A\n 1;\n#else\n 2;\n#endif", ["const A.C 2-6"]),
+                ("int V =>\n#if A\n#if B\n 1;\n#else\n 2;\n#endif\n#else\n#if B\n G(3);\n#else\n"
+                 " G(4);\n#endif\n#endif", ["property A.V 2-13"]),
+                ("static\n#if A\n int B() { }\n#else\n long C() { }\n#endif",
+                 ["method A.B 2-4", "method A.C 6-6"]),
+                ("void M()\n#if A\n { }\n#else\n#error no\n#endif", ["method A.M 2-4"]),
+                ("void M()\n#if A\n { }\n void X() { }\n#else\n { int y; }\n void Y() { }\n#endif",
+                 ["method A.M 2-7", "method A.X 5-5", "method A.Y 8-8"]),
+                ("class In\n#if A\n : B\n { void X() { } }\n#else\n : C\n { void Y() { } }\n#endif",
+                 ["class A.In 2-8", "method A.In.X 5-5", "method A.In.Y 8-8"])):
+            text = "class A {\n" + member + "\nvoid Last() { }\n}\nclass End { }"
+            n = member.count("\n") + 3
+            want = ["class A 1-%d" % (n + 1)] + want + [
+                "method A.Last %d-%d" % (n, n), "class End %d-%d" % (n + 2, n + 2)]
+            self.assertEqual((listed(text), parse(text).partial), (want, ""), member)
+
+    def test_rare_words_and_formats(self):
+        text = 'class A {\n  string S() {\n    return $"{x:0\\"} by {x:0\\"}";\n  }\n}'
+        self.assertEqual(listed(text), ["class A 1-5", "method A.S 2-4"])
+        self.assertEqual(listed("var f = record => record with { X = 1 };\nclass B { }"),
+                         ["class B 2-2"])
+
     def test_broken_code(self):
         cf = parse("class A {\n  void M() {\n    if (x) {\n  }\n  void N() { }\n}\n")
         self.assertFalse(cf.clean)
@@ -263,11 +299,14 @@ class DeclarationTest(unittest.TestCase):
                   "operator <(", "x<", "}}\n#else\n", "event $@\"", "$\"{", "$@\"{a:", "# ", "@$",
                   "'", "//\n", "/*", "class A { ", "namespace A { ", "class A\n#if X\n#else\n",
                   "#if X\nvoid M()\n#else\n", "void M(int a)\n#if A\n", "a,b=", "[", "(", ")", "}",
-                  "extension ", "where T : ", "int P\n#if A\n#else\n", '"""" """', "=> ", "record ")
+                  "extension ", "where T : ", "int P\n#if A\n#else\n", '"""" """', "=> ", "record ",
+                  "int P =>\n#if A\n1;\n#else\n2;\n#endif\n", "#if A\n1;\n#else\n", "1;\n#elif B\n",
+                  "#if A\n{ }\n#else\n{ }\n#endif\n", "#if A\n: B { }\n#else\n: C { }\n#endif\n")
         for shape in shapes:
             for place in ("class C { public int %s M(int a) { } }", "%s",
                           "class C { public int M(int a) %s { } }",
-                          "class C { public int M(int a) { %s } }"):
+                          "class C { public int M(int a) { %s } }", "class C { int P =>\n#if A\n%s",
+                          "class C { void M()\n#if A\n%s", "class C { class D\n#if A\n%s"):
                 t = time.perf_counter()
                 parse(place.replace("%s", shape * (50000 // len(shape))))
                 self.assertLess(time.perf_counter() - t, 2.0, (shape, place))
@@ -320,6 +359,13 @@ class CommandsTest(RepoCase):
         "app/store.py": "def Place():\n    pass\n\n\nPlace()\n",
         "app/store.cpp": "void Place() { }\n",
     }
+
+    def test_an_escaped_name_as_a_term(self):
+        write(self.root, "src/Lone.cs", "class Esc {\n  int @class() => 1;\n}\n")
+        for term in ("@class", "Esc.@class", "class"):
+            self.assertIn("src/Lone.cs:2 Esc.class (method)", self.run_ok("query", term))
+            self.assertIn("2\t  int @class() => 1;", self.run_ok("explore", term))
+            self.assertIn("src/Lone.cs:2 Esc.class (C# method)", self.run_ok("calls", term))
 
     def test_query(self):
         self.assertEqual(self.run_ok("query", "Place"), (

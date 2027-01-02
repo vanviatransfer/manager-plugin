@@ -1677,7 +1677,7 @@ CS_TEXT = re.compile(r"(?:[^\"\\\n{}]+|\\.|\{\{|\}+)*")
 CS_VERBATIM_TEXT = re.compile(r"(?:[^\"{}]+|\"\"|\{\{|\}+)*")
 CS_RAW_STOP = re.compile(r"\"+|\{+")
 CS_QUOTES = re.compile(r"\"*")
-CS_FORMAT = re.compile(r"[^}\"\n]*")
+CS_FORMAT = re.compile(r"(?:\\[\\\"]|[^}\"\n])*")
 CS_DIRECTIVE = re.compile(r"#[ \t]*(\w*)([^\n]*)")
 
 
@@ -1798,11 +1798,12 @@ CS_BRACKET = re.compile(r"[()\[\]{}]")
 CS_ELSE = "\x01"  # stands where an `#else` or `#elif` was
 CS_STOP = re.compile(r"[(\[{;}\x01]|=>")  # the brackets are jumped over
 CS_LIST_STOP = re.compile(r"[(\[{;},]")  # also each comma
+CS_VALUE = re.compile(r"[(\[{;}\x01]|=>|(?<![-+*/%&|^<>=!])=(?!=)")  # also a value's `=`
 CS_ANGLE = re.compile(r"[<>(\[{;}]|=>")
 CS_OPERATOR = re.compile(r"\s*(?:checked\b\s*)?([-+*/%&|^!~=<>]+|(?:true|false)\b(?=\s*\())?")
 CS_NEXT_NAME = re.compile(r",\s*@?([^\W\d]\w*)\s*(=(?![=>])|[,;])")
-CS_INITIAL = re.compile(r"\s*=(?![=>])")
-CS_RECORD = re.compile(r"\s*(?:(class|struct)\b\s*)?@?[^\W\d]")
+CS_INITIAL = re.compile(r"[\s\x01]*=(?![=>])")
+CS_RECORD = re.compile(r"\s*(?:(class|struct)\b\s*)?(?!with\b)@?[^\W\d]")
 CS_TARGET = re.compile(r"\[\s*(?:assembly|module)\s*:(?!:)")  # an attribute of no declaration
 CS_ATTRIBUTE = re.compile(r"[\[,]\s*(?:\w+\s*:(?!:)\s*)?(?:@?\w+\s*(?:\.|::)\s*)*@?(\w+)")
 CS_ITEM = re.compile(r"[,(\[{]")
@@ -1865,10 +1866,11 @@ class CsFile(CppFile):
             + ["only the first branch of each #if read"] * first)  # "": read whole
         self.symbols = sorted(symbols, key=lambda s: (s["line"], s["start"]))
 
-    @staticmethod
-    def live(code, directives, which):
-        """The code of the branches read (`c_branch`): `all`, or the `first` one of each `#if`."""
+    def live(self, code, directives, which):
+        """The code of the branches read (`c_branch`): `all`, or the `first` one of each `#if`.
+        `branches`: {the index of a CS_ELSE: [its `#if`, the end of its branch]}."""
         out, frames, above, last, dead = [], [], [], 0, False
+        self.branches, opened = {}, []
         for at, _, word, rest in directives:
             if not c_branch(frames, word, rest.split("//")[0].strip()):
                 continue
@@ -1876,12 +1878,18 @@ class CsFile(CppFile):
             last = at
             if word == "if":
                 above.append(dead)
-            elif word == "endif":
+                opened.append([at, len(code)])
+            else:
+                opened[-1][1] = at
+                opened[-1] = [opened[-1][0], len(code)]
+            if word == "endif":
+                opened.pop()
                 dead = above.pop()
                 continue
             dead = above[-1] or not frames[-1][which]
             if word != "if" and not dead:
                 out.append(CS_ELSE)
+                self.branches[at] = opened[-1]
                 last += 1
         return "".join(out) + code[last:] if out else code
 
@@ -1898,6 +1906,7 @@ class CsFile(CppFile):
         self.close, ok = cs_pairs(code)
         self.stack, i = [(None, [])], 0  # the open scopes: (type symbol or None, names)
         self.heads, self.more = [], False  # `branch`
+        self.begun, self.read = [], []  # `rest`
         while i is not None:
             if len(self.stack) > CS_DEPTH:
                 self.failed = self.line(i)
@@ -1911,13 +1920,51 @@ class CsFile(CppFile):
                     self.stack.pop()
             elif m.group(2) == "{":  # no declaration's: its `}` closes no scope
                 i = self.close.get(i - 1, i - 1) + 1
+            elif m.group(2) == CS_ELSE:
+                i = self.rest(i)
             elif m.group(1) or m.group(2) in "[(~":
                 at = m.start(m.lastindex)
                 if CS_TARGET.match(code, at):
                     i = self.close.get(at, at) + 1
                     continue
-                i = self.declaration(at - (at > 0 and m.lastindex == 1 and code[at - 1] == "@"))
+                at, n = at - (at > 0 and m.lastindex == 1 and code[at - 1] == "@"), len(self.found)
+                i = self.declaration(at)
+                self.begun.append(at)
+                self.read.append([i, self.found[n:], self.stack[-1], None])
         return self.found, ok, self.failed
+
+    def rest(self, i):
+        """The index to go on from after the CS_ELSE before i: when a declaration began before its
+        `#if` and ended in an earlier branch, this branch holds another rest of it, not a new one
+        (`int P => #if A 1; #else 2; #endif`)."""
+        text, (opened, end) = self.text, self.branches[i - 1]
+        k = bisect.bisect_left(self.begun, opened) - 1
+        first = self.skip_space(i)
+        if k < 0 or first >= end or self.read[k][0] <= opened:
+            return i
+        after, symbols, scope, value = self.read[k]
+        if value is None:
+            at = self.stop(self.begun[k], CS_VALUE)
+            value = self.read[k][3] = at < opened and text[at] == "="
+        if symbols[-1]["line"] > self.line(opened) if symbols else not value:
+            return i  # each branch has a name of its own
+        if value or text[first] == "=":
+            end = self.semicolon(i)
+            after = end + (text[end:end + 1] == ";")
+        elif text[after - 1] == "{":  # a type: the members of this branch too
+            at = self.stop(i)
+            if text[at:at + 1] != "{":
+                return at
+            self.stack.append(scope)
+            end, after = self.close.get(at), at + 1
+        else:
+            end, after = self.body(i)[1:]
+        if end != -1:
+            for sym in symbols:
+                sym["end"] = None if end is None else self.line(end)
+        if after is not None:
+            self.read[k][0] = after
+        return after
 
     def add_named(self, name, kind, at, start, sig, end, flags):
         """Add the symbol whose name is at index `at`, its text from `start` to `end` (None: it
@@ -6792,6 +6839,7 @@ def run_action(argv=None):
         args.terms = [re.sub(r"\boperator\s+(?=\w)", "operator ", re.sub(
             r"\boperator\s+(?=[^\w\s])", "operator", re.sub(r"~\s+", "~", t)))
             for t in args.terms]
+        args.terms = [re.sub(r"(^|[.:])@(?=\w)", r"\1", t) for t in args.terms]  # C#: `@class`
     if args.action == "explore" and (not args.terms or not all(CALLS_NAME.match(t)
                                                                for t in args.terms)):
         ap.error("explore needs NAME... (a function or class, `module.name` or `Class.method`)")
@@ -6907,6 +6955,8 @@ def run_action(argv=None):
         if len(args.terms) != 1:
             ap.error("query needs one TERM")
         term = args.terms[0].lower()
+        if re.match(r"(?:@?\w+\.)*@?\w+$", term) and any(p.endswith(".cs") for p in info):
+            term = term.replace("@", "")  # C#: `@class` is the name `class`
         hits = query_names(term, info)
         unread = query_unread(root, term, without_submodules(files, index), info, hits)
         if args.budget is not None:

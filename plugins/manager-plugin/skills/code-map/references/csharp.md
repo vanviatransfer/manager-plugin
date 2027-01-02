@@ -23,7 +23,8 @@ says `(end approximate: braces do not balance in this file)`. A body that never 
 64 open scopes, ends the scan.
 
 `#if`: every branch is read, except `#if false` ones. When the braces then don't balance, only the
-first branch of each `#if` is read.
+first branch of each `#if` is read. A member with a body or value per branch is one
+member, up to the end of its last one. `@class` is the name `class`, in the code and as a term.
 
 ## When a file was not read whole
 
@@ -31,7 +32,7 @@ Every command and the page then say so: `C# not read whole: <file> (<why>); defi
 missing, ranges approximate`, with `scan stopped at line N`, `braces do not balance` or `only the
 first branch of each #if read`. `defined: none` is then no proof: grep that file. `query`, `calls`
 and `explore` name the files that hold the name you asked for, `impact` its target, `changed` the
-base or the head version. Without that line, every file concerned was read whole.
+base or the head version. Without that line, the script noticed nothing unread.
 
 ## What the commands say
 
