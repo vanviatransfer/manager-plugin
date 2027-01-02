@@ -30,9 +30,9 @@ it (`references/establish-state.md`, item 3).
 
 `BLOCKED` (technical) → a resource held by another agent: `references/dispatch.md`
 **Exclusive resources** (wait for the holder, then resume), never a blocked phase; an environment
-or tooling problem you can repair: repair once and resume the same implementer; otherwise mark
-the phase `blocked (<reason>)`, one line (kept for the final report and the plan's next PR). A
-fixable verification problem → send the implementer back once with the exact problem.
+or tooling problem you can repair (never an ignored local file in an integration's way: leave it):
+repair once and resume the same implementer; otherwise mark the phase `blocked (<reason>)`, one line
+(kept for the final report and the plan's next PR). A fixable verification problem → send the implementer back once with the exact problem.
 
 `BLOCKED` whose only reason is that the phase is too big for one PR → re-dispatch once with a
 Ruling that splits that same phase into sequential steps within its existing acceptance, never a

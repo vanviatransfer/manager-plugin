@@ -7864,7 +7864,8 @@ Each item in its smallest form.
   removes it. This reopens entry 129, which kept the rule out of that file: in ponytail's trials
   (`benchmarks/results/2026-06-22-issue-245-217-comprehension.md`) the callers were handled in 6 of
   6 runs with such a rule, 1 of 6 without (Sonnet 4.6, Opus 4.8); on Haiku no gain, and a later test
-  on Opus 5.5 was 5 of 5 either way. The implementer has the same rule.
+  on Opus 5.5 was 5 of 5 either way. The implementer has it for functions
+  and their callers only.
 - **Handoff**: names stashes, an unfinished merge or rebase and commits on no remote. In
   Pitcrew's trials such work was written down in 3 of 6, 2 of 4 and 1 of 4 runs even with a skill.
 - **Documentation**: how to set up a before/after measurement; "Settings and removal" in usage.md;
@@ -7932,6 +7933,25 @@ the three gaps was seen in a run; the first two come from our own texts.
 - Riding along, from the last review of 1.0.92: `calls Owner::Name` of a removed name no longer
   counts a word that differs by its first letter, and `--help` names the limit of `--all`.
 - Tests: `Release1093Test`. Ceiling, by the exact overflow: session-handoff 9,428 -> 9,501.
+
+### 214. Last corrections of 1.0.87 to 1.0.93 (1.0.94)
+
+From the closing audit of the series (a text audit and the tool audits), a consult and one
+reconcile. Nothing new was added; none of the gaps was seen in a run.
+
+- **A merge stopped by an ignored local file** (an `.env`): the manager's "repair once" could be
+  read as moving or deleting that file. It is left where it is.
+- **A new decision record of a phase names its files** in code spans, by path from the repository
+  root; otherwise the next phase's `mentions` misses it. "By full path" could be read as absolute.
+- **A handoff from a cloud session** asks whether to push local-only work first: the new session
+  cannot reach it.
+- **The cloud steps after a merge** say what a refused checkout means in both branches, and let
+  build output pass as the integration brief does.
+- `calls.md` names both endings of the `UFUNCTION` line; entry 211 no longer says that the
+  implementer has the worker's whole rule.
+- **Not taken:** the prompt-audit tool's findings again (entries 201, 208).
+- Tests: `Release1094Test`; `test_removed_names_as_typed` covers a delegate inside a class. Ceiling,
+  by the exact overflow: session-handoff 9,501 -> 9,675.
 
 ## Rejected
 

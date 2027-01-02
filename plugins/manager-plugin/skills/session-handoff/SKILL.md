@@ -47,7 +47,9 @@ on. A version unreadable → say so and go on.
 ## 1. Safe point
 
 Start nothing new, merge nothing. A subagent running → wait for its result; note any you cannot
-wait for (role, PR, head SHA).
+wait for (role, PR, head SHA). Cloud (`CLAUDE_CODE_REMOTE` is `true`) and work not pushed (changes,
+stashes, commits): the new session won't have it → name it and ask whether to push it to a branch
+first.
 
 ## 2. Handoff file
 
