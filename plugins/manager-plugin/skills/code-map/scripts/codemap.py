@@ -61,6 +61,7 @@ import json
 import os
 import posixpath
 import re
+import struct
 import subprocess
 import sys
 import unicodedata
@@ -4677,6 +4678,116 @@ def cpp_calls(found, target, cfiles):
         reasons.append("UFUNCTION: may be called by reflection or from Blueprints (assets are "
                        "not read)")
     return named, reasons
+
+
+# Unreal assets, for `calls` only: the name and import tables in the header of a `.uasset` or
+# `.umap` saved by the editor, and the member references its Blueprint nodes hold. The bytes are
+# not trusted: every count, offset and index is checked. Integers are little-endian; a name is
+# (index into the name table, number), and a number n > 0 is the suffix `_<n-1>`.
+UE_MAGIC = b"\xc1\x83\x2a\x9e"  # an asset's first and last four bytes
+UE_READ = (64 << 10, 8 << 20, 100 << 20)  # bytes: the first read, more for the tables, the whole
+
+
+class Unread(Exception):
+    """Why an asset was not read, or not whole."""
+
+
+def ue_name(names, index, number):
+    if not 0 <= index < len(names):
+        raise Unread("damaged")
+    return names[index] + ("_%d" % (number - 1) if number > 0 else "")
+
+
+def ue_header(b):
+    """(UE5 version, names, imports [(outer, name)], where the import table ends)."""
+    o = 4
+
+    def ints(n=1):
+        nonlocal o
+        o += 4 * n
+        return struct.unpack_from("<%di" % n, b, o - 4 * n)
+
+    def text():
+        nonlocal o
+        n = ints()[0]
+        o += n if n >= 0 else -2 * n
+        if not -2048 <= n <= 4096 or o > len(b):
+            raise Unread("damaged")
+        return (b[o - n:o].decode("latin-1") if n >= 0 else
+                b[o + 2 * n:o].decode("utf-16-le", "replace")).rstrip("\0")
+
+    def table(count, at, size):
+        if count < 0 or at < 0 or at + count * size > len(b):
+            raise Unread("damaged")
+        return at
+
+    if b[:4] != UE_MAGIC:
+        raise Unread("not an Unreal asset")
+    legacy, _, v4 = ints(3)
+    if legacy not in (-7, -8, -9):
+        raise Unread("other format")
+    v5 = ints()[0] if legacy < -7 else 0
+    ints()  # the licensee's version
+    if v4 == v5 == 0:
+        raise Unread("unversioned")
+    if not 520 <= v4 <= 522 or v5 > 1018:
+        raise Unread("older format %d" % v4 if v4 < 520 else "newer format %d" % max(v4, v5))
+    ints(6 if v5 >= 1016 else 0)  # the saved hash, the header's size
+    count = ints()[0]  # custom versions
+    o = table(count, o, 20) + 20 * count
+    ints(0 if v5 >= 1016 else 1)  # the header's size
+    text()  # the package's name
+    if ints()[0] & 0x80000000:  # PKG_FilterEditorOnly
+        raise Unread("cooked")
+    count, at = ints(2)
+    ints(2 if v5 >= 1008 else 0)  # soft object paths
+    text()  # the localization id
+    many, start = ints(6)[4:]  # after gatherable text and exports
+    o, names = table(count, at, 8), []
+    for _ in range(count):
+        names.append(text())
+        ints()  # two hashes
+    size, imports = 40 if v5 >= 1003 else 36, []
+    for at in range(table(many, start, size), start + many * size, size):
+        outer, index, number = struct.unpack_from("<3i", b, at + 16)
+        if outer < -many:
+            raise Unread("damaged")
+        imports.append((outer, ue_name(names, index, number)))
+    return v5, names, imports, start + many * size
+
+
+def ue_path(imports, index):
+    """("/Script/Module", "Class", "Member") of a negative package index."""
+    parts = ()
+    while index < 0 and len(parts) < 20:  # a damaged file's outers may form a ring
+        index, name = imports[-index - 1]
+        parts = (name,) + parts
+    return parts
+
+
+def ue_references(b, v5, names, imports, start):
+    """(member, its parent's path or (), whether it is on the asset itself, whether it has the
+    GUID of a member made in a Blueprint) of each member reference in an asset's bytes."""
+    at = {name: i for i, name in enumerate(names)}
+
+    def tag(name, kind):
+        return struct.pack("<4i", at.get(name, -1), 0, at.get(kind, -1), 0)
+    member, parent = tag("MemberName", "NameProperty"), tag("MemberParent", "ObjectProperty")
+    guid, own = tag("MemberGuid", "StructProperty"), tag("bSelfContext", "BoolProperty")
+    extra = v5 == 1011  # every tag is a byte longer, in this version only
+    head = 25 + extra  # a tag's bytes before its value
+    j = b.find(member, start)
+    while j >= 0:
+        end, k, owner = j + head + 8, j - head - 4, ()  # the value's end; `MemberParent` before it
+        name = ue_name(names, *struct.unpack_from("<2i", b, j + head))
+        if k >= start and b.startswith(parent, k):
+            index = struct.unpack_from("<i", b, k + head)[0]
+            if index < -len(imports):
+                raise Unread("damaged")
+            owner = ue_path(imports, index) if index < 0 else ("(this asset)",) if index else ()
+        made = b.startswith(guid, end)
+        yield name, owner, b.startswith(own, end + (65 + extra if made else 0)), made
+        j = b.find(member, end)
 
 
 def cs_attributes(code):
