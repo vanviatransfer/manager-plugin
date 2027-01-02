@@ -8907,10 +8907,8 @@ class Release1091Test(unittest.TestCase):
                      "`--no-commit`), from the repo root:",
                      "It prints what would be lost. Build output or a cache → go on, name it under "
                      "Risks; anything else → leave it, `BLOCKED` with the path; a `fatal:` line "
-                     "→ `BLOCKED` too. A path this branch itself stopped tracking survives a "
-                     "merge (not a rebase) → go on. A refused checkout: the same for "
-                     "each path git names, but first delete the build output, cache or "
-                     "identical file."),
+                     "→ `BLOCKED` too. A refused checkout: the same for each path git names, but "
+                     "first delete the build output, cache or identical file."),
                     self.read(self.refs, "brief-integration.md"))
         self.pinned(("`git checkout --no-overwrite-ignore -B <branch> origin/<branch>`; if it "
                      "lacks the base SHA", "Else from `<base-sha>`. Refused → "
