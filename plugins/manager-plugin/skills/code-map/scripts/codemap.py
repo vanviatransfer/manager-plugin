@@ -1909,6 +1909,8 @@ class CsFile(CppFile):
             if m.group(2) == "}":
                 if len(self.stack) > 1:
                     self.stack.pop()
+            elif m.group(2) == "{":  # no declaration's: its `}` closes no scope
+                i = self.close.get(i - 1, i - 1) + 1
             elif m.group(1) or m.group(2) in "[(~":
                 at = m.start(m.lastindex)
                 if CS_TARGET.match(code, at):
@@ -1956,8 +1958,11 @@ class CsFile(CppFile):
 
     def starts_head(self, i, words=None):
         m = CS_TOKEN.match(self.text, i)
-        return bool(m) and (m.group(2) == "[" or m.group(1) not in (None, "where") and (
-            words is None or m.group(1) in words))
+        word = m and m.group(1)
+        if word and self.text[m.start(1) - 1:m.start(1)] == "@":
+            return words is None
+        return bool(m) and (m.group(2) == "[" or word not in (None, "where") and (
+            words is None or word in words))
 
     def head(self, name, kind, at, start, flags, i):
         """Keep a head whose body follows the next one; `kind` None: the next one's."""
@@ -2033,21 +2038,23 @@ class CsFile(CppFile):
             word, mark = m.groups()
             i = m.end()
             if word:
+                # `@class`: a name, never the keyword
+                key = "" if text[m.start(1) - 1:m.start(1)] == "@" else word
                 if not typed and name is None:
-                    if word in ("class", "struct", "interface", "enum") or (
-                            word == "record" and CS_RECORD.match(text, i)):
+                    if key in ("class", "struct", "interface", "enum") or (
+                            key == "record" and CS_RECORD.match(text, i)):
                         return self.type(word, i, start, flags)
-                    if word == "delegate" and CS_TOKEN.match(text, i) and \
+                    if key == "delegate" and CS_TOKEN.match(text, i) and \
                             CS_TOKEN.match(text, i).group(2) == "*":
                         typed = True  # a function pointer
                         continue
-                    if word in CS_MODIFIERS:
+                    if key in CS_MODIFIERS:
                         flags.add(word)
                         continue
-                    if word == "namespace" and owner is None:
+                    if key == "namespace" and owner is None:
                         return self.namespace(i)
-                    if word == "extension" and owner and owner["name"] != word and \
-                            text[i:i + 1] in ("(", "<", " "):
+                    if key == "extension" and owner and owner["name"] != word and \
+                            text[i:i + 1].strip() in ("(", "<", ""):
                         at = self.stop(i)
                         if text[at:at + 1] == "{":  # its members are the static class's
                             self.stack.append(self.stack[-1])
@@ -2056,9 +2063,9 @@ class CsFile(CppFile):
                         at = self.stop(i)
                         return close.get(at, at) + 1 if text[at:at + 1] == "{" else \
                             at + (text[at:at + 1] in (";", "="))
-                if word == "operator":
+                if key == "operator":
                     return self.operator(i, m.start(1), start, flags)
-                if word == "this" and text[i:i + 1].strip() in ("", "["):
+                if key == "this" and text[i:i + 1].strip() in ("", "["):
                     j = self.skip_space(i)
                     if text[j:j + 1] == "[" and j in close:
                         return self.member("this[]", "indexer", m.start(1), close[j] + 1, start,

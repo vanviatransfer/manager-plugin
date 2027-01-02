@@ -168,9 +168,28 @@ class DeclarationTest(unittest.TestCase):
     def test_extension_blocks(self):
         self.assertEqual(
             listed("static class Ext {\n  extension<T>(List<T> a) where T : class {\n"
-                   "    public int Size => 1;\n  }\n  extension(int)\n  {\n    static void Go() { }\n"
+                   "    public int Size => 1;\n  }\n  extension\n(int)  {\n    static void Go() { }\n"
                    "  }\n  static void Old(this int a) { }\n}\n"),
             ["class Ext 1-10", "property Ext.Size 3-3", "method Ext.Go 7-7", "method Ext.Old 9-9"])
+
+    def test_an_escaped_keyword_is_a_name(self):
+        for word in sorted(codemap.CS_MODIFIERS | {
+                "class", "struct", "interface", "enum", "record", "namespace", "operator", "this",
+                "extension", "where", "using", "get"}):
+            text = ("class A {\n  string @K { get; set; }\n  void @K() { }\n  @K Make() => null;\n"
+                    "  string I.@K { get { return null; } }\n  const int B = 1, @K = 2;\n"
+                    "  class @K { public @K(int a) { } }\n"
+                    "#if X\n  void Two(int a)\n#else\n  @K Two(long a)\n#endif\n  { }\n"
+                    "  void Last() { }\n}\nclass End { }").replace("@K", "@" + word)
+            self.assertEqual(listed(text), [x.replace("K", word) for x in (
+                "class A 1-15", "property A.K 2-2", "method A.K 3-3", "method A.Make 4-4",
+                "property A.K 5-5", "const A.B 6-6", "const A.K 6-6", "class A.K 7-7",
+                "constructor A.K.K 7-7", "method A.Two 9-13", "method A.Two 11-13",
+                "method A.Last 14-14", "class End 16-16")], word)
+
+    def test_a_brace_of_no_declaration_closes_no_type(self):
+        self.assertEqual(listed("class A {\n  operator { }\n  { int x; }\n  void M() { }\n}"),
+                         ["class A 1-5", "method A.M 4-4"])
 
     def test_ranges_start_at_the_attributes_and_end_at_the_last_line(self):
         self.assertEqual(
