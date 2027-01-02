@@ -4048,6 +4048,11 @@ CPP_COVERAGE = ("coverage: C/C++ calls are not resolved: definitions come from l
                 "line); before changing this function's signature or behaviour, also grep for the "
                 "name.")
 
+UE_COVERAGE = ("coverage of blueprints: what the saved assets name, as of their last save; not "
+               "followed: old names kept by Core Redirects (ask for both names), default values, "
+               "names in strings (timers) and unsaved changes; none found is no proof that a name "
+               "has no use.")
+
 JS_COVERAGE = ("coverage: JavaScript and TypeScript calls are never confident callers: all are "
                "under possible:, read from line patterns; `call (bound by import)` is a call "
                "whose name a relative import, a require or re-exports (up to 5 levels) bind to "
@@ -4790,6 +4795,135 @@ def ue_references(b, v5, names, imports, start):
         j = b.find(member, end)
 
 
+UE_LFS = b"version https://git-lfs.github.com/spec/v1"
+
+
+def ue_bare(name):
+    """A C++ type's name as Unreal stores it: `AGun` is `Gun`, `FShot` is `Shot`."""
+    return name[1:] if name[:1] in tuple("AUIF") and name[1:2] and not name[1].islower() else name
+
+
+def ue_ask(target, matches, defined, modules):
+    """(the last names of the paths a `calls` name stands for, the test of a path, whether C++
+    defines it, as a class member or not) to look for in assets; None: no asset is opened.
+    `matches`: its C/C++ symbols; `defined`: a language defines it; `modules`: {the folder of a
+    `*.Build.cs`: "/Script/<Name>"}."""
+    paths = set()
+    for d in [d for s in matches for d in s.get("declared") or [s]]:
+        kind, name, folder = d["tag"].split(" ")[0], d["name"], posixpath.dirname(d["path"])
+        while folder and folder not in modules:
+            folder = posixpath.dirname(folder)
+        if folder not in modules or not (kind in UE_TAGGED or d["kind"].endswith("delegate")):
+            continue
+        if d["kind"].endswith("delegate"):
+            name = ue_bare(name) + "__DelegateSignature"
+        elif kind in ("UCLASS", "UINTERFACE", "USTRUCT"):
+            name = ue_bare(name)
+        owner = (ue_bare(d["qual"][-2]),) if d["parent"] else ()
+        paths.add((modules[folder],) + owner + (name,))
+    if paths:
+        return {p[-1] for p in paths}, paths.__contains__, True, \
+            any(len(p) == 3 for p in paths)
+    owner, _, name = target.rpartition(".")
+    if defined or not modules or not name.isidentifier():
+        return None
+    owner, short = ue_bare(owner.split(".")[-1]), ue_bare(name)
+    event = short + "__DelegateSignature"
+
+    def removed(path):  # the owner as stored; a name that C++ can hold
+        return path[0] in modules.values() and all(x.isidentifier() for x in path[1:]) and (
+            len(path) == 3 and path[2] in (name, event) and owner in ("", path[1])
+            or len(path) == 2 and path[1] in (name, short, event) and not owner)
+    return {name, short, event}, removed, False, False
+
+
+def ue_asset(root, path, asks, hits):
+    """Read one asset: what it refers to goes to `hits` as (order, line), a set per ask; returns
+    the asks (indexes) whose name it holds without such a line. A damaged file raises Unread,
+    struct.error, IndexError or ValueError; what was found before that stays in `hits`."""
+    if link_in_path(root, path):
+        raise Unread("symlink")
+    full = os.path.join(root, *path.split("/"))
+    if not os.path.isfile(full):
+        raise Unread("not on disk")
+    with open(full, "rb") as fh:
+        b = fh.read(UE_READ[0])
+        if len(b) < 1024 and b.startswith(UE_LFS):
+            raise Unread("git-LFS pointer")
+        try:
+            head = ue_header(b)
+        except (Unread, struct.error):
+            if len(b) < UE_READ[0]:
+                raise
+            b += fh.read(UE_READ[1])  # tables past the first read
+            head = ue_header(b)
+        names, imports, listed = set(head[1]), head[2], set()
+        near = [i for i, ask in enumerate(asks) if any(
+            x in names or re.sub(r"_\d+$", "", x) in names for x in ask[0])]
+
+        def seen(what, own=False):
+            for i in near:
+                words, fits, _, member = asks[i]
+                if fits(what):
+                    hits[i].add((0, "  %s refers to %s" % (path, ".".join(what)[8:])))
+                elif own and member and what[0] in words:
+                    hits[i].add((1, "  %s names %s on itself: inherited, or its own component or "
+                                    "member" % (path, what[0])))
+                else:
+                    continue
+                listed.add(i)
+        words = {x for i in near for x in asks[i][0]}
+        for k, (_, name) in enumerate(imports):
+            if name in words:
+                seen(ue_path(imports, -k - 1))
+        if near and "MemberName" in names:
+            if os.fstat(fh.fileno()).st_size > UE_READ[2]:
+                raise Unread("over 100 MB")
+            b += fh.read(UE_READ[2])
+            if b[-4:] != UE_MAGIC:  # cut short
+                raise Unread("damaged")
+            for name, owner, own, made in ue_references(b, *head):
+                if name in words:
+                    seen(owner + (name,), own and not owner and not made)
+    return [i for i in near if i not in listed]
+
+
+def ue_blueprints(root, assets, asks, everything):
+    """The `blueprints` lines of `calls`, a list per ask; every asset is counted."""
+    hits, bare, states = [set() for _ in asks], [0] * len(asks), {}
+    for path in assets:
+        state = "read"
+        try:
+            for i in ue_asset(root, path, asks, hits):
+                bare[i] += 1
+        except Unread as exc:
+            state = str(exc)
+        except OSError:
+            state = "cannot be opened"
+        except (struct.error, IndexError, ValueError):
+            state = "damaged"
+        states[state] = states.get(state, 0) + 1
+    count = "blueprint files: %d read" % states.pop("read", 0)
+    for state in ("git-LFS pointer", "not on disk"):
+        n = states.pop(state, 0)
+        if n:
+            count += ", %d %s%s" % (n, state, "s" if state[0] == "g" and n > 1 else "")
+    if states:
+        count += ", %d not readable (%s)" % (sum(states.values()), short_list(sorted(
+            states if len(states) == 1 else ("%d %s" % (n, x) for x, n in states.items()))))
+    found = []
+    for ask, lines, more in zip(asks, hits, bare):
+        keep = [x for _, x in sorted(lines)][:None if everything else CALLS_LIMIT]
+        found.append(["blueprints (%s):" % (
+            "saved references, not calls proven to run" if ask[2] else "no C++ definition found; "
+            "saved references to this project's modules") if keep
+            else "blueprints: no reference found"] + keep)
+        if len(keep) < len(lines):
+            found[-1].append("  … %d more (rerun with --all)" % (len(lines) - len(keep)))
+        found[-1].append(count + ("; the bare name is in %d more" % more if more else ""))
+    return found
+
+
 def cs_attributes(code):
     """The indexes of the attribute names in masked C# code: every one of a `[A(1), N.B]` list,
     over any number of lines. A list stands where a declaration, a parameter or a lambda can
@@ -5497,8 +5631,12 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
     known = set(files)
     texts, unread = {}, links + sum(1 for f in tracked if skipped(f, out_rel)
                                     and not is_map_page(f, out_rel))  # secrets are never read
+    assets = [f for f in files if f.lower().endswith(UE_ASSETS)]  # opened by `ue_asset` only
+    modules = {posixpath.dirname(f): "/Script/" + posixpath.basename(f)[:-len(".Build.cs")]
+               for f in files if f.endswith(".Build.cs")} if assets else {}
+    asked = []  # (where its lines go in `out`, `ue_ask`)
     for path in files:
-        if not is_map_page(path, out_rel):
+        if not is_map_page(path, out_rel) and not path.lower().endswith(UE_ASSETS):
             text = read_text(root, path)
             if text is not None:
                 texts[path] = text.split("\n")
@@ -5579,6 +5717,11 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
             if len(keep) < len(items):
                 capped = True
                 out.append("  … %d more (rerun with --all)" % (len(items) - len(keep)))
+        ask = ue_ask(target, cpp_matches(target, cfiles), found.definitions, modules)
+        if ask:
+            asked.append((len(out), ask))
+            extra = [x.replace("(assets are not read)", "(blueprints: lists saved references)")
+                     for x in extra]
         total = shown = other = 0
         for path in sorted(texts):
             python = path in parsed or path in bad
@@ -5591,7 +5734,7 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
                         not (pattern_only and path in group) and not (cs and path in csfiles):
                     other += hits
         out.append(text_line(found, total, shown, len(failed) + len(found.failed), capped,
-                             unread, other, list(extra) + (
+                             unread + (0 if ask else len(assets)), other, list(extra) + (
                                  [implicit] if implicit and implicit not in extra else []),
                              cpp_only or pattern_only or cs_only))
         out += [note for note in (cpp_stopped_note(cfiles, found.word),
@@ -5601,9 +5744,16 @@ def calls_lines(root, targets, tracked, out_rel, everything=False, links=0):
         out.append("not parsed: " + ", ".join("%s (%s)" % item for item in sorted(failed)))
     if any_cs and not all_cs:
         out.append(CS_COVERAGE)
+    if asked:
+        out.append(UE_COVERAGE)
     out.append(CS_COVERAGE if all_cs else CPP_COVERAGE if targets and all_cpp else
                JS_COVERAGE if targets and all_js else
                PATTERN_COVERAGE if targets and all_pattern else CALLS_COVERAGE)
+    if asked:  # every asset is read once, for all the names
+        out[-1] = out[-1].replace("from Blueprint assets", "from Blueprints beyond those listed")
+        found = ue_blueprints(root, assets, [ask for _, ask in asked], everything)
+        for (at, _), lines in reversed(list(zip(asked, found))):
+            out[at:at] = lines
     return out
 
 
