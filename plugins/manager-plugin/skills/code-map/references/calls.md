@@ -2,9 +2,9 @@
 
 Read by the code-map skill when using `calls`. No hook runs it and it adds nothing to the map.
 
-**`<cmd> calls <name>...`** (`--all`: no cap). Who calls a Python function or method, before
-changing its signature or behaviour (other languages: below). A `<name>` is a function or class name
-(`scan`), or one
+**`<cmd> calls <name>...`** (`--all`: no cap, but for blueprints). Who calls a Python function or
+method, before changing its signature or behaviour (other languages: below). A `<name>` is a
+function or class name (`scan`), or one
 qualified by its module or class (`codemap.scan`, `Box.size`, `pkg.mod.Box.size`); the
 qualifier matches the end of the definition's dotted name (module path, then classes and
 enclosing functions).

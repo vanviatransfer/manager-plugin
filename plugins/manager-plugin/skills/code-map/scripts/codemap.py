@@ -4038,7 +4038,8 @@ def query_ranked(term, budget, info, importers, mentions, vault, unread=()):
 # `calls`: run only when asked; nothing calls it by default. Live: it parses the working tree's
 # Python files with `ast` on every run and writes nothing, so its answer depends on the running
 # Python only for what it prints, never for a page.
-CALLS_LIMIT = 40  # the lines of one section of one name; `--all`: no cap
+CALLS_LIMIT = 40  # the lines of one section of one name; `--all`: `UE_LINES` for
+# the blueprints, else no cap
 CALLS_NAME = re.compile(  # `A::f` is `A.f`; C/C++ destructors and operators last
     r"^(?:[A-Za-z_]\w*(?:\.|::))*(?:[A-Za-z_]\w*|~\s*[A-Za-z_]\w*|"
     r"this\[\]|operator\s*(?:\(\s*\)|\[\s*\]|[-+*/%^&|~!=<>,]+|(?:new|delete)(?:\s*\[\s*\])?|"
@@ -4865,7 +4866,7 @@ def ue_ask(target, matches, defined, modules):
             len(path) == 3 and path[2] in (name, event, plain) and (
                 not owner or path[1] in owners)
             or len(path) == 2 and path[1] in (name, short, event, plain) and not owner)
-    return {name, short, event, plain}, removed, False, False
+    return {name, event, plain} | (set() if owner else {short}), removed, False, False
 
 
 def ue_asset(root, path, asks, hits):
@@ -7122,7 +7123,8 @@ def run_action(argv=None):
                          "N printed characters (default %d), the rest listed as cut"
                          % (CHARS_PER_TOKEN, EXPLORE_BUDGET))
     ap.add_argument("--all", action="store_true",
-                    help="calls: no cap (else %d lines per section of a name)" % CALLS_LIMIT)
+                    help="calls: no cap (else %d lines per section of a name; blueprints: %d "
+                         "with this flag)" % (CALLS_LIMIT, UE_LINES))
     ap.add_argument("--quiet", action="store_true",
                     help="check: print nothing when current, one line otherwise")
     ap.add_argument("--remove", action="store_true", help="rules-hint: remove the block")

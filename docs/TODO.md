@@ -7928,6 +7928,8 @@ the three gaps was seen in a run; the first two come from our own texts.
   a fact stated as the project's.
 - **Later: text search over earlier sessions.** Trigger: runs or retros that needed something from
   an older session and did not find it.
+- Riding along, from the last review of 1.0.92: `calls Owner::Name` of a removed name no longer
+  counts a word that differs by its first letter, and `--help` names the limit of `--all`.
 - Tests: `Release1093Test`. Ceiling, by the exact overflow: session-handoff 9,428 -> 9,501.
 
 ## Rejected
