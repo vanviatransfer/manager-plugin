@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import codemap  # noqa: E402
+from test_cpp import RepoCase, write  # noqa: E402
 
 
 def mask(text):
@@ -236,3 +237,208 @@ class DeclarationTest(unittest.TestCase):
                          ["class Ünit 1-1", "method Ünit.Öffnen 1-1"])
         self.assertEqual(listed(""), [])
         self.assertEqual(listed("@class"), [])
+
+    def test_long_input_is_linear(self):
+        """Any run of tokens, in a head, a tail or a body: the time grows with its length."""
+        shapes = ("namespace \\_1 ", "static $}}", '"""(', "\n#else\n+where ", "delegate ]~",
+                  "operator <(", "x<", "}}\n#else\n", "event $@\"", "$\"{", "$@\"{a:", "# ", "@$",
+                  "'", "//\n", "/*", "class A { ", "namespace A { ", "class A\n#if X\n#else\n",
+                  "#if X\nvoid M()\n#else\n", "void M(int a)\n#if A\n", "a,b=", "[", "(", ")", "}",
+                  "extension ", "where T : ", "int P\n#if A\n#else\n", '"""" """', "=> ", "record ")
+        for shape in shapes:
+            for place in ("class C { public int %s M(int a) { } }", "%s",
+                          "class C { public int M(int a) %s { } }",
+                          "class C { public int M(int a) { %s } }"):
+                t = time.perf_counter()
+                parse(place.replace("%s", shape * (50000 // len(shape))))
+                self.assertLess(time.perf_counter() - t, 2.0, (shape, place))
+
+
+ORDERS = (
+    "using System;\n"                                        # 1
+    "namespace Shop.Core;\n"                                 # 2
+    "public interface IStock { int Count(string name); }\n"  # 3
+    "[Serializable]\n"                                       # 4
+    "public partial class Orders : IStock\n"                 # 5
+    "{\n"                                                    # 6
+    "    private int place; // Place is a comment\n"         # 7
+    "    public Orders(int first) { place = first; }\n"      # 8
+    "    /// <summary>Places one.</summary>\n"               # 9
+    "    [Mark(\"Place\")]\n"                                # 10
+    "    public int Place(Order order)\n"                    # 11
+    "    {\n"                                                # 12
+    "        return 1;\n"                                    # 13
+    "    }\n"                                                # 14
+    "    public class Line { }\n"                            # 15
+    "    class Plain { }\n"                                  # 16
+    "    private class Secret { public class Deep { } }\n"   # 17
+    "}\n"                                                    # 18
+    "public class MarkAttribute : Attribute { }\n"           # 19
+    "public record Order(int Id);\n")                        # 20
+
+
+class CommandsTest(RepoCase):
+    """What `query`, `explore`, `calls`, `changed`, `impact` and the page say about C#."""
+
+    files = {
+        "src/Shop.csproj": "<Project/>\n",
+        "src/Orders.cs": ORDERS,
+        "src/Orders.More.cs": "namespace Shop.Core;\npartial class Orders { int Count() => 1; }\n",
+        "src/Use.cs":
+            "class Use {\n  [Mark(\"x\")]\n  void Run(Orders orders) {\n"
+            "    var o = new Orders(1); // Orders\n    var p = new Shop.Core.Orders(2);\n"
+            "    orders.Place(new Order(1));\n    Place<int>(1);\n    F(nameof(Orders.Place));\n"
+            "    Func<int> f = orders.Place;\n    Log($\"Place {Place(2)}\");\n  }\n"
+            "  void Place<T>(T a) { }\n}\n",
+        "src/Lone.cs": "class Lone { }\n",
+        "src/Nested.cs": "static class Host { public class OnlyHere { } }\n",
+        "src/NestedUser.cs": "class User { OnlyHere x; }\n",
+        "src/Many.cs": "class A1 { public class In { } }\nenum A2 { }\nenum A3 { }\nenum A4 { }\n"
+                       "enum A5 { }\nenum A6 { }\nclass A7 { }\n",
+        "src/Form.Designer.cs": "class APlace { }\n",
+        "src/obj/Gen.cs": "class Generated { }\n", "src/bin/Gen.cs": "class Generated { }\n",
+        "tools/bin/Tool.cs": "class Tool { }\n",
+        "app/store.py": "def Place():\n    pass\n\n\nPlace()\n",
+        "app/store.cpp": "void Place() { }\n",
+    }
+
+    def test_query(self):
+        self.assertEqual(self.run_ok("query", "Place"), (
+            "defined:\n  app/store.cpp:1 Place (function)\n  app/store.py:1 Place\n"
+            "  src/Orders.cs:11 Orders.Place (method)\n  src/Use.cs:12 Use.Place (method)\n"
+            "  src/Form.Designer.cs:1 APlace (class)\npaths: none\n"))
+        out = self.run_ok("query", "orders")  # a member by its own name, exact ones and types first
+        self.assertEqual(out[:out.index("paths:")], (
+            "defined:\n  src/Orders.More.cs:2 Orders (class)\n  src/Orders.cs:5 Orders (class)\n"
+            "  src/Orders.cs:8 Orders.Orders (constructor)\n"))
+        self.assertIn("  src/Orders.cs (imports not parsed for C#; impact lists files naming its "
+                      "types)\n", out)
+        self.assertIn("defined:\n  src/Orders.cs:11 Orders.Place (method)\npaths:",
+                      self.run_ok("query", "orders.place"))
+        self.assertIn("  src/Orders.cs:17 Orders.Secret.Deep (class)\n", self.run_ok("query", "deep"))
+        self.assertTrue(self.run_ok("query", "order", "--budget", "40").startswith(
+            "defined:\n  src/Orders.cs:20 Order (record)\n"))
+        none = ("C#: fields other than const, enum members, positional record parameters, locals, "
+                "local functions and top-level statements are not listed; grep for them\n")
+        for budget in ((), ("--budget", "500")):
+            self.assertEqual(self.run_ok("query", "zzz", *budget),
+                             "defined: none\npaths: none\n" + none)
+
+    def test_explore(self):
+        out = self.run_ok("explore", "Orders.Place")
+        self.assertIn("src/Orders.cs:10-14 method Orders.Place\n10\t    [Mark(\"Place\")]\n", out)
+        self.assertIn("callers: not resolved for C#; grep -n -w Place\n", out)
+        out = self.run_ok("explore", "Orders")  # every part of a partial type
+        self.assertIn("explore Orders: 2 definitions in 2 files\nsrc/Orders.More.cs:2-2 class ", out)
+        self.assertIn("src/Orders.cs:4-18 class Orders\n", out)
+        self.assertIn("explore Shop.Core.Orders: 2 definitions",
+                      self.run_ok("explore", "Shop.Core.Orders"))
+        out = self.run_ok("explore", "Orders", "--budget", "560")
+        self.assertIn("  10-14 method Orders.Place\n", out)
+        out = self.run_ok("explore", "Plac")
+        self.assertIn("C#, C/C++: only mapped symbols searched", out)
+        self.assertIn("  src/Orders.cs:11 Orders.Place\n", out)
+        write(self.root, "src/Lone.cs", "class Lone {\n  void Run() { }\n")
+        self.assertIn("(end approximate: braces do not balance in this file)",
+                      self.run_ok("explore", "Lone.Run"))
+
+    def test_calls(self):
+        out = self.run_ok("calls", "Place")  # also defined in Python and in C++
+        self.assertTrue(out.startswith(
+            "calls Place\ndefinitions:\n  app/store.cpp:1 Place (C++ function)\n"
+            "  app/store.py:1 Place\n  src/Orders.cs:11 Orders.Place (C# method)\n"
+            "  src/Use.cs:12 Use.Place (C# method)\ncallers: not resolved for C#; grep -n -w Place\n"
+            "callers:\n  app/store.py:5 in (module level)\npossible:\n  src/Use.cs:6 member call\n"
+            "  src/Use.cs:7 call\n  src/Use.cs:8 nameof\n  src/Use.cs:9 reference\n"
+            "  src/Use.cs:10 call\ntext: "), out)
+        self.assertIn(codemap.CS_COVERAGE, out)
+        self.assertIn(codemap.CALLS_COVERAGE, out)
+        out = self.run_ok("calls", "Orders")
+        self.assertIn("callers: not resolved for C#; grep -n -w Orders\npossible:\n"
+                      "  src/Orders.cs:8 other definition\n  src/Use.cs:3 reference\n"
+                      "  src/Use.cs:4 new\n  src/Use.cs:5 new\n  src/Use.cs:8 nameof\ntext: ", out)
+        self.assertTrue(out.endswith(codemap.CS_COVERAGE + "\n"), out)
+        self.assertNotIn(codemap.CALLS_COVERAGE, out)
+        self.assertIn("possible:\n  src/Orders.cs:10 attribute\n  src/Use.cs:2 attribute\n",
+                      self.run_ok("calls", "MarkAttribute"))
+        out = self.run_ok("calls", "nowhere", "Log")  # not defined here: its uses
+        self.assertIn("calls nowhere\ndefinitions: none found\ncallers: none found\n", out)
+        self.assertIn("calls Log\ndefinitions: none found\ncallers: not resolved for C#; "
+                      "grep -n -w Log\npossible:\n  src/Use.cs:10 call\n", out)
+
+    def test_kinds(self):
+        for line, kind in (("[X]", "attribute"), ("[A, X(1)] void M()", "attribute"),
+                           ("void M([X] int a)", "attribute"), ("[A][X]", "attribute"),
+                           ("a[X]", "reference"), ("[A(typeof(X))]", "reference"),
+                           ("new X()", "new"), ("F(new N.M.X { })", "new"), ("renew X()", "call"),
+                           ("new Y().X()", "member call"), ("a?.X<int>()", "member call"),
+                           ("X<int> a", "reference"), ("nameof( A.X )", "nameof"),
+                           ("F(nameof(A), X)", "reference")):
+            at = re.search(r"\bX\b", line)
+            self.assertEqual(codemap.cs_kind(line, at.start(), at.end()), kind, line)
+
+    def test_changed(self):
+        self.git("commit", "-qm", "one")
+
+        def change(path, old, new):
+            text = self.files[path]
+            self.assertIn(old, text)
+            write(self.root, path, text.replace(old, new))
+        change("src/Orders.cs", "return 1;", "return 2;")
+        change("src/Use.cs", "F(nameof(Orders.Place));", "F(0);")
+        change("src/Lone.cs", "class Lone { }", "class Lone {\n\n  void Run() { }\n}")
+        change("src/Many.cs", "class A7 { }", "class A8 { int x; }")
+        self.git("commit", "-qam", "two")
+        text = self.files["src/Orders.cs"]
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        none = "  imported by: not resolved for C#\n"
+        self.assertEqual(out, (
+            "changed: 4 files\nM src/Lone.cs\n  definitions: Lone, Lone.Run (new)\n" + none
+            + "M src/Many.cs\n  definitions: A8 (new), A7 (removed)\n" + none
+            + "M src/Orders.cs\n  definitions: Orders.Place\n" + none
+            + "M src/Use.cs\n  definitions: Use.Run\n" + none))
+        write(self.root, "src/Orders.cs", text.replace("place;", "place, more;").replace(
+            "return 1;", "return 2;").replace("Places one", "Places two").replace("using System;",
+                                                                                  "using S;"))
+        self.git("commit", "-qam", "three")
+        self.assertIn("  definitions: (module level), Orders, Orders.Place\n",
+                      self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD"))
+        write(self.root, "src/Orders.cs", text.replace("return 1;", "{ return 3;"))  # unbalanced
+        self.git("commit", "-qam", "four")
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        self.assertIn("  definitions: (module level), Orders\n", out)
+
+    def test_impact(self):
+        out = self.run_ok("impact", "src/Orders.cs", "src/Lone.cs", "src/Nested.cs")
+        head = "  imports: not parsed for C#; referenced: is by name only\n"
+        self.assertEqual(out[out.index("\n") + 1:], (
+            "src/Lone.cs\n" + head
+            + "  no other C# file names its types (not proof of none)\n"
+            "src/Nested.cs\n" + head + "  referenced: Host.OnlyHere: src/NestedUser.cs\n"
+            "src/Orders.cs\n" + head + "  referenced: Orders: src/Orders.More.cs, src/Use.cs\n"
+            "  referenced: Order: src/Use.cs\n"))
+
+    def test_page(self):
+        self.run_ok("build")
+        with open(os.path.join(self.root, "docs", "code-map.md"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertEqual(page.count(
+            "\nC#: file dependencies are not resolved (a using names a namespace, not a file); "
+            "impact <path> lists files naming its types.\n"), 1)
+        self.assertIn("\nNot scanned: `.cs` files in `obj/` and `bin/` beside a `.csproj` "
+                      "(2 tracked files).\n", page)
+        self.assertIn("- `src/Orders.cs` — IStock, Orders, MarkAttribute, Order, Orders.Line, "
+                      "Orders.Plain\n", page)
+        self.assertIn("- `src/Many.cs` — A1, A2, A3, A4, A5, A6 (+2 more)\n", page)
+        self.assertIn("- `tools/bin/Tool.cs` — Tool\n", page)
+        self.assertNotIn("Generated", page.split("\n", 6)[-1])
+        self.assertNotIn("Most imported", page)
+
+    def test_no_csharp_says_nothing_of_it(self):
+        info = {"a.py": {"lang": "Python", "symbols": [], "deps": []}}
+        self.assertEqual(codemap.cs_section(info, 0, "files"), [])
+        self.assertEqual(codemap.query_unread(["a.py"], info, []), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
