@@ -2409,9 +2409,11 @@ def cpp_sections(info, unreal, vendored=(0, [])):
                          % ("/`, `".join(UE_GENERATED) + "/", unreal["excluded"], counted))
         if vendored[0]:
             lines.append(vendored_line(vendored))
-        lines.append("Binary assets (`.uasset`, `.umap`: %d %s) are never read: "
-                     "Blueprint and level references to C++ are not seen."
-                     % (unreal["assets"], counted))
+        lines.append("Binary assets (`.uasset`, `.umap`: %d %s) are %s" % (
+            unreal["assets"], counted,
+            "not read for this map: `calls <name>` lists the Blueprints and levels whose saved "
+            "references name that C++ name." if unreal["assets"] else
+            "never read: Blueprint and level references to C++ are not seen."))
     elif vendored[0]:
         lines += ["", vendored_line(vendored)]
     return lines
@@ -3456,14 +3458,26 @@ def definitions(path, data, makers=None, cs=None):
     return dict(found, **{name: "".join(texts) for name, texts in parts.items()})
 
 
-def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
+UE_NOTE = re.compile(r" \([^;]*\bdelegate[;)]|[^;]*; (?:%s)\b" % "|".join(UE_TAGGED))
+UE_POINTER = ("Blueprint references are not read here: run calls <name> for a changed Unreal "
+              "name")
+
+
+def ue_visible(data):
+    """Whether a file of the map has a C++ name that Blueprints can refer to: one with a
+    reflection tag, or a delegate."""
+    return data["lang"] in C_LANGS and any(map(UE_NOTE.match, data.get("notes", {}).values()))
+
+
+def changed_lines(root, diff, head, info, importers, mentions, out_rel, links, assets=False):
     """The lines `changed` prints, before the cap: per file of `diff`, the `diff_entries` of
     `git diff base...head` (map pages left out), its status and path, then what there is of: the
     top-level definitions whose text differs between the two commits (first MODULE_LEVEL, when
     the text above them differs), the files that import it (a deleted file: `scan` was given
     its path), its tests (they import it, or a source file gives them its name), the vault
     lines that mention it and the other skills that cite it (`links`: a SkillLinks). Files that
-    may hold secrets are never read."""
+    may hold secrets are never read. `assets`: Unreal assets are tracked; then a second line says
+    that they are not read, when a file has names they can refer to or lost a C/C++ name."""
     def parsed(path):
         ext = posixpath.splitext(path)[1].lower()
         return (ext in (".py", ".cs") or ext in PATTERN_KEY or ext in C_EXT) \
@@ -3483,6 +3497,7 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
         lines.append("note: HEAD is not %s; importers, tests and vault pages are the working "
                      "tree's" % head)
     makers = cpp_makers(d.get("makers", {}) for d in info.values())
+    pointer = any(path in info and ue_visible(info[path]) for _, path, _, _ in entries)
     for status, path, old, new in entries:
         lines.append("%s %s" % (status, path))
         cs = path.lower().endswith(".cs")
@@ -3498,7 +3513,9 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
         names = [MODULE_LEVEL] if None not in above and above[0] != above[1] else []
         names += [name + ("" if name in before else new_mark) for name in after
                   if after[name] != before.get(name)]
-        names += [name + gone_mark for name in before if name not in after]
+        gone = [name + gone_mark for name in before if name not in after]
+        names += gone
+        pointer = pointer or bool(gone) and path.lower().endswith(C_EXT)
         users = importers.get(path, [])
         stem, ext = posixpath.splitext(posixpath.basename(path).lower())
         named = tests.get(stem, []) if ext in LANG and not is_test(path) else []
@@ -3520,6 +3537,8 @@ def changed_lines(root, diff, head, info, importers, mentions, out_rel, links):
         cited = skills_of(links, path)
         if cited:
             lines.append("  skills: " + cited)
+    if assets and pointer:
+        lines.insert(1, UE_POINTER)
     return lines
 
 
@@ -3762,14 +3781,14 @@ def mark_guess(info, user, path):
     return user + (GUESSED if path in info[user].get("guessed", ()) else "")
 
 
-def impact_lines(root, targets, depth, info, importers, out_rel):
+def impact_lines(root, targets, depth, info, importers, out_rel, assets=False):
     """The lines `impact` prints: per target file the map knows, its importers (import-based,
     each file once: direct, then each further level up to `depth`), the tests among them and
     those of its language family named after it (`test_<name>` ...), and per top-level
     definition the other source files of its language family whose text (Python: outside
     strings and comments) holds its name as a whole word, importers first (name-based: anything
     else of the same name counts too). Targets the map doesn't parse are named on one line at the
-    end. `main` cuts it at MAX_CHANGED_LINES."""
+    end. `assets`: as for `changed_lines`. `main` cuts it at MAX_CHANGED_LINES."""
     paths = sorted(set(targets))
     known = [p for p in paths if p in info]
     tests_by_stem = {}
@@ -3796,6 +3815,8 @@ def impact_lines(root, targets, depth, info, importers, out_rel):
     lines = ["impact: %d source file%s (imported by, depth, tests: import-based; tests by name, "
              "referenced: name-based, may include false matches)"
              % (len(known), "" if len(known) == 1 else "s")]
+    if assets and any(ue_visible(info[p]) for p in known):
+        lines.append(UE_POINTER)
     for path in known:
         lines.append(path)
         found, seen, doubt = set(), {path}, set()  # doubt: reached only through a guess
@@ -4704,7 +4725,8 @@ def ue_name(names, index, number):
 
 
 def ue_header(b):
-    """(UE5 version, names, imports [(outer, name)], where the import table ends)."""
+    """(UE5 version, names, imports [(outer, name index, name number)], where the import table
+    ends). No import's name is built here: in a damaged file many may share one long name."""
     o = 4
 
     def ints(n=1):
@@ -4716,7 +4738,7 @@ def ue_header(b):
         nonlocal o
         n = ints()[0]
         o += n if n >= 0 else -2 * n
-        if not -2048 <= n <= 4096 or o > len(b):
+        if not -1024 <= n <= 1024 or o > len(b):  # the longest name Unreal has
             raise Unread("damaged")
         return (b[o - n:o].decode("latin-1") if n >= 0 else
                 b[o + 2 * n:o].decode("utf-16-le", "replace")).rstrip("\0")
@@ -4754,19 +4776,20 @@ def ue_header(b):
         ints()  # two hashes
     size, imports = 40 if v5 >= 1003 else 36, []
     for at in range(table(many, start, size), start + many * size, size):
-        outer, index, number = struct.unpack_from("<3i", b, at + 16)
-        if outer < -many:
+        entry = struct.unpack_from("<3i", b, at + 16)
+        if entry[0] < -many or not 0 <= entry[1] < count:
             raise Unread("damaged")
-        imports.append((outer, ue_name(names, index, number)))
+        imports.append(entry)
     return v5, names, imports, start + many * size
 
 
-def ue_path(imports, index):
-    """("/Script/Module", "Class", "Member") of a negative package index."""
+def ue_path(names, imports, index):
+    """("/Script/Module", "Class", "Member") of a negative package index; a longer path (a
+    damaged file's outers may form a ring) is cut to its last four names, which fit nothing."""
     parts = ()
-    while index < 0 and len(parts) < 20:  # a damaged file's outers may form a ring
-        index, name = imports[-index - 1]
-        parts = (name,) + parts
+    while index < 0 and len(parts) < 4:
+        index, *name = imports[-index - 1]
+        parts = (ue_name(names, *name),) + parts
     return parts
 
 
@@ -4789,7 +4812,8 @@ def ue_references(b, v5, names, imports, start):
             index = struct.unpack_from("<i", b, k + head)[0]
             if index < -len(imports):
                 raise Unread("damaged")
-            owner = ue_path(imports, index) if index < 0 else ("(this asset)",) if index else ()
+            owner = (ue_path(names, imports, index) if index < 0 else
+                     ("(this asset)",) if index else ())
         made = b.startswith(guid, end)
         yield name, owner, b.startswith(own, end + (65 + extra if made else 0)), made
         j = b.find(member, end)
@@ -4847,17 +4871,18 @@ def ue_asset(root, path, asks, hits):
     if not os.path.isfile(full):
         raise Unread("not on disk")
     with open(full, "rb") as fh:
+        size = os.fstat(fh.fileno()).st_size  # `read` allocates what it is asked for
         b = fh.read(UE_READ[0])
         if len(b) < 1024 and b.startswith(UE_LFS):
             raise Unread("git-LFS pointer")
         try:
             head = ue_header(b)
-        except (Unread, struct.error):
-            if len(b) < UE_READ[0]:
+        except (Unread, struct.error) as exc:
+            if size <= len(b) or isinstance(exc, Unread) and str(exc) != "damaged":
                 raise
-            b += fh.read(UE_READ[1])  # tables past the first read
+            b += fh.read(min(size, UE_READ[1]))  # tables past the first read
             head = ue_header(b)
-        names, imports, listed = set(head[1]), head[2], set()
+        names, imports, listed, lines = set(head[1]), head[2], set(), set()
         near = [i for i, ask in enumerate(asks) if any(
             x in names or re.sub(r"_\d+$", "", x) in names for x in ask[0])]
 
@@ -4865,21 +4890,26 @@ def ue_asset(root, path, asks, hits):
             for i in near:
                 words, fits, _, member = asks[i]
                 if fits(what):
-                    hits[i].add((0, "  %s refers to %s" % (path, ".".join(what)[8:])))
+                    line = (0, "  %s refers to %s" % (path, ".".join(what)[8:]))
                 elif own and member and what[0] in words:
-                    hits[i].add((1, "  %s names %s on itself: inherited, or its own component or "
-                                    "member" % (path, what[0])))
+                    line = (1, "  %s names %s on itself: inherited, or its own component or "
+                               "member" % (path, what[0]))
                 else:
                     continue
+                hits[i].add(line)
                 listed.add(i)
+                lines.add(line)
+                if len(lines) > 1000:  # a name in that many classes: a made-up file
+                    raise Unread("damaged")
         words = {x for i in near for x in asks[i][0]}
-        for k, (_, name) in enumerate(imports):
-            if name in words:
-                seen(ue_path(imports, -k - 1))
+        for k, (_, index, number) in enumerate(imports):
+            if ue_name(head[1], index, number) in words:
+                seen(ue_path(head[1], imports, -k - 1))
         if near and "MemberName" in names:
-            if os.fstat(fh.fileno()).st_size > UE_READ[2]:
+            if size > UE_READ[2]:
                 raise Unread("over 100 MB")
-            b += fh.read(UE_READ[2])
+            fh.seek(0)
+            b = fh.read(size)
             if b[-4:] != UE_MAGIC:  # cut short
                 raise Unread("damaged")
             for name, owner, own, made in ue_references(b, *head):
@@ -7211,6 +7241,7 @@ def run_action(argv=None):
     existing = set(generated_pages(root, out_rel))
     vault = scan_vault(root, vault_dir, files, planned | existing | {out_rel})
     mentions = vault["mentions"] if vault else {}
+    assets = any(path.lower().endswith(UE_ASSETS) for path in files)
 
     if args.action == "query":
         if len(args.terms) != 1:
@@ -7289,7 +7320,7 @@ def run_action(argv=None):
                         and not rel.startswith(os.pardir + os.sep):
                     targets[n] = rel
         targets = [strip_dot_slash(posixpath.normpath(x.replace("\\", "/"))) for x in targets]
-        lines = impact_lines(root, targets, args.depth, info, importers, out_rel)
+        lines = impact_lines(root, targets, args.depth, info, importers, out_rel, assets)
         cut = lines[MAX_CHANGED_LINES - 1:]
         if len(cut) > 1:
             lines[MAX_CHANGED_LINES - 1:] = ["(cut: %d more lines, with %d more files)" % (
@@ -7302,7 +7333,8 @@ def run_action(argv=None):
         links = SkillLinks(root, without_submodules(tracked, index), out_rel,
                            [path for status, path, old, _ in diff if status == "D" and old])
         try:
-            lines = changed_lines(root, diff, revs[1], info, importers, mentions, out_rel, links)
+            lines = changed_lines(root, diff, revs[1], info, importers, mentions, out_rel, links,
+                                  assets)
         except (OSError, subprocess.CalledProcessError, ValueError, IndexError):
             ap.error("cannot diff %s...%s" % revs)
         cut = lines[MAX_CHANGED_LINES - 1:]
