@@ -7882,8 +7882,8 @@ Each item in its smallest form.
 ### 212. Unreal Blueprints that refer to a C++ name (1.0.92)
 
 - `calls <name>` lists the tracked `.uasset` and `.umap` files whose saved references name that C++
-  name: the header's import table and the member references of Blueprint nodes. Asked only for a name
-  with a reflection tag, a delegate, or a name no file defines any more (renamed or removed).
+  name: the header's import table and the member references of Blueprint nodes. Asked only for a
+  name with a reflection tag, a delegate, or a name no file defines any more (renamed or removed).
   Settled in a consult and one reconcile.
 - **References, never proven calls**, and none found is no proof that a name has no use: about a
   third of the function names in the measured assets' name tables had no proven reference. They are
