@@ -1937,7 +1937,7 @@ class CsFile(CppFile):
         """The index to go on from after the CS_ELSE before i: when a declaration began before its
         `#if` and ended in an earlier branch, this branch holds another rest of it, not a new one
         (`int P => #if A 1; #else 2; #endif`)."""
-        text, (opened, end) = self.text, self.branches[i - 1]
+        text, (opened, end) = self.text, self.branches.get(i - 1, (0, 0))  # a stray \x01: none
         k = bisect.bisect_left(self.begun, opened) - 1
         first = self.skip_space(i)
         if k < 0 or first >= end or self.read[k][0] <= opened:

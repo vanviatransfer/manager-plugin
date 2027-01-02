@@ -260,6 +260,10 @@ class DeclarationTest(unittest.TestCase):
                 "method A.Last %d-%d" % (n, n), "class End %d-%d" % (n + 2, n + 2)]
             self.assertEqual((listed(text), parse(text).partial), (want, ""), member)
 
+    def test_a_stray_mark_character(self):
+        self.assertEqual(listed("class A {\n\x01\n  void M() { }\n}\n\x01"),
+                         ["class A 1-4", "method A.M 3-3"])
+
     def test_rare_words_and_formats(self):
         text = 'class A {\n  string S() {\n    return $"{x:0\\"} by {x:0\\"}";\n  }\n}'
         self.assertEqual(listed(text), ["class A 1-5", "method A.S 2-4"])

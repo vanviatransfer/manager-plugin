@@ -18,13 +18,22 @@ right, standard library only: no compiler, nothing is built, run or downloaded.
   top-level statements. Grep for those.
 
 A range runs from the first attribute line to the closing brace or `;` (an `[assembly: ...]` or
-`[module: ...]` attribute is in none). It is exact when the file's braces balance; else `explore`
-says `(end approximate: braces do not balance in this file)`. A body that never closes, or more than
-64 open scopes, ends the scan.
+`[module: ...]` attribute is in none). It is exact when the file's braces balance (but see `#if`); else
+`explore` says `(end approximate: braces do not balance in this file)`. A body that never closes,
+or more than 64 open scopes, ends the scan.
 
 `#if`: every branch is read, except `#if false` ones. When the braces then don't balance, only the
 first branch of each `#if` is read. A member with a body or value per branch is one
 member, up to the end of its last one. `@class` is the name `class`, in the code and as a term.
+
+Two limits that no output line reports:
+- A head cut by an `#if`. When a branch ends in the middle of a head or value and the next branch
+  starts another one (`int P => #else int P => 1; int[] q = #endif [...];`), or when an `#if`
+  stands inside a head (after `where T :` or `) :`, between type and name, among the parameters),
+  that member can be missing, cut short or named wrongly. Each branch's head then starts at its own line,
+  without the attributes above the `#if`. Before you rely on a range or a `defined: none` in a file
+  with such an `#if`, read the file there.
+- C# up to version 14 is read. A `union` or `closed` type of C# 15 is missing, with its members.
 
 ## When a file was not read whole
 
