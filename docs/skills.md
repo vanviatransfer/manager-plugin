@@ -95,6 +95,9 @@ A Claude Code plugin with twelve skills:
     to read. Live, writes nothing; the implementer brief points to it.
   - **C, C++ and Unreal Engine.** Line-pattern symbols with `UCLASS`/`UFUNCTION` tags, resolved
     `#include "..."`s, `.Build.cs` module dependencies; `calls` lists text occurrences only.
+    Since 1.0.92 it also lists the Unreal Blueprints and levels whose saved references name a
+    tagged C++ name, a delegate or a name that is gone: references, never proven calls. It counts
+    the files it could not read; `impact` and `changed` only point to it.
     Since 1.0.88 also the functions that the project's own macros make (`UNIT_TEST(name) {`),
     Unreal gameplay tags and automation test names (by their quoted text too), and, as a last
     resort, the include folders of `.vcxproj` files; an importer that rests on a guessed folder

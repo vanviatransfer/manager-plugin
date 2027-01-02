@@ -85,8 +85,11 @@ kind-tagged by its text: `call`, `member call` (after `.` or `->`), `qualified c
 after `decorated`: `C/C++ not resolved: overloads, templates, macros, virtual dispatch, function
 pointers and delegates`; how many lines in `#if 0` blocks were not listed; `bound to a delegate or
 timer at <k> places (called through it)`; and, for a `UFUNCTION`, `may be called by reflection or
-from Blueprints (assets are not read)`. Engine code and other projects outside the repository are
-never seen; when every name is defined only in C/C++, the `coverage:` line describes C/C++
+from Blueprints (assets are not read)`. With Unreal assets tracked, a name that Blueprints can use
+(a reflection tag, a delegate) or that no file defines gets a section before `text:`, `blueprints
+(saved references, not calls proven to run):`, each line an asset and the name it refers to, then
+`blueprint files:` with the files read and not read; what it covers and misses: `cpp.md`. Engine
+code and other projects outside the repository are never seen; when every name is defined only in C/C++, the `coverage:` line describes C/C++
 (nothing resolved).
 
 **C#** (`csharp.md`), also when Python or C/C++ defines the name: `definitions:` adds each type and
