@@ -7834,7 +7834,8 @@ Each item in its smallest form.
 - **Known limits:** the check compares two end states, so a path that only a middle commit of a
   rebase adds is not seen; nor is a name that git prints in quotes (one with `"`, `\` or a tab).
 - **Not tried** in a live agent run.
-- Tests: `Release1091Test`. Ceiling: session-handoff 9,272 -> 9,428, the exact overflow after cuts.
+- Tests: `Release1091Test`. Ceilings, by the exact overflow: session-handoff 9,272 -> 9,428 after
+  cuts, `brief-parallel.md` 3,971 -> 4,029.
 
 ## Rejected
 

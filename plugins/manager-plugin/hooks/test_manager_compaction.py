@@ -655,8 +655,10 @@ class SizeCeilingTest(unittest.TestCase):
         handoff.
         1.0.72: lowered (parallel.md 8304 -> 8288, parallel-settings.md 5811 -> 5808): the wave's
         plan-only PR became the open one, whose rules are in plan-only-pr.md.
-        1.0.73: parallel.md lowered (8288 -> 8262); how a row is written stands in run-record.md."""
-        for name, chars in (("parallel.md", 8262), ("brief-parallel.md", 3971),
+        1.0.73: parallel.md lowered (8288 -> 8262); how a row is written stands in run-record.md.
+        1.0.91: brief-parallel.md raised by the exact overflow (3971 -> 4029) of the pointer to the
+        ignored-files check; the sentences around it are pinned."""
+        for name, chars in (("parallel.md", 8262), ("brief-parallel.md", 4029),
                             ("parallel-settings.md", 5808), ("../../paralel/SKILL.md", 1314)):
             self.assertLessEqual(len(read(os.path.join(REFS, name))), chars, name)
 
