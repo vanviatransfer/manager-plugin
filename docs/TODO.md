@@ -7803,7 +7803,47 @@ Each item in its smallest form.
 - **Known limit:** the guess was checked on one solution only.
 - Tests: `MakerMacroTest`, `ProjectFoldersTest`, `UnrealTextsTest`, `Release1088Test`.
 
-### 210. Ignored local files, users looked up, local-only work in handoffs (1.0.91)
+### 210. C# types and members with exact ranges (1.0.89)
+
+- C# was read by one line pattern: types only, no end line, text in strings and comments counted.
+  A consult settled two releases: members first (this one), file dependencies only on a measured
+  condition (below).
+- **Parser**: strings, comments and preprocessor lines are blanked in one pass from left to right,
+  then the declarations are walked once, bodies jumped over. No pattern can read the same text in
+  two ways. Every `#if` branch is read; when the braces then don't balance, the first ones only.
+- **Commands**: `query`, `explore`, `changed` and `calls` know `Type.Member`; `impact` lists the
+  files naming a type in code. Every output says what is not resolved. Ranges of a `partial` type,
+  nested types and an extension block's members have their owner. `obj/` and `bin/` beside a
+  `.csproj` are skipped and counted.
+- **Measured** against the compiler's own syntax tree, on five public C# projects (3,306 files;
+  three for tuning, two judged once, all alike): 4,962 types and 26,950 members, none missed, none
+  wrong; 31,912 ranges, all exact; no scan stopped. 8 to 12 MB/s on one core. In a repository
+  without `.cs` files the output is byte-identical.
+- **After the first review**: every command says it when a C# scan it rests on stopped, did not
+  balance or read only the first `#if` branches; before, `defined: none` could hide it. Every
+  command, not only the parser, is linear in a file's size (`changed` took 38 seconds on 80 KB:
+  comments above a line with many members). Assembly attributes are in no type's range; `calls`
+  finds an attribute anywhere in its list.
+- **Two faults of 1.0.88 and before**: a C++ class head with many attributes took time that doubled
+  with each one; a `#define TEST()` without parameters counted as one parameter and dropped the
+  maker macro of that name. Both fixed; over 8,708 C and C++ files no symbol changed.
+- **Not built: file dependencies (release B).** Its rule: file F uses file D when D declares a
+  type T (not nested) in namespace N, and F's blanked code has the whole word T as `N.T`, or
+  alone (not after `.`, not before `=` or a named argument's `:`, not as a declared name) where N is
+  F's namespace, one around it, or named by a `using`, a `global using` or a `<Using Include>` of
+  F's project (the nearest `.csproj` upward); aliases and `using static` resolve to their type.
+  Exactly one namespace that F sees must declare T, else `ambiguous: <k>` and no edge. A `using`
+  alone is never an edge. Shown as `used by (type name):`, one level; never among importers, in
+  "Most imported" or with `--depth`.
+- **Condition to build it, both**: (1) this release is within its limits and a real C# project uses
+  the map, or the owner asks; (2) a prototype on two projects not used for tuning reaches 95%
+  precision and 90% recall on file pairs, and is at least 10 points more precise than today's
+  `referenced:` lines. Otherwise those lines stay, and this is moved to Rejected with the numbers.
+- **Known limit:** `referenced:` shows six files a name, then a count: a widely used type's reach
+  needs a grep.
+- Tests: `test_csharp.py`, `ClassHeadTest`, `MakerMacroTest`, `Release1089Test`.
+
+### 211. Ignored local files, users looked up, local-only work in handoffs (1.0.91)
 
 - Ideas only, from ponytail (DietrichGebert/ponytail) and Pitcrew (atsolute), settled in two
   consults with one reconcile each. None of the three rules rests on a loss in our own runs, and no
