@@ -9,14 +9,18 @@
   (parallel commands, one result fed into the next, only the needed output returned).
 - Why it may matter here: fewer round trips and less intermediate tool output in context, the
   same goal as the code map and the restricted agents.
-- Why not now: [claimed] experimental and may change or be removed in any release; not available
-  in the Desktop app, the VS Code panel, cloud sessions or `-p`; no published token or latency
-  figures. [claimed] Each tool call inside a script still goes through permission rules and
-  PreToolUse hooks; [not measured] whether this plugin's hooks (general-purpose block, search
-  nudge, commit check) fire inside a Code Mode script.
-- Revisit when it leaves experimental or reaches the Desktop app. First step then: one CLI
-  session, no manager run, a small task, and check that the plugin's hooks still fire; then
-  measure context use against the same task without it.
+- Why not now: experimental, and may change or be removed in any release. The docs
+  (code.claude.com/docs/en/code-mode, read on 2027-01-02) still name only an interactive terminal
+  session and rule out the Desktop app, the VS Code panel and cloud sessions. Public issues show it
+  running in the Desktop app's Code tab for some accounts since December 2026
+  (anthropics/claude-code 118853, 119429, 120678), without the built-in browser tools. No token or
+  latency figures found.
+- Hooks: the docs say that `PreToolUse` hooks apply to calls inside a script under the tool's usual
+  name. [not measured] Whether this plugin's hooks (general-purpose block, search nudge, commit
+  check) work there.
+- Revisit when it leaves experimental or the docs list the Desktop app as supported. First step
+  then: one session, no manager run, a small task, and check that the plugin's hooks still fire;
+  then measure context use against the same task without it.
 - Then also check that `stop_jobs.py` knows the script tool's own start wordings ("continues as
   background task <id>", "in the background as <id>", "It went on as <id>"; read from the 2.1.352
   binary, not seen in a run), and whether the `fallback` agent, which has only a deny list, should
@@ -680,6 +684,9 @@ says it was not the first time. A yes there approves a text the owner has not se
 - Since 1.0.71 there are five parts, with Not in scope (what the user ruled out), and a brief check's
   answers go into the brief before step 7 runs again. Found by reading, not in a run.
 - Shown to fail if, after the fix, a run still asks step 7's question without the five parts in chat.
+- Since 1.0.95 a brief with a Prompt shows the path, the whole Prompt, each `(default)` line and
+  Open instead; the Prompt holds the goals, Decided and Not in scope. It fails if one of these is
+  missing.
 - living-plan step 4 (the plan's summary, then the approval) and second-opinion step 5 (the
   positions, then the choice) have the same gap only when the session asks through the question
   tool; their texts don't name it there. Trigger: one of them asks through the tool and the text
@@ -7953,6 +7960,31 @@ reconcile. Nothing new was added; none of the gaps was seen in a run.
 - Tests: `Release1094Test`; `test_removed_names_as_typed` covers a delegate inside a class. Ceiling,
   by the exact overflow: session-handoff 9,501 -> 9,675.
 
+### 215. think-first ends in a better prompt; a "deeper, not bigger" look (1.0.95)
+
+- **Why.** The owner said that the skill's main purpose is to improve their prompt, and sent an
+  article by Felix Rieseberg ("How to be more ambitious", 2026-10-13) with a four-question prompt.
+  Until now the skill ended in a brief, and a typed start skipped the upgrades. Ideas only.
+- **Step 5** names what a top professional would add, the rawest material, the methods and an
+  outside check. What only sharpens the result is a stated default, marked `(default)`; the rest is
+  picked.
+- **The brief ends in a Prompt** to copy, shown whole in chat. Not for living-plan, a finished plan
+  or a request with no task behind it. "promptumu geliştir" now starts the skill.
+- **Done checks** name something other than the user's or the session's judgement where possible.
+- **living-plan** does the same look for a new or rebuilt plan when the request is clear; its
+  question joins the first batch.
+- **researcher**: short, broad web queries first, then narrow; the primary source before a
+  retelling.
+- **Evidence.** In a simulated study (arXiv 2503.16789) rewritten prompts mostly won, but about 19%
+  of the best model's answers got worse and 21% of the checked rewrites kept the intent only in
+  part. The article gives no numbers for its prompt.
+- **Not taken:** "unreasonable goals" (they clash with observable done checks), a crew of roles
+  (Rejected: persona agents), range, and altitude beyond step 3's "why".
+- **Not tried** in any real session. In the next three typed runs look at whether an upgrade is
+  picked and whether a default is taken back. Undo step 5's look if all three pick "none".
+- Tests: `Release1095Test` and the changed pins; the 1.0.94 version pin is relaxed. No ceiling
+  raised.
+
 ## Rejected
 
 Ideas considered and not adopted, one or two lines each, with the source. A new idea that matches
@@ -8025,3 +8057,14 @@ under Done; this section stays last.
   database and models, and its default, once a token is set, sends session text to its cloud; no one
   reviews what it stores. In the one independent coding test found (arXiv 2610.27524, 150 tasks, one
   run each) it solved two tasks more than plain text search. Three ideas were taken (entry 213).
+- RTK (rtk-ai/rtk, 2027-01-02): two independent tests show no general saving, and open Windows
+  issues report wrong results without a warning. Later: say that a capped list is not complete, once
+  a retro finds a wrong conclusion drawn from one.
+- SpannerCG (cloudspannerecosystem/spannercg, 2027-01-02): a CodeGraph fork for teams with a shared
+  database. Later: the call path between two names, once recorded runs chain three or more `calls`
+  or `explore` commands for one flow in at least three sessions.
+- TokenEconomizer (microsoft/TokenEconomizer, 2027-01-02): its tool pruning does not protect
+  `SendMessage`, and its loop guard raised false alarms in the desktop app. Later: denying unused
+  built-in tools by hand, once `/context` shows them above about 10k tokens. A loop rule inside an
+  agent is not taken: 13 of 4,797 agents had a failure streak; reopen if a retro names one that lost
+  real work to a loop.

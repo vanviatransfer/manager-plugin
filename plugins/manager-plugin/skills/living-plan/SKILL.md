@@ -25,7 +25,11 @@ session already confirmed for the request stands in for it; neither when the own
 grilled) and build on its result: its brief and the owner's answers count as this step's first
 round, so the rounds below ask only what is still open (the trap question too, unless its answers
 cover it); after the owner's stop only think-first's closing question is left before step 4: ask and
-offer nothing else; what is open goes there, as defaults or open decisions.
+offer nothing else; what is open goes there, as defaults or open decisions. When its triage ends it
+at once and the plan is new or rebuilt (never for an update in place), still go through **Deeper,
+not bigger** of its step 5, after the grounding below: its defaults are listed in step 4's summary,
+its upgrades are one question of the first batch. What is picked goes into scope, a check into
+Acceptance, a method nobody has verified into `Notes: research:`.
 
 Ground yourself first, cheaply:
 - Read the project rules (`CLAUDE.md` and `AGENTS.md` at any depth (vendored dirs aside),

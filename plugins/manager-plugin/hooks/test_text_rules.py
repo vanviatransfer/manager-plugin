@@ -3902,8 +3902,8 @@ class Release1014Test(unittest.TestCase):
         think = self.read("plugins", "manager-plugin", "skills", "think-first", "SKILL.md")
         for words in ("Look too, read-only and starting nothing, at what the task needs to run "
                       "(services, data, logins).", "and what is unchecked or the user must "
-                      "provide or do.", "Show in chat the brief's path, the goals with their "
-                      "done checks, Decided, Not in scope and Open;", "Check it first: step 8.",
+                      "provide or do.", "without a Prompt: the path, the goals with their "
+                      "done checks, Decided, Not in scope and Open.", "Check it first: step 8.",
                       "What step 7's \"check it first\" runs:"):
             self.assertIn(words, think)
         self.assertNotIn("For a large brief, offer once", think)
@@ -7676,9 +7676,10 @@ class Release1070Test(unittest.TestCase):
     def test_think_first_shows_the_brief_with_its_question(self):
         think = self.read(SKILLS, "think-first", "SKILL.md")
         self.pinned((
-            "Show in chat the brief's path, the goals with their done checks, Decided, Not in scope "
-            "and Open; in full, not a summary (on a phone the file can't be opened). End that same message with "
-            "one last question, as numbered text (a bare yes means the first), never through "
+            "Show in chat the brief's path, the **Prompt** in one code block, each `(default)` line "
+            "and Open; without a Prompt: the path, the goals with their done checks, Decided, Not in "
+            "scope and Open. All in full, not a summary (on a phone the file can't be opened). End "
+            "that same message with one last question, as numbered text (a bare yes means the first), never through "
             "`AskUserQuestion` (it can hide the text before it): commit and start / check it first "
             "/ change something / add context;",),
             think[think.index("## 7. Commit"):think.index("## 8. ")])
@@ -8253,13 +8254,13 @@ class Release1078Test(unittest.TestCase):
 
     def test_description(self):
         self.pinned(("description: Use when the user asks to be grilled (\"beni sorgula\") on an "
-                     "idea or plan (start now), or for open-ended work they cannot fully state "
-                     "(a vague goal, a fuzzy feature, \"help me figure out what I want\"); offer "
-                     "it once, in one line. Never for clear requests,",), self.part("---", "# Think first"))
+                     "idea or plan, or to improve their prompt (\"promptumu geliştir\") "
+                     "(start now), or for open-ended work they cannot fully state (a vague goal, "
+                     "a fuzzy feature); offer it once, in one line. Never for clear requests,",), self.part("---", "# Think first"))
 
     def test_asked_for_goes_on_before_the_clear_request_stops(self):
         self.pinned(("sort it: - **Asked for** (\"grill me\", \"beni sorgula\", \"planımı "
-                     "sorgula\", or the user typed this skill's name to start it; an idea or a "
+                     "sorgula\", \"promptumu geliştir\", or the user typed this skill's name to start it; an idea or a "
                      "finished plan; a yes to this skill's offer is not this): go on, even "
                      "when it is clear. Question what a plan assumes, "
                      "leaves out or contradicts; do not edit it. Say they can stop any time. A "
@@ -8268,7 +8269,7 @@ class Release1078Test(unittest.TestCase):
 
     def test_rounds(self):
         self.pinned((
-            "At most 2 rounds. A hard-to-reverse",
+            "At most 2 rounds. Stop early when nothing that matters is open. A hard-to-reverse",
             "ask again. The rest of this step holds only when asked for (step 1). No round limit: "
             "rounds go on until nothing that matters is open or the user says stop; state obvious "
             "defaults, don't ask them. Before the next round, look up facts the answers raised and "
@@ -8283,13 +8284,11 @@ class Release1078Test(unittest.TestCase):
             self.part("## 4. ", "## 5. "))
 
     def test_approaches_end_and_limits(self):
-        self.pinned(("Asked for: skip the upgrades, and the approaches unless that is open. In one "
-                     "call:",), self.part("## 5. ", "## 6. "))
-        self.pinned(("Asked for, with no task to start: the first choice is \"this is right\" in "
+        self.pinned(("Asked for: put the upgrades in step 4's first round, so later rounds can "
+                     "follow them up, and skip the approaches unless that is open. In one call:",), self.part("## 5. ", "## 6. "))
+        self.pinned(("Asked for, with no task to start here: the first choice is \"this is right\" in "
                      "place of \"commit and start\", and starts nothing.",), self.part("## 7. ", "## 8. "))
-        self.pinned(("- At most 2 option rounds plus step 5 and step 7, unless asked for; stop "
-                     "early when nothing that matters is open. - Unless asked for, never for a "
-                     "clear request, a small task or a lookup. An offer is one line a yes accepts, "
+        self.pinned(("## Limits - An offer is one line a yes accepts, "
                      "never made twice for the same request. Never during a manager run.",),
                     self.part("## Limits", "- If the brief still holds"))
 
@@ -9116,10 +9115,7 @@ class Release1094Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.94")
-        self.pinned(('<img alt="version 1.0.94" '
-                     'src="https://img.shields.io/badge/version-1.0.94-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1095Test
         todo = self.read("docs", "TODO.md")
         entry = "### 214. Last corrections of 1.0.87 to 1.0.93 (1.0.94)"
         self.pinned((entry,), todo)
@@ -9143,6 +9139,78 @@ class Release1094Test(unittest.TestCase):
         self.pinned(("`may be called by reflection or from Blueprints (assets are not read)`, or "
                      "`(blueprints: lists saved references)` at its end when they were.",),
                     self.read(SKILLS, "code-map", "references", "calls.md"))
+
+
+class Release1095Test(unittest.TestCase):
+    """1.0.95: think-first ends in a better prompt and looks for what is deeper, not bigger. The
+    description, the triage line, the rounds and the limits are pinned in Release1078Test, step 7's
+    first sentences in Release1070Test."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def part(self, start, end):
+        text = self.read(SKILLS, "think-first", "SKILL.md")
+        return text[text.index(start):text.index(end)]
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.95")
+        self.pinned(('<img alt="version 1.0.95" '
+                     'src="https://img.shields.io/badge/version-1.0.95-blue">',
+                     "a short brief you confirm and a better prompt you can copy,"),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 215. think-first ends in a better prompt; a \"deeper, not bigger\" look "
+                 "(1.0.95)")
+        self.pinned((entry,), todo)
+        self.assertLess(todo.index("### 214. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+        self.pinned(("Since 1.0.95 it also looks for what would make the result deeper, not "
+                     "bigger",), self.read("docs", "skills.md"))
+
+    def test_deeper_not_bigger(self):
+        self.pinned((
+            "**Deeper, not bigger.** For this task, name: (1) what a top professional in its field "
+            "would do that was not asked; (2) the rawest material they would start from, not a "
+            "digest; (3) their methods and tools, never a persona; (4) what, other than the user's "
+            "or your judgement, would show the result is right. Drop what changes nothing or cannot "
+            "be done here. A point that only sharpens the same result is a stated default; one that "
+            "adds scope, cost, time or access, or that the user might well refuse, is an upgrade to "
+            "pick. On a finished plan every point is a question, never a default. Asked for:",
+            "up to 3 upgrades from those points (each with its effort and risk), plus \"none\", as "
+            "one multi-select question. Scope grows only by what the user picks;"),
+            self.part("## 5. ", "## 6. "))
+
+    def test_the_brief_ends_in_a_prompt(self):
+        brief = self.part("## 6. ", "## 7. ")
+        prompt = ("- **Prompt:** the request rewritten from the parts above, to work when pasted "
+                  "alone into another session: the goal and why, what to start from, the methods, "
+                  "then Goals, Decided, Not in scope and Open's defaults in full. Nothing the brief "
+                  "does not hold, no reference to this chat, no code fence. Leave it out for "
+                  "living-plan, for a finished plan and when no task is behind the request.")
+        self.pinned(("Step 5's stated defaults go here too, each marked `(default)`.",
+                     "exact expected result), shown where possible by something other than the "
+                     "user's or your judgement (a test, a measurement, a reference); where nothing "
+                     "can, say whose judgement decides.", prompt), brief)
+        self.assertLess(brief.index("- **Open:**"), brief.index(prompt))
+        self.pinned(("show that field and ask again. A Prompt it touches is rewritten and shown "
+                     "whole.",), self.part("## 7. ", "## 8. "))
+
+    def test_living_plan_looks_deeper_on_a_clear_request(self):
+        text = self.read(SKILLS, "living-plan", "SKILL.md")
+        rule = ("When its triage ends it at once and the plan is new or rebuilt (never for an "
+                "update in place), still go through **Deeper, not bigger** of its step 5, after the "
+                "grounding below: its defaults are listed in step 4's summary, its upgrades are one "
+                "question of the first batch. What is picked goes into scope, a check into "
+                "Acceptance, a method nobody has verified into `Notes: research:`.")
+        self.pinned((rule,), text)
+        self.assertLess(text.index(rule), text.index("Ground yourself first, cheaply:"))
+
+    def test_the_researcher_starts_broad_and_prefers_the_source(self):
+        self.pinned(("- On the web, start with short, broad queries, then narrow. Prefer the "
+                     "primary source to an article that retells it; when you could not open it, "
+                     "say so.",), self.read(AGENTS, "researcher.md"))
 
 
 if __name__ == "__main__":

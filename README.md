@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.94" src="https://img.shields.io/badge/version-1.0.94-blue"></a>
+  <a href="plugins/manager-plugin/.claude-plugin/plugin.json"><img alt="version 1.0.95" src="https://img.shields.io/badge/version-1.0.95-blue"></a>
   <a href="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/vanviatransfer/manager-plugin/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-green"></a>
   <a href="https://github.com/anthropics/claude-code"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-d97757"></a>
@@ -58,7 +58,7 @@
 | `second-opinion` | A blind consult, offered or run as a step of another skill, before a costly or hard-to-reverse decision. |
 | `final-check` | Before finished work is called done, a fresh agent compares your request and the reports with what exists; a second one tries out finished instructions. |
 | `session-handoff` | Writes a handoff note and a ready prompt for a new session. |
-| `think-first` | Turns a request you can't fully state into a short brief you confirm, before the work starts. Asked to, it questions you on an idea or a finished plan. |
+| `think-first` | Turns a request you can't fully state into a short brief you confirm and a better prompt you can copy, before the work starts. Asked to, it questions you on an idea or a finished plan. |
 | `project-audit` | Audits a project's rules, skills and saved memory when you type it: measures, checks what is behind the plugin, runs `/doctor prompt-audit`, one blind consult, a report, then a reviewed PR with what both sides agree on and corrected memory notes (`report only`: no changes). Part of it can cost money; it asks first. |
 | `paralel` | Runs the plan in parallel phases when you type it: a number sets the agents, `kapat` turns it off, the settings are saved per project on your machine. |
 | Agents | `implementer`, `reviewer`, `worker` and `researcher` agents to delegate to instead of `general-purpose`, plus a lean `fallback`. |
