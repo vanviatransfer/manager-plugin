@@ -250,3 +250,28 @@ machine, not defaults:
   database or one shared stack is not such a resource: it keeps one agent at a time.
 
 These limit only what runs at the same time. Tests are never reduced.
+
+## Settings and removal
+
+Each is an environment variable, set in your shell profile or in `env` of a Claude Code settings
+file.
+
+| Variable | Default | Effect | Page |
+|---|---|---|---|
+| `MANAGER_SHORT_CODE` | on | `off` leaves out the short-code line at session start | [how it works](how-manager-works.md) |
+| `MANAGER_RESUME_NUDGE` | on | `off` stops the one-time block of a message that would resume an agent at a high cost | [how it works](how-manager-works.md) |
+| `MANAGER_POLL_HINT` | on | `off` stops the one-time block of a command that waits by polling | [how it works](how-manager-works.md) |
+| `MANAGER_RETRO` | not set: the flag file decides, off without it | `on` or `off` overrides the flag file of the run records | [learning from runs](learning-from-runs.md) |
+| `MANAGER_CONTEXT_BUDGET` | not set: 100,000 tokens above the run's start or last compaction | a whole number of tokens: the context size at which the manager suggests `/compact` | [how it works](how-manager-works.md) |
+| `MANAGER_PYTHON` | not set: `python3`, `python`, `py -3` | the absolute path of the Python that the hooks try first | [learning from runs](learning-from-runs.md) |
+
+In a project, `"search_nudge": false` in `.codemap.json` turns off the block of the first broad
+search ([skills](skills.md)).
+
+Before you uninstall, in each project: `codemap.py uninstall-hook`, `codemap.py rules-hint --remove`
+and `skilltrain.py rules-hint <repo root> --remove`; commit the changed rules files. A commit hook
+left behind keeps working, and can stop a commit, while a version of the plugin is still in Claude
+Code's cache (also after the uninstall); after that it only warns. These stay until you delete them:
+`~/.claude/manager-runs/`, `~/.claude/project-audits/`, `~/.claude/handoffs/`, the retro flag
+`manager-plugin/retro` and the parallel settings `manager-plugin/parallel/` in the Claude config
+folder, and each project's map, vault and `.codemap.json`.

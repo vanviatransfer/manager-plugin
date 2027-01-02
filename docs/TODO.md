@@ -7491,8 +7491,8 @@ Each item in its smallest form.
   as a blocker of its own (it is rare, and each blocker costs a fix round and a fresh review).
 - **Undo it** if a review blocker traces to a check, test or error path left out to save code; look
   for that at each retro.
-- **Not tried** in any session: whether the rules shorten code here, and the new line in a live
-  session.
+- **Not tried** in any session: whether the rules shorten code here. The line was seen to arrive
+  (one transcript, 2027-01-02); its effect is still unmeasured.
 - Tests: `test_short_code.py`, `Release1077Test` (mutation-checked); the 1.0.76 version pin is
   relaxed. No ceiling raised.
 
@@ -7842,6 +7842,43 @@ Each item in its smallest form.
 - **Known limit:** `referenced:` shows six files a name, then a count: a widely used type's reach
   needs a grep.
 - Tests: `test_csharp.py`, `ClassHeadTest`, `MakerMacroTest`, `Release1089Test`.
+
+### 211. Ignored local files, users looked up, local-only work in handoffs (1.0.91)
+
+- Ideas only, from ponytail (DietrichGebert/ponytail) and Pitcrew (atsolute), settled in two
+  consults with one reconcile each. None of the three rules rests on a loss in our own runs, and no
+  run of ours has lost a file this way; the first loss is silent and cannot be undone.
+- **Ignored local files**: git replaces an ignored file that the incoming commits track, without a
+  word. `--no-overwrite-ignore` stops only a checkout or a fast-forward: a real merge ignores it and
+  `git rebase` has no such option (git 2.47.1, tried). So every `git checkout -B` in the briefs
+  and each `git switch --detach` of the shared checkout carries the flag, and `brief-integration.md`
+  has a check before each merge or rebase. It also names a file where the incoming commits bring a
+  folder.
+- **Worker** (`agents/worker.md`): looks up the users of a function or setting before it changes or
+  removes it. This reopens entry 129, which kept the rule out of that file: in ponytail's trials
+  (`benchmarks/results/2026-06-22-issue-245-217-comprehension.md`) the callers were handled in 6 of
+  6 runs with such a rule, 1 of 6 without (Sonnet 4.6, Opus 4.8); on Haiku no gain, and a later test
+  on Opus 5.5 was 5 of 5 either way. The implementer has the same rule.
+- **Handoff**: names stashes, an unfinished merge or rebase and commits on no remote. In
+  Pitcrew's trials such work was written down in 3 of 6, 2 of 4 and 1 of 4 runs even with a skill.
+- **Documentation**: how to set up a before/after measurement; "Settings and removal" in usage.md;
+  a subagent that compacts can get the short-code line (entry 197 corrected).
+- **Not taken**, each with its trigger:
+  - a check of a worktree's ignored files before it is removed: local data enters one only as a
+    copy, and agents delete only what they created. Trigger: one file lost this way;
+  - a rule that a list or count given as complete names its search: one case, caught by the consult.
+    Trigger: a second incomplete list;
+  - a rule that a `delete` lean note names the search that found no use: there it means "the task
+    doesn't need it", and it never blocks. Trigger: one live piece of code removed because of one;
+  - a line asking for one small check with new logic. Trigger: three or more cases of testable logic
+    without one in the measured projects, or one real fault such a check would have caught.
+- **Known limits:** the check compares two end states, so a path that only a middle commit of a
+  rebase adds is not seen; nor is a name that git prints in quotes (one with `"`, `\` or a tab), nor
+  an ignored link whose target is gone. It also stops for a file that the branch itself stopped
+  tracking: a merge keeps that one only if the default branch left it unchanged.
+- **Not tried** in a live agent run.
+- Tests: `Release1091Test`. Ceilings, by the exact overflow: session-handoff 9,272 -> 9,428 after
+  cuts, `brief-parallel.md` 3,971 -> 4,029.
 
 ## Rejected
 

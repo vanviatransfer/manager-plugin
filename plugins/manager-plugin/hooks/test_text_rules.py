@@ -1113,7 +1113,9 @@ class Release0966Test(unittest.TestCase):
         # sentence on a skipped restart was cut (8355 -> 8945, the measured new length).
         # raised (1.0.81) by the exact overflow of the shortened notes and the files attached with
         # the handoff (8945 -> 9272).
-        self.assertLessEqual(len(self.raw), 9272)
+        # raised (1.0.91) by the exact overflow of the work that exists only on this computer, after
+        # cuts nearby (9272 -> 9428).
+        self.assertLessEqual(len(self.raw), 9428)
 
     def test_updates_plugins_and_never_uninstalls(self):
         for needle in ("Never uninstall anything.",
@@ -8858,10 +8860,7 @@ class Release1089Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.89")
-        self.pinned(('<img alt="version 1.0.89" '
-                     'src="https://img.shields.io/badge/version-1.0.89-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1091Test
         todo = self.read("docs", "TODO.md")
         entry = "### 210. C# types and members with exact ranges (1.0.89)"
         self.pinned((entry, "- **Not built: file dependencies (release B).**",
@@ -8876,6 +8875,144 @@ class Release1089Test(unittest.TestCase):
                      "definitions and possible uses, never callers",
                      "It is by name only: another type of the same name counts too"),
                     self.read(SKILLS, "code-map", "references", "csharp.md"))
+
+
+class Release1091Test(unittest.TestCase):
+    """1.0.91: ignored local files survive a checkout, merge or rebase; the worker looks up users;
+    the handoff names work that exists only on this computer; the settings table."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+    refs = os.path.join(SKILLS, "manager", "references")
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.91")
+        self.pinned(('<img alt="version 1.0.91" '
+                     'src="https://img.shields.io/badge/version-1.0.91-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = ("### 211. Ignored local files, users looked up, local-only work in "
+                 "handoffs (1.0.91)")
+        self.pinned((entry, "This reopens entry 129, which kept the rule out of that file",
+                     "no run of ours has lost a file this way"), todo)
+        self.assertLess(todo.index("### 210. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_ignored_files_texts(self):
+        self.pinned(("lacks the Base SHA or git refuses its checkout.",
+                     "**Ignored files.** Git silently replaces an ignored local file (an `.env`) "
+                     "that the incoming commits track; `--no-overwrite-ignore` stops only a "
+                     "checkout or a fast-forward. So before any merge or rebase here (also "
+                     "`--no-commit`), from the repo root:",
+                     "It prints what would be lost. Build output or a cache → go on, name it under "
+                     "Risks; anything else → leave it, `BLOCKED` with the path; a `fatal:` line "
+                     "→ `BLOCKED` too. A refused checkout: the same for each path git names, but "
+                     "first delete the build output, cache or identical file."),
+                    self.read(self.refs, "brief-integration.md"))
+        self.pinned(("`git checkout --no-overwrite-ignore -B <branch> origin/<branch>`; if it "
+                     "lacks the base SHA", "Else from `<base-sha>`. Refused → "
+                     "`brief-integration.md`.", "unless in scope;"),
+                    self.read(self.refs, "implementer-brief.md"))
+        self.pinned(("after `brief-integration.md`'s **Ignored files** check, `git merge --no-ff "
+                     "--no-commit <default-head>`;",), self.read(self.refs, "brief-parallel.md"))
+        self.pinned(("`git checkout --no-overwrite-ignore -B <branch> origin/<default>`, then",
+                     "`git checkout --no-overwrite-ignore -B <branch> origin/<branch>`, then "
+                     "`brief-integration.md`'s **Ignored files** check, then `git merge "
+                     "origin/<default>` and push normally",
+                     "Git refuses, or the check prints a path → report it; don't move the file."),
+                    self.read(self.refs, "github-backends.md"))
+
+    def test_every_checkout_that_resets_a_branch_has_the_flag(self):
+        seen = 0
+        for name in sorted(os.listdir(self.refs)):
+            for args in re.findall(r"git checkout ([^`]*)", self.read(self.refs, name)):
+                if "-B" in args.split():
+                    seen += 1
+                    self.assertIn("--no-overwrite-ignore", args.split(), name)
+        self.assertEqual(seen, 3)
+        for name in ("final-report.md", "review-round.md"):  # the shared checkout
+            self.assertEqual(re.findall(r"`git switch ([^`]*)--detach ", self.read(
+                self.refs, name)), ["--no-overwrite-ignore "], name)
+
+    @unittest.skipUnless(shutil.which("git") and shutil.which("sh"), "needs git and sh")
+    def test_the_ignored_files_command(self):
+        with open(os.path.join(self.refs, "brief-integration.md"), encoding="utf-8") as fh:
+            block = re.search(r"^```\n(git .*?)^```$", fh.read(), re.S | re.M).group(1)
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+
+        def git(*args):
+            subprocess.run(["git", *args], cwd=tmp, check=True, capture_output=True)
+
+        def write(name, data):
+            path = os.path.join(tmp, *name.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as fh:
+                fh.write(data)
+
+        lost = [".env", "sec ret.txt", "ş.txt", "was-folder", "was-file"]
+        incoming = [".env", "sec ret.txt", "ş.txt", "was-folder", "was-file/in.txt",
+                    "absent.txt", "same.txt", "build/new.txt", "plain.txt"]
+        git("init", "-q")
+        for key, value in (("user.name", "t"), ("user.email", "t@example.com"),
+                           ("core.autocrlf", "true"), ("commit.gpgsign", "false")):
+            git("config", key, value)
+        write(".gitignore", "\n".join([".env", "sec ret.txt", "ş.txt", "was-folder", "was-file",
+                                       "absent.txt", "same.txt", "build/", ""]).encode("utf-8"))
+        git("add", ".gitignore")
+        git("commit", "-q", "-m", "base")
+        git("branch", "work")
+        git("checkout", "-q", "-b", "incoming")
+        for name in incoming:
+            write(name, b"incoming\n")
+        git("add", "-f", "--", *incoming)
+        git("commit", "-q", "-m", "incoming")
+        git("checkout", "-q", "work")
+        write("own.txt", b"own\n")
+        git("add", "own.txt")
+        git("commit", "-q", "-m", "own")  # diverged: a real merge, no fast-forward
+        for name in (".env", "sec ret.txt", "ş.txt", "was-folder/kept.txt", "was-file",
+                     "build/old.txt"):
+            write(name, b"local\n")
+        write("same.txt", b"incoming\r\n")  # identical once git has read its line ends
+
+        p = subprocess.run(["sh", "-c", block.replace("<default-head>", "incoming")], cwd=tmp,
+                           capture_output=True)
+        self.assertEqual(p.stderr.decode("utf-8", "replace"), "")
+        printed = p.stdout.decode("utf-8").splitlines()
+        if "ş.txt" not in os.listdir(tmp):  # the file system stores another Unicode form
+            lost.remove("ş.txt")
+            printed = [name for name in printed if not name.endswith(".txt") or name.isascii()]
+            with self.subTest("ş.txt"):
+                self.skipTest("the file system stores this name in another Unicode form")
+        self.assertEqual(sorted(printed), sorted(lost))
+
+    def test_worker_looks_up_users(self):
+        self.pinned(("to save lines. Before you change or remove a function or setting, find its "
+                     "users (`codemap.py calls`, then grep; tests, config and names in strings "
+                     "too) and keep them working. Fix a fault its callers share in that function; "
+                     "outside the task, report it.",), self.read(AGENTS, "worker.md"))
+
+    def test_handoff_names_local_only_work(self):
+        self.pinned(("uncommitted changes, stashes, an unfinished merge or rebase, commits on no "
+                     "remote (`git log HEAD --branches --not --remotes --simplify-by-decoration "
+                     "--format='%h %D'`; skip branches whose PR merged), in flight;",),
+                    self.read(SKILLS, "session-handoff", "SKILL.md"))
+
+    def test_settings_table_names_every_variable(self):
+        found = set()
+        for folder, _, names in os.walk(os.path.join(SKILLS, "..")):
+            for name in names:
+                if not name.startswith("test_") and not name.endswith(".pyc"):
+                    with open(os.path.join(folder, name), encoding="utf-8",
+                              errors="replace") as fh:
+                        found |= set(re.findall(r"\bMANAGER_[A-Z_]+\b", fh.read()))
+        with open(os.path.join(SKILLS, "..", "..", "..", "docs", "usage.md"),
+                  encoding="utf-8") as fh:
+            section = fh.read().split("\n## ")[-1]
+        self.assertTrue(section.startswith("Settings and removal\n"))
+        self.assertEqual(set(re.findall(r"^\| `(\w+)` \|", section, re.M)), found)
 
 
 if __name__ == "__main__":

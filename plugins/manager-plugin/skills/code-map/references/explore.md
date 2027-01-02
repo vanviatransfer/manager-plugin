@@ -57,7 +57,8 @@ Ranges:
   BlueprintCallable]`) and, for a definition, `(declared <path>:<line>)`; a class's members add
   where an out-of-class definition is (`(defined <path>:a-b)`).
 - **C#** (`csharp.md`): from the first attribute line to the closing brace or `;`, exact when the
-  file's braces balance, else approximate as above. Every part of a `partial` type is printed.
+  file's braces balance (but see `#if` there), else approximate as above. Every part of a `partial`
+  type is printed.
 
 A definition larger than the budget left:
 - a class: its signature lines (from its first line, its own decorators included, to the line
@@ -131,8 +132,9 @@ qualify the name or raise --budget`): never silent. With nothing cut, neither li
 
 ## Limits
 
-- Python ranges are exact for the working tree as the running Python parses it, C and C++ ranges
-  when the file's braces balance; other ranges are approximate and marked so.
+- Python ranges are exact for the working tree as the running Python parses it, C, C++ and C#
+  ranges when the file's braces balance (C#: but see `#if` in `csharp.md`); other ranges are
+  approximate and marked so.
 - Callers are resolved for Python only (C and C++: text occurrences via `calls`), with every
   limit of `calls` (`calls.md`); for the rest, and before changing a signature, grep.
 - Control characters other than a tab print as `?`.

@@ -136,7 +136,10 @@ from the plugin's GitHub operation map, not captured from the real server.
 Before a new always-on hook, nudge or brief rule is measured, write down its expected effect and
 its cost (tokens, turns, latency). Report a null result as a null. Decide which runs count before
 seeing them, and never pool runs after seeing them. A placebo arm (the same run with a neutral
-text of the same length) is recommended, not required. This is not for doc-only changes.
+text of the same length) is recommended, not required. Include one task the rule
+should help and one it could break, and fix the number of runs per arm beforehand. Before paying,
+show that each scorer passes a right solution and fails a wrong one. Keep arm names out of the
+folder names and prompts the model sees. This is not for doc-only changes.
 
 ## Trigger cases (second-opinion)
 

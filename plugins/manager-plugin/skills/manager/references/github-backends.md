@@ -68,14 +68,16 @@ MCP results are facts from GitHub just like `gh` output; a subagent's prose is s
      commits you didn't land.
   2. If the project rules don't forbid force-pushing this branch (the same standard as a rebase
      integration):
-     fetch `<default>` (**Fetching a branch**), `git checkout -B <branch> origin/<default>`, then
-     `git push --force-with-lease=<branch>:<reviewed-sha> origin <branch>`. Always give the explicit
-     expected SHA: a bare `--force-with-lease` after a `git fetch` checks against the just-fetched
-     ref and protects nothing.
-  3. If the project forbids force-pushes or history rewrites, don't reset: `git checkout -B
-     <branch> origin/<branch> && git merge origin/<default>` and push normally (a fast-forward
+     fetch `<default>` (**Fetching a branch**), `git checkout --no-overwrite-ignore -B <branch>
+     origin/<default>`, then `git push --force-with-lease=<branch>:<reviewed-sha> origin
+     <branch>`. Always give the explicit expected SHA: a bare `--force-with-lease` after
+     a `git fetch` checks against the just-fetched ref and protects nothing.
+  3. If the project forbids force-pushes or history rewrites, don't reset: `git checkout
+     --no-overwrite-ignore -B <branch> origin/<branch>`, then `brief-integration.md`'s **Ignored
+     files** check, then `git merge origin/<default>` and push normally (a fast-forward
      when the merge method kept the branch's commits). The next PR then diffs only new work. A
-     merge conflict is not yours to resolve: report it. If the project also forbids merge commits
+     merge conflict is not yours to resolve: report it. Git refuses, or the check prints a path →
+     report it; don't move the file. If the project also forbids merge commits
      on the branch, or merges by rebase (the next PR would replay the old commits), landing
      further phases from this branch is blocked: report it as an environment constraint (owner
      decision); don't look for another way around the rule.
