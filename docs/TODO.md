@@ -7817,8 +7817,13 @@ Each item in its smallest form.
   `.csproj` are skipped and counted.
 - **Measured** against the compiler's own syntax tree, on five public C# projects (3,306 files;
   three for tuning, two judged once, all alike): 4,962 types and 26,950 members, none missed, none
-  wrong; 31,912 ranges, all exact; no scan stopped. 8 to 12 MB/s on one core, linear. In a
-  repository without `.cs` files the output is byte-identical.
+  wrong; 31,912 ranges, all exact; no scan stopped. 8 to 12 MB/s on one core. In a repository
+  without `.cs` files the output is byte-identical.
+- **After the first review**: every command says it when a C# scan it rests on stopped, did not
+  balance or read only the first `#if` branches; before, `defined: none` could hide it. Every
+  command, not only the parser, is linear in a file's size (`changed` took 38 seconds on 80 KB:
+  comments above a line with many members). Assembly attributes are in no type's range; `calls`
+  finds an attribute anywhere in its list.
 - **Two faults of 1.0.88 and before**: a C++ class head with many attributes took time that doubled
   with each one; a `#define TEST()` without parameters counted as one parameter and dropped the
   maker macro of that name. Both fixed; over 8,708 C and C++ files no symbol changed.

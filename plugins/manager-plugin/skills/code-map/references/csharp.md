@@ -17,12 +17,21 @@ right, standard library only: no compiler, nothing is built, run or downloaded.
 - Not listed: other fields, enum members, positional record parameters, locals, local functions,
   top-level statements. Grep for those.
 
-A range runs from the first attribute line to the closing brace or `;`. It is exact when the file's
-braces balance; else `explore` says `(end approximate: braces do not balance in this file)`, and a
-body that never closes ends the scan (`scan stopped at line N`).
+A range runs from the first attribute line to the closing brace or `;` (an `[assembly: ...]` or
+`[module: ...]` attribute is in none). It is exact when the file's braces balance; else `explore`
+says `(end approximate: braces do not balance in this file)`. A body that never closes, or more than
+64 open scopes, ends the scan.
 
 `#if`: every branch is read, except `#if false` ones. When the braces then don't balance, only the
-first branch of each `#if` is read: a symbol in another branch is not listed.
+first branch of each `#if` is read.
+
+## When a file was not read whole
+
+Every command and the page then say so: `C# not read whole: <file> (<why>); definitions may be
+missing, ranges approximate`, with `scan stopped at line N`, `braces do not balance` or `only the
+first branch of each #if read`. `defined: none` is then no proof: grep that file. `query`, `calls`
+and `explore` name the files that hold the name you asked for, `impact` its target, `changed` the
+base or the head version. Without that line, every file concerned was read whole.
 
 ## What the commands say
 
@@ -33,7 +42,7 @@ first branch of each `#if` is read: a symbol in another branch is not listed.
 - `calls`: definitions and possible uses, never callers (`calls.md`).
 - `changed`: the innermost type or member holding each changed line (a comment right above one
   counts for it; `(module level)`: usings and namespaces). When the braces of one version don't
-  balance: the types only, approximate.
+  balance: the types only, approximate, after the line above.
 - The map page lists types: top-level ones first, then nested ones that are not `private` or
   `protected` (`Outer.Inner`), six names a file.
 

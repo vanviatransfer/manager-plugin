@@ -368,15 +368,28 @@ class CommandsTest(RepoCase):
                       "grep -n -w Log\npossible:\n  src/Use.cs:10 call\n", out)
 
     def test_kinds(self):
-        for line, kind in (("[X]", "attribute"), ("[A, X(1)] void M()", "attribute"),
-                           ("void M([X] int a)", "attribute"), ("[A][X]", "attribute"),
-                           ("a[X]", "reference"), ("[A(typeof(X))]", "reference"),
+        for line, kind in (("a[X]", "reference"), ("[A(typeof(X))]", "reference"),
                            ("new X()", "new"), ("F(new N.M.X { })", "new"), ("renew X()", "call"),
                            ("new Y().X()", "member call"), ("a?.X<int>()", "member call"),
                            ("X<int> a", "reference"), ("nameof( A.X )", "nameof"),
                            ("F(nameof(A), X)", "reference")):
             at = re.search(r"\bX\b", line)
             self.assertEqual(codemap.cs_kind(line, at.start(), at.end()), kind, line)
+        for code, count in (
+                ("[X] class C", 1), ("[A, X(1)] void M()", 1), ("void M([X] int a)", 1),
+                ("[A][X] class C", 1), ("[A(1), X] class C", 1),
+                ("[A(a[0], (b, c)),\n X] int P", 1),
+                ("[A(%s), X] int P" % (" " * 900), 1), ("[A(1)]\n[return: N.M.X(2), X] int M()", 2),
+                ("F([X] (a) => a)", 1), ("class C<[X] T>", 1),
+                ("[method: global::N.X] record R", 1),
+                ("a[X]", 0), ("a[0][X]", 0), ("[A(typeof(X), X)] class C", 0), ("F([X, X]);", 0),
+                ("int[] a = [X];", 0), ("new D { [X] = 1, [X] = 2 }", 0), ("[X.A, A(X)] int P", 0),
+                ("new int[X] { 1 }", 0)):
+            marks = codemap.cs_attributes(code)
+            self.assertEqual(sum(m.start() in marks for m in re.finditer(r"\bX\b", code)), count,
+                             code)
+        write(self.root, "src/Nested.cs", "[Obsolete(\"x\"),\n Mark]\nclass P { }\n")
+        self.assertIn("  src/Nested.cs:2 attribute\n", self.run_ok("calls", "MarkAttribute"))
         write(self.root, "src/Lone.cs", "class Lone { void M() {" + " Mark(1);" * 50000 + " } }")
         t = time.perf_counter()
         self.assertIn("  src/Use.cs:2 attribute\n", self.run_ok("calls", "MarkAttribute"))
@@ -439,10 +452,109 @@ class CommandsTest(RepoCase):
         self.assertNotIn("Generated", page.split("\n", 6)[-1])
         self.assertNotIn("Most imported", page)
 
+    def test_a_scan_that_was_not_whole_is_said(self):
+        """Every command that names C# symbols or the files of them, in the same words."""
+        stopped = ("class Broken {\n  void Before() { }\n  void Open() { if (x) {\n"
+                   "  void AfterOpen() { }\n}\nclass Later { void LaterM() { } }\n")
+        branch = ("class Two {\n#if A\n  void M() {\n#else\n  int OnlyElse => 1;\n  void M() { {\n"
+                  "#endif\n  }\n}\n")
+        extra = "class Extra { int Size => 1; } }\n"
+        for name, text in (("Stop", stopped), ("Branch", branch), ("Extra", extra)):
+            write(self.root, "src/%s.cs" % name, text)
+        write(self.root, "src/Deep.cs", "namespace A { " * 70 + "class VeryDeep { }" + " }" * 70)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "one")
+        says = "C# not read whole: %s (%s); definitions may be missing, ranges approximate\n"
+        first = "only the first branch of each #if read"
+        cases = (("Stop", "AfterOpen", "scan stopped at line 3"), ("Branch", "OnlyElse", first),
+                 ("Stop", "LaterM", "scan stopped at line 3"),
+                 ("Extra", "Size", "braces do not balance"),
+                 ("Deep", "VeryDeep", "scan stopped at line 1"))
+        for name, term, why in cases:
+            line = says % ("src/%s.cs" % name, why)
+            for args in (("query", term), ("query", term, "--budget", "400"), ("calls", term),
+                         ("query", "src/" + name)):
+                self.assertIn("\n" + line, self.run_ok(*args), args)
+            self.assertIn(line.strip(), self.run_ok("explore", term))
+            self.assertIn("  " + says % ("this file", why),
+                          self.run_ok("impact", "src/%s.cs" % name))
+        for name, _, _ in cases:
+            write(self.root, "src/%s.cs" % name, "class New { }\n")
+        self.git("commit", "-qam", "two")
+        out = self.run_ok("changed", "--base", "HEAD~1", "--head", "HEAD")
+        for _, _, why in cases:
+            self.assertIn("  " + says % ("base version", why), out)
+        out = self.run_ok("changed", "--base", "HEAD", "--head", "HEAD~1")  # from the base on
+        self.assertNotIn("not read whole", out)
+        for args in (("query", "New"), ("calls", "New"), ("explore", "New"), ("build",),
+                     ("impact", "src/Stop.cs", "src/Use.cs"), ("query", "zzz")):
+            self.assertNotIn("not read whole", self.run_ok(*args))  # every scan is whole again
+        write(self.root, "src/Stop.cs", stopped)
+        self.assertNotIn("not read whole", self.run_ok("query", "Place"))  # a file without it
+        self.run_ok("build")
+        with open(os.path.join(self.root, "docs", "code-map.md"), encoding="utf-8") as fh:
+            self.assertIn("- `src/Stop.cs` — Broken (" + (
+                says % ("this file", "scan stopped at line 3")).strip() + ")\n", fh.read())
+
+    def test_an_assembly_attribute_is_no_part_of_a_type(self):
+        cf = parse("[assembly: X(1)]\n[module: Y] [Z]\nclass C { }\n")
+        self.assertEqual([(s["name"], s["start"], s["end"]) for s in cf.symbols], [("C", 2, 3)])
+        cf = parse("using A;\n[assembly: X]\npublic class C { }\n")
+        self.assertEqual([(s["name"], s["start"], s["end"]) for s in cf.symbols], [("C", 3, 3)])
+
+    def test_owned_lines(self):
+        """A comment belongs to the first symbol of the line under it, a line to the last one."""
+        cf = parse("// c\nclass A { int a() { } }\n\n/* d */\n// e\n[X]\nclass B\n{\n  // f\n"
+                   "  int b();\n\n  // g\n}\n// h\n")
+        self.assertEqual(codemap.cs_owned(cf), {
+            codemap.MODULE_LEVEL: "// h\n", "A": "// c\n", "A.a": "class A { int a() { } }\n",
+            "B": "/* d */\n// e\n[X]\nclass B\n{\n  // g\n}\n", "B.b": "  // f\n  int b();\n"})
+
+    def test_every_command_is_linear(self):
+        """One generated file in shapes that multiply symbols by symbols or by lines: each command
+        in seconds; before, one of them took minutes for most of these."""
+        size = 80000
+        shapes = {
+            "comments above many symbols on a line":
+                "interface A {\n" + "//\n" * (size // 6) + "int a();" * (size // 16) + "\n}\n",
+            "one range for many names":
+                "class A { event X\n" + "a,\n" * (size // 6) + "b;\n}\n",
+            "one name, braces open":
+                "class A { {\n" + "void a() { }\n" * (size // 26) + "\n" * (size // 2) + "}\n",
+            "one name on one line, braces open":
+                "class A { { " + "void a() { } " * (size // 13) + "}\n",
+            "definitions behind comments, braces open":
+                "/**/class a { }\n" * (size // 16) + "class B {\n",
+            "a long name around many": "class " + "B" * (size // 2) + " {" + "void a();" * (
+                size // 18) + "}\n",
+            "a long namespace around many": "namespace " + "A." * (size // 4) + "B {\nclass a { "
+                + "void a();" * (size // 18) + "}}\n",
+            "a long attribute list": "class A { [" + "a(1), " * (size // 6) + "a] void M() { } }\n",
+        }
+        for shape, text in shapes.items():
+            write(self.root, "src/Lone.cs", text)
+            self.git("commit", "-qam", "one")
+            write(self.root, "src/Lone.cs", text + "class New { }\n")
+            self.git("commit", "-qam", "two")
+            for args in (("changed", "--base", "HEAD~1", "--head", "HEAD"), ("query", "a"),
+                         ("explore", "a"), ("calls", "a"), ("calls", "aAttribute"),
+                         ("impact", "src/Lone.cs")):
+                t = time.perf_counter()
+                self.run_ok(*args)
+                self.assertLess(time.perf_counter() - t, 15, (shape, args))
+
+    def test_many_project_folders(self):
+        tracked = ["p%d/x.csproj" % n for n in range(12000)] + [
+            "p%d/%s/a.cs" % (n, d) for n in range(12000) for d in ("obj/Debug", "bin", "src")]
+        t = time.perf_counter()
+        kept, cut = codemap.cs_filter(tracked)
+        self.assertLess(time.perf_counter() - t, 2)
+        self.assertEqual((cut, kept[-1]), (24000, "p11999/src/a.cs"))
+
     def test_no_csharp_says_nothing_of_it(self):
         info = {"a.py": {"lang": "Python", "symbols": [], "deps": []}}
         self.assertEqual(codemap.cs_section(info, 0, "files"), [])
-        self.assertEqual(codemap.query_unread(["a.py"], info, []), [])
+        self.assertEqual(codemap.query_unread(self.root, "x", ["a.py"], info, []), [])
 
 
 if __name__ == "__main__":

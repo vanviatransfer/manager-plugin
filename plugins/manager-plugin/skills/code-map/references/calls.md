@@ -93,9 +93,10 @@ never seen; when every name is defined only in C/C++, the `coverage:` line descr
 member as `path:line Type.Member (C# <kind>)`, `callers:` adds `callers: not resolved for C#; grep
 -n -w <name>`, and `possible:` lists its whole-word occurrences in C# code outside comments and
 strings, tagged by the text around them: `call`, `member call` (after `.`), `new`, `nameof`,
-`attribute` (`[Mark]` counts for `MarkAttribute`), `reference`, `other definition`. A name that no
-file defines lists its C# uses too. The `text:` line adds `C# not resolved: overloads, interfaces,
-extension methods, delegates`, and a `coverage:` line says what C# leaves out.
+`attribute` (anywhere in its list; `[Mark]` counts for `MarkAttribute`), `reference`, `other
+definition`. A name that no file defines lists its C# uses too. The `text:` line adds `C# not
+resolved: overloads, interfaces, extension methods, delegates`, and a `coverage:` line says what C#
+leaves out.
 
 **JavaScript, TypeScript and the other line-pattern languages** (Go, Java, Kotlin, Scala, Rust,
 PHP, Ruby, Swift), for a name with no Python or C/C++ definition (one with such a
