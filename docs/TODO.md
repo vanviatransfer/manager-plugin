@@ -7922,7 +7922,8 @@ the three gaps was seen in a run; the first two come from our own texts.
   still binds no phase.
 - **Decisions are read before the first edit** of the files they govern: the manager's implementers
   run the existing `mentions <files>`, and a record names its files in code spans. Records without
-  such paths stay unseen. Workers and plain sessions do not get the step.
+  such paths, and a root file without a dot (`Makefile`), stay unseen. Workers and plain
+  sessions do not get the step.
 - **A handoff says how each done item was checked**, or `not checked`.
 - **Later: a dependency's facts are not the project's.** Trigger: a vault review or audit finds such
   a fact stated as the project's.
@@ -8001,6 +8002,6 @@ under Done; this section stays last.
 - Comparing the run record with the landed PRs in `record_check.py` (1.0.72): the final report already
   reconciles the record with the review ledger, and step 0 now looks for unmarked landings earlier.
 - Hindsight as a memory for the plugin (hindsightai/hindsight, 2027-01-02): it needs a server, a
-  database, models and a paid LLM, and by default sends session text to its cloud; no one reviews
-  what it stores. In the one independent coding test found (arXiv 2610.27524, 150 tasks, one run
-  each) it solved two tasks more than plain text search. Three ideas were taken (entry 213).
+  database and models, and its default, once a token is set, sends session text to its cloud; no one
+  reviews what it stores. In the one independent coding test found (arXiv 2610.27524, 150 tasks, one
+  run each) it solved two tasks more than plain text search. Three ideas were taken (entry 213).

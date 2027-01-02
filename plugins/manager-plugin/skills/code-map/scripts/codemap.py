@@ -4857,7 +4857,7 @@ def ue_ask(target, matches, defined, modules):
     owner, _, name = target.rpartition(".")
     if defined or not modules or not name.isidentifier():
         return None
-    owner, short = owner.split(".")[-1], ue_bare(name)  # with or without a prefix: both asked
+    owner, short = owner.split(".")[-1], ue_bare(name)  # without an owner: both asked
     owners, event = (owner, ue_bare(owner)), short + "__DelegateSignature"
     plain = name + "__DelegateSignature"
 

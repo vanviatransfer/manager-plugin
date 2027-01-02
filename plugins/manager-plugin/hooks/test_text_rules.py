@@ -9068,7 +9068,8 @@ class Release1093Test(unittest.TestCase):
             "Never deleted, and never rewritten because the code differs (a renamed path is "
             "updated): a later decision gets a new record, and the old one `Superseded by "
             "[[NNNN-<slug>]], <date>` under its title. Name the files the decision governs in code "
-            "spans, by full path, a folder ending in `/`. A decision record binds no phase",
+            "spans, by full path, a folder ending in `/` (a path with a space: its nearest "
+            "folder without one). A decision record binds no phase",
             "correct what changed (a decision record the code departs from: tell the owner "
             "instead)",
             "every fact matches the code at the candidate (a decision record: its source);",

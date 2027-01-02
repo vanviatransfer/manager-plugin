@@ -36,8 +36,8 @@ standing policy and wins over that rule (owner quotes stay verbatim).
   real trade-off. Never deleted, and never rewritten because the code differs (a renamed path is
   updated): a later decision gets a new record, and the old one `Superseded by [[NNNN-<slug>]],
   <date>` under its title. Name the files the decision governs in code spans, by full path, a
-  folder ending in `/`. A decision record binds no phase: work is bound only by the plan's binding
-  decisions.
+  folder ending in `/` (a path with a space: its nearest folder without one). A decision record
+  binds no phase: work is bound only by the plan's binding decisions.
 - Topic pages (architecture, a module, data model, operations, integrations): created only when
   there is something durable to say. A page states facts with a source (a path, or `path:symbol`)
   and ends with one `Verified:` line that dates its facts: `Verified: <date>, <short SHA of the
