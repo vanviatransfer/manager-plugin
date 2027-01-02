@@ -264,7 +264,11 @@ A Claude Code plugin with twelve skills:
   matters is open or you say stop) and questions a plan without editing it. With no task to start,
   a yes at the end only confirms the brief. Since 1.0.83 typing the skill's name starts this
   interview too, and before the brief it asks every choice that matters and was not yet put to you
-  or stated as a default.
+  or stated as a default. Since 1.0.95 it also looks for what would make the result deeper, not
+  bigger (what a top professional would add, the rawest material, the methods, an outside check):
+  what only sharpens the result is a stated default, the rest you pick. The brief ends in an
+  improved prompt you can copy into another session. `living-plan` does this look for a new plan
+  even when the request is clear.
 - **`project-audit`** — audits a project's rules, skills and, since 1.0.75, its auto memory (since
   1.0.37). Only you start it, by typing
   `/manager-plugin:project-audit [max-usd] [report only] [merge on PASS]`; never inside a
