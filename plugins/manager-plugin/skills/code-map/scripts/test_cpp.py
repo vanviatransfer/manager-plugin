@@ -5,6 +5,8 @@ python3 -m unittest discover -s <this folder>
 """
 import errno
 import os
+import re
+import struct
 import subprocess
 import sys
 import time
@@ -390,7 +392,7 @@ class CppTest(unittest.TestCase):
         for gone in ("generated_only", "binary_only", "plugin_generated", "saved_only",
                      "Intermediate", "fake_comment", "fake_dead", "clib_dead"):
             self.assertNotIn(gone, page.split("## Unreal Engine")[0] + page.split(
-                "Blueprint and level references")[1])
+                "Binary assets")[1])
 
     def test_modern_symbols(self):
         with open(os.path.join(self.root, "modern", "geo.hpp"), encoding="utf-8") as fh:
@@ -778,8 +780,9 @@ class CppTest(unittest.TestCase):
                       "CoreUObject, Engine; private: Slate\n", page)
         self.assertNotIn("Commented", page)
         self.assertIn("of the project and its plugins (4 tracked files).", page)
-        self.assertIn("Binary assets (`.uasset`, `.umap`: 2 tracked files) are never read: "
-                      "Blueprint and level references to C++ are not seen.", page)
+        self.assertIn("Binary assets (`.uasset`, `.umap`: 2 tracked files) are not read for this "
+                      "map: `calls <name>` lists the Blueprints and levels whose saved references "
+                      "name that C++ name.", page)
         self.assertNotIn("Intermediate/Build", self.run_ok("query", "generated_only"))
 
     def test_no_unreal_without_project_files(self):
@@ -855,9 +858,11 @@ class CppTest(unittest.TestCase):
         for part in ("C/C++ not resolved: overloads, templates, macros, virtual dispatch, "
                      "function pointers and delegates",
                      "bound to a delegate or timer at 2 places (called through it)",
-                     "UFUNCTION: may be called by reflection or from Blueprints (assets are not "
-                     "read)", "; grep the rest"):
+                     "UFUNCTION: may be called by reflection or from Blueprints (blueprints: lists "
+                     "saved references)", "; grep the rest"):
             self.assertIn(part, text)
+        self.assertIn("\nblueprints: no reference found\nblueprint files: 0 read, 2 not readable "
+                      "(not an Unreal asset)\ntext: ", out)
         self.assertIn("\ncoverage: ", out)
         out = self.run_ok("calls", "HandleHit")
         self.assertIn("MyActor.cpp:19 delegate binding (AddDynamic)", out)
@@ -908,6 +913,306 @@ class RepoCase(unittest.TestCase):
         code, out = run(*args, "--root", self.root)
         self.assertEqual(code, 0, out)
         return out
+
+
+def asset(v5, paths=(), nodes=(), words=(), pad=0, v4=522, flags=0, magic=b"\xc1\x83\x2a\x9e"):
+    """The bytes of an Unreal asset: made up, in the layout of UE5 format `v5` (0: UE4). `paths`:
+    the imports, each with its outers, `nodes`: (the parent's path or None, member, a GUID?, on
+    itself?), `words`: more names, `pad`: kilobytes of names before the import table."""
+    names = ["MemberParent", "ObjectProperty", "MemberName", "NameProperty", "MemberGuid",
+             "StructProperty", "Guid", "bSelfContext", "BoolProperty"]
+
+    def name(text):  # as Unreal stores it: `Weapon_2` is `Weapon`, number 3
+        m = re.match(r"(.+)_(0|[1-9]\d*)$", text)
+        text, number = (m.group(1), int(m.group(2)) + 1) if m else (text, 0)
+        if text not in names:
+            names.append(text)
+        return struct.pack("<2i", names.index(text), number)
+
+    def text(x):
+        wide = not x.isascii()
+        x = (x + "\0").encode("utf-16-le" if wide else "ascii")
+        return struct.pack("<i", -len(x) // 2 if wide else len(x)) + x
+
+    def tag(member, kind, size):
+        return name(member) + name(kind) + struct.pack("<2i", size, 0) + b"\0" * (
+            1 + (v5 == 1011))
+    index, imports = {}, b""
+    for path in [*paths, *(n[0] for n in nodes if n[0])]:
+        for i in range(1, len(path) + 1):
+            if path[:i] not in index:
+                imports += name("/Script/CoreUObject") + name("Object") + struct.pack(
+                    "<i", index.get(path[:i - 1], 0)) + name(path[i - 1]) + b"\0" * (
+                        12 if v5 >= 1003 else 8)
+                index[path[:i]] = -len(index) - 1
+    body = b""
+    for parent, member, guid, own in nodes:
+        if parent:
+            body += tag("MemberParent", "ObjectProperty", 4) + struct.pack("<i", index[parent])
+        body += tag("MemberName", "NameProperty", 8) + name(member)
+        if guid:
+            body += tag("MemberGuid", "StructProperty", 16)[:24] + name("Guid") + b"\0" * (
+                17 + (v5 == 1011)) + b"\7" * 16
+        if own:
+            body += tag("bSelfContext", "BoolProperty", 0)[:24] + b"\1\0" + b"\0" * (v5 == 1011)
+        body += name("None") + name("None")
+    for word in words:
+        name(word)
+    names += ["%s%d" % ("x" * 1000, i) for i in range(pad)]
+    table = b"".join(text(x) + b"\0" * 4 for x in names)
+
+    def header(name_at, import_at):
+        size = b"\0" * 24 if v5 >= 1016 else b""
+        legacy = -9 if v5 >= 1016 else -8 if v5 else -7
+        return magic + struct.pack("<3i", legacy, 864, v4) + (
+            struct.pack("<i", v5) if v5 else b"") + b"\0" * 4 + size + struct.pack(
+            "<i", 1) + b"\5" * 20 + (b"" if size else b"\0" * 4) + text("/Game/Any") + \
+            struct.pack("<I2i", flags, len(names), name_at) + b"\0" * (8 if v5 >= 1008 else 0) + \
+            text("") + b"\0" * 16 + struct.pack("<2i", len(index), import_at)
+    at = len(header(0, 0))
+    return header(at, at + len(table)) + table + imports + body + magic
+
+
+GUN = ("/Script/MyGame", "Gun")
+
+
+class BlueprintCallsTest(RepoCase):
+    """`calls` lists the Unreal assets whose saved references name a C++ name."""
+
+    files = {
+        "MyGame.uproject": "{}\n",
+        "Source/MyGame/MyGame.Build.cs": "public class MyGame : ModuleRules {}\n",
+        "Source/MyGame/Public/Gun.h":
+            "DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnEmpty);\n"
+            "UCLASS()\nclass MYGAME_API AGun : public AActor\n{\npublic:\n"
+            "\tDECLARE_DYNAMIC_DELEGATE(FOnJam);\n"
+            "\tUFUNCTION(BlueprintCallable)\n\tvoid Fire();\n"
+            "\tUFUNCTION(Server, Reliable)\n\tvoid Reload();\n"
+            "\tUPROPERTY(BlueprintReadOnly)\n\tint32 Rounds;\n"
+            "\tUPROPERTY()\n\tint32 Weapon_2;\n"
+            "\tUPROPERTY()\n\tint32 Weapon;\n"
+            "\tvoid Plain();\n};\n"
+            "USTRUCT()\nstruct FShot\n{\n\tint32 A;\n};\n"
+            "UENUM()\nenum class EMode : uint8\n{\n\tOne\n};\n",
+        "Source/MyGame/Private/Gun.cpp":
+            "#include \"Gun.h\"\nvoid AGun::Fire() {}\nvoid AGun::Plain() {}\n"
+            "void AGun::Reload_Implementation() {}\n",
+    }
+
+    def put(self, **assets):
+        """Write and add `Content/<name>.uasset` files (`Name_umap`: a level)."""
+        for name, data in assets.items():
+            name = name.replace("_umap", ".umap") if name.endswith("_umap") else name + ".uasset"
+            write(self.root, "Content/" + name, data)
+        self.git("add", "-A")
+
+    def blueprints(self, *args):
+        """The `blueprints` lines of `calls`, up to the `text:` line."""
+        out = self.run_ok("calls", *args)
+        self.assertNotIn("unused", out)
+        return out[out.index("\nblueprints") + 1:out.index("\ntext: ")].split("\n")
+
+    def test_every_format_version(self):
+        for v5 in (0, 1004, 1008, 1011, 1012, 1017, 1018):
+            self.put(**{"V%d" % v5: asset(v5, [GUN + ("Fire",)], [
+                (GUN, "Rounds", False, False), (None, "Made", True, True),
+                (None, "Reload", False, True)])})
+        found = ["  Content/V%d.uasset " % v for v in (0, 1004, 1008, 1011, 1012, 1017, 1018)]
+        head = "blueprints (saved references, not calls proven to run):"
+        end = "blueprint files: 7 read"
+        self.assertEqual(self.blueprints("AGun::Fire"), [
+            head, *(x + "refers to MyGame.Gun.Fire" for x in found), end])
+        self.assertEqual(self.blueprints("Rounds"), [
+            head, *(x + "refers to MyGame.Gun.Rounds" for x in found), end])
+        itself = "names Reload on itself: inherited, or its own component or member"
+        for name in ("Reload", "Reload_Implementation"):
+            self.assertEqual(self.blueprints(name), [head, *(x + itself for x in found), end])
+
+    def test_what_is_not_listed(self):
+        self.put(Engine=asset(1012, [("/Script/Engine", "Gun", "Fire")]),
+                 Class=asset(1012, [("/Script/MyGame", "Bow", "Fire")],
+                             [(("/Script/MyGame", "Bow"), "Fire", False, False)]),
+                 Made=asset(1012, [], [(None, "Fire", True, True)]),
+                 Word=asset(1012, [GUN], words=["Fire"]), Other=asset(1012, [GUN]))
+        self.assertEqual(self.blueprints("Fire"), [
+            "blueprints: no reference found",
+            "blueprint files: 5 read; the bare name is in 4 more"])
+        self.assertIn("none found is no proof that a name has no use",
+                      self.run_ok("calls", "Fire"))
+
+    def test_every_kind_of_name(self):
+        module = GUN[:1]
+        self.put(A=asset(1013, [GUN, module + ("Shot",), module + ("EMode",),
+                                module + ("OnEmpty__DelegateSignature",),
+                                GUN + ("OnJam__DelegateSignature",)]),
+                 Level_umap=asset(1013, [GUN], words=["Any"]),
+                 Far=asset(1013, [GUN], pad=80))  # its tables end past the first read
+        for name, stored, files in (
+                ("AGun", "Gun", ("A.uasset", "Far.uasset", "Level.umap")),
+                ("FShot", "Shot", ("A.uasset",)), ("EMode", "EMode", ("A.uasset",)),
+                ("FOnEmpty", "OnEmpty__DelegateSignature", ("A.uasset",)),
+                ("FOnJam", "Gun.OnJam__DelegateSignature", ("A.uasset",))):
+            self.assertEqual(self.blueprints(name)[1:-1], [
+                "  Content/%s refers to MyGame.%s" % (f, stored) for f in files], name)
+
+    def test_a_lower_case_name_after_the_prefix(self):
+        write(self.root, "Source/MyGame/Public/my.h",
+              "UCLASS()\nclass Amy_gameMode : public AActor\n{\n"
+              "\tUFUNCTION()\n\tvoid Shoot();\n};\n"
+              "USTRUCT()\nstruct FmyShot\n{\n\tint32 A;\n};\n"
+              "DECLARE_DYNAMIC_DELEGATE(FmyEvent);\n")
+        mode, old = ("/Script/MyGame", "my_gameMode"), ("/Script/MyGame", "my_old")
+        self.put(A=asset(1012, [mode + ("Shoot",), ("/Script/MyGame", "myShot"), old + ("Draw",),
+                                ("/Script/MyGame", "myEvent__DelegateSignature")]))
+        for name, stored in (
+                ("Amy_gameMode", "my_gameMode"), ("Amy_gameMode::Shoot", "my_gameMode.Shoot"),
+                ("FmyShot", "myShot"), ("FmyEvent", "myEvent__DelegateSignature"),
+                ("Amy_old", "my_old"), ("Amy_old::Draw", "my_old.Draw"),
+                ("my_old", "my_old"), ("my_old::Draw", "my_old.Draw")):
+            self.assertEqual(self.blueprints(name)[1:-1], [
+                "  Content/A.uasset refers to MyGame." + stored], name)
+
+    def test_utf16_name(self):
+        data = asset(1012, [("/Script/MyGame", "Şut"), GUN + ("Fire",)])
+        self.assertIn("Şut", codemap.ue_header(data)[1])
+        self.put(W=data)
+        self.assertEqual(self.blueprints("Fire")[1], "  Content/W.uasset refers to MyGame.Gun.Fire")
+
+    def test_numbered_names(self):
+        self.put(Two=asset(1012, [], [(GUN, "Weapon_2", False, False)]),
+                 One=asset(1012, [], [(GUN, "Weapon", False, False)]))
+        self.assertEqual(self.blueprints("Weapon_2")[1:], [
+            "  Content/Two.uasset refers to MyGame.Gun.Weapon_2",
+            "blueprint files: 2 read; the bare name is in 1 more"])
+        self.assertEqual(self.blueprints("Weapon")[1:], [
+            "  Content/One.uasset refers to MyGame.Gun.Weapon",
+            "blueprint files: 2 read; the bare name is in 1 more"])
+
+    def test_names_with_no_definition_left(self):
+        self.put(Old=asset(1012, [("/Script/MyGame", "Bow")],
+                           [(("/Script/MyGame", "Bow"), "Draw", False, False)]),
+                 Engine=asset(1012, [("/Script/Engine", "Bow", "Draw")]))
+        head = ("blueprints (no C++ definition found; saved references to this project's "
+                "modules):")
+        end = "blueprint files: 2 read; the bare name is in 1 more"
+        for name in ("Draw", "ABow::Draw"):
+            self.assertEqual(self.blueprints(name), [
+                head, "  Content/Old.uasset refers to MyGame.Bow.Draw", end])
+        self.assertEqual(self.blueprints("ABow"), [
+            head, "  Content/Old.uasset refers to MyGame.Bow", end])
+        self.assertEqual(self.blueprints("AGun::Draw")[0], "blueprints: no reference found")
+
+    def test_files_that_are_not_read(self):
+        good = asset(1012, [GUN + ("Fire",)], [(GUN, "Fire", False, False)])
+        self.put(Good=good, Gone=good, Cut=good[:-30],
+                 Lfs=b"version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 9\n",
+                 New=asset(1019, [GUN]), Plain=asset(0, [GUN], v4=0), Text=b"none\n",
+                 Cooked=asset(1012, [GUN], flags=0x80000000), Ue4=asset(0, [GUN], v4=519),
+                 Tail=good[:-4] + b"\0" * 4, Index=good.replace(struct.pack("<i", -1), struct.pack("<i", -99)))
+        os.remove(os.path.join(self.root, "Content", "Gone.uasset"))
+        lines = self.blueprints("Fire")
+        self.assertEqual(lines[-1], (
+            "blueprint files: 1 read, 1 git-LFS pointer, 1 not on disk, 8 not readable (1 cooked, "
+            "1 newer format 1019, 1 not an Unreal asset, 1 older format 519, 1 unversioned, "
+            "3 damaged)"))
+        self.assertIn("  Content/Good.uasset refers to MyGame.Gun.Fire", lines)
+        with mock.patch.object(codemap, "UE_READ", (64 << 10, 8 << 20, 100)):
+            self.assertIn("3 over 100 MB", self.blueprints("Fire")[-1])
+        with mock.patch.object(codemap, "is_link", lambda path: path.endswith("Content")), \
+                self.assertRaisesRegex(codemap.Unread, "symlink"):  # a linked folder on the way
+            codemap.ue_asset(self.root, "Content/Good.uasset", [], [])
+        self.put(Far=asset(1012, [GUN + ("Fire",)], pad=80))
+        with mock.patch.object(codemap, "UE_READ", (100, 200, 100 << 20)):
+            self.assertIn("damaged or tables past 8 MB", self.blueprints("Fire")[-1])
+
+    def test_damaged_bytes(self):
+        good = asset(1012, [GUN + ("Fire",)], [(GUN, "Fire", True, True), (None, "Fire", 0, 1)])
+        read = 0
+        for end in range(len(good)):  # cut at every byte; then every integer made huge or negative
+            for data in (good[:end], good[:end] + b"\xff\xff\xff\x7f" + good[end + 4:],
+                         good[:end] + b"\xff" * 4 + good[end + 4:]):
+                try:
+                    head = codemap.ue_header(data)
+                    found = list(codemap.ue_references(data, *head))
+                except (codemap.Unread, struct.error, IndexError, ValueError):
+                    continue  # what `calls` counts as not readable
+                read += 1
+                self.assertLessEqual(len(found), 2)
+        self.assertGreater(read, 100)
+
+    def test_a_ring_of_outers_and_a_flood_of_lines_end(self):
+        names, ring = ["/Script/MyGame", "Fire"], [(-2, 1, 0), (-1, 1, 0)]
+        self.assertEqual(codemap.ue_path(names, ring, -1), ("Fire",) * 4)
+        for index in (-1, 2):
+            self.assertRaises(codemap.Unread, codemap.ue_name, names, index, 0)
+        many = asset(1012, [("/Script/MyGame", "C%d" % i, "Draw") for i in range(1001)])
+        self.put(Many=many)
+        lines = self.blueprints("Draw")
+        self.assertEqual(lines[-2:], ["  … 961 more (rerun with --all)",
+                                      "blueprint files: 0 read, 1 not readable (damaged)"])
+        self.assertEqual(len(self.blueprints("Draw", "--all")), 1 + 1001 + 1)
+        self.put(Again=many)  # only the lines to print are kept, of all files together
+        self.assertEqual(self.blueprints("Draw")[-2], "  … 1962 more (rerun with --all)")
+        self.assertIn("  Content/Again.uasset refers to MyGame.C0.Draw", self.blueprints("Draw"))
+        with mock.patch.object(codemap, "UE_LINES", 1500):
+            lines = self.blueprints("Draw", "--all")
+        self.assertEqual((len(lines), lines[-2]), (1 + 1500 + 2, "  … 502 more"))
+
+    def test_only_calls_of_an_unreal_name_opens_an_asset(self):
+        self.put(A=asset(1012, [GUN + ("Fire",)]))
+        self.git("commit", "-qm", "one")
+        write(self.root, "Source/MyGame/Private/Gun.cpp",
+              "#include \"Gun.h\"\nvoid AGun::Fire() { }\n")
+        write(self.root, "Source/MyGame/Private/util.cpp", "int util() { return 1; }\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "two")
+        pointer = ("\nBlueprint references are not read here: run calls <name> for a changed "
+                   "Unreal name\n")
+        opened, real = [], open
+
+        def spy(path, *args, **kwargs):
+            opened.append(str(path))
+            return real(path, *args, **kwargs)
+        revs = ("--base", "HEAD~1", "--head", "HEAD")
+        with mock.patch("builtins.open", spy):
+            self.run_ok("build")
+            self.run_ok("check")
+            self.assertNotIn("\nblueprint", self.run_ok("query", "Fire").lower())
+            for args in (("changed",) + revs, ("impact", "Source/MyGame/Public/Gun.h")):
+                out = self.run_ok(*args)  # line 2, where the line cap cannot cut it
+                self.assertEqual(out.split("\n")[1], pointer.strip(), out)
+            self.assertNotIn(pointer, self.run_ok("impact", "Source/MyGame/Private/util.cpp"))
+            for name in ("Plain", "util"):
+                self.assertNotIn("\nblueprint", self.run_ok("calls", name))
+            self.assertEqual([x for x in opened if x.endswith("uasset")], [])
+            self.blueprints("Fire")
+        self.assertEqual(len([x for x in opened if x.endswith("uasset")]), 1)
+        self.put(A=b"other bytes")
+        self.assertIn("current: ", self.run_ok("check"))
+
+    def test_pointer_for_a_removed_name(self):
+        self.put(A=asset(1012, [GUN]))
+        write(self.root, "Source/MyGame/Private/util.cpp", "int util() { return 1; }\nint b;\n")
+        write(self.root, "tool.py", "def f():\n    pass\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "one")
+        revs = ("--base", "HEAD~1", "--head", "HEAD")
+        for path, data, pointed in (
+                ("tool.py", "x = 1\n", False),
+                ("Source/MyGame/Private/util.cpp", "int util() { return 2; }\nint b;\n", False),
+                ("Source/MyGame/Private/util.cpp", "int b;\n", True)):
+            write(self.root, path, data)
+            self.git("add", "-A")
+            self.git("commit", "-qm", "next")
+            out = self.run_ok("changed", *revs)
+            self.assertEqual("Blueprint references are not read here" in out, pointed, out)
+
+    def test_no_assets_no_new_line(self):
+        out = self.run_ok("calls", "Fire") + self.run_ok("calls", "Gone") + self.run_ok(
+            "impact", "Source/MyGame/Public/Gun.h")
+        self.assertIn("from Blueprints (assets are not read); ", out)
+        self.assertNotIn("\nblueprint", out.lower())
+        self.assertNotIn("coverage of blueprints", out)
 
 
 class MakerMacroTest(RepoCase):
@@ -1406,8 +1711,9 @@ class VendoredTest(unittest.TestCase):
         self.assertIn("Not scanned: `Binaries/`, `Intermediate/`, `Saved/`, "
                       "`DerivedDataCache/`, `.vs/` of the project and its plugins (4 files).",
                       lines)
-        self.assertIn("Binary assets (`.uasset`, `.umap`: 3 files) are never read: Blueprint "
-                      "and level references to C++ are not seen.", lines)
+        self.assertIn("Binary assets (`.uasset`, `.umap`: 3 files) are not read for this map: "
+                      "`calls <name>` lists the Blueprints and levels whose saved references name "
+                      "that C++ name.", lines)
         self.assertNotIn("tracked", " ".join(codemap.cpp_sections({}, unreal, found)))
         self.assertIn("(4 tracked files)", " ".join(codemap.cpp_sections({}, unreal, (0, []))))
 

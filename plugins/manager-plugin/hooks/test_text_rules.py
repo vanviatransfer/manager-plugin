@@ -8887,10 +8887,7 @@ class Release1091Test(unittest.TestCase):
     def test_version_and_notes(self):
         with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
                   encoding="utf-8") as fh:
-            self.assertEqual(json.load(fh)["version"], "1.0.91")
-        self.pinned(('<img alt="version 1.0.91" '
-                     'src="https://img.shields.io/badge/version-1.0.91-blue">',),
-                    self.read("README.md"))
+            self.assertTrue(json.load(fh)["version"])  # the pin moved to Release1092Test
         todo = self.read("docs", "TODO.md")
         entry = ("### 211. Ignored local files, users looked up, local-only work in "
                  "handoffs (1.0.91)")
@@ -9013,6 +9010,36 @@ class Release1091Test(unittest.TestCase):
             section = fh.read().split("\n## ")[-1]
         self.assertTrue(section.startswith("Settings and removal\n"))
         self.assertEqual(set(re.findall(r"^\| `(\w+)` \|", section, re.M)), found)
+
+
+class Release1092Test(unittest.TestCase):
+    """1.0.92: `calls` lists the Unreal Blueprints that refer to a C++ name; the behaviour is
+    tested in the code-map skill's test_cpp.py."""
+
+    read, pinned = Release1038Test.read, Release1038Test.pinned
+
+    def test_version_and_notes(self):
+        with open(os.path.join(SKILLS, "..", ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.92")
+        self.pinned(('<img alt="version 1.0.92" '
+                     'src="https://img.shields.io/badge/version-1.0.92-blue">',),
+                    self.read("README.md"))
+        todo = self.read("docs", "TODO.md")
+        entry = "### 212. Unreal Blueprints that refer to a C++ name (1.0.92)"
+        self.pinned((entry, "listing inside `impact`: decide after use",
+                     "is raised only after a real sample"), todo)
+        self.assertLess(todo.index("### 211. "), todo.index(entry))
+        self.assertLess(todo.index(entry), todo.index("## Rejected"))
+
+    def test_the_limits_are_stated(self):
+        self.pinned(("A reference is not a call proven to run, and none found does not mean that "
+                     "the name has no use.", "ask for both",
+                     "`query`, `impact`, `changed`, `build` and `check` never open one"),
+                    self.read(SKILLS, "code-map", "references", "cpp.md"))
+        self.pinned(("saved references, not calls proven to run",),
+                    self.read(SKILLS, "code-map", "references", "calls.md"))
+        self.pinned(("references, never proven calls",), self.read("docs", "skills.md"))
 
 
 if __name__ == "__main__":

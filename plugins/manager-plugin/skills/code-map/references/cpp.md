@@ -92,8 +92,28 @@ may use. `changed` compares the text between those symbols, as for other languag
   evaluated and names built in code are not seen.
 - With a `.uproject` tracked, `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/` and
   `.vs/` in its folder and in every `.uplugin` folder are not scanned (the page counts them).
-- `.uasset` and `.umap` files are never read: Blueprint and level references to C++ are not
-  seen, so a `UFUNCTION` or `UPROPERTY` with no text caller may still be used.
+- `.uasset` and `.umap` files are opened by `calls` only (next paragraphs). `query`, `impact`,
+  `changed`, `build` and `check` never open one; where assets are tracked and a listed file has
+  names that Blueprints can use, or `changed` lists a removed C/C++ name, `impact` and `changed`
+  say `Blueprint references are not read here: run calls <name> for a changed Unreal name`.
+- `calls <name>` lists the tracked assets whose saved references name it: the header's import table
+  and the member references of Blueprint nodes. It asks for a name with a reflection tag or a
+  delegate, where module, owner class and name must all match, and for a name no file defines
+  (renamed or removed), where the module must be one of the repository's `*.Build.cs`:
+  `<asset> refers to MyGame.Gun.Fire` (names as Unreal stores them: no `A`, `U`, `I` or `F`
+  before a class or struct); `<asset> names Fire on itself: inherited, or its own component or
+  member` when the reference names no class. Another name opens no asset.
+- The `blueprint files:` line counts every asset: read, git-LFS pointers, not on disk, not readable
+  with the reason (`newer format 1019`, `cooked`, `damaged`, ...), and how many more hold the bare
+  name, which proves nothing. A file listed and not readable was read in part; `damaged or tables
+  past 8 MB` may be an intact file with very long tables.
+- A reference is not a call proven to run, and none found does not mean that the name has no use.
+  Not followed: old names kept by Core Redirects (an asset not saved since a rename holds the old
+  name: ask for both), default values, names in strings (timers), unsaved changes. Not seen: a
+  removed name that an asset uses on itself (only counted as a bare name), a name whose case
+  differs from the C++ one, a class named `UDEPRECATED_X`, a header damaged in a way that still
+  reads. Formats read: UE4 520 to 522, UE5 up to 1018 (5.7 and 5.9 files tried; for UE4 one
+  header only); cooked and unversioned files are not.
 - `Source/ThirdParty/` and other vendored folders are not scanned (next section): their
   `Build.cs` modules drop off the Modules list, and includes into them count as not found.
 
@@ -162,7 +182,8 @@ importers (the count `imported by N` leaves them out). When several files match,
   continues the operator: `operator=` is not found in `operator==`, nor `operator<` in
   `operator<<`), and the `text:` line names why it is incomplete: overloads,
   templates, macros, virtual dispatch, function pointers and delegates; the count bound to a
-  delegate or timer; a `UFUNCTION` may be called by reflection or from Blueprints; lines in `#if
+  delegate or timer; a `UFUNCTION` may be called by reflection or from Blueprints (`blueprints:`
+  lists the saved references where assets are tracked, see above); lines in `#if
   0` blocks are not listed; for an operator, a destructor or a constructor, that its implicit
   calls (`a == b`, scope exit, `delete`, a declaration) are not seen, also on `possible: none
   found (...)`. Occurrences that are not calls count as `named without a call at <k> places`.
