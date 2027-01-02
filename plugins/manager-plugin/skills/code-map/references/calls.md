@@ -89,8 +89,8 @@ from Blueprints (assets are not read)`. With Unreal assets tracked, a name that 
 (a reflection tag, a delegate) or that no file defines gets a section before `text:`, `blueprints
 (saved references, not calls proven to run):`, each line an asset and the name it refers to, then
 `blueprint files:` with the files read and not read; what it covers and misses: `cpp.md`. Engine
-code and other projects outside the repository are never seen; when every name is defined only in C/C++, the `coverage:` line describes C/C++
-(nothing resolved).
+code and other projects outside the repository are never seen; when every name is defined only in
+C/C++, the `coverage:` line describes C/C++ (nothing resolved).
 
 **C#** (`csharp.md`), also when Python or C/C++ defines the name: `definitions:` adds each type and
 member as `path:line Type.Member (C# <kind>)`, `callers:` adds `callers: not resolved for C#; grep
