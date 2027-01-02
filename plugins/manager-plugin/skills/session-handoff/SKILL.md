@@ -55,14 +55,16 @@ Write `~/.claude/handoffs/handoff-<YYYY-MM-DD-HHMM>-${CLAUDE_SESSION_ID}.md` (st
 `date`, `mkdir -p`; never overwrite a file: name taken → add `-2`, `-3`), outside every
 repository; never commit it. The id empty or still `${...}` → the name ends at the stamp. Each
 item names its durable source (file, plan section, PR number, commit SHA); anything that exists
-only in this conversation is marked `ONLY HERE`. Point to what a file or PR already says instead
-of copying it. Quote only words you still see or read in a file; words known only from a compaction
+only in this conversation is marked `ONLY HERE`. Point to what a file or PR says, don't
+copy it. Quote only words you still see or read in a file; words known only from a compaction
 summary (first try the `recall.py` command, if given one) are marked `(paraphrased)`; such an
 approval is an open question, never an approval line.
 No secrets, tokens or passwords. Write it in English, quoting the owner's words unchanged. Sections:
 
-- Goal of the work and what is done.
-- Current state per repository: branch, open PRs with head SHAs, uncommitted changes, in flight;
+- Goal and what is done.
+- Current state per repository: branch, open PRs with head SHAs, uncommitted changes, stashes,
+  an unfinished merge or rebase, commits on no remote (`git log HEAD --branches --not --remotes
+  --simplify-by-decoration --format='%h %D'`; skip branches whose PR merged), in flight;
   the base..head range or PR that shows what changed; up to 5 key files, a few words each on why
   (no diffs).
 - The owner's decisions, preferences and standing instructions, in their exact words: each merge

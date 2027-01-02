@@ -536,11 +536,13 @@ context, for code it writes itself: the least that does the job, reuse first, no
 and never a check, test, error path, security, accessibility or a hot path's speed cut to save
 lines; the user's and the project's own rules win. It is a plain shell script: no Python, nothing
 read. `MANAGER_SHORT_CODE=off` among the environment's variables turns it off. Subagents don't get
-it; the plugin's agents have the rule in their own texts: the worker and the implementer write that
-way, a plan's scope holds only what the goal, a binding decision or the owner's words need, and in
-a manual review code the task doesn't need is at most one note, while code outside the dispatch's
-scope can still block. Existing code is shortened with Claude Code's built-in `/simplify <path>`, on
-a branch of its own with the tests green first (not tried on a whole unchanged folder).
+it when they start; one that compacts can get it then (seen in one transcript, 2027-01-02). It
+changes nothing for them: the plugin's agents have the rule in their own texts: the worker and the
+implementer write that way, a plan's scope holds only what the goal, a binding decision or the
+owner's words need, and in a manual review code the task doesn't need is at most one note, while
+code outside the dispatch's scope can still block. Existing code is shortened with Claude Code's
+built-in `/simplify <path>`, on a branch of its own with the tests green first (not tried on a whole
+unchanged folder).
 
 **Resume nudge** (`PreToolUse` on SendMessage; `hooks/manager-resume-nudge.sh` with
 `skills/manager/scripts/resume_nudge.py`; every session, not only manager runs). A subagent's

@@ -15,11 +15,12 @@ Read on a `Parallel: yes` field.
   tree and report that head as Base SHA. If the default moves again, hand over as you are. Not on
   an `Integrate` message: it names its head.
 - An `Integrate ... by merge` message (any other method: `brief-integration.md` alone): exactly
-  one merge commit on top of the reviewed head: `git merge --no-ff --no-commit
-  <default-head>`; with a `Code map` command, run `<code map> build` and stage its pages (which
-  settles a conflict only there); a conflict elsewhere → `brief-integration.md`;
-  then `git commit` and push. Report `conflicts: none | code-map pages only | <files>` under
-  `Changes`, and list step 5's `<code map> check` under `Validation`. One
+  one merge commit on top of the reviewed head: after `brief-integration.md`'s **Ignored files**
+  check, `git merge --no-ff --no-commit <default-head>`; with a `Code map` command, run
+  `<code map> build` and stage its pages (which settles a conflict only there); a conflict
+  elsewhere → `brief-integration.md`; then `git commit` and push. Report `conflicts: none | code-map
+  pages only | <files>` under `Changes`, and list step 5's `<code map> check` under `Validation`.
+  One
   exception: when the full validation on the integrated tree fails, fix it in commits after the
   merge (in scope, listed under `Changes`); they forfeit the clean integration.
 

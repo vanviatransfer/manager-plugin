@@ -74,13 +74,13 @@ their trigger holds (again after compaction):
    too), data safety, security and accessibility always win.
 3. **Git.** Fetch each branch by refspec (shallow clone: bounded `--depth`):
    `git fetch origin +refs/heads/<name>:refs/remotes/origin/<name>`.
-   Remote `<branch>` exists → `git checkout -B <branch> origin/<branch>`; if it lacks the base SHA
-   (`git merge-base --is-ancestor <base-sha> HEAD`), integrate and report the new Base SHA. Else
-   `git checkout -B <branch> <base-sha>`. Stage by path (never `git add -A`, `git add .`); commit no
-   caches or build output (`__pycache__`, `node_modules`...) unless the scope names them; validate
-   without writing them where possible (`PYTHONDONTWRITEBYTECODE=1`), else delete them
-   first. `git push -u origin <branch>`. Never force-push or rewrite pushed history (except an
-   assigned rebase) or touch other branches.
+   Remote `<branch>` exists → `git checkout --no-overwrite-ignore -B <branch> origin/<branch>`;
+   if it lacks the base SHA (`git merge-base --is-ancestor <base-sha> HEAD`), integrate and report
+   the new Base SHA. Else from `<base-sha>`. Refused → `brief-integration.md`. Stage by path (never
+   `git add -A`, `git add .`); commit no caches or build output (`__pycache__`, `node_modules`...)
+   unless in scope; validate without writing them where possible (`PYTHONDONTWRITEBYTECODE=1`),
+   else delete them first. `git push -u origin <branch>`. Never force-push or rewrite pushed history
+   (except an assigned rebase) or touch other branches.
 4. **PR** against the default branch, or update the branch's open PR (`github-backends.md`; MCP
    tools via ToolSearch; a missing tool → `RESULT: BLOCKED`, Blocker `missing tool <name>`), with
    any repo PR template and a `Run: <run-id>` line. In a phase PR: mark the phase done

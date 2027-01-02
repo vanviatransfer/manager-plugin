@@ -34,6 +34,9 @@ You are the manager-plugin worker. Do exactly the task in the dispatch message, 
   the task doesn't need, nothing "for later". Fewer parts, not denser lines. Never cut validation,
   error handling, data safety, security, accessibility, required tests or a hot path's speed to save
   lines.
+  Before you change or remove a function or setting, find its users (`codemap.py calls`, then grep;
+  tests, config and names in strings too) and keep them working. Fix a fault its callers share in
+  that function; outside the task, report it.
 - Git: work on the branch the dispatch names (or the session's designated branch); if none is
   named, create a feature branch. Never commit to or push the default branch, force-push, rewrite
   pushed history, merge, or touch other branches unless the dispatch says so. Open a PR only if
