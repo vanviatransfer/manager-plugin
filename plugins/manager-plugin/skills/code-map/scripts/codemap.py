@@ -818,6 +818,29 @@ def c_maker(text):
         fn and fn[2] and not fn[0] and fn[1] in params) else None
 
 
+def c_branch(frames, word, rest):
+    """Whether the directive `#word rest` opens, continues or ends an `#if`; `frames`, one per open
+    `#if`, then say whether its branch is read: `all` (every branch), `first` (the first only)."""
+    const = C_ZERO.match(rest)
+    value = None if not const else const.group(1) in ("1", "true")
+    if word in ("if", "ifdef", "ifndef"):
+        on = value is not False or word != "if"
+        frames.append({"all": on, "first": on, "taken": on,
+                       "one": word == "if" and value is True})
+    elif word in ("elif", "elifdef", "elifndef", "else") and frames:
+        f = frames[-1]
+        on = not (word == "elif" and value is False)
+        f["all"] = on and not f["one"]
+        f["first"] = on and not f["taken"]
+        f["taken"] = f["taken"] or f["first"]
+        f["one"] = f["one"] or (word == "elif" and value is True)
+    elif word == "endif" and frames:
+        frames.pop()
+    else:
+        return False
+    return True
+
+
 def add_maker(found, macro, count, index):
     """Record one `c_maker` in {macro: {count: index}}; None when two of a count differ. Count 0:
     `#define TEST()`. Count None: no parameter list (`#define TEST OTHER`): what `TEST(a) {` means
@@ -905,21 +928,8 @@ class CppFile:
             word = m.group(1) or ""
             rest = " ".join([m.group(2).rstrip().rstrip("\\")] + [
                 self.code[k].rstrip().rstrip("\\") for k in range(i + 1, j + 1)]).strip()
-            const = C_ZERO.match(rest)
-            value = None if not const else const.group(1) in ("1", "true")
-            if word in ("if", "ifdef", "ifndef"):
-                on = value is not False or word != "if"
-                frames.append({"all": on, "first": on, "taken": on,
-                               "one": word == "if" and value is True})
-            elif word in ("elif", "elifdef", "elifndef", "else") and frames:
-                f = frames[-1]
-                on = not (word == "elif" and value is False)
-                f["all"] = on and not f["one"]
-                f["first"] = on and not f["taken"]
-                f["taken"] = f["taken"] or f["first"]
-                f["one"] = f["one"] or (word == "elif" and value is True)
-            elif word == "endif" and frames:
-                frames.pop()
+            if c_branch(frames, word, rest):
+                pass
             elif word == "define" and not dead_all:
                 d = C_DEFINE.match(rest)
                 if d:
@@ -1768,6 +1778,382 @@ def cs_mask(text):
                 i = k + 1
     out.append(text[last:])
     return "".join(out), directives
+
+
+CS_TOKEN = re.compile(r"\s*(?:@?([^\W\d]\w*)|(::|=>|\S))")
+CS_BRACKET = re.compile(r"[()\[\]{}]")
+CS_ELSE = "\x01"  # stands where an `#else` or `#elif` was
+CS_STOP = re.compile(r"[(\[{;}\x01]|=>")  # the brackets are jumped over
+CS_LIST_STOP = re.compile(r"[(\[{;},]")  # also each comma
+CS_ANGLE = re.compile(r"[<>(\[{;}]|=>")
+CS_OPERATOR = re.compile(r"\s*(?:checked\b\s*)?([-+*/%&|^!~=<>]+|(?:true|false)\b(?=\s*\())?")
+CS_NEXT_NAME = re.compile(r",\s*@?([^\W\d]\w*)\s*(=(?![=>])|[,;])")
+CS_INITIAL = re.compile(r"\s*=(?![=>])")
+CS_RECORD = re.compile(r"\s*(?:(class|struct)\b\s*)?@?[^\W\d]")
+CS_TARGET = re.compile(r"\[\s*(?:assembly|module)\s*:")
+CS_DEPTH = 64  # open scopes; deeper, the scan stops (the time and the names grow with each)
+CS_PARTNER = {")": "(", "]": "[", "}": "{"}
+CS_TYPES = ("class", "struct", "interface", "enum", "record", "record struct", "delegate")
+CS_MODIFIERS = {
+    "public", "private", "protected", "internal", "static", "sealed", "abstract", "partial",
+    "readonly", "ref", "file", "unsafe", "new", "virtual", "override", "extern", "async",
+    "volatile", "required", "scoped", "fixed", "const", "event", "delegate", "implicit",
+    "explicit"}
+CS_HEADS = CS_MODIFIERS | {"class", "struct", "interface", "record"}
+
+
+def cs_pairs(code):
+    """({an opening bracket's index: its closing one's}, whether every brace has its partner). A
+    `}` also ends the parentheses left open since its `{`."""
+    close, stack, braces, ok = {}, [], 0, True
+    for m in CS_BRACKET.finditer(code):
+        c = m.group()
+        if c in "([{":
+            stack.append((c, m.start()))
+            braces += c == "{"
+            continue
+        if c == "}":
+            if not braces:
+                ok = False
+                continue
+            while stack[-1][0] != "{":
+                stack.pop()
+            braces -= 1
+        elif not stack or stack[-1][0] != CS_PARTNER[c]:
+            continue
+        close[stack.pop()[1]] = m.start()
+    return close, ok and not braces
+
+
+class CsFile(CppFile):
+    """One C# file: the attributes and symbols of `CppFile` that do not belong to the C
+    preprocessor. Kinds: `CS_TYPES`, method, constructor, finalizer, operator, indexer, property,
+    event, const. A symbol's `hidden`: it, or a type around it, is private or protected."""
+
+    def __init__(self, path, text):
+        text = text[1:] if text.startswith("\ufeff") else text
+        self.path, self.lines = path, text.split("\n")
+        code, directives = cs_mask(text)
+        self.code = code.split("\n")
+        self.starts = list(itertools.accumulate((len(r) + 1 for r in self.code[:-1]), initial=0))
+        symbols, ok, self.stopped = self.scan(self.live(code, directives, "all"))
+        if not ok and any(d[2] == "if" for d in directives):  # as in `CppFile`
+            again, ok2, stopped = self.scan(self.live(code, directives, "first"))
+            if ok2 or (self.stopped is not None and (stopped is None or stopped > self.stopped)):
+                symbols, ok, self.stopped = again, ok2, stopped
+        self.clean = ok
+        self.symbols = sorted(symbols, key=lambda s: (s["line"], s["start"]))
+
+    @staticmethod
+    def live(code, directives, which):
+        """The code of the branches read (`c_branch`): `all`, or the `first` one of each `#if`."""
+        out, frames, above, last, dead = [], [], [], 0, False
+        for at, _, word, rest in directives:
+            if not c_branch(frames, word, rest.split("//")[0].strip()):
+                continue
+            out.append(cs_blank(code[last:at]) if dead else code[last:at])
+            last = at
+            if word == "if":
+                above.append(dead)
+            elif word == "endif":
+                dead = above.pop()
+                continue
+            dead = above[-1] or not frames[-1][which]
+            if word != "if" and not dead:
+                out.append(CS_ELSE)
+                last += 1
+        return "".join(out) + code[last:] if out else code
+
+    def line(self, at):
+        return bisect.bisect_right(self.starts, at)
+
+    def scan(self, code):
+        """(symbols, whether the braces balanced, the line of a body that never closes or None)."""
+        self.text, self.found, self.failed = code, [], None
+        self.close, ok = cs_pairs(code)
+        self.stack, i = [(None, [])], 0  # the open scopes: (type symbol or None, names)
+        self.heads, self.more = [], False  # `branch`
+        while i is not None:
+            if len(self.stack) > CS_DEPTH:
+                self.failed = self.line(i)
+                break
+            m = CS_TOKEN.match(code, i)
+            if not m:
+                break
+            i = m.end()
+            if m.group(2) == "}":
+                if len(self.stack) > 1:
+                    self.stack.pop()
+            elif m.group(1) or m.group(2) in "[(~":
+                at = m.start(m.lastindex)
+                i = self.declaration(at - (at > 0 and m.lastindex == 1 and code[at - 1] == "@"))
+        return self.found, ok, self.failed
+
+    def add_named(self, name, kind, at, start, sig, end, flags):
+        """Add the symbol whose name is at index `at`, its text from `start` to `end` (None: it
+        never closes), its head up to `sig`."""
+        parent, names = self.stack[-1]
+        outer = names[len(names) - parent["depth"]:] if parent else []
+        sym = self.symbol(name, kind, self.line(at), self.line(start),
+                          None if end is None else self.line(end), self.line(sig), names + [name],
+                          parent=parent, display=".".join(outer + [name]))
+        sym["depth"] = len(outer) + 1  # the types around it, and its own name
+        sym["hidden"] = "private" in flags or "protected" in flags or bool(
+            parent and parent["hidden"])
+        self.add(sym, self.found)
+        return sym
+
+    def stop(self, i, pattern=CS_STOP):
+        """The index of the next `{`, `;`, `}` or `=>` from i on, parentheses jumped over."""
+        while True:
+            m = pattern.search(self.text, i)
+            if not m:
+                return len(self.text)
+            i = m.start()
+            if self.text[i] not in "([":
+                return i
+            i = self.close.get(i, i) + 1
+
+    def branch(self, i, words=None):
+        """(the index `stop` finds, whether another head starts there): after `#else`, a second
+        head of one body (`void M(int a) #else void M(long a) #endif { ... }`). `words`: what it
+        starts with (None: any name)."""
+        while True:
+            at = self.stop(i)
+            if self.text[at:at + 1] != CS_ELSE:
+                return at, False
+            if self.starts_head(at + 1, words):
+                return at, True
+            i = at + 1
+
+    def starts_head(self, i, words=None):
+        m = CS_TOKEN.match(self.text, i)
+        return bool(m) and (m.group(2) == "[" or m.group(1) not in (None, "where") and (
+            words is None or m.group(1) in words))
+
+    def head(self, name, kind, at, start, flags, i):
+        """Keep a head whose body follows the next one; `kind` None: the next one's."""
+        self.heads.append((name, kind, at, start, flags))
+        self.more = True
+        return i
+
+    def add_heads(self, kind, sig, end):
+        for name, own, at, start, flags in self.heads:
+            self.add_named(name, own or kind, at, start, sig, end, flags)
+
+    def semicolon(self, i, names=None):
+        """The index of the `;` that ends an expression from i on (a `}` before it: of that);
+        `names`: gets the (name, index) of each declarator after a comma."""
+        text = self.text
+        while True:
+            m = CS_LIST_STOP.search(text, i) if names is not None else CS_STOP.search(text, i)
+            if not m:
+                return len(text)
+            i = m.start()
+            c = text[i]
+            if c in ";}":
+                return i
+            if c == ",":
+                name = CS_NEXT_NAME.match(text, i)
+                if name and (names[0] or name.group(2)[0] == "="):
+                    names.append((name.group(1), name.start(1)))
+            i = self.close.get(i, i) + 1 if c in "([{" else m.end()  # `=>`, CS_ELSE
+
+    def angle(self, i):
+        """The index after the `>` that closes the `<` at i; the next `;` or brace without one."""
+        depth = 0
+        while True:
+            i = self.stop(i, CS_ANGLE)
+            c = self.text[i:i + 1]
+            if c == "<":
+                depth += 1
+            elif c == ">":
+                depth -= 1
+                if not depth:
+                    return i + 1
+            elif c != "=":
+                return i
+            i += 1
+
+    def body(self, i):
+        """(the end of a member's signature, the end of the member, the index to go on from) for
+        what follows its parameters or name, from i on. The end: None when its `{` never closes,
+        -1 when it has no end."""
+        at = self.branch(i)[0]
+        c = self.text[at:at + 1]
+        if c == "{":
+            end = self.close.get(at)
+            if end is None:
+                self.failed = self.failed or self.line(at)
+            return at, end, None if end is None else end + 1
+        if c == "=":
+            end = self.semicolon(at + 2)
+            return (at, end, end + 1) if self.text[end:end + 1] == ";" else (at, -1, end)
+        return (at, at, at + 1) if c == ";" else (at, -1, at)
+
+    def declaration(self, start):
+        """Read the declaration at index `start`; returns the index after it (after the `{` of a
+        namespace or type, whose scope is pushed), or None when its body never closes."""
+        text, close = self.text, self.close
+        owner = self.stack[-1][0]
+        self.heads, self.more = self.heads if self.more else [], False
+        i, flags, name, at, typed, chained = start, set(), None, 0, False, False
+        while True:
+            m = CS_TOKEN.match(text, i)
+            if not m:
+                return len(text)
+            word, mark = m.groups()
+            i = m.end()
+            if word:
+                if not typed and name is None:
+                    if word in ("class", "struct", "interface", "enum") or (
+                            word == "record" and CS_RECORD.match(text, i)):
+                        return self.type(word, i, start, flags)
+                    if word == "delegate" and CS_TOKEN.match(text, i) and \
+                            CS_TOKEN.match(text, i).group(2) == "*":
+                        typed = True  # a function pointer
+                        continue
+                    if word in CS_MODIFIERS:
+                        flags.add(word)
+                        continue
+                    if word == "namespace" and owner is None:
+                        return self.namespace(i)
+                    if word == "extension" and owner and owner["name"] != word and \
+                            text[i:i + 1] in ("(", "<", " "):
+                        at = self.stop(i)
+                        if text[at:at + 1] == "{":  # its members are the static class's
+                            self.stack.append(self.stack[-1])
+                            return at + 1
+                    if owner is None and "delegate" not in flags:  # a statement, a `using`
+                        at = self.stop(i)
+                        return close.get(at, at) + 1 if text[at:at + 1] == "{" else \
+                            at + (text[at:at + 1] in (";", "="))
+                if word == "operator":
+                    return self.operator(i, m.start(1), start, flags)
+                if word == "this" and text[i:i + 1].strip() in ("", "["):
+                    j = self.skip_space(i)
+                    if text[j:j + 1] == "[" and j in close:
+                        return self.member("this[]", "indexer", m.start(1), close[j] + 1, start,
+                                           flags)
+                typed = typed or (name is not None and not chained)
+                name, at, chained = word, m.start(1), False
+                continue
+            if mark in (".", "::"):
+                chained = True
+            elif mark == "<":
+                i = self.angle(m.start(2))
+            elif mark == "[":
+                i = close.get(m.start(2), m.start(2)) + 1
+            elif mark == "(":
+                end = close.get(m.start(2))
+                if end is None:
+                    continue
+                i = end + 1
+                if name is None:  # a tuple: the type
+                    typed = True
+                    continue
+                if "delegate" in flags:
+                    kind = "delegate"
+                elif "~" in flags:
+                    name, at, kind = "~" + name, at, "finalizer"
+                elif typed:
+                    kind = "method"
+                else:
+                    kind = "constructor" if owner and name == owner["name"] else None
+                i, more = self.branch(i)
+                if more:
+                    return self.head(name, kind, at, start, flags, i + 1) if kind else i + 1
+                return self.member(name, kind, at, i, start, flags)
+            elif mark == "~":
+                flags.add("~")
+            elif mark in ("{", "=>"):
+                kind = "event" if "event" in flags else "property"
+                return self.member(name, kind if typed and name else None, at, m.start(2), start,
+                                   flags)
+            elif mark in ("=", ";", ","):
+                event = "event" in flags
+                if not typed or not name or not (event or "const" in flags):
+                    end = self.semicolon(m.start(2))
+                    return end + (text[end:end + 1] == ";")
+                names = [event, (name, at)]
+                end = self.semicolon(m.start(2), names)
+                if text[end:end + 1] != ";":
+                    return end
+                for name, at in names[1:]:
+                    self.add_named(name, "event" if event else "const", at, start, end, end, flags)
+                return end + 1
+            elif mark == "}":
+                return m.start(2)
+            elif mark == CS_ELSE and typed and name and self.starts_head(i):
+                return self.head(name, None, at, start, flags, i)
+
+    def skip_space(self, i):
+        return C_SPACE.match(self.text, i).end()
+
+    def member(self, name, kind, at, i, start, flags):
+        """Add a member (`kind` None: only pass it), and the heads that share its body; the body,
+        or the `;`, is looked for from i on. Returns the index after it, None: it never closes."""
+        sig, end, after = self.body(i)
+        if kind in ("property", "indexer") and end is not None and self.text[end:end + 1] == "}":
+            m = CS_INITIAL.match(self.text, after)  # `{ get; } = 1;`
+            if m:
+                end = self.semicolon(m.end())
+                after = end + 1
+        if kind and end != -1 and (self.stack[-1][0] or kind == "delegate"):
+            self.add_heads(kind, sig, end)
+            self.add_named(name, kind, at, start, sig, end, flags)
+        return after
+
+    def operator(self, i, at, start, flags):
+        m = CS_OPERATOR.match(self.text, i)
+        i = j = m.end()
+        name = m.group(1)
+        if not name:  # a conversion, named by its type
+            if self.text[i:i + 1] == "(":  # a tuple
+                i = self.close.get(i, i) + 1
+            while self.text[i:i + 1] not in ("(", ";", "{", "}", ""):
+                i = self.angle(i) if self.text[i] == "<" else i + 1
+            name = C_WS.sub(" ", self.text[j:i]).strip()
+        else:
+            i = self.skip_space(i)
+        if self.text[i:i + 1] != "(" or i not in self.close or not name:
+            return i
+        name = "operator" + (" " + name if name[0].isalpha() or name[0] in "_(@" else name)
+        return self.member(name, "operator", at, self.close[i] + 1, start, flags)
+
+    def namespace(self, i):
+        at = self.stop(i)
+        c = self.text[at:at + 1]
+        names = self.stack[-1][1] + re.findall(r"[^\W\d]\w*", self.text[i:at])
+        if c == ";":  # file-scoped
+            self.stack[-1] = (None, names)
+        elif c == "{":
+            self.stack.append((None, names))
+        return at + (c in ("{", ";"))
+
+    def type(self, kind, i, start, flags):
+        """A type's head from i on, after its keyword: its symbol is added, its scope pushed."""
+        m = CS_RECORD.match(self.text, i) if kind == "record" else None
+        if m and m.group(1):
+            kind += " struct" if m.group(1) == "struct" else ""
+            i = m.end(1)
+        m = CS_TOKEN.match(self.text, i)
+        at, more = self.branch(i, CS_HEADS)
+        if more and m.group(1):
+            return self.head(m.group(1), kind, m.start(1), start, flags, at + 1)
+        c = self.text[at:at + 1]
+        if not m or not m.group(1) or c in ("", "}", "="):
+            end = self.close.get(at, at) if c == "{" else at
+            return end + (c != "}")
+        end = self.close.get(at) if c == "{" else at
+        self.add_heads(kind, at, end)
+        sym = self.add_named(m.group(1), kind, m.start(1), start, at, end, flags)
+        if c == "{" and kind != "enum":
+            self.stack.append((sym, sym["qual"]))
+            return at + 1
+        if end is None:
+            self.failed = self.failed or self.line(at)
+        return None if end is None else end + 1
 
 
 def unreal_filter(tracked):
