@@ -8880,9 +8880,11 @@ class Release1091Test(unittest.TestCase):
                      "checkout or a fast-forward. So before any merge or rebase here (also "
                      "`--no-commit`), from the repo root:",
                      "It prints what would be lost. Build output or a cache → go on, name it under "
-                     "Risks; anything else → leave it, `BLOCKED` with the path. A refused "
-                     "checkout: the same for each path git names, but first delete the build "
-                     "output, cache or identical file."),
+                     "Risks; anything else → leave it, `BLOCKED` with the path; a `fatal:` line "
+                     "→ `BLOCKED` too. A path this branch itself stopped tracking survives a "
+                     "merge (not a rebase) → go on. A refused checkout: the same for "
+                     "each path git names, but first delete the build output, cache or "
+                     "identical file."),
                     self.read(self.refs, "brief-integration.md"))
         self.pinned(("`git checkout --no-overwrite-ignore -B <branch> origin/<branch>`; if it "
                      "lacks the base SHA", "Else from `<base-sha>`. Refused → "
@@ -8905,6 +8907,9 @@ class Release1091Test(unittest.TestCase):
                     seen += 1
                     self.assertIn("--no-overwrite-ignore", args.split(), name)
         self.assertEqual(seen, 3)
+        for name in ("final-report.md", "review-round.md"):  # the shared checkout
+            self.assertEqual(re.findall(r"`git switch ([^`]*)--detach ", self.read(
+                self.refs, name)), ["--no-overwrite-ignore "], name)
 
     @unittest.skipUnless(shutil.which("git") and shutil.which("sh"), "needs git and sh")
     def test_the_ignored_files_command(self):

@@ -67,9 +67,10 @@ The shared checkout should be on the candidate with a clean tree (`git rev-parse
 candidate, `git status --short` empty), so the reviewer can validate there. If it isn't:
 1. a live implementer → ask it once to leave the checkout so; still not so → 2 or 3;
 2. no implementer (resumed PR, can't be resumed) or step 1 failed, and the tree is clean →
-   `git switch --detach <candidate>` yourself, only if the project rules allow switching the
-   shared checkout;
-3. otherwise (dirty tree — never discard anyone's changes — or the move is forbidden) → give the
+   `git switch --no-overwrite-ignore --detach <candidate>` yourself, only if the project rules
+   allow switching the shared checkout;
+3. otherwise (dirty tree — never discard anyone's changes — or the move is forbidden or refused) →
+   give the
    reviewer a worktree if the project allows one; else don't dispatch: block that landing and
    record why as an unresolved risk.
 

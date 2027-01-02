@@ -826,7 +826,7 @@ class ReferencePointerTest(unittest.TestCase):
                 ("never abandon a sound approach over them", "approach-check.md"),
                 ("a design change is an owner decision", "approach-check.md"),
                 ("the default branch's final head SHA", "final-report.md"),
-                ("`git switch --detach origin/<default>`", "final-report.md"),
+                ("`git switch --no-overwrite-ignore --detach origin/<default>`", "final-report.md"),
                 ("blocks any plan record in the diff that doesn't match it",
                  "owner-decisions.md"),
                 ("land one plan-only bookkeeping PR", "owner-decisions.md"),

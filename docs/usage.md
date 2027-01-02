@@ -270,7 +270,8 @@ search ([skills](skills.md)).
 
 Before you uninstall, in each project: `codemap.py uninstall-hook`, `codemap.py rules-hint --remove`
 and `skilltrain.py rules-hint <repo root> --remove`; commit the changed rules files. A commit hook
-left behind only warns. These stay until you delete them: `~/.claude/manager-runs/`,
-`~/.claude/project-audits/`, `~/.claude/handoffs/`, the retro flag `manager-plugin/retro` and the
-parallel settings `manager-plugin/parallel/` in the Claude config folder, and each project's map,
-vault and `.codemap.json`.
+left behind keeps working, and can stop a commit, while a version of the plugin is still in Claude
+Code's cache (also after the uninstall); after that it only warns. These stay until you delete them:
+`~/.claude/manager-runs/`, `~/.claude/project-audits/`, `~/.claude/handoffs/`, the retro flag
+`manager-plugin/retro` and the parallel settings `manager-plugin/parallel/` in the Claude config
+folder, and each project's map, vault and `.codemap.json`.

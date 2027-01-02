@@ -7811,8 +7811,9 @@ Each item in its smallest form.
 - **Ignored local files**: git replaces an ignored file that the incoming commits track, without a
   word. `--no-overwrite-ignore` stops only a checkout or a fast-forward: a real merge ignores it and
   `git rebase` has no such option (git 2.47.1, tried). So every `git checkout -B` in the briefs
-  carries the flag, and `brief-integration.md` has a check before each merge or rebase. It also
-  names a file where the incoming commits bring a folder.
+  and each `git switch --detach` of the shared checkout carries the flag, and `brief-integration.md`
+  has a check before each merge or rebase. It also names a file where the incoming commits bring a
+  folder.
 - **Worker** (`agents/worker.md`): looks up the users of a function or setting before it changes or
   removes it. This reopens entry 129, which kept the rule out of that file: in ponytail's trials
   (`benchmarks/results/2026-06-22-issue-245-217-comprehension.md`) the callers were handled in 6 of
@@ -7832,7 +7833,8 @@ Each item in its smallest form.
   - a line asking for one small check with new logic. Trigger: three or more cases of testable logic
     without one in the measured projects, or one real fault such a check would have caught.
 - **Known limits:** the check compares two end states, so a path that only a middle commit of a
-  rebase adds is not seen; nor is a name that git prints in quotes (one with `"`, `\` or a tab).
+  rebase adds is not seen; nor is a name that git prints in quotes (one with `"`, `\` or a tab), nor
+  an ignored link whose target is gone.
 - **Not tried** in a live agent run.
 - Tests: `Release1091Test`. Ceilings, by the exact overflow: session-handoff 9,272 -> 9,428 after
   cuts, `brief-parallel.md` 3,971 -> 4,029.

@@ -27,8 +27,9 @@ git -c core.quotePath=false diff --no-renames --name-only --diff-filter=A HEAD <
     printf '%s\n' "$q"; done
 ```
 It prints what would be lost. Build output or a cache → go on, name it under Risks; anything else →
-leave it, `BLOCKED` with the path. A refused checkout: the same for each path git names, but first
-delete the build output, cache or identical file.
+leave it, `BLOCKED` with the path; a `fatal:` line → `BLOCKED` too. A path this branch itself
+stopped tracking survives a merge (not a rebase) → go on. A refused checkout: the same for each path
+git names, but first delete the build output, cache or identical file.
 
 Run targeted tests for what the integration changed, then the full validation once; report Base
 SHA = `<default-head>` and the new Candidate SHA (in step 3: continue the phase, then report).

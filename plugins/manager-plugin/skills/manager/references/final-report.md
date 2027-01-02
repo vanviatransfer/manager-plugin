@@ -21,10 +21,10 @@ unless their words ask for it; a plan PR blocks → open no next one. Either way
 stay, and the report names what waits in them.
 
 After the plan records step, landed or not: a clean shared checkout not at
-`origin/<default>` → `git switch --detach origin/<default>`, if the project rules allow switching
-it. Rules that forbid moving the shared checkout → skip it, say so in the final report and name
-the end-of-run steps that skipped with it (the self-training grep, `due` and `check`, which need
-`HEAD` at `origin/<default>`).
+`origin/<default>` → `git switch --no-overwrite-ignore --detach origin/<default>`, if the project
+rules allow switching it. Rules that forbid moving the shared checkout, or git refuses → skip it,
+say so in the final report and name the end-of-run steps that skipped with it (the self-training
+grep, `due` and `check`, which need `HEAD` at `origin/<default>`).
 
 **Final check.** The plan is complete (every phase `done`, or dropped by a Decided entry), it has
 two or more phases, and a phase PR landed in this run → one critic, once per run, after the steps
