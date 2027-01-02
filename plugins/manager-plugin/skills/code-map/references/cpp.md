@@ -105,7 +105,8 @@ may use. `changed` compares the text between those symbols, as for other languag
   member` when the reference names no class. Another name opens no asset.
 - The `blueprint files:` line counts every asset: read, git-LFS pointers, not on disk, not readable
   with the reason (`newer format 1019`, `cooked`, `damaged`, ...), and how many more hold the bare
-  name, which proves nothing. A file listed and not readable was read in part.
+  name, which proves nothing. A file listed and not readable was read in part; `damaged or tables
+  past 8 MB` may be an intact file with very long tables.
 - A reference is not a call proven to run, and none found does not mean that the name has no use.
   Not followed: old names kept by Core Redirects (an asset not saved since a rename holds the old
   name: ask for both), default values, names in strings (timers), unsaved changes. Not seen: a

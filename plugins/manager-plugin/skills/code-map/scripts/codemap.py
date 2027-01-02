@@ -4712,6 +4712,7 @@ def cpp_calls(found, target, cfiles):
 # (index into the name table, number), and a number n > 0 is the suffix `_<n-1>`.
 UE_MAGIC = b"\xc1\x83\x2a\x9e"  # an asset's first and last four bytes
 UE_READ = (64 << 10, 8 << 20, 100 << 20)  # bytes: the first read, more for the tables, the whole
+UE_LINES = 10000  # the lines of one name with `--all`
 
 
 class Unread(Exception):
@@ -4793,9 +4794,10 @@ def ue_path(names, imports, index):
     return parts
 
 
-def ue_references(b, v5, names, imports, start):
+def ue_references(b, v5, names, imports, start, words=None):
     """(member, its parent's path or (), whether it is on the asset itself, whether it has the
-    GUID of a member made in a Blueprint) of each member reference in an asset's bytes."""
+    GUID of a member made in a Blueprint) of each member reference in an asset's bytes, of the
+    members in `words` only when given."""
     at = {name: i for i, name in enumerate(names)}
 
     def tag(name, kind):
@@ -4812,10 +4814,12 @@ def ue_references(b, v5, names, imports, start):
             index = struct.unpack_from("<i", b, k + head)[0]
             if index < -len(imports):
                 raise Unread("damaged")
-            owner = (ue_path(names, imports, index) if index < 0 else
-                     ("(this asset)",) if index else ())
-        made = b.startswith(guid, end)
-        yield name, owner, b.startswith(own, end + (65 + extra if made else 0)), made
+            if words is None or name in words:
+                owner = (ue_path(names, imports, index) if index < 0 else
+                         ("(this asset)",) if index else ())
+        if words is None or name in words:
+            made = b.startswith(guid, end)
+            yield name, owner, b.startswith(own, end + (65 + extra if made else 0)), made
         j = b.find(member, end)
 
 
@@ -4823,8 +4827,9 @@ UE_LFS = b"version https://git-lfs.github.com/spec/v1"
 
 
 def ue_bare(name):
-    """A C++ type's name as Unreal stores it: `AGun` is `Gun`, `FShot` is `Shot`."""
-    return name[1:] if name[:1] in tuple("AUIF") and name[1:2] and not name[1].islower() else name
+    """The name of a C++ class, struct or delegate as Unreal stores it: `AGun` is `Gun`, `FShot`
+    is `Shot`, `Amy_gameMode` is `my_gameMode`."""
+    return name[1:] if name[:1] in tuple("AUIF") and name[1:] else name
 
 
 def ue_ask(target, matches, defined, modules):
@@ -4851,14 +4856,16 @@ def ue_ask(target, matches, defined, modules):
     owner, _, name = target.rpartition(".")
     if defined or not modules or not name.isidentifier():
         return None
-    owner, short = ue_bare(owner.split(".")[-1]), ue_bare(name)
-    event = short + "__DelegateSignature"
+    owner, short = owner.split(".")[-1], ue_bare(name)  # with or without a prefix: both asked
+    owners, event = (owner, ue_bare(owner)), short + "__DelegateSignature"
+    plain = name + "__DelegateSignature"
 
     def removed(path):  # the owner as stored; a name that C++ can hold
         return path[0] in modules.values() and all(x.isidentifier() for x in path[1:]) and (
-            len(path) == 3 and path[2] in (name, event) and owner in ("", path[1])
-            or len(path) == 2 and path[1] in (name, short, event) and not owner)
-    return {name, short, event}, removed, False, False
+            len(path) == 3 and path[2] in (name, event, plain) and (
+                not owner or path[1] in owners)
+            or len(path) == 2 and path[1] in (name, short, event, plain) and not owner)
+    return {name, short, event, plain}, removed, False, False
 
 
 def ue_asset(root, path, asks, hits):
@@ -4881,7 +4888,10 @@ def ue_asset(root, path, asks, hits):
             if size <= len(b) or isinstance(exc, Unread) and str(exc) != "damaged":
                 raise
             b += fh.read(min(size, UE_READ[1]))  # tables past the first read
-            head = ue_header(b)
+            try:
+                head = ue_header(b)
+            except (Unread, struct.error):
+                raise Unread("damaged" if size <= len(b) else "damaged or tables past 8 MB")
         names, imports, listed, lines = set(head[1]), head[2], set(), set()
         stems = [{y for x in ask[0] for y in (x, re.sub(r"_\d+$", "", x))} for ask in asks]
         near = [i for i, stem in enumerate(stems) if not names.isdisjoint(stem)]
@@ -4914,17 +4924,18 @@ def ue_asset(root, path, asks, hits):
             b = fh.read(size)
             if b[-4:] != UE_MAGIC:  # cut short
                 raise Unread("damaged")
-            for name, owner, own, made in ue_references(b, *head):
-                if name in words:
-                    seen(owner + (name,), own and not owner and not made)
+            for name, owner, own, made in ue_references(b, *head, words):
+                seen(owner + (name,), own and not owner and not made)
     return [i for i in near if i not in listed]
 
 
 def ue_blueprints(root, assets, asks, everything):
-    """The `blueprints` lines of `calls`, a list per ask; every asset is counted."""
-    hits, bare, states = [set() for _ in asks], [0] * len(asks), {}
+    """The `blueprints` lines of `calls`, a list per ask; every asset is counted. Only the lines
+    to print are kept: made-up files could name very many."""
+    limit = UE_LINES if everything else CALLS_LIMIT
+    kept, totals, bare, states = [[] for _ in asks], [0] * len(asks), [0] * len(asks), {}
     for path in assets:
-        state = "read"
+        state, hits = "read", [set() for _ in asks]
         try:
             for i in ue_asset(root, path, asks, hits):
                 bare[i] += 1
@@ -4935,6 +4946,10 @@ def ue_blueprints(root, assets, asks, everything):
         except (struct.error, IndexError, ValueError):
             state = "damaged"
         states[state] = states.get(state, 0) + 1
+        for i, lines in enumerate(hits):  # a line holds its asset's path: never in two assets
+            if lines:
+                totals[i] += len(lines)
+                kept[i] = sorted(kept[i] + list(lines))[:limit]
     count = "blueprint files: %d read" % states.pop("read", 0)
     for state in ("git-LFS pointer", "not on disk"):
         n = states.pop(state, 0)
@@ -4944,14 +4959,15 @@ def ue_blueprints(root, assets, asks, everything):
         count += ", %d not readable (%s)" % (sum(states.values()), short_list(sorted(
             states if len(states) == 1 else ("%d %s" % (n, x) for x, n in states.items()))))
     found = []
-    for ask, lines, more in zip(asks, hits, bare):
-        keep = [x for _, x in sorted(lines)][:None if everything else CALLS_LIMIT]
+    for ask, lines, total, more in zip(asks, kept, totals, bare):
+        keep = [x for _, x in lines]
         found.append(["blueprints (%s):" % (
             "saved references, not calls proven to run" if ask[2] else "no C++ definition found; "
             "saved references to this project's modules") if keep
             else "blueprints: no reference found"] + keep)
-        if len(keep) < len(lines):
-            found[-1].append("  … %d more (rerun with --all)" % (len(lines) - len(keep)))
+        if len(keep) < total:
+            found[-1].append("  … %d more%s" % (
+                total - len(keep), "" if everything else " (rerun with --all)"))
         found[-1].append(count + ("; the bare name is in %d more" % more if more else ""))
     return found
 

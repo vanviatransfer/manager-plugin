@@ -1055,6 +1055,23 @@ class BlueprintCallsTest(RepoCase):
             self.assertEqual(self.blueprints(name)[1:-1], [
                 "  Content/%s refers to MyGame.%s" % (f, stored) for f in files], name)
 
+    def test_a_lower_case_name_after_the_prefix(self):
+        write(self.root, "Source/MyGame/Public/my.h",
+              "UCLASS()\nclass Amy_gameMode : public AActor\n{\n"
+              "\tUFUNCTION()\n\tvoid Shoot();\n};\n"
+              "USTRUCT()\nstruct FmyShot\n{\n\tint32 A;\n};\n"
+              "DECLARE_DYNAMIC_DELEGATE(FmyEvent);\n")
+        mode, old = ("/Script/MyGame", "my_gameMode"), ("/Script/MyGame", "my_old")
+        self.put(A=asset(1012, [mode + ("Shoot",), ("/Script/MyGame", "myShot"), old + ("Draw",),
+                                ("/Script/MyGame", "myEvent__DelegateSignature")]))
+        for name, stored in (
+                ("Amy_gameMode", "my_gameMode"), ("Amy_gameMode::Shoot", "my_gameMode.Shoot"),
+                ("FmyShot", "myShot"), ("FmyEvent", "myEvent__DelegateSignature"),
+                ("Amy_old", "my_old"), ("Amy_old::Draw", "my_old.Draw"),
+                ("my_old", "my_old"), ("my_old::Draw", "my_old.Draw")):
+            self.assertEqual(self.blueprints(name)[1:-1], [
+                "  Content/A.uasset refers to MyGame." + stored], name)
+
     def test_utf16_name(self):
         data = asset(1012, [("/Script/MyGame", "Şut"), GUN + ("Fire",)])
         self.assertIn("Şut", codemap.ue_header(data)[1])
@@ -1091,16 +1108,22 @@ class BlueprintCallsTest(RepoCase):
                  Lfs=b"version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 9\n",
                  New=asset(1019, [GUN]), Plain=asset(0, [GUN], v4=0), Text=b"none\n",
                  Cooked=asset(1012, [GUN], flags=0x80000000), Ue4=asset(0, [GUN], v4=519),
-                 Index=good.replace(struct.pack("<i", -1), struct.pack("<i", -99)))
+                 Tail=good[:-4] + b"\0" * 4, Index=good.replace(struct.pack("<i", -1), struct.pack("<i", -99)))
         os.remove(os.path.join(self.root, "Content", "Gone.uasset"))
         lines = self.blueprints("Fire")
         self.assertEqual(lines[-1], (
-            "blueprint files: 1 read, 1 git-LFS pointer, 1 not on disk, 7 not readable (1 cooked, "
+            "blueprint files: 1 read, 1 git-LFS pointer, 1 not on disk, 8 not readable (1 cooked, "
             "1 newer format 1019, 1 not an Unreal asset, 1 older format 519, 1 unversioned, "
-            "2 damaged)"))
+            "3 damaged)"))
         self.assertIn("  Content/Good.uasset refers to MyGame.Gun.Fire", lines)
         with mock.patch.object(codemap, "UE_READ", (64 << 10, 8 << 20, 100)):
-            self.assertIn("2 over 100 MB", self.blueprints("Fire")[-1])
+            self.assertIn("3 over 100 MB", self.blueprints("Fire")[-1])
+        with mock.patch.object(codemap, "is_link", lambda path: path.endswith("Content")), \
+                self.assertRaisesRegex(codemap.Unread, "symlink"):  # a linked folder on the way
+            codemap.ue_asset(self.root, "Content/Good.uasset", [], [])
+        self.put(Far=asset(1012, [GUN + ("Fire",)], pad=80))
+        with mock.patch.object(codemap, "UE_READ", (100, 200, 100 << 20)):
+            self.assertIn("damaged or tables past 8 MB", self.blueprints("Fire")[-1])
 
     def test_damaged_bytes(self):
         good = asset(1012, [GUN + ("Fire",)], [(GUN, "Fire", True, True), (None, "Fire", 0, 1)])
@@ -1120,12 +1143,20 @@ class BlueprintCallsTest(RepoCase):
     def test_a_ring_of_outers_and_a_flood_of_lines_end(self):
         names, ring = ["/Script/MyGame", "Fire"], [(-2, 1, 0), (-1, 1, 0)]
         self.assertEqual(codemap.ue_path(names, ring, -1), ("Fire",) * 4)
+        for index in (-1, 2):
+            self.assertRaises(codemap.Unread, codemap.ue_name, names, index, 0)
         many = asset(1012, [("/Script/MyGame", "C%d" % i, "Draw") for i in range(1001)])
         self.put(Many=many)
         lines = self.blueprints("Draw")
         self.assertEqual(lines[-2:], ["  … 961 more (rerun with --all)",
                                       "blueprint files: 0 read, 1 not readable (damaged)"])
         self.assertEqual(len(self.blueprints("Draw", "--all")), 1 + 1001 + 1)
+        self.put(Again=many)  # only the lines to print are kept, of all files together
+        self.assertEqual(self.blueprints("Draw")[-2], "  … 1962 more (rerun with --all)")
+        self.assertIn("  Content/Again.uasset refers to MyGame.C0.Draw", self.blueprints("Draw"))
+        with mock.patch.object(codemap, "UE_LINES", 1500):
+            lines = self.blueprints("Draw", "--all")
+        self.assertEqual((len(lines), lines[-2]), (1 + 1500 + 2, "  … 502 more"))
 
     def test_only_calls_of_an_unreal_name_opens_an_asset(self):
         self.put(A=asset(1012, [GUN + ("Fire",)]))
@@ -1147,8 +1178,9 @@ class BlueprintCallsTest(RepoCase):
             self.run_ok("build")
             self.run_ok("check")
             self.assertNotIn("\nblueprint", self.run_ok("query", "Fire").lower())
-            self.assertIn(pointer, self.run_ok("changed", *revs))
-            self.assertIn(pointer, self.run_ok("impact", "Source/MyGame/Public/Gun.h"))
+            for args in (("changed",) + revs, ("impact", "Source/MyGame/Public/Gun.h")):
+                out = self.run_ok(*args)  # line 2, where the line cap cannot cut it
+                self.assertEqual(out.split("\n")[1], pointer.strip(), out)
             self.assertNotIn(pointer, self.run_ok("impact", "Source/MyGame/Private/util.cpp"))
             for name in ("Plain", "util"):
                 self.assertNotIn("\nblueprint", self.run_ok("calls", name))

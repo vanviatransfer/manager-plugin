@@ -88,7 +88,8 @@ timer at <k> places (called through it)`; and, for a `UFUNCTION`, `may be called
 from Blueprints (assets are not read)`. With Unreal assets tracked, a name that Blueprints can use
 (a reflection tag, a delegate) or that no file defines gets a section before `text:`, `blueprints
 (saved references, not calls proven to run):`, each line an asset and the name it refers to, then
-`blueprint files:` with the files read and not read; what it covers and misses: `cpp.md`. Engine
+`blueprint files:` with the files read and not read (`--all`: at most 10,000 lines of a name);
+what it covers and misses: `cpp.md`. Engine
 code and other projects outside the repository are never seen; when every name is defined only in
 C/C++, the `coverage:` line describes C/C++ (nothing resolved).
 
